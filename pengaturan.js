@@ -200,7 +200,10 @@ function renderPengaturanTabsShell(content, activeTab, pushHistory) {
         <span class="pk-set-badge">⚙ PENGATURAN</span>
         <span class="pk-set-title">Pusat Kendali Santri AI</span>
       </div>
-      <button type="button" class="pk-set-back-pill" onclick="handlePageBack()">← Kembali</button>
+      <div class="pk-set-topbar-right">
+        <button type="button" id="pkSetSaveBtn" class="pk-set-save-pill" onclick="simpanTabAktifPengaturan()" style="${["profil","ai","ilmiah"].includes(activeTab) ? "" : "display:none;"}">Simpan</button>
+        <button type="button" class="pk-set-back-pill" onclick="handlePageBack()">← Kembali</button>
+      </div>
     </div>
     <div class="pk-set-tabs" role="tablist">${tabBtns}</div>
     <div id="pkSettingsBody" class="pk-set-body"></div>
@@ -222,8 +225,24 @@ function bukaPengaturan(menu) {
     const oc = btn.getAttribute("onclick") || "";
     btn.classList.toggle("active", oc.indexOf("'" + menu + "'") !== -1);
   });
+  const saveBtn = document.getElementById("pkSetSaveBtn");
+  if (saveBtn) saveBtn.style.display = ["profil", "ai", "ilmiah"].includes(menu) ? "" : "none";
   isiTabPengaturan(menu);
 }
+
+function simpanTabAktifPengaturan() {
+  const tab = window.__mzActiveSettingsTab || "";
+  if (tab === "ai" && typeof simpanKonfigurasiAI === "function") simpanKonfigurasiAI();
+  else if (tab === "ilmiah" && typeof simpanPreferensiKeilmuanMZAI === "function") simpanPreferensiKeilmuanMZAI();
+  else if (tab === "profil" && typeof simpanProfilPenggunaMZAI === "function") simpanProfilPenggunaMZAI();
+  const saveBtn = document.getElementById("pkSetSaveBtn");
+  if (saveBtn) {
+    const oldTxt = saveBtn.textContent;
+    saveBtn.textContent = "Tersimpan";
+    setTimeout(() => { saveBtn.textContent = oldTxt; }, 1400);
+  }
+}
+window.simpanTabAktifPengaturan = simpanTabAktifPengaturan;
 
 function isiTabPengaturan(menu) {
   const content = document.getElementById("pkSettingsBody");
@@ -275,13 +294,12 @@ function isiTabPengaturan(menu) {
     `).join("");
 
     isiHalaman = `
-      <div class="mzai-control">
+      <div class="mzai-control pk-ai-two-col">
         <div class="mzai-panel">
           <h3 class="mzai-section-title">01 · MESIN KECERDASAN AI</h3>
           <p class="mzai-section-desc">Aktifkan beberapa provider sekaligus. Masukkan nama model untuk setiap provider.</p>
           <div class="mzai-grid-four">${kartuProvider}</div>
-        </div>
-        <div class="mzai-panel">
+          <div class="pk-panel-divider"></div>
           <h3 class="mzai-section-title">02 · MANAJEMEN PENDAMPING AI</h3>
           <p class="mzai-section-desc">Pilih karakter pendamping untuk masing-masing fitur.</p>
           <div class="mzai-grid-four">
@@ -290,6 +308,7 @@ function isiTabPengaturan(menu) {
             <div class="mzai-companion-card"><span>⌘</span><strong>Asisten Penelitian</strong><select id="pendampingPenelitian" onchange="ubahPendampingAI('penelitian',this.value)">${buatPilihanAgen(pilihan.penelitian)}</select></div>
             <div class="mzai-companion-card"><span>▣</span><strong>Arsip Musyawarah</strong><select id="pendampingArsip" onchange="ubahPendampingAI('arsip',this.value)">${buatPilihanAgen(pilihan.arsip)}</select></div>
           </div>
+          <div id="statusPengaturanAI" class="mzai-status"></div>
         </div>
         <div class="mzai-panel">
           <h3 class="mzai-section-title">03 · PENGATURAN MODEL AI</h3>
@@ -303,14 +322,9 @@ function isiTabPengaturan(menu) {
             <label>Gaya Analisis</label>
             <select id="aiStyle"><option value="ringkas">Ringkas</option><option value="moderated" selected>Moderat</option><option value="mendalam">Mendalam</option></select>
           </div>
-        </div>
-        <div class="mzai-panel">
+          <div class="pk-panel-divider"></div>
           <h3 class="mzai-section-title">04 · MANAJEMEN ENAM KARAKTER AGEN</h3>
           <div class="mzai-agent-grid">${kartuAgen}</div>
-        </div>
-        <div>
-          <button class="mzai-save" onclick="simpanKonfigurasiAI()">SIMPAN SELURUH PREFERENSI AI</button>
-          <div id="statusPengaturanAI" class="mzai-status"></div>
         </div>
       </div>
     `;
@@ -487,15 +501,32 @@ function buatHtmlPengaturanIlmiah() {
     </div>
   `;
   return `
-    <div id="preferensiKeilmuanMZAI" style="margin:20px 0;">
-      ${buatGrup("01. Bidang Keilmuan", "bidang", ["Fikih dan perbandingan empat mazhab", "Ushul Fikih dan Qawaid Fiqhiyyah", "Al-Qur'an dan Tafsir", "Hadis dan Ilmu Hadis", "Akidah dan Ilmu Kalam", "Tasawuf dan Akhlak", "Nahwu, Sharaf, dan Balaghah", "Tarikh dan Sirah"])}
-      ${buatGrup("02. Mazhab dan Manhaj", "mazhab", ["Mazhab Syafi'i", "Mazhab Hanafi", "Mazhab Maliki", "Mazhab Hanbali", "Asy'ariyah", "Maturidiyah", "Pendekatan komparatif"])}
-      ${buatGrup("03. Prioritas Referensi", "referensi", ["Kitab turats klasik", "Syarah dan hasyiyah", "Kitab mu'tabar empat mazhab", "Kitab tafsir dan hadis", "Jurnal dan penelitian akademik"])}
-      <div class="mzt-actions">
-        <button class="mzb-btn-reset" onclick="pilihSemuaPreferensiKeilmuanMZAI()">PILIH SEMUA</button>
-        <button class="mzb-btn-apply" style="margin:0;height:42px;" onclick="simpanPreferensiKeilmuanMZAI()">SIMPAN PREFERENSI</button>
+    <div id="preferensiKeilmuanMZAI" class="mzai-control">
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">01 · BIDANG KEILMUAN</h3>
+        <p class="mzai-section-desc">Pilih fokus bidang agar pencarian AI terarah sesuai kajian Anda.</p>
+        <div class="mzki-options">
+          ${["Fikih dan perbandingan empat mazhab", "Ushul Fikih dan Qawaid Fiqhiyyah", "Al-Qur'an dan Tafsir", "Hadis dan Ilmu Hadis", "Akidah dan Ilmu Kalam", "Tasawuf dan Akhlak", "Nahwu, Sharaf, dan Balaghah", "Tarikh dan Sirah"].map(v => `
+            <label class="mzki-option">
+              <input type="checkbox" data-mzki-group="bidang" value="${v}" checked>
+              <span>${v}</span>
+            </label>
+          `).join("")}
+        </div>
       </div>
-      <p id="statusPreferensiMZAI" style="color:var(--gold);font-size:12px;margin-top:10px;text-align:center;"></p>
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">02 · MAZHAB DAN MANHAJ</h3>
+        <p class="mzai-section-desc">Tentukan mazhab atau manhaj utama sebagai acuan analisis AI.</p>
+        <div class="mzki-options">
+          ${["Mazhab Syafi'i", "Mazhab Hanafi", "Mazhab Maliki", "Mazhab Hanbali", "Asy'ariyah", "Maturidiyah", "Pendekatan komparatif"].map(v => `
+            <label class="mzki-option">
+              <input type="checkbox" data-mzki-group="mazhab" value="${v}" checked>
+              <span>${v}</span>
+            </label>
+          `).join("")}
+        </div>
+        <p id="statusPreferensiMZAI" class="mzai-status" style="margin-top:10px;"></p>
+      </div>
     </div>
   `;
 }
@@ -850,7 +881,24 @@ window.simpanIdBgJawaDariInput = simpanIdBgJawaDariInput;
 
 
 /* --- FUNGSI PROFIL PENGGUNA & TOKEN KEAMANAN --- */
+const DAFTAR_USER_API_KEY_MZAI = [
+  ["gemini", "Gemini AI API Key", "AIza..."],
+  ["openrouter", "OpenRouter API Key", "sk-or-..."],
+  ["groq", "Groq API Key", "gsk_..."],
+  ["cohere", "Cohere API Key", "Masukkan Cohere key"],
+  ["cloudflare", "Cloudflare AI Token", "Masukkan CF API token"],
+  ["nvidia", "NVIDIA NIM API Key", "nvapi-..."],
+  ["google_studio", "Google AI Studio Key", "AIza..."]
+];
+
 function buatHtmlProfilPengguna() {
+  const fieldsApiKey = DAFTAR_USER_API_KEY_MZAI.map(([id, label, ph]) => `
+    <div class="mzai-model-field">
+      <label for="userApiKey_${id}">${label}</label>
+      <input type="password" id="userApiKey_${id}" data-user-apikey="${id}" placeholder="${ph}" autocomplete="off">
+    </div>
+  `).join("");
+
   return `
     <div class="mzai-control">
       <div class="mzai-panel">
@@ -859,29 +907,32 @@ function buatHtmlProfilPengguna() {
         <div class="mzai-model-row" style="grid-template-columns:1fr;">
           <div class="mzai-model-field">
             <label for="profilNama">Nama Lengkap / Panggilan</label>
-            <input type="text" id="profilNama" placeholder="Contoh: Ahmad Zuhry" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+            <input type="text" id="profilNama" placeholder="Contoh: Ahmad Zuhry">
           </div>
           <div class="mzai-model-field">
             <label for="profilLembaga">Pondok Pesantren / Lembaga</label>
-            <input type="text" id="profilLembaga" placeholder="Contoh: PP. Maktabah Zuhry" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+            <input type="text" id="profilLembaga" placeholder="Contoh: PP. Maktabah Zuhry">
           </div>
           <div class="mzai-model-field">
             <label for="profilEmail">Email (opsional)</label>
-            <input type="email" id="profilEmail" placeholder="nama@domain.com" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+            <input type="email" id="profilEmail" placeholder="nama@domain.com">
           </div>
         </div>
-      </div>
-      <div class="mzai-panel">
+        <div class="pk-panel-divider"></div>
         <h3 class="mzai-section-title">02 · KEAMANAN GATEWAY API (OPSIONAL)</h3>
         <p class="mzai-section-desc">Jika admin mengaktifkan <code>MZ_API_TOKEN</code> di Apps Script Properties, masukkan token tersebut di sini.</p>
         <div class="mzai-model-field">
           <label for="profilApiToken">Token Akses API</label>
-          <input type="password" id="profilApiToken" placeholder="Kosongkan jika belum diaktifkan di server" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+          <input type="password" id="profilApiToken" placeholder="Kosongkan jika belum diaktifkan di server">
         </div>
-      </div>
-      <div>
-        <button class="mzai-save" onclick="simpanProfilPenggunaMZAI()">SIMPAN PROFIL</button>
         <div id="statusProfilMZAI" class="mzai-status"></div>
+      </div>
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">03 · API KEY MESIN AI PRIBADI (CADANGAN)</h3>
+        <p class="mzai-section-desc">Masukkan API key milik Anda sendiri sebagai cadangan otomatis jika batas kuota API Santri AI habis. Kunci hanya tersimpan lokal di perangkat Anda.</p>
+        <div class="mzai-model-row" style="grid-template-columns:1fr;">
+          ${fieldsApiKey}
+        </div>
       </div>
     </div>
   `;
@@ -889,7 +940,9 @@ function buatHtmlProfilPengguna() {
 
 function muatProfilPenggunaMZAI() {
   let p = {};
+  let keys = {};
   try { p = JSON.parse(localStorage.getItem("mzai_profil_pengguna_v1") || "{}"); } catch (e) {}
+  try { keys = JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) {}
   const n = document.getElementById("profilNama");
   const l = document.getElementById("profilLembaga");
   const e = document.getElementById("profilEmail");
@@ -900,6 +953,10 @@ function muatProfilPenggunaMZAI() {
   if (t) {
     try { t.value = localStorage.getItem("mz_api_token") || ""; } catch (err) {}
   }
+  DAFTAR_USER_API_KEY_MZAI.forEach(([id]) => {
+    const inp = document.getElementById("userApiKey_" + id);
+    if (inp) inp.value = keys[id] || "";
+  });
 }
 
 function simpanProfilPenggunaMZAI() {
@@ -910,13 +967,19 @@ function simpanProfilPenggunaMZAI() {
     diperbaruiPada: new Date().toISOString()
   };
   const token = (document.getElementById("profilApiToken")?.value || "").trim();
+  const keys = {};
+  DAFTAR_USER_API_KEY_MZAI.forEach(([id]) => {
+    const v = (document.getElementById("userApiKey_" + id)?.value || "").trim();
+    if (v) keys[id] = v;
+  });
   try {
     localStorage.setItem("mzai_profil_pengguna_v1", JSON.stringify(data));
+    localStorage.setItem("mzai_user_api_keys_v1", JSON.stringify(keys));
     if (token) localStorage.setItem("mz_api_token", token);
     else localStorage.removeItem("mz_api_token");
   } catch (err) {}
   const st = document.getElementById("statusProfilMZAI");
-  if (st) st.textContent = "Profil pengguna berhasil disimpan.";
+  if (st) st.textContent = "Profil & API key pribadi berhasil disimpan.";
 }
 
 window.buatHtmlProfilPengguna = buatHtmlProfilPengguna;
