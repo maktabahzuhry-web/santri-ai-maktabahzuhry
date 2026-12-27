@@ -356,13 +356,18 @@ function kirimPenelitianIlmiah() {
         })
         .join(" ");
 
+      const namaPengarangRef = res.pengarang || (res.metaKitab && res.metaKitab.pengarang) || "";
+      const judulKitabRef = res.judulKitab || (res.metaKitab && res.metaKitab.judul) || (window.judulKitabAktif || "Referensi Ibarat Kitab");
+      const infoTerbitRef = res.infoTerbit || (res.metaKitab && res.metaKitab.infoTerbit) || "Sumber: Koleksi Maktabah Zuhry";
+      const labelRingkasanRef = namaPengarangRef ? (namaPengarangRef + " — " + judulKitabRef) : judulKitabRef;
+
       const htmlReferensi = daftarReferensi ? `
         <details class="hasil-referensi" style="padding:12px;margin:10px 0;border:1px solid #9b7938;border-radius:8px;">
           <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:5px;">
-            Syekh Muhammad Ibnu Qossim Al-Ghazi — Fathul Qarib Mujib fi Syarh Alfadzi Taqrib
+            ${aman(labelRingkasanRef)}
           </summary>
           <div style="margin-top:14px;line-height:1.9;overflow-wrap:anywhere;">
-            <div style="margin-bottom:14px;text-align:justify;">Al-Qohiroh, Mesir: Maktabah Islamiyah, 2023, Jilid 1.</div>
+            <div style="margin-bottom:14px;text-align:justify;">${aman(infoTerbitRef)}</div>
             <div class="naskah-referensi">${daftarReferensi}</div>
           </div>
         </details>
@@ -390,7 +395,6 @@ function kirimPenelitianIlmiah() {
           <h3 style="color:var(--gold);">DISKUSI LANJUTAN</h3>
           <p>Ajukan pertanyaan lanjutan berdasarkan hasil penelitian dan referensi kitab.</p>
           <div id="riwayatDiskusiPenelitian"></div>
-          ${htmlReferensi || ""}
           <textarea id="inputDiskusiPenelitian" placeholder="Tuliskan pertanyaan atau tanggapan Anda..."
             style="width:100%;min-height:100px;box-sizing:border-box;padding:12px;"></textarea>
           <button id="tombolKirimDiskusi" onclick="kirimDiskusiPenelitian()" style="margin-top:10px;">
@@ -405,12 +409,14 @@ function kirimPenelitianIlmiah() {
     })
     .mulaiPenelitianIlmiah({
       pertanyaan: pertanyaan,
-      idKitab: "KTB001",
+      idKitab: window.idKitabAktif || (window.kitabTerpilih && window.kitabTerpilih.ID_KITAB) || "KTB001",
       sumber: {
         maktabah: document.getElementById("sumberMaktabah").checked,
         arsip: document.getElementById("sumberArsip").checked,
         artikel: document.getElementById("sumberArtikel").checked
-      }
+      },
+      aiConfig: window.MZEditorTools ? window.MZEditorTools.getAIConfig() : {},
+      pendampingAI: window.MZEditorTools ? window.MZEditorTools.getPendampingAI() : {}
     });
 }
 
@@ -643,7 +649,7 @@ function tampilkanTabArtikel() {
   if (aktif.url || aktif.doi) {
     const tautan = document.createElement("p");
     const link = document.createElement("a");
-    link.href = aktif.url || ("https://doi.org" + aktif.doi);
+    link.href = aktif.url || ("https://doi.org/" + String(aktif.doi).replace(/^\/+/, ""));
     link.textContent = "Buka sumber asli artikel";
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -683,7 +689,7 @@ function mulaiKomparasiPendapat() {
     .withFailureHandler(function(err) {
       hasil.textContent = "Gagal melakukan komparasi: " + err.message;
     })
-    .prosesKomparasiPendapatAI({ masalah: masalah, pendapat1: p1, pendapat2: p2 });
+    .prosesKomparasiPendapatAI({ masalah: masalah, pendapat1: p1, pendapat2: p2, aiConfig: window.MZEditorTools ? window.MZEditorTools.getAIConfig() : {} });
 }
 
 function mulaiPenelusuranReferensi() {
@@ -725,7 +731,7 @@ function mulaiPenelusuranReferensi() {
     .withFailureHandler(function(err) {
       hasil.textContent = "Gagal menelusuri referensi: " + err.message;
     })
-    .prosesTelusurReferensiAI({ pembahasan: pembahasan, sumber: sumber });
+    .prosesTelusurReferensiAI({ pembahasan: pembahasan, sumber: sumber, aiConfig: window.MZEditorTools ? window.MZEditorTools.getAIConfig() : {} });
 }
 
 function susunKajianPustaka() {
@@ -755,7 +761,8 @@ function susunKajianPustaka() {
     })
     .prosesSusunKajianPustakaAI({
       pembahasan: data ? data.pembahasan : pembahasanLangsung,
-      hasilReferensi: data ? data.hasilReferensi : ""
+      hasilReferensi: data ? data.hasilReferensi : "",
+      aiConfig: window.MZEditorTools ? window.MZEditorTools.getAIConfig() : {}
     });
 }
 

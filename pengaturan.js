@@ -290,13 +290,16 @@ function bukaPengaturan(menu) {
   } else if (menu === "tampilan") {
     const temaAktif = localStorage.getItem("mzai_tema") || "digital";
     isiHalaman = buatHtmlPengaturanTampilan(temaAktif);
+  } else if (menu === "profil") {
+    isiHalaman = buatHtmlProfilPengguna();
   } else if (menu === "ilmiah") {
     isiHalaman = buatHtmlPengaturanIlmiah();
   } else {
     isiHalaman = `
-      <div class="agent-card">
-        <p>Halaman ${data.judul} berhasil dibuka.</p>
-        <p>Maktabah Zuhry AI — Digital Turats Research &amp; Bahtsul Masail (Est. 2026).</p>
+      <div class="agent-card" style="text-align:left;">
+        <p><strong>Santri AI — Maktabah Zuhry</strong></p>
+        <p>Digital Turats Research &amp; Bahtsul Masail (v1.1.0-pwa · Est. 2026).</p>
+        <p style="margin-top:8px;opacity:.85;">Mendukung pencarian ibarat Arab, OCR kitab ke teks, debat multi-agen AI dengan audio, Mu'jam digital, serta mode baca offline.</p>
       </div>
     `;
   }
@@ -320,6 +323,7 @@ function bukaPengaturan(menu) {
     muatPengaturanWarnaMZAI();
     muatTipografiTambahanMZAI();
   }
+  if (menu === "profil") muatProfilPenggunaMZAI();
   if (menu === "ilmiah") muatPreferensiKeilmuanMZAI();
   window.scrollTo(0, 0);
 }
@@ -546,6 +550,11 @@ let mzaiBackgroundSementara = null;
 function pratinjauBackgroundMZAI(input) {
   const file = input.files && input.files[0];
   if (!file || !file.type.startsWith("image/")) return;
+  if (file.size > 2 * 1024 * 1024) {
+    alert("Ukuran foto background maksimal 2 MB agar aplikasi tetap ringan.");
+    input.value = "";
+    return;
+  }
   const reader = new FileReader();
   reader.onload = function(e) {
     mzaiBackgroundSementara = e.target.result;
@@ -761,6 +770,8 @@ function muatKonfigurasiAI() {
     const el = document.getElementById(id);
     if (el) el.value = cfg[id] || "";
   });
+  const styleEl = document.getElementById("aiStyle");
+  if (styleEl && cfg.style) styleEl.value = cfg.style;
 }
 
 function simpanIdBgJawaDariInput() {
@@ -807,3 +818,78 @@ window.perbaruiPilihanProvider = perbaruiPilihanProvider;
 window.simpanKonfigurasiAI = simpanKonfigurasiAI;
 window.muatKonfigurasiAI = muatKonfigurasiAI;
 window.simpanIdBgJawaDariInput = simpanIdBgJawaDariInput;
+
+
+/* --- FUNGSI PROFIL PENGGUNA & TOKEN KEAMANAN --- */
+function buatHtmlProfilPengguna() {
+  return `
+    <div class="mzai-control">
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">01 · IDENTITAS PENGGUNA</h3>
+        <p class="mzai-section-desc">Data ini digunakan sebagai label kurator saat verifikasi kamus atau catatan santri.</p>
+        <div class="mzai-model-row" style="grid-template-columns:1fr;">
+          <div class="mzai-model-field">
+            <label for="profilNama">Nama Lengkap / Panggilan</label>
+            <input type="text" id="profilNama" placeholder="Contoh: Ahmad Zuhry" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+          </div>
+          <div class="mzai-model-field">
+            <label for="profilLembaga">Pondok Pesantren / Lembaga</label>
+            <input type="text" id="profilLembaga" placeholder="Contoh: PP. Maktabah Zuhry" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+          </div>
+          <div class="mzai-model-field">
+            <label for="profilEmail">Email (opsional)</label>
+            <input type="email" id="profilEmail" placeholder="nama@domain.com" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+          </div>
+        </div>
+      </div>
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">02 · KEAMANAN GATEWAY API (OPSIONAL)</h3>
+        <p class="mzai-section-desc">Jika admin mengaktifkan <code>MZ_API_TOKEN</code> di Apps Script Properties, masukkan token tersebut di sini.</p>
+        <div class="mzai-model-field">
+          <label for="profilApiToken">Token Akses API</label>
+          <input type="password" id="profilApiToken" placeholder="Kosongkan jika belum diaktifkan di server" style="padding:11px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.3);color:#f5f0e5;">
+        </div>
+      </div>
+      <div>
+        <button class="mzai-save" onclick="simpanProfilPenggunaMZAI()">SIMPAN PROFIL</button>
+        <div id="statusProfilMZAI" class="mzai-status"></div>
+      </div>
+    </div>
+  `;
+}
+
+function muatProfilPenggunaMZAI() {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem("mzai_profil_pengguna_v1") || "{}"); } catch (e) {}
+  const n = document.getElementById("profilNama");
+  const l = document.getElementById("profilLembaga");
+  const e = document.getElementById("profilEmail");
+  const t = document.getElementById("profilApiToken");
+  if (n) n.value = p.nama || "";
+  if (l) l.value = p.lembaga || "";
+  if (e) e.value = p.email || "";
+  if (t) {
+    try { t.value = localStorage.getItem("mz_api_token") || ""; } catch (err) {}
+  }
+}
+
+function simpanProfilPenggunaMZAI() {
+  const data = {
+    nama: (document.getElementById("profilNama")?.value || "").trim(),
+    lembaga: (document.getElementById("profilLembaga")?.value || "").trim(),
+    email: (document.getElementById("profilEmail")?.value || "").trim(),
+    diperbaruiPada: new Date().toISOString()
+  };
+  const token = (document.getElementById("profilApiToken")?.value || "").trim();
+  try {
+    localStorage.setItem("mzai_profil_pengguna_v1", JSON.stringify(data));
+    if (token) localStorage.setItem("mz_api_token", token);
+    else localStorage.removeItem("mz_api_token");
+  } catch (err) {}
+  const st = document.getElementById("statusProfilMZAI");
+  if (st) st.textContent = "Profil pengguna berhasil disimpan.";
+}
+
+window.buatHtmlProfilPengguna = buatHtmlProfilPengguna;
+window.muatProfilPenggunaMZAI = muatProfilPenggunaMZAI;
+window.simpanProfilPenggunaMZAI = simpanProfilPenggunaMZAI;

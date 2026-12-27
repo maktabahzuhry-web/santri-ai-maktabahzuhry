@@ -14,6 +14,7 @@
   const WORKER_URL =
     CFG.WORKER_API_URL ||
     "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+  const TIMEOUT_MS = Number(CFG.REQUEST_TIMEOUT_MS) || 45000;
 
   const WORKER_FUNCTIONS = [
     "jalankanSatuSesiBahtsul",
@@ -45,6 +46,14 @@
     "simpanBackgroundKeDrive"
   ];
 
+  function getAuthToken() {
+    try {
+      return (localStorage.getItem("mz_api_token") || CFG.API_TOKEN || "").trim();
+    } catch (e) {
+      return String(CFG.API_TOKEN || "").trim();
+    }
+  }
+
   // Jika sedang berjalan di dalam iframe Apps Script asli, jangan ditimpa.
   if (window.google && window.google.script && window.google.script.run) {
     return;
@@ -72,19 +81,27 @@
           const forceGas = FORCE_GAS_FUNCTIONS.includes(prop);
           const isWorker = !forceGas && USE_WORKER && WORKER_FUNCTIONS.includes(prop);
           const endpoint = isWorker ? WORKER_URL : GAS_URL;
+          const token = getAuthToken();
+
+          const controller = typeof AbortController === "function" ? new AbortController() : null;
+          const timer = controller ? setTimeout(() => controller.abort(), TIMEOUT_MS) : null;
 
           try {
+            const payload = {
+              action: prop,
+              args: args
+            };
+            if (token) payload.token = token;
+
             const response = await fetch(endpoint, {
               method: "POST",
               redirect: "follow",
+              signal: controller ? controller.signal : undefined,
               headers: {
                 // Gunakan text/plain agar terhindar dari preflight CORS di Apps Script
                 "Content-Type": "text/plain;charset=utf-8"
               },
-              body: JSON.stringify({
-                action: prop,
-                args: args
-              })
+              body: JSON.stringify(payload)
             });
 
             if (!response.ok) {
@@ -109,11 +126,16 @@
             }
             return finalData;
           } catch (err) {
+            const finalErr = (err && err.name === "AbortError")
+              ? new Error("Koneksi ke server melewati batas waktu (" + Math.round(TIMEOUT_MS / 1000) + " detik).")
+              : err;
             if (typeof failureHandler === "function") {
-              failureHandler(err, userObject);
+              failureHandler(finalErr, userObject);
             } else {
-              console.error("[api-bridge]", prop, err);
+              console.error("[api-bridge]", prop, finalErr);
             }
+          } finally {
+            if (timer) clearTimeout(timer);
           }
         };
       }
@@ -123,5 +145,5 @@
   window.google = window.google || {};
   window.google.script = window.google.script || {};
   window.google.script.run = createRunner(null, null, null);
-  window.MZ_API_BRIDGE = { GAS_URL, WORKER_URL, FORCE_GAS_FUNCTIONS, WORKER_FUNCTIONS };
+  window.MZ_API_BRIDGE = { GAS_URL, WORKER_URL, FORCE_GAS_FUNCTIONS, WORKER_FUNCTIONS, getAuthToken };
 })();

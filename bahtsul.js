@@ -19,7 +19,7 @@ window.MZAI_MODULES.bahtsul = function(content) {
       <textarea id="masalah"
         placeholder="Tuliskan pertanyaan atau persoalan fikih yang akan dimusyawarahkan..."></textarea>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-        <button class="start-button" onclick="startDiscussion()">
+        <button id="btnMulaiMusyawarah" class="start-button" onclick="startDiscussion()">
           ✦ MULAI MUSYAWARAH (6 AGEN)
         </button>
         <button type="button" class="start-button" onclick="startDebatCepatModerator()">
@@ -56,9 +56,24 @@ window.MZAI_MODULES.bahtsul = function(content) {
     <div id="discussionStatus" class="discussion-status">
       Status: Menunggu persoalan untuk dibahas.
     </div>
+    <div id="panelisKustomBahtsul" style="margin-top:14px;"></div>
     <div id="discussionResult"></div>
   `;
+  if (typeof renderPanelisKustomBahtsul === "function") renderPanelisKustomBahtsul();
 };
+
+function renderPanelisKustomBahtsul() {
+  const box = document.getElementById("panelisKustomBahtsul");
+  if (!box || !window.MZEditorTools) return;
+  const list = window.MZEditorTools.getPanelisKustom();
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="question-box" style="padding:12px;"><strong style="color:var(--gold);font-size:12px;">🧑‍⚖️ PANELIS KUSTOM AKTIF (' + list.length + ')</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+    list.map(function(p) {
+      return '<span style="padding:5px 10px;border-radius:99px;border:1px solid rgba(228,199,134,.4);font-size:12px;background:rgba(20,91,67,.35);">' +
+        escapeHTML(p.nama || "Panelis") + ' — ' + escapeHTML(p.fokus || "Umum") + '</span>';
+    }).join("") + '</div></div>';
+}
+window.renderPanelisKustomBahtsul = renderPanelisKustomBahtsul;
 
 function pemetaanPeranAudioBahtsul(nomorSesi, namaAgen) {
   const n = String(namaAgen || "").toLowerCase();
@@ -126,7 +141,7 @@ function startDiscussion() {
   const masalah = document.getElementById("masalah").value.trim();
   const status = document.getElementById("discussionStatus");
   const output = document.getElementById("discussionResult");
-  const button = document.querySelector(".start-button");
+  const button = document.getElementById("btnMulaiMusyawarah");
 
   if (!masalah) {
     status.textContent = "Silakan tuliskan persoalan terlebih dahulu.";
@@ -137,6 +152,11 @@ function startDiscussion() {
   try {
     const tersimpan = localStorage.getItem("mzai_preferensi_keilmuan_v1");
     if (tersimpan) preferensiKeilmuan = JSON.parse(tersimpan);
+    if (window.MZEditorTools) {
+      preferensiKeilmuan.aiConfig = window.MZEditorTools.getAIConfig();
+      preferensiKeilmuan.pendampingAI = window.MZEditorTools.getPendampingAI();
+      preferensiKeilmuan.panelisKustom = window.MZEditorTools.getPanelisKustom();
+    }
   } catch (error) {
     console.error("Gagal membaca preferensi:", error);
   }
@@ -178,18 +198,15 @@ function startDiscussion() {
         output.appendChild(buatKartuSesiBahtsul(item, peranKey, hasilSesi.length - 1));
 
         if (nomorSesi === 6) {
-          const conclusion = document.createElement("div");
-          conclusion.className = "discussion-status";
-          conclusion.style.marginTop = "20px";
-          const heading = document.createElement("h3");
-          heading.textContent = "HASIL AKHIR MUSYAWARAH";
-          const text = document.createElement("div");
-          text.className = "markdown-output";
-          text.innerHTML = renderMarkdown(item.isi);
-          conclusion.appendChild(heading);
-          conclusion.appendChild(text);
-          output.appendChild(conclusion);
-
+          const lastCard = output.lastElementChild;
+          if (lastCard) {
+            lastCard.style.borderColor = "var(--gold)";
+            lastCard.style.boxShadow = "0 0 22px rgba(228,199,134,.35)";
+            const badge = document.createElement("div");
+            badge.style.cssText = "font-size:11px;font-weight:700;letter-spacing:1.2px;color:var(--gold);margin-bottom:8px;";
+            badge.textContent = "✦ HASIL AKHIR MUSYAWARAH";
+            lastCard.insertBefore(badge, lastCard.firstChild);
+          }
           status.textContent = "Musyawarah selesai. Klik 'Putar Semua Debat (Multi-Suara)' untuk mendengarkan atau simpan ke Google Drive.";
           button.disabled = false;
           button.textContent = "✦ MULAI MUSYAWARAH LAGI";

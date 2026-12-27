@@ -125,12 +125,27 @@ function renderDaftarKamus() {
           <strong>Sumber:</strong> ${escapeHTML(it.sumberKitab || "-")}
         </p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-          <button type="button" class="start-button" style="padding:5px 10px;font-size:12px;" onclick="tampilkanRelasiKamus('${escapeHTML(it.id || "")}')">🕸️ Lihat Relasi</button>
-          <button type="button" class="start-button" style="padding:5px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bacaAudio('${escapeHTML(it.kataArab || "")} — ${escapeHTML(it.arti || "")}', {peran:'moderator'})">🔊 Audio</button>
-          ${it.status !== "Terverifikasi" ? `<button type="button" class="start-button" style="padding:5px 10px;font-size:12px;" onclick="verifikasiEntriKamusUI('${escapeHTML(it.id || "")}')">✓ Verifikasi (Ustadz)</button>` : ""}
+          <button type="button" class="start-button mz-kms-btn-relasi" data-id="${escapeHTML(it.id || "")}" style="padding:5px 10px;font-size:12px;">🕸️ Lihat Relasi</button>
+          <button type="button" class="start-button mz-kms-btn-audio" data-id="${escapeHTML(it.id || "")}" style="padding:5px 10px;font-size:12px;">🔊 Audio</button>
+          ${it.status !== "Terverifikasi" ? `<button type="button" class="start-button mz-kms-btn-verif" data-id="${escapeHTML(it.id || "")}" style="padding:5px 10px;font-size:12px;">✓ Verifikasi (Ustadz)</button>` : ""}
         </div>
       </div>`;
   }).join("");
+
+  wadah.querySelectorAll(".mz-kms-btn-relasi").forEach(function(btn) {
+    btn.onclick = function() { tampilkanRelasiKamus(btn.dataset.id); };
+  });
+  wadah.querySelectorAll(".mz-kms-btn-audio").forEach(function(btn) {
+    btn.onclick = function() {
+      const target = (window.mzKamusCache || []).find(function(x) { return x.id === btn.dataset.id; });
+      if (target && window.MZEditorTools) {
+        window.MZEditorTools.bacaAudio((target.kataArab || "") + " — " + (target.arti || ""), { peran: "moderator" });
+      }
+    };
+  });
+  wadah.querySelectorAll(".mz-kms-btn-verif").forEach(function(btn) {
+    btn.onclick = function() { verifikasiEntriKamusUI(btn.dataset.id); };
+  });
 }
 
 function tampilkanRelasiKamus(id) {
@@ -140,7 +155,7 @@ function tampilkanRelasiKamus(id) {
   const rels = String(target.relasi || "").split(/[,،]+/).map(function(s) { return s.trim(); }).filter(Boolean);
   const chips = rels.length
     ? rels.map(function(r) {
-        return '<span style="display:inline-block;padding:6px 12px;margin:4px;border-radius:99px;border:1px solid var(--gold);background:rgba(20,91,67,.45);cursor:pointer;font-family:Amiri,serif;font-size:17px;" onclick="document.getElementById(\'cariKamusInput\').value=\'' + escapeHTML(r) + '\';renderDaftarKamus();">' + escapeHTML(r) + '</span>';
+        return '<span class="mz-kms-relasi-chip" data-term="' + escapeHTML(r) + '" style="display:inline-block;padding:6px 12px;margin:4px;border-radius:99px;border:1px solid var(--gold);background:rgba(20,91,67,.45);cursor:pointer;font-family:Amiri,serif;font-size:17px;">' + escapeHTML(r) + '</span>';
       }).join('<span style="opacity:.7;">↔</span>')
     : '<span style="opacity:.75;">Belum ada relasi tercatat.</span>';
   box.innerHTML =
@@ -149,6 +164,13 @@ function tampilkanRelasiKamus(id) {
     '<div style="margin:6px 0;font-size:12px;opacity:.85;">Akar Kata: ' + escapeHTML(target.akarKata || "-") + ' &bull; Sumber: ' + escapeHTML(target.sumberKitab || "-") + '</div>' +
     '<div style="margin:8px 0;">⬇️ terhubung dengan ⬇️</div>' +
     '<div>' + chips + '</div></div>';
+  box.querySelectorAll(".mz-kms-relasi-chip").forEach(function(chip) {
+    chip.onclick = function() {
+      const inp = document.getElementById("cariKamusInput");
+      if (inp) inp.value = chip.dataset.term || "";
+      renderDaftarKamus();
+    };
+  });
 }
 
 function muatKamusDariDrive() {
@@ -210,7 +232,13 @@ function verifikasiEntriKamusUI(id) {
     google.script.run
       .withSuccessHandler(function() { if (st) st.textContent = "Entri kamus diverifikasi & tersimpan di Google Drive."; })
       .withFailureHandler(function(e) { if (st) st.textContent = "Gagal simpan status verifikasi: " + (e.message || e); })
-      .verifikasiEntriKamusDrive(id);
+      .verifikasiEntriKamusDrive(id, (function() {
+        try {
+          const p = JSON.parse(localStorage.getItem("mzai_profil_pengguna_v1") || "{}");
+          const r = localStorage.getItem("mz_user_role_v1") || "Ustadz";
+          return p.nama ? (p.nama + " (" + r + ")") : r;
+        } catch (e) { return "Ustadz"; }
+      })());
   } else if (st) {
     st.textContent = "Status diubah menjadi Terverifikasi (lokal sesi ini).";
   }
@@ -259,19 +287,65 @@ function pastikanModalKamus() {
 function bukaDrawerKamus(kataAwal) {
   pastikanModalKamus();
   const body = document.getElementById("mzKamusDrawerBody");
-  if (body && typeof window.MZAI_MODULES.kamus === "function") {
-    window.MZAI_MODULES.kamus(body);
-  }
   let terpilih = String(kataAwal || "").trim();
   if (!terpilih && window.getSelection) {
     terpilih = String(window.getSelection().toString() || "").trim();
   }
-  if (terpilih) {
-    const inp = document.getElementById("cariKamusInput");
-    if (inp) {
-      inp.value = terpilih;
-      if (typeof renderDaftarKamus === "function") renderDaftarKamus();
+  if (body) {
+    // Gunakan ID terpisah di dalam drawer agar tidak bentrok dengan halaman Kamus
+    body.innerHTML =
+      '<div class="question-box" style="margin-top:0;">' +
+      '  <input id="drawerCariKamusInput" type="text" dir="auto" placeholder="Cari kata Arab, arti Indonesia, atau akar kata..." style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.28);color:#f5f0e5;">' +
+      '  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
+      '    <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;width:auto!important;" id="drawerBtnSyncKamus">☁️ Sinkron Drive</button>' +
+      '    <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;width:auto!important;" id="drawerBtnBukaPenuh">↗ Buka Halaman Penuh</button>' +
+      '  </div>' +
+      '</div>' +
+      '<div id="drawerDaftarKamus" style="margin-top:10px;"></div>';
+
+    const inp = document.getElementById("drawerCariKamusInput");
+    const listBox = document.getElementById("drawerDaftarKamus");
+    function renderDrawer() {
+      const q = normAkarKamus((inp && inp.value || "").trim());
+      const rows = (window.mzKamusCache || []).filter(function(item) {
+        if (!q) return true;
+        return normAkarKamus([item.kataArab, item.kataGundul, item.akarKata, item.arti, item.relasi, item.sumberKitab].join(" ")).includes(q);
+      });
+      if (!rows.length) {
+        listBox.innerHTML = '<div class="agent-card"><p>Tidak ada entri kamus yang cocok.</p></div>';
+        return;
+      }
+      listBox.innerHTML = rows.slice(0, 20).map(function(it) {
+        return '<div class="agent-card" style="margin-top:8px;text-align:left;padding:12px;">' +
+          '<strong dir="rtl" style="font-family:Amiri,serif;font-size:22px;color:var(--gold);">' + escapeHTML(it.kataArab || "") + '</strong>' +
+          '<p style="margin:4px 0;font-size:13px;">' + escapeHTML(it.arti || "-") + '</p>' +
+          '<p style="margin:0;font-size:11px;opacity:.8;">Akar: ' + escapeHTML(it.akarKata || "-") + ' &bull; ' + escapeHTML(it.fanIlmu || "Umum") + ' &bull; ' + escapeHTML(it.sumberKitab || "-") + '</p>' +
+          '</div>';
+      }).join("");
     }
+    if (inp) {
+      if (terpilih) inp.value = terpilih;
+      inp.oninput = renderDrawer;
+    }
+    const btnSync = document.getElementById("drawerBtnSyncKamus");
+    if (btnSync) btnSync.onclick = function() {
+      if (window.MZEditorTools) {
+        window.MZEditorTools.ambilDaftarKamus().then(function(res) {
+          const dariDrive = (res && res.entri) || [];
+          const seen = new Set();
+          window.mzKamusCache = dariDrive.concat(MZ_KAMUS_STARTER).filter(function(item) {
+            const k = item.id || item.kataArab;
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          renderDrawer();
+        }).catch(function() {});
+      }
+    };
+    const btnPenuh = document.getElementById("drawerBtnBukaPenuh");
+    if (btnPenuh) btnPenuh.onclick = function() { tutupDrawerKamus(); if (typeof openPage === "function") openPage("kamus"); };
+    renderDrawer();
   }
   const modal = document.getElementById("mzKamusDrawerBackdrop");
   if (modal) modal.classList.add("open");
@@ -299,8 +373,8 @@ window.tutupDrawerKamus = tutupDrawerKamus;
       btn.onclick = function() { bukaDrawerKamus(); };
       readerBar.insertBefore(btn, readerBar.firstChild);
     }
-    // 2. Di Pencarian Ibarat (#hasilIbarah / #hasilCariIbarat / #statusIbarah)
-    const ibarahArea = document.getElementById("hasilIbarah") || document.getElementById("statusIbarah") || document.getElementById("hasilPencarianIbarat");
+    // 2. Di Pencarian Ibarat (#hasilIbarat / #statusIbarat)
+    const ibarahArea = document.getElementById("hasilIbarat") || document.getElementById("statusIbarat") || document.getElementById("hasilIbarah");
     if (ibarahArea && ibarahArea.parentNode && !document.getElementById("mzBtnKamusIbarah")) {
       const b = document.createElement("button");
       b.id = "mzBtnKamusIbarah";
@@ -323,6 +397,13 @@ window.tutupDrawerKamus = tutupDrawerKamus;
       arsipBaca.insertBefore(ba, arsipBaca.firstChild);
     }
   }
-  window.__mzKamusBtnObserver = new MutationObserver(pasang);
+  let __mzKamusObsTimer = null;
+  window.__mzKamusBtnObserver = new MutationObserver(function() {
+    if (__mzKamusObsTimer) return;
+    __mzKamusObsTimer = setTimeout(function() {
+      __mzKamusObsTimer = null;
+      pasang();
+    }, 180);
+  });
   window.__mzKamusBtnObserver.observe(document.body, { childList: true, subtree: true });
 })();

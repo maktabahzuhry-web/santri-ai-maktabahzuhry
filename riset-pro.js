@@ -80,6 +80,7 @@ window.MZAI_MODULES.risetpro = function(content) {
           📸 Pilih Banyak Foto
           <input type="file" accept="image/*" multiple style="display:none" onchange="mulaiBatchOcrKitab(this.files)">
         </label>
+        <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="batalBatchOcrKitab()">⏹ Batal</button>
         <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="simpanSemuaBatchOcrKeDrive()">☁️ Simpan Batch ke Drive</button>
       </div>
       <div id="statusBatchOcr" style="font-size:12px;color:var(--gold);margin-top:8px;">Siap menerima antrean foto multi-halaman.</div>
@@ -168,6 +169,13 @@ function eksporMuqaranahPDF() {
   window.MZEditorTools && window.MZEditorTools.eksporCetakPDF("Muqaranah 4 Mazhab: " + topik, html, { isHtml: true });
 }
 
+window.mzBatchOcrCancelled = false;
+function batalBatchOcrKitab() {
+  window.mzBatchOcrCancelled = true;
+  const st = document.getElementById("statusBatchOcr");
+  if (st) st.textContent = "Menghentikan antrean Batch OCR...";
+}
+
 async function mulaiBatchOcrKitab(fileList) {
   const files = Array.from(fileList || []);
   const st = document.getElementById("statusBatchOcr");
@@ -175,24 +183,35 @@ async function mulaiBatchOcrKitab(fileList) {
   if (!files.length || !window.MZEditorTools) return;
 
   window.mzBatchOcrQueue = [];
+  window.mzBatchOcrCancelled = false;
   if (wadah) wadah.innerHTML = "";
-  for (let i = 0; i < files.length; i++) {
-    if (st) st.textContent = "Memproses batch OCR halaman " + (i + 1) + " dari " + files.length + "...";
-    try {
-      const hasil = await window.MZEditorTools.ocrKeTarget(files[i], null, { lang: "ara+ind" });
-      window.mzBatchOcrQueue.push({ halaman: i + 1, namaFile: files[i].name, teks: hasil || "" });
+  let gagal = 0;
+
+  await window.MZEditorTools.batchOcrFiles(files, {
+    lang: "ara+ind",
+    shouldCancel: function() { return !!window.mzBatchOcrCancelled; },
+    onStatus: function(msg) { if (st) st.textContent = msg; },
+    onPageDone: function(item, i) {
+      window.mzBatchOcrQueue.push(item);
+      if (item.error) gagal++;
       const card = document.createElement("div");
       card.className = "agent-card";
       card.style.marginTop = "8px";
+      const errNote = item.error
+        ? '<p style="color:#ff9e9e;font-size:12px;margin:4px 0;">Gagal OCR: ' + escapeHTML(item.error) + '</p>'
+        : '';
       card.innerHTML =
-        '<strong>Halaman ' + (i + 1) + ' (' + escapeHTML(files[i].name) + ')</strong>' +
-        '<textarea id="batchPage_' + i + '" dir="rtl" style="width:100%;min-height:110px;margin-top:6px;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#f5f0e5;font-family:Amiri,serif;font-size:18px;">' + escapeHTML(hasil || "") + '</textarea>';
+        '<strong>Halaman ' + item.halaman + ' (' + escapeHTML(item.namaFile) + ')</strong>' + errNote +
+        '<textarea id="batchPage_' + i + '" dir="rtl" style="width:100%;min-height:110px;margin-top:6px;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#f5f0e5;font-family:Amiri,serif;font-size:18px;">' + escapeHTML(item.teks || "") + '</textarea>';
       if (wadah) wadah.appendChild(card);
-    } catch (e) {
-      window.mzBatchOcrQueue.push({ halaman: i + 1, namaFile: files[i].name, teks: "" });
     }
+  });
+
+  if (st) {
+    st.textContent = window.mzBatchOcrCancelled
+      ? "Batch OCR dihentikan. " + window.mzBatchOcrQueue.length + " halaman sudah diproses."
+      : "Batch OCR selesai (" + window.mzBatchOcrQueue.length + " halaman" + (gagal ? ", " + gagal + " gagal" : "") + "). Silakan review sebelum disimpan.";
   }
-  if (st) st.textContent = "Batch OCR selesai (" + files.length + " halaman). Silakan review/edit tiap halaman sebelum disimpan.";
 }
 
 function simpanSemuaBatchOcrKeDrive() {
@@ -243,6 +262,15 @@ function simpanPanelisKustomUI() {
     return;
   }
   const data = { nama: nama, fokus: fokus, pitch: pitch, dibuatPada: new Date().toISOString() };
+  try {
+    const existing = JSON.parse(localStorage.getItem("mz_panelis_kustom_v1") || "[]");
+    const arr = Array.isArray(existing) ? existing : [];
+    const idx = arr.findIndex(function(x) { return String(x.nama || "").toLowerCase() === nama.toLowerCase(); });
+    if (idx >= 0) arr[idx] = data;
+    else arr.push(data);
+    localStorage.setItem("mz_panelis_kustom_v1", JSON.stringify(arr));
+    if (typeof renderPanelisKustomBahtsul === "function") renderPanelisKustomBahtsul();
+  } catch (e) {}
   window.MZEditorTools && window.MZEditorTools.simpanJsonKeDrive("Panelis_Kustom", nama, data, st);
 }
 
@@ -256,3 +284,5 @@ window.ekstrakBentukDasarArab = ekstrakBentukDasarArab;
 window.jalankanNormalisasiAkar = jalankanNormalisasiAkar;
 window.simpanPanelisKustomUI = simpanPanelisKustomUI;
 
+
+window.batalBatchOcrKitab = batalBatchOcrKitab;

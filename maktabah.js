@@ -2518,9 +2518,7 @@ function simpanOcrKitabKeDrive() {
     if (statusEl) statusEl.textContent = "Gagal simpan ke Google Drive: " + (err.message || err);
   });
 }
-window.jalankanOcrFotoKitabMaktabah = jalankanOcrFotoKitabMaktabah;
-window.kirimOcrKeEditorKitab = kirimOcrKeEditorKitab;
-window.simpanOcrKitabKeDrive = simpanOcrKitabKeDrive;
+
 
 
 /* =========================================================
@@ -2591,19 +2589,31 @@ function simpanKataTerpilihKeKamus(sourceElId, statusElId) {
   window.MZEditorTools.simpanEntriKamus(entri, st);
 }
 
-window.mzHarakatDisembunyikan = false;
-window.mzBackupTeksBerharakat = "";
+window.mzHarakatStateByPage = {};
 
 function toggleHarakatReaderKitab() {
   const kanvas = document.getElementById("isiHalamanArab");
   if (!kanvas || !window.MZEditorTools) return;
-  if (!window.mzHarakatDisembunyikan) {
-    window.mzBackupTeksBerharakat = kanvas.innerHTML;
-    kanvas.innerHTML = window.MZEditorTools.hapusHarakat(kanvas.innerHTML);
-    window.mzHarakatDisembunyikan = true;
-  } else if (window.mzBackupTeksBerharakat) {
-    kanvas.innerHTML = window.mzBackupTeksBerharakat;
-    window.mzHarakatDisembunyikan = false;
+  const pageKey = String(window.idKitabAktif || "KTB") + "|" + String(window.nomorHalamanAktif || window.indexHalamanAktif || 0);
+  const state = window.mzHarakatStateByPage[pageKey];
+  if (!state || !state.hidden) {
+    const snapshots = [];
+    const walker = document.createTreeWalker(kanvas, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/.test(node.nodeValue)) {
+        snapshots.push({ node: node, original: node.nodeValue });
+        node.nodeValue = window.MZEditorTools.hapusHarakat(node.nodeValue);
+      }
+    }
+    window.mzHarakatStateByPage[pageKey] = { hidden: true, snapshots: snapshots };
+  } else {
+    state.snapshots.forEach(function(entry) {
+      if (entry.node && entry.node.parentNode) {
+        entry.node.nodeValue = entry.original;
+      }
+    });
+    window.mzHarakatStateByPage[pageKey] = { hidden: false, snapshots: [] };
   }
 }
 
@@ -2646,6 +2656,8 @@ function simpanBookmarkCatatanKitab() {
 }
 
 window.jalankanOcrFotoKitabMaktabah = jalankanOcrFotoKitabMaktabah;
+window.kirimOcrKeEditorKitab = kirimOcrKeEditorKitab;
+window.simpanOcrKitabKeDrive = simpanOcrKitabKeDrive;
 window.toggleHarakatTeksOcrKitab = toggleHarakatTeksOcrKitab;
 window.indeksOcrKitabKeIbarat = indeksOcrKitabKeIbarat;
 window.simpanKataTerpilihKeKamus = simpanKataTerpilihKeKamus;
@@ -2655,19 +2667,24 @@ window.simpanBookmarkCatatanKitab = simpanBookmarkCatatanKitab;
 
 (function observeReaderToolbar() {
   if (window.__mzReaderToolbarObserver) return;
+  let __mzReaderObsTimer = null;
   window.__mzReaderToolbarObserver = new MutationObserver(function() {
-    const isi = document.getElementById("isiHalamanArab");
-    if (!isi || document.getElementById("mzReaderSantriBar")) return;
-    const bar = document.createElement("div");
-    bar.id = "mzReaderSantriBar";
-    bar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px;padding:8px;border-radius:10px;border:1px solid rgba(228,199,134,.4);background:rgba(10,45,34,.85);";
-    bar.innerHTML =
-      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="toggleHarakatReaderKitab()">◌ Toggle Harakat</button>' +
-      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanKataTerpilihKeKamus(null,null)">📖 + Draf Kamus</button>' +
-      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanBookmarkCatatanKitab()">🔖 Bookmark & Ta\'liq</button>' +
-      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="pinHalamanKitabOffline()">📌 Pin Offline</button>' +
-      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||\'Halaman Kitab\', document.getElementById(\'isiHalamanArab\').innerHTML)">📄 PDF</button>';
-    isi.parentNode.insertBefore(bar, isi);
+    if (__mzReaderObsTimer) return;
+    __mzReaderObsTimer = setTimeout(function() {
+      __mzReaderObsTimer = null;
+      const isi = document.getElementById("isiHalamanArab");
+      if (!isi || document.getElementById("mzReaderSantriBar")) return;
+      const bar = document.createElement("div");
+      bar.id = "mzReaderSantriBar";
+      bar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px;padding:8px;border-radius:10px;border:1px solid rgba(228,199,134,.4);background:rgba(10,45,34,.85);";
+      bar.innerHTML =
+        '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="toggleHarakatReaderKitab()">◌ Toggle Harakat</button>' +
+        '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanKataTerpilihKeKamus(null,null)">📖 + Draf Kamus</button>' +
+        '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanBookmarkCatatanKitab()">🔖 Bookmark & Ta\'liq</button>' +
+        '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="pinHalamanKitabOffline()">📌 Pin Offline</button>' +
+        '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||\'Halaman Kitab\', document.getElementById(\'isiHalamanArab\').innerHTML)">📄 PDF</button>';
+      isi.parentNode.insertBefore(bar, isi);
+    }, 180);
   });
   window.__mzReaderToolbarObserver.observe(document.body, { childList: true, subtree: true });
 })();

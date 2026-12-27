@@ -1,7 +1,8 @@
-const CACHE_NAME = "santri-ai-v16";
+const CACHE_NAME = "santri-ai-v17";
 const ASSETS = [
   "./",
   "./index.html",
+  "./theme-sync.css",
   "./editor-tools.js",
   "./app-config.js",
   "./api-bridge.js",
@@ -38,8 +39,10 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (response && response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return response;
       })
       .catch(() => caches.match(event.request))

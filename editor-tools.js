@@ -52,9 +52,19 @@
     agenF:     { pitch: 1.04, rate: 0.96, label: "AI Kesimpulan" }
   };
 
+  var __mzVoicesCache = [];
+  if ("speechSynthesis" in window) {
+    try {
+      __mzVoicesCache = window.speechSynthesis.getVoices() || [];
+      window.speechSynthesis.addEventListener("voiceschanged", function () {
+        __mzVoicesCache = window.speechSynthesis.getVoices() || [];
+      });
+    } catch (e) {}
+  }
+
   function cariSuara(lang) {
     if (!("speechSynthesis" in window)) return null;
-    var voices = window.speechSynthesis.getVoices() || [];
+    var voices = (__mzVoicesCache && __mzVoicesCache.length) ? __mzVoicesCache : (window.speechSynthesis.getVoices() || []);
     if (!voices.length) return null;
     var exact = voices.find(function (v) { return v.lang && v.lang.toLowerCase() === lang.toLowerCase(); });
     if (exact) return exact;
@@ -357,7 +367,11 @@
   T.tampilkanPreviewGambar = function (file, imgId) {
     var img = document.getElementById(imgId);
     if (!img || !file) return;
+    if (img.dataset && img.dataset.blobUrl) {
+      try { URL.revokeObjectURL(img.dataset.blobUrl); } catch (e) {}
+    }
     var url = URL.createObjectURL(file);
+    if (img.dataset) img.dataset.blobUrl = url;
     img.src = url;
     img.style.display = "block";
     var wrap = img.closest(".mz-ocr-preview-wrap");
@@ -397,14 +411,111 @@
     return String(teks || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
   };
 
+  // Helper escape HTML & sanitasi HTML ringan tanpa dependency eksternal
+  T.escapeHtml = function (str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
+
+  T.sanitizeHtml = function (dirtyHtml) {
+    var raw = String(dirtyHtml || "");
+    if (!raw) return "";
+    try {
+      var tpl = document.createElement("template");
+      tpl.innerHTML = raw;
+      var forbidden = tpl.content.querySelectorAll("script, iframe, object, embed, link, meta, base, form");
+      forbidden.forEach(function (el) { el.remove(); });
+      tpl.content.querySelectorAll("*").forEach(function (el) {
+        Array.from(el.attributes).forEach(function (attr) {
+          var name = attr.name.toLowerCase();
+          var val = String(attr.value || "").trim().toLowerCase();
+          if (name.startsWith("on") || ((name === "href" || name === "src" || name === "xlink:href") && val.startsWith("javascript:"))) {
+            el.removeAttribute(attr.name);
+          }
+        });
+      });
+      return tpl.innerHTML;
+    } catch (e) {
+      return T.escapeHtml(raw);
+    }
+  };
+
+  // Helper baca konfigurasi AI, pendamping, profil & panelis kustom
+  T.getAIConfig = function () {
+    try { return JSON.parse(localStorage.getItem("mzai_multi_ai") || "{}"); } catch (e) { return {}; }
+  };
+  T.getPendampingAI = function () {
+    try { return JSON.parse(localStorage.getItem("mzai_pendamping") || "{}"); } catch (e) { return {}; }
+  };
+  T.getProfilPengguna = function () {
+    try { return JSON.parse(localStorage.getItem("mzai_profil_pengguna_v1") || "{}"); } catch (e) { return {}; }
+  };
+  T.getPanelisKustom = function () {
+    try {
+      var arr = JSON.parse(localStorage.getItem("mz_panelis_kustom_v1") || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  };
+
+  // Batch OCR dengan reuse 1 worker Tesseract.js agar jauh lebih cepat
+  T.batchOcrFiles = async function (files, opsi) {
+    var cfg = opsi || {};
+    var list = Array.from(files || []);
+    var results = [];
+    if (!list.length) return results;
+    var worker = null;
+    try {
+      if (cfg.onStatus) cfg.onStatus("Memuat mesin OCR (Tesseract.js)...");
+      await new Promise(function (resolve, reject) {
+        var url = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        if (document.querySelector('script[src="' + url + '"]') && window.Tesseract) return resolve();
+        var s = document.createElement("script");
+        s.src = url;
+        s.onload = resolve;
+        s.onerror = function () { reject(new Error("Gagal memuat Tesseract.js")); };
+        document.head.appendChild(s);
+      });
+      if (window.Tesseract && typeof window.Tesseract.createWorker === "function") {
+        worker = await window.Tesseract.createWorker(cfg.lang || "ara+ind");
+      }
+      for (var i = 0; i < list.length; i++) {
+        if (cfg.shouldCancel && cfg.shouldCancel()) break;
+        if (cfg.onStatus) cfg.onStatus("Memproses halaman " + (i + 1) + " dari " + list.length + " (" + list[i].name + ")...");
+        try {
+          var res = worker
+            ? await worker.recognize(list[i])
+            : await window.Tesseract.recognize(list[i], cfg.lang || "ara+ind");
+          var teks = (res && res.data && res.data.text) ? res.data.text.trim() : "";
+          var item = { halaman: i + 1, namaFile: list[i].name, teks: teks, error: null };
+          results.push(item);
+          if (cfg.onPageDone) cfg.onPageDone(item, i);
+        } catch (pageErr) {
+          var errItem = { halaman: i + 1, namaFile: list[i].name, teks: "", error: String(pageErr && pageErr.message ? pageErr.message : pageErr) };
+          results.push(errItem);
+          if (cfg.onPageDone) cfg.onPageDone(errItem, i);
+        }
+      }
+    } finally {
+      if (worker && typeof worker.terminate === "function") {
+        try { await worker.terminate(); } catch (e) {}
+      }
+    }
+    return results;
+  };
+
   // Ekspor PDF siap cetak (HTML -> window.print dengan layout RTL Pesantren)
   T.eksporCetakPDF = function (judul, isiHtmlAtauTeks, opsi) {
     var cfg = opsi || {};
+    var safeTitle = T.escapeHtml(judul || "Dokumen Santri AI");
     var isHtml = cfg.isHtml !== false && /<[a-z][\s\S]*>/i.test(isiHtmlAtauTeks);
     var bodyContent = isHtml
-      ? isiHtmlAtauTeks
+      ? T.sanitizeHtml(isiHtmlAtauTeks)
       : "<pre style='white-space:pre-wrap;font-family:inherit;line-height:1.9;'>" +
-        String(isiHtmlAtauTeks || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") +
+        T.escapeHtml(isiHtmlAtauTeks || "") +
         "</pre>";
     var w = window.open("", "_blank");
     if (!w) {
@@ -413,7 +524,7 @@
     }
     w.document.write(
       '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">' +
-      '<title>' + String(judul || "Dokumen Santri AI") + '</title>' +
+      '<title>' + safeTitle + '</title>' +
       '<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">' +
       '<style>' +
       'body{font-family:Georgia,Calibri,serif;color:#1b1a17;margin:28px 34px;line-height:1.85;font-size:13pt;}' +
@@ -426,7 +537,7 @@
       '.footer{margin-top:26px;font-size:9pt;color:#777;text-align:center;border-top:1px solid #ddd;padding-top:8px;}' +
       '@media print{body{margin:16mm;}}' +
       '</style></head><body>' +
-      '<div class="header"><h1>' + String(judul || "Dokumen Santri AI") + '</h1>' +
+      '<div class="header"><h1>' + safeTitle + '</h1>' +
       '<p>Santri AI — Maktabah Zuhry &bull; ' + new Date().toLocaleString("id-ID") + '</p></div>' +
       bodyContent +
       '<div class="footer">Dicetak dari Santri AI — Maktabah Zuhry</div>' +
@@ -439,18 +550,19 @@
   // Ekspor Word (.doc) kompatibel Microsoft Word & WPS Office
   T.eksporWordDoc = function (judul, isiHtmlAtauTeks) {
     var safeTitle = String(judul || "Dokumen_Santri_AI").replace(/[^\w\- ]+/g, "_").slice(0, 60);
+    var escapedTitle = T.escapeHtml(judul || "Dokumen Santri AI");
     var isHtml = /<[a-z][\s\S]*>/i.test(isiHtmlAtauTeks);
     var bodyContent = isHtml
-      ? isiHtmlAtauTeks
+      ? T.sanitizeHtml(isiHtmlAtauTeks)
       : "<pre style='white-space:pre-wrap;font-family:Calibri,Amiri,serif;line-height:1.9;'>" +
-        String(isiHtmlAtauTeks || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") +
+        T.escapeHtml(isiHtmlAtauTeks || "") +
         "</pre>";
     var docHtml =
       '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
       'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-      '<head><meta charset="utf-8"><title>' + safeTitle + '</title>' +
+      '<head><meta charset="utf-8"><title>' + escapedTitle + '</title>' +
       '<style>body{font-family:Calibri,Amiri,serif;line-height:1.8;}[dir="rtl"]{font-family:Amiri,serif;direction:rtl;text-align:right;font-size:16pt;}</style>' +
-      '</head><body><h2>' + String(judul || "Dokumen Santri AI") + '</h2>' +
+      '</head><body><h2>' + escapedTitle + '</h2>' +
       '<p style="color:#555;font-size:10pt;">Santri AI — Maktabah Zuhry | ' + new Date().toLocaleString("id-ID") + '</p><hr>' +
       bodyContent + '</body></html>';
     var blob = new Blob(["\ufeff", docHtml], { type: "application/msword" });

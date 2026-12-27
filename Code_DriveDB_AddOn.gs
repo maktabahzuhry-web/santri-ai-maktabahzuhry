@@ -67,6 +67,12 @@ function doPost(e) {
     var action = String(payload.action || "").trim();
     var args = Array.isArray(payload.args) ? payload.args : [];
 
+    // Autentikasi opsional: aktifkan dengan menyetel Script Property MZ_API_TOKEN
+    var requiredToken = PropertiesService.getScriptProperties().getProperty("MZ_API_TOKEN");
+    if (requiredToken && String(payload.token || "").trim() !== String(requiredToken).trim()) {
+      return mzJsonOut_({ ok: false, error: "Akses ditolak: token tidak valid." });
+    }
+
     if (!action || !MZ_ALLOWED_ACTIONS[action]) {
       return mzJsonOut_({ ok: false, error: "Aksi tidak diizinkan: " + action });
     }
@@ -87,6 +93,16 @@ function mzJsonOut_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function mzWithLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
@@ -268,12 +284,17 @@ function indeksOcrKeKoleksiKitab(judulKitab, nomorHalaman, isiTeks, kategori) {
   // Masukkan baris-baris paragraf ke HALAMAN KITAB
   var barisList = teks.split(/\n+/).map(function(b) { return b.trim(); }).filter(Boolean);
   var nowStr = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMddHHmmss");
-  var jumlahBlok = 0;
-  barisList.forEach(function(baris, idx) {
+  var rowsToInsert = barisList.map(function(baris, idx) {
     var idBlok = idKitab + "_H" + hal + "_B" + (idx + 1) + "_" + nowStr;
-    shHalaman.appendRow([idKitab, hal, idx + 1, "SYARAH", baris, "#000000", "{}", idBlok]);
-    jumlahBlok++;
+    return [idKitab, hal, idx + 1, "SYARAH", baris, "#000000", "{}", idBlok];
   });
+  var jumlahBlok = rowsToInsert.length;
+  if (jumlahBlok > 0) {
+    mzWithLock_(function() {
+      var startRow = shHalaman.getLastRow() + 1;
+      shHalaman.getRange(startRow, 1, jumlahBlok, rowsToInsert[0].length).setValues(rowsToInsert);
+    });
+  }
 
   // Simpan juga salinan cadangan JSON ke Drive
   simpanJsonKeDrive("Kitab_OCR", judul + "_Hal_" + hal + "_INDEXED", {
@@ -299,19 +320,21 @@ function indeksOcrKeKoleksiKitab(judulKitab, nomorHalaman, isiTeks, kategori) {
  * Simpan bookmark & catatan pinggir (ta'liq / hasyiyah) per kitab ke Google Drive
  */
 function simpanCatatanSantriKeDrive(idKitab, dataCatatan) {
-  var key = String(idKitab || "UMUM").trim().replace(/[^\w\-]+/g, "_");
-  var folder = mzGetOrCreateSubFolder_("Catatan_Santri");
-  var namaFile = "catatan_" + key + ".json";
-  var str = (typeof dataCatatan === "string") ? dataCatatan : JSON.stringify(dataCatatan, null, 2);
-  var iter = folder.getFilesByName(namaFile);
-  var file;
-  if (iter.hasNext()) {
-    file = iter.next();
-    file.setContent(str);
-  } else {
-    file = folder.createFile(namaFile, str, MimeType.PLAIN_TEXT);
-  }
-  return { ok: true, fileId: file.getId(), namaFile: file.getName(), url: file.getUrl() };
+  return mzWithLock_(function() {
+    var key = String(idKitab || "UMUM").trim().replace(/[^\w\-]+/g, "_");
+    var folder = mzGetOrCreateSubFolder_("Catatan_Santri");
+    var namaFile = "catatan_" + key + ".json";
+    var str = (typeof dataCatatan === "string") ? dataCatatan : JSON.stringify(dataCatatan, null, 2);
+    var iter = folder.getFilesByName(namaFile);
+    var file;
+    if (iter.hasNext()) {
+      file = iter.next();
+      file.setContent(str);
+    } else {
+      file = folder.createFile(namaFile, str, MimeType.PLAIN_TEXT);
+    }
+    return { ok: true, fileId: file.getId(), namaFile: file.getName(), url: file.getUrl() };
+  });
 }
 
 function ambilCatatanSantriDariDrive(idKitab) {
@@ -329,27 +352,30 @@ function ambilCatatanSantriDariDrive(idKitab) {
  * Simpan entri kata baru ke draf kamus digital (Maktabah_Zuhry_DB/Kamus_Santri/kamus_santri.json)
  */
 function simpanEntriKamusKeDrive(entriObj) {
-  var entri = (typeof entriObj === "string") ? JSON.parse(entriObj) : (entriObj || {});
-  if (!entri.kataArab && !entri.kata) throw new Error("Kata Arab wajib diisi.");
-  var folder = mzGetOrCreateSubFolder_("Kamus_Santri");
-  var namaFile = "kamus_santri.json";
-  var iter = folder.getFilesByName(namaFile);
-  var daftar = [];
-  var file = null;
-  if (iter.hasNext()) {
-    file = iter.next();
-    try { daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || []; } catch (e) { daftar = []; }
-  }
-  entri.id = entri.id || ("KMS_" + new Date().getTime());
-  entri.dibuatPada = entri.dibuatPada || new Date().toISOString();
-  daftar.unshift(entri);
-  var out = JSON.stringify(daftar, null, 2);
-  if (file) {
-    file.setContent(out);
-  } else {
-    file = folder.createFile(namaFile, out, MimeType.PLAIN_TEXT);
-  }
-  return { ok: true, fileId: file.getId(), totalEntri: daftar.length, entri: entri };
+  return mzWithLock_(function() {
+    var entri = (typeof entriObj === "string") ? JSON.parse(entriObj) : (entriObj || {});
+    if (!entri.kataArab && !entri.kata) throw new Error("Kata Arab wajib diisi.");
+    var folder = mzGetOrCreateSubFolder_("Kamus_Santri");
+    var namaFile = "kamus_santri.json";
+    var iter = folder.getFilesByName(namaFile);
+    var daftar = [];
+    var file = null;
+    if (iter.hasNext()) {
+      file = iter.next();
+      try { daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || []; } catch (e) { daftar = []; }
+    }
+    entri.id = entri.id || ("KMS_" + new Date().getTime());
+    entri.dibuatPada = entri.dibuatPada || new Date().toISOString();
+    entri.status = entri.status || "Draf";
+    daftar.unshift(entri);
+    var out = JSON.stringify(daftar, null, 2);
+    if (file) {
+      file.setContent(out);
+    } else {
+      file = folder.createFile(namaFile, out, MimeType.PLAIN_TEXT);
+    }
+    return { ok: true, fileId: file.getId(), totalEntri: daftar.length, entri: entri };
+  });
 }
 
 function ambilDaftarKamusDariDrive() {
@@ -362,20 +388,23 @@ function ambilDaftarKamusDariDrive() {
   return { ok: true, total: daftar.length, entri: daftar };
 }
 
-function verifikasiEntriKamusDrive(idEntri) {
-  var folder = mzGetOrCreateSubFolder_("Kamus_Santri");
-  var iter = folder.getFilesByName("kamus_santri.json");
-  if (!iter.hasNext()) throw new Error("kamus_santri.json belum tersedia.");
-  var file = iter.next();
-  var daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || [];
-  var updated = false;
-  daftar.forEach(function(item) {
-    if (item.id === idEntri) {
-      item.status = "Terverifikasi";
-      item.diverifikasiPada = new Date().toISOString();
-      updated = true;
-    }
+function verifikasiEntriKamusDrive(idEntri, verifiedBy) {
+  return mzWithLock_(function() {
+    var folder = mzGetOrCreateSubFolder_("Kamus_Santri");
+    var iter = folder.getFilesByName("kamus_santri.json");
+    if (!iter.hasNext()) throw new Error("kamus_santri.json belum tersedia.");
+    var file = iter.next();
+    var daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || [];
+    var updated = false;
+    daftar.forEach(function(item) {
+      if (item.id === idEntri) {
+        item.status = "Terverifikasi";
+        item.verifiedBy = String(verifiedBy || "Ustadz").trim().slice(0, 80);
+        item.diverifikasiPada = new Date().toISOString();
+        updated = true;
+      }
+    });
+    file.setContent(JSON.stringify(daftar, null, 2));
+    return { ok: true, updated: updated, idEntri: idEntri };
   });
-  file.setContent(JSON.stringify(daftar, null, 2));
-  return { ok: true, updated: updated, idEntri: idEntri };
 }

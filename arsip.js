@@ -176,6 +176,47 @@ function jalankanCariArsip() {
   google.script.run
     .withSuccessHandler(function(hasil) {
       tampilkanHasilArsip(hasil);
+      // Ikut tampilkan file OCR/dokumen yang tersimpan di Google Drive (Arsip_Musyawarah)
+      if (window.MZEditorTools && typeof window.MZEditorTools.ambilDaftarDrive === "function") {
+        window.MZEditorTools.ambilDaftarDrive("Arsip_Musyawarah").then(function(res) {
+          const files = ((res && res.files) || []).filter(function(f) {
+            return String(f.namaFile || "").toLowerCase().includes(kata.toLowerCase());
+          });
+          if (!files.length) return;
+          const area = document.getElementById("hasilArsip");
+          if (!area) return;
+          const hdr = document.createElement("h4");
+          hdr.style.cssText = "color:var(--gold);margin-top:18px;font-family:Cinzel,serif;";
+          hdr.textContent = "HASIL DARI GOOGLE DRIVE (" + files.length + ")";
+          area.appendChild(hdr);
+          files.slice(0, 10).forEach(function(f) {
+            const card = document.createElement("div");
+            card.className = "agent-card";
+            card.style.marginTop = "8px";
+            const t = document.createElement("strong");
+            t.textContent = f.namaFile;
+            const d = document.createElement("p");
+            d.style.cssText = "font-size:12px;opacity:.8;";
+            d.textContent = f.diperbarui || "";
+            const b = document.createElement("button");
+            b.className = "start-button";
+            b.textContent = "BUKA KE EDITOR OCR";
+            b.onclick = function() {
+              window.MZEditorTools.bacaFileDrive(f.fileId, document.getElementById("statusOcrArsip")).then(function(data) {
+                const ta = document.getElementById("hasilOcrArsip");
+                if (ta && data && data.isi) {
+                  ta.value = data.isi;
+                  ta.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+              });
+            };
+            card.appendChild(t);
+            card.appendChild(d);
+            card.appendChild(b);
+            area.appendChild(card);
+          });
+        }).catch(function() {});
+      }
     })
     .withFailureHandler(function(error) {
       status.textContent = "Terjadi kesalahan: " + error.message;
