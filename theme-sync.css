@@ -1220,3 +1220,251 @@ footer {
     animation: none !important;
   }
 }
+
+
+/* =====================================================================
+   11. POLISH v20:
+       - Hapus kotak pembungkus judul (.mz-judul-shape-menyatu) di SEMUA tema
+       - Sembunyikan judul utama (.hero) saat membuka menu dashboard
+       - Kotak halaman dalam (.page-view) 100% mengikuti 4 tema x 2 mode
+       - Kunci Dashboard tablet (landscape & portrait) tanpa scroll
+       - Latar belakang SVG 3D scene berlapis nyata
+   ===================================================================== */
+
+/* A. Hapus kotak hijau/gelap pembungkus judul di SEMUA 4 TEMA */
+body[data-theme] .hero,
+body[data-theme] .mz-judul-shape-menyatu,
+body[data-theme] .mz-judul-shape-menyatu::before,
+body[data-theme] .mz-judul-shape-menyatu::after {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body[data-theme] .mz-judul-shape-menyatu {
+  padding: 6px 10px 2px !important;
+  margin: 0 auto !important;
+}
+body[data-theme] .hero {
+  padding: 8px 12px 2px !important;
+  margin: 0 auto !important;
+}
+body[data-theme] .hero .subtitle,
+body[data-theme] .hero p {
+  text-shadow: var(--pk-subtitle-glow) !important;
+}
+body[data-theme][data-submode="dark"] .hero svg {
+  filter: drop-shadow(0 0 12px var(--pk-accent)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85)) !important;
+}
+body[data-theme][data-submode="light"] .hero svg {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16)) !important;
+}
+
+/* B. Sembunyikan judul utama (.hero) ketika membuka sub-menu dashboard */
+body.in-subpage .hero {
+  display: none !important;
+}
+
+/* C. Kotak pembungkus sub-halaman (.page-view) & header sub-menu 100% ikut 4 tema */
+body[data-theme] .page-view,
+body[data-theme] #pageView,
+body[data-theme] .bottom-panel,
+body[data-theme] .discussion-status {
+  background: var(--pk-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--pk-border) !important;
+  box-shadow: var(--pk-shadow-card) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  color: var(--pk-ink) !important;
+  border-radius: 18px !important;
+  max-width: 100% !important;
+  width: calc(100% - 24px) !important;
+  margin: 12px auto 18px !important;
+  box-sizing: border-box !important;
+}
+body[data-theme] #pageView .bahtsul-header,
+body[data-theme] #pageView .bahtsul-header * {
+  background: transparent !important;
+  border-color: var(--pk-border) !important;
+}
+body[data-theme] #pageView .bahtsul-header h2,
+body[data-theme] #pageView h1,
+body[data-theme] #pageView h2,
+body[data-theme] #pageView h3,
+body[data-theme] #pageContent h2,
+body[data-theme] #pageContent h3 {
+  color: var(--pk-title-color) !important;
+  text-shadow: var(--pk-title-glow) !important;
+  -webkit-text-fill-color: var(--pk-title-color) !important;
+  font-weight: 800 !important;
+}
+body[data-theme] #pageView .bahtsul-header p,
+body[data-theme] #pageView .markdown-output,
+body[data-theme] #pageContent p,
+body[data-theme] #pageContent small,
+body[data-theme] #pageContent li,
+body[data-theme] #pageContent span {
+  color: var(--pk-ink-2) !important;
+}
+body[data-theme][data-submode="light"] #pageView .bahtsul-header h2,
+body[data-theme][data-submode="light"] #pageView .bahtsul-header p,
+body[data-theme][data-submode="light"] #pageContent p,
+body[data-theme][data-submode="light"] #pageContent label {
+  text-shadow: none !important;
+  color: var(--pk-ink) !important;
+  -webkit-text-fill-color: var(--pk-ink) !important;
+  font-weight: 600 !important;
+}
+
+/* D. Kunci viewport Dashboard (tablet landscape & portrait TIDAK bisa digeser) */
+html:has(body:not(.in-subpage)),
+body:not(.in-subpage) {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+body:not(.in-subpage) .app {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+body:not(.in-subpage) .topbar {
+  flex: 0 0 auto !important;
+  padding: 8px 14px !important;
+}
+body:not(.in-subpage) .hero {
+  flex: 0 0 auto !important;
+}
+body:not(.in-subpage) #homeView {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 4px 12px 10px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+body:not(.in-subpage) #homeView .heading {
+  flex: 0 0 auto !important;
+  margin: 2px auto 8px !important;
+}
+body:not(.in-subpage) #homeView .grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+body:not(.in-subpage) footer {
+  flex: 0 0 auto !important;
+  padding: 6px 12px !important;
+  font-size: 10px !important;
+}
+
+/* Landscape tablet/desktop: 3 kolom × 2 baris mengisi penuh & rata kanan kiri */
+@media (orientation: landscape) {
+  body:not(.in-subpage) #homeView .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 14px 14px !important;
+  }
+}
+
+/* Portrait tablet/HP: 2 kolom × 3 baris berbentuk buku penuh & rata kanan kiri */
+@media (orientation: portrait) {
+  body:not(.in-subpage) #homeView .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    min-height: 0 !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+}
+
+/* Sub-halaman tetap bisa di-scroll dengan mulus */
+body.in-subpage {
+  overflow-y: auto !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+}
+
+/* E. Latar belakang SVG 3D Scene Nyata Berlapis (bukan motif datar) */
+
+/* --- 3D SCENE: JEPANG (Gunung Fuji + Torii + Bukit Sakura Berlapis) --- */
+body[data-theme="jepang"] .atmosphere {
+  background-color: #1c0820 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2316061c'/%3E%3Cstop offset='0.58' stop-color='%233d0c30'/%3E%3Cstop offset='1' stop-color='%236d1946'/%3E%3C/linearGradient%3E%3CradialGradient id='moon' cx='50%25' cy='28%25' r='22%25'%3E%3Cstop offset='0' stop-color='%23fff0f7' stop-opacity='0.9'/%3E%3Cstop offset='0.4' stop-color='%23f472b6' stop-opacity='0.35'/%3E%3Cstop offset='1' stop-color='%23f472b6' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='fuji' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fdf2f8'/%3E%3Cstop offset='0.28' stop-color='%23fbcfe8'/%3E%3Cstop offset='0.36' stop-color='%236d1946'/%3E%3Cstop offset='1' stop-color='%2328071a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='url(%23sky)'/%3E%3Ccircle cx='600' cy='210' r='240' fill='url(%23moon)'/%3E%3Ccircle cx='600' cy='210' r='82' fill='%23fff5fa' opacity='0.88'/%3E%3Cpolygon points='250,620 535,285 600,295 665,285 950,620' fill='url(%23fuji)'/%3E%3Cpath d='M0,560 Q280,450 560,555 T1200,520 L1200,720 L0,720 Z' fill='%23300820' opacity='0.78'/%3E%3Cpath d='M0,635 Q360,555 720,625 T1200,595 L1200,720 L0,720 Z' fill='%231d0414' opacity='0.92'/%3E%3Cg fill='%239d174d' opacity='0.68'%3E%3Crect x='910' y='455' width='18' height='155' rx='3'/%3E%3Crect x='1015' y='455' width='18' height='155' rx='3'/%3E%3Crect x='882' y='442' width='178' height='16' rx='6'/%3E%3Crect x='896' y='478' width='150' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+  background-position: center bottom !important;
+  animation: none !important;
+}
+body[data-theme="jepang"][data-submode="light"] .atmosphere {
+  background-color: #ffd6e6 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='skyL' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff0f6'/%3E%3Cstop offset='0.52' stop-color='%23ffd2e3'/%3E%3Cstop offset='1' stop-color='%23ffb3d0'/%3E%3C/linearGradient%3E%3CradialGradient id='sunL' cx='50%25' cy='26%25' r='24%25'%3E%3Cstop offset='0' stop-color='%23ffffff' stop-opacity='0.95'/%3E%3Cstop offset='0.5' stop-color='%23f9a8d4' stop-opacity='0.45'/%3E%3Cstop offset='1' stop-color='%23f9a8d4' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='fujiL' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='0.32' stop-color='%23ffe4f0'/%3E%3Cstop offset='0.38' stop-color='%23db5b92'/%3E%3Cstop offset='1' stop-color='%239d174d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='url(%23skyL)'/%3E%3Ccircle cx='600' cy='200' r='260' fill='url(%23sunL)'/%3E%3Cpolygon points='260,625 535,285 600,295 665,285 940,625' fill='url(%23fujiL)' opacity='0.88'/%3E%3Cpath d='M0,565 Q300,455 600,555 T1200,520 L1200,720 L0,720 Z' fill='%23f472b6' opacity='0.38'/%3E%3Cpath d='M0,630 Q360,550 720,620 T1200,590 L1200,720 L0,720 Z' fill='%23ec4899' opacity='0.28'/%3E%3Cg fill='%23be185d' opacity='0.55'%3E%3Crect x='910' y='455' width='18' height='155' rx='3'/%3E%3Crect x='1015' y='455' width='18' height='155' rx='3'/%3E%3Crect x='882' y='442' width='178' height='16' rx='6'/%3E%3Crect x='896' y='478' width='150' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+  background-position: center bottom !important;
+  animation: none !important;
+}
+
+/* --- 3D SCENE: ARAB (Lengkung Mihrab & Kubah Andalus Berlapis) --- */
+body[data-theme="arab"] .atmosphere {
+  background-color: #03150f !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='arGlow' cx='50%25' cy='28%25' r='55%25'%3E%3Cstop offset='0' stop-color='%23facc15' stop-opacity='0.28'/%3E%3Cstop offset='0.45' stop-color='%23059669' stop-opacity='0.22'/%3E%3Cstop offset='1' stop-color='%23020d09' stop-opacity='1'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='%2303150f'/%3E%3Crect width='1200' height='720' fill='url(%23arGlow)'/%3E%3Cg fill='none' stroke='%23facc15'%3E%3Cpath d='M260,720 V360 Q260,120 600,45 Q940,120 940,360 V720' stroke-opacity='0.22' stroke-width='4'/%3E%3Cpath d='M320,720 V380 Q320,175 600,105 Q880,175 880,380 V720' stroke-opacity='0.30' stroke-width='3'/%3E%3Cpath d='M390,720 V410 Q390,235 600,175 Q810,235 810,410 V720' stroke-opacity='0.18' stroke-width='2'/%3E%3Crect x='540' y='130' width='120' height='120' stroke-opacity='0.16' stroke-width='2'/%3E%3Crect x='540' y='130' width='120' height='120' transform='rotate(45 600 190)' stroke-opacity='0.16' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+body[data-theme="arab"][data-submode="light"] .atmosphere {
+  background-color: #f3ead5 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='arLight' cx='50%25' cy='25%25' r='60%25'%3E%3Cstop offset='0' stop-color='%23ffffff' stop-opacity='0.9'/%3E%3Cstop offset='0.55' stop-color='%23f5ead0' stop-opacity='0.6'/%3E%3Cstop offset='1' stop-color='%23dfd0ab' stop-opacity='1'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='url(%23arLight)'/%3E%3Cg fill='none' stroke='%23a16207'%3E%3Cpath d='M260,720 V360 Q260,120 600,45 Q940,120 940,360 V720' stroke-opacity='0.22' stroke-width='4'/%3E%3Cpath d='M320,720 V380 Q320,175 600,105 Q880,175 880,380 V720' stroke-opacity='0.28' stroke-width='3'/%3E%3Cpath d='M390,720 V410 Q390,235 600,175 Q810,235 810,410 V720' stroke-opacity='0.18' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+}
+
+/* --- 3D SCENE: JAWA (Pendopo Gebyok Kayu Jati 3D + Sorot Lampu Emas) --- */
+body[data-theme="jawa"] .atmosphere {
+  background-color: #160a04 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='jwLamp' cx='50%25' cy='10%25' r='62%25'%3E%3Cstop offset='0' stop-color='%23fbbf24' stop-opacity='0.36'/%3E%3Cstop offset='0.45' stop-color='%2378350f' stop-opacity='0.28'/%3E%3Cstop offset='1' stop-color='%23100602' stop-opacity='1'/%3E%3C/radialGradient%3E%3ClinearGradient id='pillar' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%230d0501'/%3E%3Cstop offset='0.5' stop-color='%234a250e'/%3E%3Cstop offset='1' stop-color='%230d0501'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='%23160a04'/%3E%3Crect width='1200' height='720' fill='url(%23jwLamp)'/%3E%3Crect x='90' y='0' width='64' height='720' fill='url(%23pillar)' opacity='0.88'/%3E%3Crect x='1046' y='0' width='64' height='720' fill='url(%23pillar)' opacity='0.88'/%3E%3Crect x='0' y='0' width='1200' height='36' fill='%232c1406' stroke='%23d97706' stroke-opacity='0.35'/%3E%3Cpath d='M154,68 Q600,-12 1046,68' fill='none' stroke='%23fbbf24' stroke-opacity='0.28' stroke-width='3'/%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+body[data-theme="jawa"][data-submode="light"] .atmosphere {
+  background-color: #f3e2c8 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='jwLight' cx='50%25' cy='12%25' r='65%25'%3E%3Cstop offset='0' stop-color='%23fffbeb' stop-opacity='0.95'/%3E%3Cstop offset='0.55' stop-color='%23f3e2c8' stop-opacity='0.75'/%3E%3Cstop offset='1' stop-color='%23d7b384' stop-opacity='1'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='url(%23jwLight)'/%3E%3Crect x='90' y='0' width='56' height='720' fill='%23b45309' opacity='0.18'/%3E%3Crect x='1054' y='0' width='56' height='720' fill='%23b45309' opacity='0.18'/%3E%3Cpath d='M146,68 Q600,-10 1054,68' fill='none' stroke='%2392400e' stroke-opacity='0.28' stroke-width='3'/%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+}
+
+/* --- 3D SCENE: JARVIS (Terowongan Cincin Hologram 3D) --- */
+body[data-theme="jarvis"] .atmosphere {
+  background-color: #020814 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='jvCore' cx='50%25' cy='38%25' r='55%25'%3E%3Cstop offset='0' stop-color='%2338bdf8' stop-opacity='0.34'/%3E%3Cstop offset='0.45' stop-color='%230284c7' stop-opacity='0.16'/%3E%3Cstop offset='1' stop-color='%23020814' stop-opacity='1'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='%23020814'/%3E%3Crect width='1200' height='720' fill='url(%23jvCore)'/%3E%3Cg fill='none' stroke='%2338bdf8'%3E%3Ccircle cx='600' cy='290' r='160' stroke-opacity='0.30' stroke-width='2'/%3E%3Ccircle cx='600' cy='290' r='260' stroke-opacity='0.22' stroke-width='1.6' stroke-dasharray='18 12'/%3E%3Ccircle cx='600' cy='290' r='390' stroke-opacity='0.14' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+body[data-theme="jarvis"][data-submode="light"] .atmosphere {
+  background-color: #dbeeff !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='jvLight' cx='50%25' cy='35%25' r='60%25'%3E%3Cstop offset='0' stop-color='%23ffffff' stop-opacity='0.95'/%3E%3Cstop offset='0.55' stop-color='%23d8edff' stop-opacity='0.7'/%3E%3Cstop offset='1' stop-color='%23b6dcf9' stop-opacity='1'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='720' fill='url(%23jvLight)'/%3E%3Cg fill='none' stroke='%230284c7'%3E%3Ccircle cx='600' cy='290' r='160' stroke-opacity='0.28' stroke-width='2'/%3E%3Ccircle cx='600' cy='290' r='260' stroke-opacity='0.20' stroke-width='1.6' stroke-dasharray='18 12'/%3E%3Ccircle cx='600' cy='290' r='390' stroke-opacity='0.12' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: cover !important;
+}
