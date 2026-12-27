@@ -5,13 +5,16 @@
    -> Opsional: Endpoint AI ke Cloudflare Worker
 ========================================================= */
 (function () {
+  const CFG = window.MZ_CONFIG || {};
   const GAS_URL =
+    CFG.GAS_WEBAPP_URL ||
     "https://script.google.com/macros/s/AKfycbyeXQfWKLsCfEfjqvJk0Eq5r2UhUJoy-1sFxVncNQn136cFC5sCkUH3X8H49p5FTcJhQg/exec";
 
-  // Jika nanti sudah siap memakai Cloudflare Worker untuk endpoint AI,
-  // ubah USE_WORKER menjadi true dan sesuaikan WORKER_URL / daftar fungsinya.
+  // Endpoint AI diarahkan ke Cloudflare Worker utama Santri AI (diambil dari app-config.js)
   const USE_WORKER = true;
-  const WORKER_URL = "https://<url-worker-santri-ai-anda>.workers.dev";
+  const WORKER_URL =
+    CFG.WORKER_API_URL ||
+    "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
   const WORKER_FUNCTIONS = [
     "jalankanSatuSesiBahtsul",
     "prosesKomparasiPendapatAI",
