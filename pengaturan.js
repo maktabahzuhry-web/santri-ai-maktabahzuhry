@@ -320,7 +320,6 @@ function bukaPengaturan(menu) {
   if (menu === "tampilan") {
     muatPilihanTemaMZAI();
     muatBackgroundMZAI();
-    muatPengaturanWarnaMZAI();
     muatTipografiTambahanMZAI();
   }
   if (menu === "profil") muatProfilPenggunaMZAI();
@@ -386,46 +385,8 @@ function buatHtmlPengaturanTampilan(temaAktif) {
           Tema aktif: <strong>${String(temaAktif || "jarvis").toUpperCase()}</strong>
         </div>
       </div>
-
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">02 · LATAR BELAKANG &amp; ANIMASI</h3>
-        <p style="font-size:12px;line-height:1.55;margin:0;opacity:.9;">
-          Latar belakang kini menggunakan <strong>tema murni CSS + SVG beranimasi</strong> (tanpa gambar eksternal) sehingga aplikasi jauh lebih ringan, tajam di semua ukuran layar, dan seluruh kotak otomatis menyesuaikan 4 tema yang dipilih.
-        </p>
-        <p id="mzaiBackgroundStatus" style="font-size:11px;margin-top:8px;opacity:.8;"></p>
-      </div>
-
-      <div class="mzai-panel">
-        <h3 class="mzai-section-title">03 · WARNA DAN AKSEN</h3>
-        <div class="mzc-color-grid">
-          <div class="mzc-setting-item">
-            <label>GRADASI AKSEN UTAMA</label>
-            <div class="mzc-color-pair">
-              <div><small>WARNA 1</small><input type="color" id="mzaiWarnaAksen" value="#e4c786"></div>
-              <div><small>WARNA 2</small><input type="color" id="mzaiWarnaAksen2" value="#b18a53"></div>
-            </div>
-          </div>
-          <div class="mzc-setting-item">
-            <label>GRADASI TOMBOL &amp; IKON</label>
-            <div class="mzc-color-pair">
-              <div><small>WARNA 1</small><input type="color" id="mzaiWarnaTombol" value="#c6a568"></div>
-              <div><small>WARNA 2</small><input type="color" id="mzaiWarnaTombol2" value="#947044"></div>
-            </div>
-          </div>
-        </div>
-        <div class="mzc-setting-item mzc-transparency" style="margin-top:12px;">
-          <label for="mzaiTransparansi">TRANSPARANSI PANEL</label>
-          <input type="range" id="mzaiTransparansi" min="40" max="100" value="85" step="5" oninput="ubahTransparansiMZAI(this.value)">
-          <span id="mzaiLabelTransparansi" style="font-size:10px;">Transparansi: 85%</span>
-        </div>
-        <div class="mzc-color-actions">
-          <button class="mzb-btn-apply" style="margin:0;height:42px;" onclick="terapkanWarnaMZAI()">✦ TERAPKAN WARNA</button>
-          <button class="mzb-btn-reset" onclick="pulihkanWarnaBawaanMZAI()">PULIHKAN BAWAAN</button>
-        </div>
-      </div>
-
-      <div class="mzai-panel">
-        <h3 class="mzai-section-title">04 · TIPOGRAFI NASKAH &amp; HASIL AI</h3>
+        <h3 class="mzai-section-title">02 · TIPOGRAFI NASKAH &amp; HASIL AI</h3>
         <div class="mzt-size-grid">
           <div class="mzt-size-card" data-typo="naskah">
             <label>TIPOGRAFI NASKAH KITAB</label>

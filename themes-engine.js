@@ -184,7 +184,7 @@
 
   function rebuildParticles() {
     if (!canvas || !width || !height) return;
-    var count = state.theme === "jarvis" ? 22 : 30;
+    var count = state.theme === "jarvis" ? 12 : 16;
     particles = [];
     for (var i = 0; i < count; i++) {
       particles.push(makeParticle());
