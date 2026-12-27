@@ -1691,3 +1691,155 @@ body.in-subpage .app {
   min-height: 100dvh !important;
   overflow: visible !important;
 }
+
+
+/* =====================================================================
+   13. EXACT DOM FLEX LOCK v22 (MENARGETKAN body > topbar, hero, main, footer)
+       - Tidak ada pembungkus .app di HTML; <body> langsung menjadi flex column
+       - Menjamin 6 kartu mengisi PENUH ruang antara RUANG KEILMUAN & footer
+       - Footer SELALU menempel di tepi paling bawah (portrait & landscape)
+   ===================================================================== */
+body:not(.in-subpage) {
+  display: flex !important;
+  flex-direction: column !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+body:not(.in-subpage) > .topbar {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  padding: 8px 16px !important;
+  z-index: 5 !important;
+}
+body:not(.in-subpage) > .hero {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  padding: 10px 14px 2px !important;
+  margin: 0 !important;
+  z-index: 4 !important;
+}
+body:not(.in-subpage) > main {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  position: relative !important;
+  z-index: 3 !important;
+}
+body:not(.in-subpage) #homeView {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 4px 16px 16px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+body:not(.in-subpage) #homeView .heading {
+  flex: 0 0 auto !important;
+  margin: 4px auto 12px !important;
+}
+body:not(.in-subpage) #homeView .grid {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  display: grid !important;
+  gap: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+body:not(.in-subpage) > footer {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 10px 16px !important;
+  text-align: center !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  position: relative !important;
+  z-index: 5 !important;
+  box-sizing: border-box !important;
+}
+
+/* Portrait Tablet & HP: tepat 2 kolom x 3 baris tinggi seragam sampai atas footer */
+@media (orientation: portrait) {
+  body:not(.in-subpage) #homeView {
+    padding: 4px 14px 14px !important;
+  }
+  body:not(.in-subpage) #homeView .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 18px 16px !important;
+    border-radius: 8px 18px 18px 8px !important;
+    border-left: 5px solid var(--pk-accent) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 8px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card h3 {
+    font-size: clamp(14px, 2.2vw, 19px) !important;
+    margin: 0 !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card p {
+    font-size: clamp(11.5px, 1.65vw, 14px) !important;
+    margin: 0 !important;
+    line-height: 1.42 !important;
+  }
+}
+
+/* Landscape Tablet & Desktop: tepat 3 kolom x 2 baris penuh & presisi */
+@media (orientation: landscape) {
+  body:not(.in-subpage) #homeView .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 16px 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 7px !important;
+  }
+}
+
+/* Sub-halaman tetap scroll normal tanpa position: fixed */
+body.in-subpage {
+  position: relative !important;
+  display: block !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
