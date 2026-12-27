@@ -1371,6 +1371,137 @@ body[data-theme="digital"] .mz-judul-shape-menyatu .hero-subtitle,
 body[data-theme="digital"] .mz-judul-shape-menyatu p {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 16px rgba(0, 0, 0, 0.80) !important;
 }
+
+/* === MOTIF LATAR ALA PUSAT KREATOR (TANPA FOTO) + HALAMAN KUNCI 1 LAYAR === */
+
+/* 1. Digital Jarvis: Sapphire gelap + motif sirkuit & heksagon cyan tipis */
+body[data-theme="digital"],
+body[data-theme="digital"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2338bdf8' stroke-opacity='0.13' stroke-width='1'%3E%3Cpath d='M0 48h28l8-8h24l8 8h28M48 0v28l8 8v24l-8 8v28'/%3E%3Cpolygon points='48,30 62,38 62,58 48,66 34,58 34,38' stroke-opacity='0.16'/%3E%3Ccircle cx='48' cy='48' r='3' fill='%2338bdf8' fill-opacity='0.22' stroke='none'/%3E%3Ccircle cx='0' cy='48' r='2' fill='%2338bdf8' fill-opacity='0.18' stroke='none'/%3E%3Ccircle cx='96' cy='48' r='2' fill='%2338bdf8' fill-opacity='0.18' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.16), transparent 60%),
+    linear-gradient(160deg, #04111f 0%, #071b30 50%, #030d18 100%) !important;
+  background-size: 96px 96px, 100% 100%, 100% 100% !important;
+  background-repeat: repeat, no-repeat, no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* 2. Jawa Studi Islami: Kayu jati hangat + motif batik kawung geometris */
+body[data-theme="jawa"],
+body[data-theme="jawa"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23d4a259' stroke-opacity='0.14' stroke-width='1'%3E%3Ccircle cx='32' cy='32' r='16'/%3E%3Ccircle cx='0' cy='0' r='16'/%3E%3Ccircle cx='64' cy='0' r='16'/%3E%3Ccircle cx='0' cy='64' r='16'/%3E%3Ccircle cx='64' cy='64' r='16'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23e8c47a' fill-opacity='0.18' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 18%, rgba(212, 162, 89, 0.14), transparent 58%),
+    linear-gradient(160deg, #2d1809 0%, #44240d 50%, #241206 100%) !important;
+  background-size: 64px 64px, 100% 100%, 100% 100% !important;
+  background-repeat: repeat, no-repeat, no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* 3. Arab Studi Islami: Krem parchment bersih + motif bintang geometris Islami */
+body[data-theme="arab"],
+body[data-theme="arab"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23a67028' stroke-opacity='0.14' stroke-width='1'%3E%3Crect x='20' y='20' width='32' height='32'/%3E%3Crect x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5' stroke-opacity='0.18'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 15%, rgba(218, 174, 96, 0.18), transparent 60%),
+    linear-gradient(160deg, #fdf6e7 0%, #f3e2bf 55%, #e8cea0 100%) !important;
+  background-size: 72px 72px, 100% 100%, 100% 100% !important;
+  background-repeat: repeat, no-repeat, no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* Matikan layer foto background lama agar motif benar-benar bersih & ringan */
+body[data-theme="digital"]::after,
+body[data-theme="jawa"]::after,
+body[data-theme="arab"]::after {
+  background-image: none !important;
+}
+
+/* Kontras teks hero Jawa di atas motif jati gelap */
+body[data-theme="jawa"] .hero .subtitle {
+  color: #f4d694 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65) !important;
+}
+body[data-theme="jawa"] #homeView .heading h2,
+body[data-theme="jawa"] #homeView .heading small {
+  color: #f7e4bc !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+body[data-theme="digital"] .hero .subtitle {
+  color: #7dd3fc !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85) !important;
+}
+body[data-theme="digital"] #homeView .heading h2,
+body[data-theme="digital"] #homeView .heading small {
+  color: #e6f6ff !important;
+}
+
+/* Halaman kunci presisi 1 layar (Landscape Tablet/Desktop & Portrait HP) */
+.hero {
+  padding: 18px 14px 10px !important;
+}
+#logoUtamaMaktabah {
+  width: 68px !important;
+  height: 68px !important;
+  max-width: 68px !important;
+  margin-bottom: 6px !important;
+}
+.hero .mz-judul-shape-menyatu {
+  padding: 0 10px 4px !important;
+}
+#homeView {
+  padding: 4px 14px 14px !important;
+}
+#homeView .heading {
+  margin: 4px auto 12px !important;
+}
+#homeView .grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+}
+#homeView .grid .card {
+  padding: 18px 14px !important;
+  min-height: 158px !important;
+}
+#homeView .grid .card h3 {
+  font-size: clamp(14px, 1.35vw, 17px) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.6px !important;
+}
+@media (max-width: 780px) {
+  .hero {
+    padding: 12px 10px 6px !important;
+  }
+  #logoUtamaMaktabah {
+    width: 54px !important;
+    height: 54px !important;
+    max-width: 54px !important;
+  }
+  #homeView {
+    padding: 2px 10px 10px !important;
+  }
+  #homeView .heading {
+    margin: 2px auto 8px !important;
+  }
+  #homeView .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  #homeView .grid .card {
+    padding: 12px 10px !important;
+    min-height: 122px !important;
+  }
+  #homeView .grid .card h3 {
+    font-size: 13px !important;
+  }
+}
+footer {
+  padding: 10px 12px !important;
+  font-size: 11px !important;
+}
 </style>
 </head>
 <body data-theme="digital">
@@ -1416,7 +1547,6 @@ body[data-theme="digital"] .mz-judul-shape-menyatu p {
       </svg>
     </div>
     <div class="subtitle">Digital Turats Research &amp; Bahtsul Masail</div>
-    <p>Pusat kajian kitab turats, penelusuran ibarat, analisis dalil, dan majelis munaqasyah ilmiah dengan dukungan kecerdasan buatan.</p>
   </div>
 </header>
 
@@ -1427,124 +1557,6 @@ body[data-theme="digital"] .mz-judul-shape-menyatu p {
       <h2>RUANG KEILMUAN</h2>
       <div class="line"></div>
     </div>
-
-    <section class="grid">
-      <div class="card" role="button" tabindex="0" onclick="openPage('maktabah')">
-        <span class="card-number">01</span>
-        <div class="icon">
-          <svg viewBox="0 0 24 24">
-            <path d="M4 5a2 2 0 0 1 2-2h14v17H6a2 2 0 0 1-2-2z"/>
-            <path d="M4 17a2 2 0 0 1 2-2h14M8 7h8M8 10h7"/>
-          </svg>
-        </div>
-        <h3>MAKTABAH</h3>
-        <p>Koleksi kitab turats dan perpustakaan digital.</p>
-        <span class="arrow">↗</span>
-      </div>
-
-      <div class="card" role="button" tabindex="0" onclick="openPage('ibarah')">
-        <span class="card-number">02</span>
-        <div class="icon">
-          <svg viewBox="0 0 24 24">
-            <circle cx="10" cy="10" r="7"/>
-            <path d="m15 15 6 6M7 8h6M7 11h4"/>
-          </svg>
-        </div>
-        <h3>PENCARIAN IBARAT</h3>
-        <p>Menelusuri teks Arab dan sumber referensi kitab.</p>
-        <span class="arrow">↗</span>
-      </div>
-
-      <div class="card" role="button" tabindex="0" onclick="openPage('bahtsul')">
-        <span class="card-number">03</span>
-        <div class="icon">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6zM17 6l-4 8h8l-4-8zM8 21h8"/>
-          </svg>
-        </div>
-        <h3>BAHTSUL MASAIL</h3>
-        <p>Forum diskusi intensif bersama enam agen AI.</p>
-        <span class="arrow">↗</span>
-      </div>
-
-      <div class="card" role="button" tabindex="0" onclick="openPage('penelitian')">
-        <span class="card-number">04</span>
-        <div class="icon">
-          <svg viewBox="0 0 24 24">
-            <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>
-          </svg>
-        </div>
-        <h3>ASISTEN PENELITIAN</h3>
-        <p>Analisis masalah, dalil, dan argumentasi ilmiah.</p>
-        <span class="arrow">↗</span>
-      </div>
-
-      <div class="card" role="button" tabindex="0" onclick="openPage('arsip')">
-        <span class="card-number">05</span>
-        <div class="icon">
-          <svg viewBox="0 0 24 24">
-            <path d="M5 3h10l4 4v14H5z"/>
-            <path d="M15 3v5h4M8 12h8M8 16h8"/>
-          </svg>
-        </div>
-        <h3>ARSIP MUSYAWARAH</h3>
-        <p>Menyimpan hasil pembahasan dan keputusan.</p>
-        <span class="arrow">↗</span>
-      </div>
-
-      <div class="card" role="button" tabindex="0" onclick="openPage('pengaturan')">
-        <span class="card-number">06</span>
-        <div class="icon">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19 13.5 21 15l-2 3-3-1-2 1-.5 3h-4L9 18l-2-1-3 1-2-3 2-1.5v-3L2 9l2-3 3 1 2-1 .5-3h4l.5 3 2 1 3-1 2 3-2 1.5z"/>
-          </svg>
-        </div>
-        <h3>PENGATURAN</h3>
-        <p>Pengelolaan sistem, koleksi, dan konfigurasi AI.</p>
-        <span class="arrow">↗</span>
-      </div>
-    </section>
-  </div>
-
-  <section id="pageView" class="page-view" hidden>
-    <button class="back-button" onclick="goHome()">← Kembali ke Dashboard</button>
-    <div id="pageContent"></div>
-  </section>
-
-  <section class="bottom-panel">
-    <div style="max-width:360px; margin:0 auto 8px;">
-      <svg viewBox="0 0 440 125" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Al-Ilmu Nurun">
-        <defs>
-          <linearGradient id="emasKaligrafi" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#fff9e2"/>
-            <stop offset="35%" stop-color="#f2d488"/>
-            <stop offset="70%" stop-color="#c99b49"/>
-            <stop offset="100%" stop-color="#8c6222"/>
-          </linearGradient>
-          <filter id="glowKaligrafiMerah" x="-20%" y="-20%" width="140%" height="145%">
-            <feGaussianBlur stdDeviation="4.5" result="blurGlow"/>
-            <feMerge>
-              <feMergeNode in="blurGlow"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
-          </filter>
-        </defs>
-        <path d="M90 22 Q220 4 350 22" fill="none" stroke="url(#emasKaligrafi)" stroke-width="1.4" opacity="0.75"/>
-        <path d="M135 16 L142 12 L149 16 L142 20 Z M291 16 L298 12 L305 16 L298 20 Z" fill="url(#emasKaligrafi)" opacity="0.85"/>
-        <circle cx="220" cy="11" r="3" fill="url(#emasKaligrafi)"/>
-        <path d="M62 66 C42 66, 38 44, 58 44 C72 44, 72 62, 54 62" fill="none" stroke="url(#emasKaligrafi)" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
-        <path d="M378 66 C398 66, 402 44, 382 44 C368 44, 368 62, 386 62" fill="none" stroke="url(#emasKaligrafi)" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
-        <text x="220" y="76" text-anchor="middle" direction="rtl" font-family="'Aref Ruqaa', 'Amiri', 'Traditional Arabic', serif" font-size="48" font-weight="700" fill="url(#emasKaligrafi)" stroke="#3d0703" stroke-width="1.8" paint-order="stroke fill" filter="url(#glowKaligrafiMerah)">الْعِلْمُ نُورٌ</text>
-        <path d="M110 102 Q220 118 330 102" fill="none" stroke="url(#emasKaligrafi)" stroke-width="1.4" opacity="0.75"/>
-        <polygon points="220,104 225,110 220,116 215,110" fill="url(#emasKaligrafi)"/>
-        <circle cx="195" cy="109" r="2" fill="url(#emasKaligrafi)"/>
-        <circle cx="245" cy="109" r="2" fill="url(#emasKaligrafi)"/>
-      </svg>
-    </div>
-    <div dir="rtl" class="mz-arab-kutipan" style="font-family:'Amiri', 'Traditional Arabic', serif; font-size:clamp(18px, 2.7vw, 22px); font-weight:700; line-height:1.9; margin:4px auto 12px; max-width:680px;">«التِّقْنِيَّةُ لَا تَصْنَعُ عَالِمًا، وَإِنَّمَا هِيَ وَسِيلَةٌ لِتَعَلُّمِ قَطْرَةٍ مِنْ بَحْرِ عِلْمِ اللَّهِ الْوَاسِعِ»</div>
-    <p>“Teknologi tidak mencetak seorang alim; hanya sebuah alat untuk belajar setitik luasnya Ilmu Allah.”</p>
-  </section>
 </main>
 
 <footer>
