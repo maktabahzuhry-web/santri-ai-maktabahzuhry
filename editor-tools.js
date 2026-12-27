@@ -1,9 +1,9 @@
 /* =========================================================
    UTILITAS GLOBAL SANTRI AI:
-   - Audio TTS Multi-Suara (Moderator & Debat AI)
-   - OCR Gambar Kitab -> Teks Editable (Tesseract.js)
-   - PDF -> Teks (PDF.js)
-   - Simpan Database Teks ke Google Drive (via GAS)
+   - Audio TTS Multi-Suara (Moderator & Debat AI, pitch/rate berbeda)
+   - OCR Gambar/Kamera Kitab -> Teks Editable (Tesseract.js ara+ind)
+   - PDF -> Teks Editable (PDF.js)
+   - Simpan & Baca Database Teks/JSON ke Google Drive (Maktabah_Zuhry_DB via GAS)
    File: editor-tools.js
 ========================================================= */
 (function () {
@@ -13,7 +13,7 @@
       var s = document.createElement("script");
       s.src = url;
       s.onload = resolve;
-      s.onerror = function () { reject(new Error("Gagal memuat: " + url)); };
+      s.onerror = function () { reject(new Error("Gagal memuat library: " + url)); };
       document.head.appendChild(s);
     });
   }
@@ -41,52 +41,92 @@
     if (el) el.textContent = pesan;
   }
 
-  // Profil karakter suara berbeda untuk simulasi debat
+  // Profil karakter suara berbeda untuk Moderator & tiap agen debat
   var PROFIL_SUARA = {
-    moderator: { pitch: 1.0, rate: 0.95, label: "Moderator AI" },
-    agenA:     { pitch: 0.82, rate: 0.92, label: "AI A (Syafi'i)" },
-    agenB:     { pitch: 1.18, rate: 1.02, label: "AI B (Muqarin)" },
-    agenC:     { pitch: 0.92, rate: 1.05, label: "AI C (Ushul)" }
+    moderator: { pitch: 1.00, rate: 0.94, label: "Moderator AI" },
+    agenA:     { pitch: 0.78, rate: 0.90, label: "AI A (Ahli Fikih / Syafi'i)" },
+    agenB:     { pitch: 1.24, rate: 1.04, label: "AI B (Peneliti Turats / Muqarin)" },
+    agenC:     { pitch: 0.90, rate: 1.08, label: "AI C (Analis Dalil / Ushul)" },
+    agenD:     { pitch: 1.14, rate: 0.92, label: "AI D (Naqid / Kritikus)" },
+    agenE:     { pitch: 0.74, rate: 1.05, label: "AI E (Tim Tarjih)" },
+    agenF:     { pitch: 1.04, rate: 0.96, label: "AI Kesimpulan" }
   };
 
   function cariSuara(lang) {
     if (!("speechSynthesis" in window)) return null;
     var voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
     var exact = voices.find(function (v) { return v.lang && v.lang.toLowerCase() === lang.toLowerCase(); });
     if (exact) return exact;
     var prefix = lang.split("-")[0].toLowerCase();
     return voices.find(function (v) { return v.lang && v.lang.toLowerCase().startsWith(prefix); }) || null;
   }
 
+  function bersihkanTeksAudio(teks) {
+    return String(teks || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/[#*`_~>|]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function panggilGasPromise(namaFungsi, args) {
+    return new Promise(function (resolve, reject) {
+      if (!(window.google && google.script && google.script.run)) {
+        return reject(new Error("Koneksi Apps Script (api-bridge.js) belum aktif."));
+      }
+      var runner = google.script.run
+        .withSuccessHandler(function (res) { resolve(res); })
+        .withFailureHandler(function (err) { reject(err); });
+      if (typeof runner[namaFungsi] !== "function") {
+        return reject(new Error("Fungsi backend tidak tersedia: " + namaFungsi));
+      }
+      runner[namaFungsi].apply(runner, args || []);
+    });
+  }
+
   window.MZEditorTools = {
+    PROFIL_SUARA: PROFIL_SUARA,
+
     // 1. Baca 1 teks dengan karakter suara tertentu
     bacaAudio: function (targetAtauTeks, opsi) {
-      var teks = String(ambilTeksTarget(targetAtauTeks)).trim();
+      var teks = bersihkanTeksAudio(ambilTeksTarget(targetAtauTeks));
       var cfg = opsi || {};
       var peran = PROFIL_SUARA[cfg.peran] || PROFIL_SUARA.moderator;
       var lang = cfg.lang || (/[\u0600-\u06FF]/.test(teks) ? "ar-SA" : "id-ID");
-      if (!teks || !("speechSynthesis" in window)) return;
+      if (!teks) {
+        setStatus(cfg.statusEl, "Tidak ada teks untuk dibacakan.");
+        return;
+      }
+      if (!("speechSynthesis" in window)) {
+        setStatus(cfg.statusEl, "Browser/perangkat tidak mendukung Web Speech API.");
+        return;
+      }
 
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(teks);
       var voice = cariSuara(lang);
       if (voice) u.voice = voice;
       u.lang = lang;
-      u.pitch = cfg.pitch || peran.pitch;
-      u.rate = cfg.rate || peran.rate;
-      u.onstart = function () { setStatus(cfg.statusEl, peran.label + " sedang berbicara..."); };
-      u.onend = function () { setStatus(cfg.statusEl, "Selesai."); };
-      u.onerror = function (e) { setStatus(cfg.statusEl, "Error audio: " + e.error); };
+      u.pitch = (typeof cfg.pitch === "number") ? cfg.pitch : peran.pitch;
+      u.rate  = (typeof cfg.rate === "number")  ? cfg.rate  : peran.rate;
+      u.onstart = function () { setStatus(cfg.statusEl, (cfg.speaker || peran.label) + " sedang berbicara (pitch " + u.pitch.toFixed(2) + ", rate " + u.rate.toFixed(2) + ")..."); };
+      u.onend = function () { setStatus(cfg.statusEl, "Pembacaan selesai."); if (typeof cfg.onEnd === "function") cfg.onEnd(); };
+      u.onerror = function (e) { setStatus(cfg.statusEl, "Error audio: " + (e.error || "tidak diketahui")); if (typeof cfg.onEnd === "function") cfg.onEnd(); };
       window.speechSynthesis.speak(u);
     },
 
     // 2. Bacakan seluruh giliran debat secara berurutan dengan suara berbeda
-    putarDebatAudio: function (turns, statusEl) {
+    putarDebatAudio: function (turns, statusEl, callbacks) {
+      var cb = callbacks || {};
       if (!("speechSynthesis" in window)) {
         setStatus(statusEl, "Browser tidak mendukung Web Speech API.");
         return;
       }
-      if (!Array.isArray(turns) || turns.length === 0) return;
+      if (!Array.isArray(turns) || turns.length === 0) {
+        setStatus(statusEl, "Belum ada giliran debat untuk dibacakan.");
+        return;
+      }
 
       window.speechSynthesis.cancel();
       var indeks = 0;
@@ -94,22 +134,29 @@
       function putarBerikutnya() {
         if (indeks >= turns.length) {
           setStatus(statusEl, "Seluruh sesi debat audio selesai.");
+          if (typeof cb.onEnd === "function") cb.onEnd();
           return;
         }
+        var currentIdx = indeks;
         var turn = turns[indeks++];
-        var keyPeran = turn.peran || (indeks === 1 ? "moderator" : (indeks % 2 === 0 ? "agenA" : "agenB"));
+        var keyPeran = turn.peran || (currentIdx === 0 ? "moderator" : (currentIdx % 2 === 1 ? "agenA" : "agenB"));
         var profil = PROFIL_SUARA[keyPeran] || PROFIL_SUARA.moderator;
-        var teksBersih = String(turn.message || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        var teksBersih = bersihkanTeksAudio(turn.message || turn.isi || "");
+        if (!teksBersih) {
+          putarBerikutnya();
+          return;
+        }
         var lang = turn.lang || (/[\u0600-\u06FF]/.test(teksBersih) ? "ar-SA" : "id-ID");
 
         var u = new SpeechSynthesisUtterance(teksBersih);
         var voice = cariSuara(lang);
         if (voice) u.voice = voice;
         u.lang = lang;
-        u.pitch = profil.pitch;
-        u.rate = profil.rate;
+        u.pitch = (typeof turn.pitch === "number") ? turn.pitch : profil.pitch;
+        u.rate  = (typeof turn.rate === "number")  ? turn.rate  : profil.rate;
         u.onstart = function () {
-          setStatus(statusEl, "Giliran " + (turn.speaker || profil.label) + " sedang berbicara...");
+          setStatus(statusEl, "Giliran " + (turn.speaker || profil.label) + " berbicara (pitch " + u.pitch.toFixed(2) + ", rate " + u.rate.toFixed(2) + ")...");
+          if (typeof cb.onTurnStart === "function") cb.onTurnStart(currentIdx, turn);
         };
         u.onend = putarBerikutnya;
         u.onerror = putarBerikutnya;
@@ -128,26 +175,28 @@
     ocrKeTarget: async function (file, targetEl, opsi) {
       var cfg = opsi || {};
       if (!file) {
-        setStatus(cfg.statusEl, "Pilih foto halaman kitab terlebih dahulu.");
+        setStatus(cfg.statusEl, "Pilih atau ambil foto terlebih dahulu.");
         return "";
       }
       try {
-        setStatus(cfg.statusEl, "Memuat mesin OCR...");
+        setStatus(cfg.statusEl, "Memuat mesin OCR (Tesseract.js)...");
         await muatCDN("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
         setStatus(cfg.statusEl, "AI sedang membaca teks dari foto...");
         var res = await window.Tesseract.recognize(file, cfg.lang || "ara+ind", {
           logger: function (m) {
-            if (m.status === "recognizing text") {
+            if (m && m.status === "recognizing text") {
               setStatus(cfg.statusEl, "Membaca teks: " + Math.round((m.progress || 0) * 100) + "%");
             }
           }
         });
         var hasil = (res && res.data && res.data.text) ? res.data.text.trim() : "";
         if (targetEl) setTeksTarget(targetEl, hasil);
-        setStatus(cfg.statusEl, "Selesai! Teks siap diedit atau disimpan ke Google Drive.");
+        setStatus(cfg.statusEl, hasil
+          ? "Selesai! Teks siap diedit, disalin, atau disimpan ke Google Drive (Maktabah_Zuhry_DB)."
+          : "Teks tidak terdeteksi jelas. Coba foto ulang dengan pencahayaan lebih terang.");
         return hasil;
       } catch (err) {
-        setStatus(cfg.statusEl, "Gagal membaca gambar: " + err.message);
+        setStatus(cfg.statusEl, "Gagal membaca gambar: " + (err.message || err));
         throw err;
       }
     },
@@ -177,56 +226,116 @@
         }
         var hasil = out.trim();
         if (targetEl) setTeksTarget(targetEl, hasil);
-        setStatus(cfg.statusEl, "PDF selesai (" + total + " halaman). Siap disimpan ke Google Drive.");
+        setStatus(cfg.statusEl, "PDF selesai (" + total + " halaman). Siap diedit atau disimpan ke Google Drive.");
         return hasil;
       } catch (err) {
-        setStatus(cfg.statusEl, "Gagal ekstrak PDF: " + err.message);
+        setStatus(cfg.statusEl, "Gagal ekstrak PDF: " + (err.message || err));
         throw err;
       }
     },
 
-    // 5. Simpan Teks Data Kitab / Arsip Langsung ke Google Drive (via Apps Script)
+    // 5a. Simpan Teks (.txt) langsung ke Google Drive (folder Maktabah_Zuhry_DB)
     simpanKeDrive: function (kategori, judul, isiTeks, statusEl) {
       var teks = String(isiTeks || "").trim();
       if (!teks) {
         setStatus(statusEl, "Teks masih kosong.");
         return Promise.reject(new Error("Teks kosong"));
       }
-      setStatus(statusEl, "Menyimpan ke Google Drive...");
-      return new Promise(function (resolve, reject) {
-        if (window.google && google.script && google.script.run) {
-          google.script.run
-            .withSuccessHandler(function (res) {
-              setStatus(statusEl, "Tersimpan di Google Drive: " + (res.namaFile || judul));
-              resolve(res);
-            })
-            .withFailureHandler(function (err) {
-              setStatus(statusEl, "Gagal simpan ke Drive: " + err.message);
-              reject(err);
-            })
-            .simpanTeksKeDrive(kategori, judul, teks);
-        } else {
-          setStatus(statusEl, "Koneksi Apps Script belum aktif.");
-          reject(new Error("GAS bridge belum siap"));
-        }
-      });
+      setStatus(statusEl, "Menyimpan ke Google Drive (Maktabah_Zuhry_DB/" + kategori + ")...");
+      return panggilGasPromise("simpanTeksKeDrive", [kategori, judul || "Dokumen", teks])
+        .then(function (res) {
+          var nama = (res && (res.namaFile || res.name)) || judul;
+          setStatus(statusEl, "Tersimpan di Google Drive (Maktabah_Zuhry_DB): " + nama);
+          return res;
+        })
+        .catch(function (err) {
+          setStatus(statusEl, "Gagal simpan ke Drive: " + (err.message || err));
+          throw err;
+        });
+    },
+
+    // 5b. Simpan JSON terstruktur langsung ke Google Drive (folder Maktabah_Zuhry_DB)
+    simpanJsonKeDrive: function (kategori, judul, dataObj, statusEl) {
+      setStatus(statusEl, "Menyimpan JSON ke Google Drive (Maktabah_Zuhry_DB/" + kategori + ")...");
+      var jsonStr = (typeof dataObj === "string") ? dataObj : JSON.stringify(dataObj, null, 2);
+      return panggilGasPromise("simpanJsonKeDrive", [kategori, judul || "Data", jsonStr])
+        .then(function (res) {
+          var nama = (res && (res.namaFile || res.name)) || (judul + ".json");
+          setStatus(statusEl, "Tersimpan JSON di Google Drive: " + nama);
+          return res;
+        })
+        .catch(function (err) {
+          setStatus(statusEl, "Gagal simpan JSON ke Drive: " + (err.message || err));
+          throw err;
+        });
+    },
+
+    // 5c. Ambil daftar file dari folder Maktabah_Zuhry_DB/<kategori>
+    ambilDaftarDrive: function (kategori, statusEl) {
+      setStatus(statusEl, "Memuat daftar file dari Google Drive...");
+      return panggilGasPromise("ambilDaftarFileDrive", [kategori || ""])
+        .then(function (res) {
+          setStatus(statusEl, "Daftar file Drive berhasil dimuat.");
+          return res;
+        })
+        .catch(function (err) {
+          setStatus(statusEl, "Gagal memuat daftar Drive: " + (err.message || err));
+          throw err;
+        });
+    },
+
+    // 5d. Baca isi file dari Google Drive berdasarkan fileId
+    bacaFileDrive: function (fileId, statusEl) {
+      setStatus(statusEl, "Membuka file dari Google Drive...");
+      return panggilGasPromise("bacaFileDrive", [fileId])
+        .then(function (res) {
+          setStatus(statusEl, "File berhasil dibuka dari Google Drive.");
+          return res;
+        })
+        .catch(function (err) {
+          setStatus(statusEl, "Gagal membaca file Drive: " + (err.message || err));
+          throw err;
+        });
     },
 
     // 6. Debat Antar Mesin AI (Moderator + AI A + AI B)
     debatAI: async function (topic, personaA, personaB) {
-      var workerUrl = (window.APP_CONFIG && window.APP_CONFIG.WORKER_URL) ||
-        "https://brankaz-mz.maktabahzuhry.workers.dev";
+      var workerUrl =
+        (window.MZ_CONFIG && window.MZ_CONFIG.WORKER_API_URL) ||
+        "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
       var res = await fetch(workerUrl.replace(/\/+$/, "") + "/api/debate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           topic: topic,
           personaA: personaA || "syafii",
-          personaB: personaB || "muqarim",
+          personaB: personaB || "muqarin",
           withModerator: true
         })
       });
+      if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
+    },
+
+    // 7. Helper salin teks ke clipboard
+    salinTeks: async function (targetAtauTeks, statusEl) {
+      var teks = ambilTeksTarget(targetAtauTeks);
+      if (!teks) {
+        setStatus(statusEl, "Tidak ada teks untuk disalin.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(teks);
+        setStatus(statusEl, "Teks berhasil disalin ke clipboard.");
+      } catch (e) {
+        var el = typeof targetAtauTeks === "string" ? document.getElementById(targetAtauTeks) : targetAtauTeks;
+        if (el && el.select) {
+          el.focus();
+          el.select();
+          document.execCommand("copy");
+          setStatus(statusEl, "Teks disalin.");
+        }
+      }
     }
   };
 })();

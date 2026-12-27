@@ -1,8 +1,8 @@
 /* =========================================================
    JEMBATAN API (api-bridge.js)
-   Meniru google.script.run untuk frontend statis
-   -> Data Google (Drive/Sheets/Arsip) ke Apps Script Web App
-   -> Opsional: Endpoint AI ke Cloudflare Worker
+   Meniru google.script.run untuk frontend statis GitHub/PWA
+   -> Semua data Google Drive (Maktabah_Zuhry_DB), Sheets, Arsip -> GAS_URL
+   -> Endpoint AI debat/penelitian -> WORKER_URL (dari app-config.js)
 ========================================================= */
 (function () {
   const CFG = window.MZ_CONFIG || {};
@@ -10,11 +10,11 @@
     CFG.GAS_WEBAPP_URL ||
     "https://script.google.com/macros/s/AKfycbyeXQfWKLsCfEfjqvJk0Eq5r2UhUJoy-1sFxVncNQn136cFC5sCkUH3X8H49p5FTcJhQg/exec";
 
-  // Endpoint AI diarahkan ke Cloudflare Worker utama Santri AI (diambil dari app-config.js)
   const USE_WORKER = true;
   const WORKER_URL =
     CFG.WORKER_API_URL ||
     "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+
   const WORKER_FUNCTIONS = [
     "jalankanSatuSesiBahtsul",
     "prosesKomparasiPendapatAI",
@@ -22,6 +22,21 @@
     "prosesSusunKajianPustakaAI",
     "mulaiPenelitianIlmiah",
     "diskusiLanjutanIlmiah"
+  ];
+
+  // Semua aksi penyimpanan & baca database Google Drive (Maktabah_Zuhry_DB) wajib ke GAS
+  const FORCE_GAS_FUNCTIONS = [
+    "simpanTeksKeDrive",
+    "simpanJsonKeDrive",
+    "ambilDaftarFileDrive",
+    "bacaFileDrive",
+    "simpanDokumenEditingKitab",
+    "getKoleksiKitab",
+    "getDaftarHalamanKitab",
+    "getPaketHalamanKitab",
+    "cariArsipMusyawarah",
+    "ambilArsipMusyawarah",
+    "simpanBackgroundKeDrive"
   ];
 
   // Jika sedang berjalan di dalam iframe Apps Script asli, jangan ditimpa.
@@ -48,7 +63,8 @@
         if (typeof prop !== "string") return undefined;
 
         return async function (...args) {
-          const isWorker = USE_WORKER && WORKER_FUNCTIONS.includes(prop);
+          const forceGas = FORCE_GAS_FUNCTIONS.includes(prop);
+          const isWorker = !forceGas && USE_WORKER && WORKER_FUNCTIONS.includes(prop);
           const endpoint = isWorker ? WORKER_URL : GAS_URL;
 
           try {
@@ -74,26 +90,23 @@
             try {
               result = JSON.parse(rawText);
             } catch (parseErr) {
-              throw new Error("Respons server bukan JSON yang valid: " + rawText.slice(0, 120));
+              throw new Error("Respons server bukan JSON valid: " + rawText.slice(0, 140));
             }
 
-            // Mendukung format balasan { ok: false, error: "..." } atau { error: "..." }
             if (result && result.ok === false) {
               throw new Error(result.error || "Permintaan gagal di server.");
             }
-            const data =
-              result && typeof result === "object" && "data" in result && "ok" in result
-                ? result.data
-                : result;
 
+            const finalData = (result && "result" in result) ? result.result : result;
             if (typeof successHandler === "function") {
-              successHandler(data, userObject);
+              successHandler(finalData, userObject);
             }
+            return finalData;
           } catch (err) {
             if (typeof failureHandler === "function") {
               failureHandler(err, userObject);
             } else {
-              console.error("[MZAI API Bridge Error] " + prop + ":", err);
+              console.error("[api-bridge]", prop, err);
             }
           }
         };
@@ -103,5 +116,6 @@
 
   window.google = window.google || {};
   window.google.script = window.google.script || {};
-  window.google.script.run = createRunner(null, null, undefined);
+  window.google.script.run = createRunner(null, null, null);
+  window.MZ_API_BRIDGE = { GAS_URL, WORKER_URL, FORCE_GAS_FUNCTIONS, WORKER_FUNCTIONS };
 })();

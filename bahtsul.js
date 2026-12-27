@@ -1,60 +1,124 @@
 /* =========================================================
-   MODUL 03: BAHTSUL MASAIL AI (DEWAN ENAM AGEN)
+   MODUL 03: BAHTSUL MASAIL AI
+   (DEWAN ENAM AGEN + MODERATOR + AUDIO MULTI-SUARA + DRIVE DB)
 ========================================================= */
 window.MZAI_MODULES = window.MZAI_MODULES || {};
+window.mzBahtsulSesiTerakhir = [];
+
 window.MZAI_MODULES.bahtsul = function(content) {
   content.innerHTML = `
     <div class="bahtsul-header">
       <h2>BAHTSUL MASAIL AI</h2>
       <p>Majelis Munaqasyah Ilmiah Digital</p>
       <div class="line"></div>
-      <p>Diskusi ilmiah bersama enam agen AI.</p>
+      <p>Debat ilmiah antar agen AI dipandu Moderator dengan suara audio berbeda.</p>
     </div>
+
     <div class="question-box">
-      <label for="masalah">
-        MASALAH YANG AKAN DIBAHAS
-      </label>
+      <label for="masalah">MASALAH YANG AKAN DIBAHAS</label>
       <textarea id="masalah"
         placeholder="Tuliskan pertanyaan atau persoalan fikih yang akan dimusyawarahkan..."></textarea>
-      <button class="start-button" onclick="startDiscussion()">
-        ✦ MULAI MUSYAWARAH
-      </button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+        <button class="start-button" onclick="startDiscussion()">
+          ✦ MULAI MUSYAWARAH (6 AGEN)
+        </button>
+        <button type="button" class="start-button" onclick="startDebatCepatModerator()">
+          🎙️ DEBAT CEPAT (MODERATOR + AI A vs AI B)
+        </button>
+      </div>
     </div>
-    <h3 style="color:var(--gold);font-family:Cinzel,serif">
-      DEWAN ENAM AGEN
-    </h3>
+
+    <div id="panelKontrolAudioBahtsul" class="question-box" style="margin-top:14px;border:1px solid rgba(228,199,134,.45);border-radius:12px;padding:12px;">
+      <strong style="color:var(--gold);font-family:Cinzel,serif;">🔊 KONTROL AUDIO DEBAT & ARSIP DRIVE</strong>
+      <p style="font-size:12px;opacity:.88;margin:4px 0 10px;">
+        Moderator AI, AI A, dan AI B membacakan jawabannya bergiliran dengan <em>pitch</em> &amp; <em>rate</em> berbeda agar terdengar seperti debat sungguhan.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="putarSemuaAudioBahtsul()">▶ Putar Semua Debat (Multi-Suara)</button>
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="stopAudioBahtsul()">⏹ Stop Audio</button>
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="simpanHasilBahtsulKeDrive()">☁️ Simpan Transkrip ke Google Drive</button>
+      </div>
+      <div id="statusAudioBahtsul" style="font-size:13px;color:var(--gold);margin-top:8px;">Audio siap.</div>
+    </div>
+
+    <h3 style="color:var(--gold);font-family:Cinzel,serif">DEWAN ENAM AGEN</h3>
     <div class="agent-grid">
-      <div class="agent-card">
-        <strong>01. MODERATOR</strong>
-        <p>Mengatur tahapan diskusi dan menjaga fokus pembahasan.</p>
-      </div>
-      <div class="agent-card">
-        <strong>02. AHLI FIKIH</strong>
-        <p>Menganalisis persoalan berdasarkan kaidah dan pembahasan fikih.</p>
-      </div>
-      <div class="agent-card">
-        <strong>03. PENELITI TURATS</strong>
-        <p>Menelusuri ibarat dan referensi kitab klasik.</p>
-      </div>
-      <div class="agent-card">
-        <strong>04. ANALIS DALIL</strong>
-        <p>Mengkaji dalil Al-Qur'an dan hadis beserta relevansinya.</p>
-      </div>
-      <div class="agent-card">
-        <strong>05. NAQID (KRITIKUS)</strong>
-        <p>Menguji argumentasi, menemukan kelemahan, dan menyampaikan sanggahan.</p>
-      </div>
-      <div class="agent-card">
-        <strong>06. TIM TARJIH</strong>
-        <p>Menyusun perbandingan pendapat dan rekomendasi kesimpulan.</p>
-      </div>
+      <div class="agent-card"><strong>01. MODERATOR</strong><p>Membuka, memandu giliran AI A/B, dan menyimpulkan (pitch 1.00 / rate 0.94).</p></div>
+      <div class="agent-card"><strong>02. AHLI FIKIH (AI A)</strong><p>Menganalisis kaidah &amp; pendapat fikih (pitch 0.78 / rate 0.90).</p></div>
+      <div class="agent-card"><strong>03. PENELITI TURATS (AI B)</strong><p>Menelusuri ibarat &amp; komparasi kitab klasik (pitch 1.24 / rate 1.04).</p></div>
+      <div class="agent-card"><strong>04. ANALIS DALIL (AI C)</strong><p>Mengkaji dalil Al-Qur'an &amp; hadis (pitch 0.90 / rate 1.08).</p></div>
+      <div class="agent-card"><strong>05. NAQID (AI D)</strong><p>Menguji argumen &amp; menyampaikan sanggahan (pitch 1.14 / rate 0.92).</p></div>
+      <div class="agent-card"><strong>06. TIM TARJIH (AI E)</strong><p>Menyusun perbandingan &amp; kesimpulan (pitch 0.74 / rate 1.05).</p></div>
     </div>
+
     <div id="discussionStatus" class="discussion-status">
       Status: Menunggu persoalan untuk dibahas.
     </div>
     <div id="discussionResult"></div>
   `;
 };
+
+function pemetaanPeranAudioBahtsul(nomorSesi, namaAgen) {
+  const n = String(namaAgen || "").toLowerCase();
+  if (nomorSesi === 1 || n.includes("moderator")) return "moderator";
+  if (nomorSesi === 2 || n.includes("fikih") || n.includes("ai a")) return "agenA";
+  if (nomorSesi === 3 || n.includes("turats") || n.includes("muqarin") || n.includes("ai b")) return "agenB";
+  if (nomorSesi === 4 || n.includes("dalil") || n.includes("ushul")) return "agenC";
+  if (nomorSesi === 5 || n.includes("naqid") || n.includes("kritikus")) return "agenD";
+  return "agenE";
+}
+
+function buatKartuSesiBahtsul(item, peranKey, idx) {
+  const card = document.createElement("div");
+  card.className = "agent-card mz-bahtsul-turn-card";
+  card.id = "mzBahtsulTurn_" + idx;
+  card.style.marginTop = "14px";
+  card.style.transition = "border-color .2s, box-shadow .2s";
+
+  const header = document.createElement("div");
+  header.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;";
+
+  const title = document.createElement("strong");
+  title.textContent = item.nama || item.speaker || "Agen AI";
+
+  const btnDengar = document.createElement("button");
+  btnDengar.type = "button";
+  btnDengar.className = "start-button";
+  btnDengar.style.cssText = "padding:6px 12px;font-size:12px;";
+  btnDengar.textContent = "🔊 Dengarkan";
+  btnDengar.onclick = function() {
+    sorotKartuBahtsul(idx);
+    window.MZEditorTools && window.MZEditorTools.bacaAudio(item.isi || item.message || "", {
+      peran: peranKey,
+      speaker: title.textContent,
+      statusEl: "statusAudioBahtsul"
+    });
+  };
+
+  header.appendChild(title);
+  header.appendChild(btnDengar);
+
+  const content = document.createElement("div");
+  content.className = "markdown-output";
+  content.innerHTML = renderMarkdown(item.isi || item.message || "");
+
+  card.appendChild(header);
+  card.appendChild(content);
+  return card;
+}
+
+function sorotKartuBahtsul(idxAktif) {
+  document.querySelectorAll(".mz-bahtsul-turn-card").forEach(function(el, i) {
+    if (i === idxAktif) {
+      el.style.borderColor = "#f5d994";
+      el.style.boxShadow = "0 0 18px rgba(245,217,148,.45)";
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else {
+      el.style.borderColor = "";
+      el.style.boxShadow = "";
+    }
+  });
+}
 
 function startDiscussion() {
   const masalah = document.getElementById("masalah").value.trim();
@@ -70,9 +134,7 @@ function startDiscussion() {
   let preferensiKeilmuan = {};
   try {
     const tersimpan = localStorage.getItem("mzai_preferensi_keilmuan_v1");
-    if (tersimpan) {
-      preferensiKeilmuan = JSON.parse(tersimpan);
-    }
+    if (tersimpan) preferensiKeilmuan = JSON.parse(tersimpan);
   } catch (error) {
     console.error("Gagal membaca preferensi:", error);
   }
@@ -80,6 +142,7 @@ function startDiscussion() {
   button.disabled = true;
   button.textContent = "SEDANG BERMUSYAWARAH...";
   output.innerHTML = "";
+  window.mzBahtsulSesiTerakhir = [];
 
   const hasilSesi = [];
   let providerSebelumnya = "";
@@ -99,23 +162,18 @@ function startDiscussion() {
           return;
         }
         providerSebelumnya = data.providerInternal || "";
+        const peranKey = pemetaanPeranAudioBahtsul(nomorSesi, data.nama);
         const item = {
           nama: data.nama,
-          isi: data.isi
+          speaker: data.nama,
+          isi: data.isi,
+          message: data.isi,
+          peran: peranKey
         };
         hasilSesi.push(item);
+        window.mzBahtsulSesiTerakhir = hasilSesi.slice();
 
-        const card = document.createElement("div");
-        card.className = "agent-card";
-        card.style.marginTop = "14px";
-        const title = document.createElement("strong");
-        title.textContent = item.nama;
-        const content = document.createElement("div");
-        content.className = "markdown-output";
-        content.innerHTML = renderMarkdown(item.isi);
-        card.appendChild(title);
-        card.appendChild(content);
-        output.appendChild(card);
+        output.appendChild(buatKartuSesiBahtsul(item, peranKey, hasilSesi.length - 1));
 
         if (nomorSesi === 6) {
           const conclusion = document.createElement("div");
@@ -130,7 +188,7 @@ function startDiscussion() {
           conclusion.appendChild(text);
           output.appendChild(conclusion);
 
-          status.textContent = "Musyawarah selesai. Seluruh enam sesi telah dilaksanakan.";
+          status.textContent = "Musyawarah selesai. Klik 'Putar Semua Debat (Multi-Suara)' untuk mendengarkan atau simpan ke Google Drive.";
           button.disabled = false;
           button.textContent = "✦ MULAI MUSYAWARAH LAGI";
           return;
@@ -155,4 +213,98 @@ function startDiscussion() {
   jalankanBerikutnya();
 }
 
+async function startDebatCepatModerator() {
+  const masalah = (document.getElementById("masalah")?.value || "").trim();
+  const status = document.getElementById("discussionStatus");
+  const output = document.getElementById("discussionResult");
+  if (!masalah) {
+    if (status) status.textContent = "Silakan tuliskan persoalan terlebih dahulu.";
+    return;
+  }
+  if (!window.MZEditorTools) return;
+
+  status.textContent = "Menghubungi Moderator AI, AI A, dan AI B...";
+  output.innerHTML = "";
+  window.mzBahtsulSesiTerakhir = [];
+
+  try {
+    const res = await window.MZEditorTools.debatAI(masalah, "syafii", "muqarin");
+    const turns = (res && (res.turns || res.data || res.hasil)) || [];
+    if (!Array.isArray(turns) || !turns.length) {
+      throw new Error("Respons debat kosong dari Worker.");
+    }
+    turns.forEach(function(t, i) {
+      const peranKey = t.peran || pemetaanPeranAudioBahtsul(i + 1, t.speaker || t.nama || "");
+      const item = {
+        nama: t.speaker || t.nama || ("Pembicara " + (i + 1)),
+        speaker: t.speaker || t.nama || ("Pembicara " + (i + 1)),
+        isi: t.message || t.isi || "",
+        message: t.message || t.isi || "",
+        peran: peranKey
+      };
+      window.mzBahtsulSesiTerakhir.push(item);
+      output.appendChild(buatKartuSesiBahtsul(item, peranKey, i));
+    });
+    status.textContent = "Debat selesai! Memulai pemutaran audio multi-suara...";
+    putarSemuaAudioBahtsul();
+  } catch (err) {
+    status.textContent = "Endpoint debat cepat Worker belum aktif (" + (err.message || err) + "). Gunakan tombol 'Mulai Musyawarah (6 Agen)'.";
+  }
+}
+
+function putarSemuaAudioBahtsul() {
+  const turns = window.mzBahtsulSesiTerakhir || [];
+  if (!turns.length) {
+    const st = document.getElementById("statusAudioBahtsul");
+    if (st) st.textContent = "Belum ada hasil musyawarah untuk diputar.";
+    return;
+  }
+  window.MZEditorTools.putarDebatAudio(turns, "statusAudioBahtsul", {
+    onTurnStart: function(idx) { sorotKartuBahtsul(idx); },
+    onEnd: function() { sorotKartuBahtsul(-1); }
+  });
+}
+
+function stopAudioBahtsul() {
+  if (window.MZEditorTools) window.MZEditorTools.stopAudio("statusAudioBahtsul");
+  sorotKartuBahtsul(-1);
+}
+
+function simpanHasilBahtsulKeDrive() {
+  const masalah = (document.getElementById("masalah")?.value || "Musyawarah_Bahtsul").trim();
+  const turns = window.mzBahtsulSesiTerakhir || [];
+  const statusEl = document.getElementById("statusAudioBahtsul");
+  if (!turns.length) {
+    if (statusEl) statusEl.textContent = "Belum ada hasil musyawarah untuk disimpan.";
+    return;
+  }
+  const transkripTxt =
+    "PERSOALAN:\n" + masalah + "\n" +
+    "WAKTU: " + new Date().toLocaleString("id-ID") + "\n" +
+    "========================================\n\n" +
+    turns.map(function(t, i) {
+      return "[" + (i + 1) + "] " + (t.nama || t.speaker) + ":\n" + (t.isi || t.message) + "\n";
+    }).join("\n----------------------------------------\n\n");
+
+  const payloadJson = {
+    sumber: "Bahtsul_Masail_AI",
+    masalah: masalah,
+    waktu: new Date().toISOString(),
+    turns: turns
+  };
+  const judul = masalah.slice(0, 60);
+  Promise.all([
+    window.MZEditorTools.simpanKeDrive("Arsip_Musyawarah", judul, transkripTxt, statusEl),
+    window.MZEditorTools.simpanJsonKeDrive("Arsip_Musyawarah", judul, payloadJson, statusEl)
+  ]).then(function(res) {
+    if (statusEl) statusEl.textContent = "Transkrip debat tersimpan di Google Drive (Maktabah_Zuhry_DB/Arsip_Musyawarah): " + (res[0]?.namaFile || judul);
+  }).catch(function(err) {
+    if (statusEl) statusEl.textContent = "Gagal simpan ke Google Drive: " + (err.message || err);
+  });
+}
+
 window.startDiscussion = startDiscussion;
+window.startDebatCepatModerator = startDebatCepatModerator;
+window.putarSemuaAudioBahtsul = putarSemuaAudioBahtsul;
+window.stopAudioBahtsul = stopAudioBahtsul;
+window.simpanHasilBahtsulKeDrive = simpanHasilBahtsulKeDrive;

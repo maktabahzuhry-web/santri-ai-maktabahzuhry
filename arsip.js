@@ -1,5 +1,5 @@
 /* =========================================================
-   MODUL 05: ARSIP MUSYAWARAH & DOKUMENTASI KAJIAN
+   MODUL 05: ARSIP MUSYAWARAH, OCR DOKUMEN & DATABASE GOOGLE DRIVE
 ========================================================= */
 window.MZAI_MODULES = window.MZAI_MODULES || {};
 window.MZAI_MODULES.arsip = function(content) {
@@ -10,6 +10,7 @@ window.MZAI_MODULES.arsip = function(content) {
       <div class="line"></div>
       <p>Dokumentasi musyawarah dan diskusi lintas disiplin ilmu.</p>
     </div>
+
     <div class="question-box">
       <label for="cariArsip">PENCARIAN SELURUH ARSIP</label>
       <input
@@ -22,6 +23,42 @@ window.MZAI_MODULES.arsip = function(content) {
         CARI ARSIP
       </button>
     </div>
+
+    <div class="question-box" style="margin-top:18px;border:1px solid rgba(228,199,134,.45);border-radius:12px;padding:16px;">
+      <label style="color:var(--gold);font-family:Cinzel,serif;font-weight:bold;">📷 FOTO RUJUKAN / DOKUMEN ARSIP (AI OCR → TEKS)</label>
+      <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
+        Ubah foto catatan musyawarah atau rujukan menjadi teks editable yang bisa disalin, dibacakan, dan disimpan langsung ke Google Drive (<code>Maktabah_Zuhry_DB/Arsip_Musyawarah</code>).
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <input id="ocrJudulArsip" type="text" placeholder="Judul rujukan / arsip..." style="flex:2;min-width:180px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
+        <select id="ocrKategoriArsip" style="flex:1;min-width:160px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:#0c2d23;color:#f5f0e5;">
+          <option value="Musyawarah Riil">Musyawarah Riil</option>
+          <option value="Musyawarah Antar AI">Musyawarah Antar AI</option>
+          <option value="Diskusi Keilmuan">Diskusi Keilmuan</option>
+          <option value="Nasihat Spiritual">Nasihat Spiritual</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;">
+          📷 Foto Rujukan
+          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrDokumenArsip(this.files[0])">
+        </label>
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;">
+          🖼️ Pilih Gambar Dokumen
+          <input type="file" accept="image/*" style="display:none" onchange="jalankanOcrDokumenArsip(this.files[0])">
+        </label>
+      </div>
+      <div id="statusOcrArsip" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap memindai foto dokumen rujukan.</div>
+      <textarea id="hasilOcrArsip" dir="auto" placeholder="Teks hasil OCR rujukan akan muncul di sini..." style="width:100%;min-height:170px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-size:16px;line-height:1.8;"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrArsip','statusOcrArsip')">📋 Salin Teks</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.bacaAudio('hasilOcrArsip',{peran:'moderator',statusEl:'statusOcrArsip'})">🔊 Baca Audio</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanOcrArsipKeDrive()">☁️ Simpan ke Google Drive</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="muatDaftarDriveArsip()">📂 Lihat File Drive</button>
+      </div>
+      <div id="daftarDriveArsip" style="margin-top:12px;"></div>
+    </div>
+
     <h3 style="color:var(--gold);font-family:Cinzel,serif">
       KATEGORI ARSIP
     </h3>
@@ -50,6 +87,62 @@ window.MZAI_MODULES.arsip = function(content) {
     <div id="bacaArsip"></div>
   `;
 };
+
+function jalankanOcrDokumenArsip(file) {
+  if (!file || !window.MZEditorTools) return;
+  window.MZEditorTools.ocrKeTarget(file, "hasilOcrArsip", {
+    lang: "ara+ind",
+    statusEl: "statusOcrArsip"
+  });
+}
+
+function simpanOcrArsipKeDrive() {
+  const judul = (document.getElementById("ocrJudulArsip")?.value || "Arsip_OCR").trim();
+  const kategori = (document.getElementById("ocrKategoriArsip")?.value || "Musyawarah Riil").trim();
+  const teks = (document.getElementById("hasilOcrArsip")?.value || "").trim();
+  const statusEl = document.getElementById("statusOcrArsip");
+  if (!teks) {
+    if (statusEl) statusEl.textContent = "Teks hasil OCR masih kosong.";
+    return;
+  }
+  const konten = "JUDUL: " + judul + "\nKATEGORI: " + kategori + "\nTANGGAL: " + new Date().toLocaleString("id-ID") + "\n\n" + teks;
+  window.MZEditorTools.simpanKeDrive("Arsip_Musyawarah", judul, konten, statusEl);
+}
+
+function muatDaftarDriveArsip() {
+  const statusEl = document.getElementById("statusOcrArsip");
+  const wadah = document.getElementById("daftarDriveArsip");
+  if (!window.MZEditorTools || !wadah) return;
+  wadah.innerHTML = "";
+  window.MZEditorTools.ambilDaftarDrive("Arsip_Musyawarah", statusEl)
+    .then(function(res) {
+      const files = (res && res.files) || [];
+      if (!files.length) {
+        wadah.innerHTML = '<p style="font-size:13px;opacity:.8;">Belum ada file di Maktabah_Zuhry_DB/Arsip_Musyawarah.</p>';
+        return;
+      }
+      files.slice(0, 12).forEach(function(f) {
+        const row = document.createElement("div");
+        row.className = "agent-card";
+        row.style.marginTop = "8px";
+        row.style.padding = "10px 12px";
+        row.innerHTML = '<strong style="font-size:14px;">' + escapeHTML(f.namaFile) + '</strong><p style="font-size:12px;opacity:.8;margin:4px 0;">' + escapeHTML(f.diperbarui || "") + '</p>';
+        const btn = document.createElement("button");
+        btn.className = "start-button";
+        btn.style.cssText = "padding:6px 12px;font-size:12px;";
+        btn.textContent = "Buka ke Editor";
+        btn.onclick = function() {
+          window.MZEditorTools.bacaFileDrive(f.fileId, statusEl).then(function(d) {
+            const ta = document.getElementById("hasilOcrArsip");
+            if (ta && d && d.isi) ta.value = d.isi;
+          });
+        };
+        row.appendChild(btn);
+        wadah.appendChild(row);
+      });
+    })
+    .catch(function() {});
+}
 
 function pilihKategoriArsip(kategori) {
   const status = document.getElementById("statusArsip");
@@ -180,6 +273,9 @@ function bukaArsipMusyawarah(idArsip) {
     .ambilArsipMusyawarah(idArsip);
 }
 
+window.jalankanOcrDokumenArsip = jalankanOcrDokumenArsip;
+window.simpanOcrArsipKeDrive = simpanOcrArsipKeDrive;
+window.muatDaftarDriveArsip = muatDaftarDriveArsip;
 window.pilihKategoriArsip = pilihKategoriArsip;
 window.jalankanCariArsip = jalankanCariArsip;
 window.tampilkanHasilArsip = tampilkanHasilArsip;

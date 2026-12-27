@@ -126,6 +126,37 @@ window.MZAI_MODULES.penelitian = function(content) {
       Silakan pilih modul penelitian yang ingin digunakan.
     </div>
     <div id="isiModulPenelitian"></div>
+
+    <div id="panelBahanKajianOCR" class="question-box" style="margin-top:20px;border:1px solid rgba(228,199,134,.45);border-radius:12px;padding:16px;">
+      <label style="color:var(--gold);font-family:Cinzel,serif;font-weight:bold;">📄 INPUT BAHAN KAJIAN (FOTO/OCR & PDF → TEKS)</label>
+      <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
+        Ekstrak teks dari foto halaman kitab/jurnal atau file PDF menjadi teks yang bisa diedit dan disimpan ke Google Drive (<code>Maktabah_Zuhry_DB/Penelitian_Kajian</code>).
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <input id="ocrJudulPenelitian" type="text" placeholder="Judul bahan kajian / artikel..." style="flex:1;min-width:200px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;">
+          📷 Kamera / Foto (OCR)
+          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrPenelitian(this.files[0])">
+        </label>
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;">
+          🖼️ Gambar (OCR)
+          <input type="file" accept="image/*" style="display:none" onchange="jalankanOcrPenelitian(this.files[0])">
+        </label>
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;">
+          📑 Ekstrak PDF
+          <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="jalankanPdfPenelitian(this.files[0])">
+        </label>
+      </div>
+      <div id="statusOcrPenelitian" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap menerima foto atau PDF bahan kajian.</div>
+      <textarea id="hasilOcrPenelitian" dir="auto" placeholder="Teks bahan kajian dari foto OCR atau PDF akan muncul di sini..." style="width:100%;min-height:170px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-size:15px;line-height:1.8;"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrPenelitian','statusOcrPenelitian')">📋 Salin Teks</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanBahanKajianKeDrive()">☁️ Simpan ke Google Drive (TXT + JSON)</button>
+      </div>
+    </div>
+
   `;
 };
 
@@ -727,3 +758,50 @@ window.tampilkanTabArtikel = tampilkanTabArtikel;
 window.mulaiKomparasiPendapat = mulaiKomparasiPendapat;
 window.mulaiPenelusuranReferensi = mulaiPenelusuranReferensi;
 window.susunKajianPustaka = susunKajianPustaka;
+
+
+/* =========================================================
+   FITUR BARU: INPUT BAHAN KAJIAN (FOTO/OCR & PDF -> DRIVE DB)
+========================================================= */
+function jalankanOcrPenelitian(file) {
+  if (!file || !window.MZEditorTools) return;
+  window.MZEditorTools.ocrKeTarget(file, "hasilOcrPenelitian", {
+    lang: "ara+ind",
+    statusEl: "statusOcrPenelitian"
+  });
+}
+
+function jalankanPdfPenelitian(file) {
+  if (!file || !window.MZEditorTools) return;
+  window.MZEditorTools.pdfKeTarget(file, "hasilOcrPenelitian", {
+    statusEl: "statusOcrPenelitian"
+  });
+}
+
+function simpanBahanKajianKeDrive() {
+  const judul = (document.getElementById("ocrJudulPenelitian")?.value || "Bahan_Kajian").trim();
+  const teks = (document.getElementById("hasilOcrPenelitian")?.value || "").trim();
+  const statusEl = document.getElementById("statusOcrPenelitian");
+  if (!teks) {
+    if (statusEl) statusEl.textContent = "Teks bahan kajian masih kosong.";
+    return;
+  }
+  const payload = {
+    sumber: "Penelitian_Bahan_Kajian",
+    judul: judul,
+    isiTeks: teks,
+    diperbaruiPada: new Date().toISOString()
+  };
+  Promise.all([
+    window.MZEditorTools.simpanKeDrive("Penelitian_Kajian", judul, teks, statusEl),
+    window.MZEditorTools.simpanJsonKeDrive("Penelitian_Kajian", judul, payload, statusEl)
+  ]).then(function(res) {
+    if (statusEl) statusEl.textContent = "Bahan kajian tersimpan di Maktabah_Zuhry_DB/Penelitian_Kajian (" + (res[0]?.namaFile || judul) + ").";
+  }).catch(function(err) {
+    if (statusEl) statusEl.textContent = "Gagal simpan ke Google Drive: " + (err.message || err);
+  });
+}
+
+window.jalankanOcrPenelitian = jalankanOcrPenelitian;
+window.jalankanPdfPenelitian = jalankanPdfPenelitian;
+window.simpanBahanKajianKeDrive = simpanBahanKajianKeDrive;
