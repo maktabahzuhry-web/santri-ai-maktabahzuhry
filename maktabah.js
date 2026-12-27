@@ -1,457 +1,601 @@
-/* =========================================================================
-   MODUL 01: MAKTABAH (DAFTAR KITAB, READER RTL, AI OCR FOTO, EKSTRAK PDF)
-   File: maktabah.js
-   Terintegrasi dengan window.MZEditorTools & 4 Tema (digital, jawa, arab, kreator)
-   ========================================================================= */
+/* =========================================================
+   MODUL 01: MAKTABAH DIGITAL, BACA KITAB & PENCARIAN KATA
+   (Ditempatkan khusus di modul/folder maktabah)
+========================================================= */
+(function initModulMaktabah() {
+  let kitabTerpilih = null;
+  let timerSimpanDokumenKitab = null;
+  let timerDeteksiMatanKitab = null;
 
-window.MZAI_MODULES = window.MZAI_MODULES || {};
+  window.paragrafAktifKitab = null;
+  window.rentangSeleksiKitab = null;
+  window.undoStackKitab = [];
+  window.redoStackKitab = [];
+  window.subSisipkanAktif = "";
+  window.dokumenKitabBelumTersimpan = false;
+  window.shapeTerpilihKitab = null;
 
-(function () {
-  "use strict";
-
-  // State internal modul Maktabah
-  var state = {
-    tabAktif: "daftar",
-    fontSizeArab: 22,
-    daftarKitab: [
-      {
-        id: "fathul-qorib",
-        judul: "Fathul Qarib Al-Mujib",
-        penulis: "Imam Muhammad bin Qasim Al-Ghazi",
-        kategori: "Fiqih Syafi'i",
-        teksArab: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ. الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ أَجْمَعِينَ. كِتَابُ أَحْكَامِ الطَّهَارَةِ: الْمِيَاهُ الَّتِي يَجُوزُ بِهَا التَّطْهِيرُ سَبْعُ مِيَاهٍ: مَاءُ السَّمَاءِ، وَمَاءُ الْبَحْرِ، وَمَاءُ النَّهْرِ، وَمَاءُ الْبِئْرِ، وَمَاءُ الْعَيْنِ، وَمَاءُ الثَّلْجِ، وَمَاءُ الْبَرَدِ."
-      },
-      {
-        id: "safinatun-najah",
-        judul: "Safinatun Najah",
-        penulis: "Syaikh Salim bin Sumair Al-Hadrami",
-        kategori: "Fiqih Dasar",
-        teksArab: "فَصْلٌ: أَرْكَانُ الْإِسْلَامِ خَمْسَةٌ: شَهَادَةُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللَّهِ، وَإِقَامُ الصَّلَاةِ، وَإِيتَاءُ الزَّكَاةِ، وَصَوْمُ رَمَضَانَ، وَحَجُّ الْبَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا."
-      },
-      {
-        id: "taqrib-ibnu-hajar",
-        judul: "Al-Muqaddimah Al-Hadramiyyah",
-        penulis: "Imam Abdullah Bafadhal Al-Hadrami",
-        kategori: "Fiqih Syafi'i",
-        teksArab: "فَصْلٌ فِي فُرُوضِ الْوُضُوءِ: فُرُوضُ الْوُضُوءِ سِتَّةٌ: الْأَوَّلُ النِّيَّةُ، الثَّانِي غَسْلُ الْوَجْهِ، الثَّالِثُ غَسْلُ الْيَدَيْنِ مَعَ الْمِرْفَقَيْنِ، الرَّابِعُ مَسْحُ شَيْءٍ مِنَ الرَّأْسِ، الْخَامِسُ غَسْلُ الرِّجْلَيْنِ مَعَ الْكَعْبَيْنِ، السَّادِسُ التَّرْتِيبُ."
-      },
-      {
-        id: "jurumiyah",
-        judul: "Matan Al-Ajurrumiyyah",
-        penulis: "Imam Ibnu Ajurrum",
-        kategori: "Nahwu & Shorof",
-        teksArab: "الْكَلَامُ هُوَ اللَّفْظُ الْمُرَكَّبُ الْمُفِيدُ بِالْوَضْعِ. وَأَقْسَامُهُ ثَلَاثَةٌ: اسْمٌ، وَفِعْلٌ، وَحَرْفٌ جَاءَ لِمَعْنًى."
-      }
-    ],
-    kitabAktif: null
-  };
-
-  function safeEscape(str) {
-    if (typeof window.escapeHTML === "function") return window.escapeHTML(str);
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
-  function setStatus(id, pesan) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = pesan;
-  }
-
-  function salinKeClipboard(targetId, statusId) {
-    var el = document.getElementById(targetId);
-    if (!el) return;
-    var teks = ("value" in el ? el.value : el.innerText) || "";
-    if (!String(teks).trim()) {
-      setStatus(statusId, "Belum ada teks untuk disalin.");
+  function daftarkanKitabBaruJikaPerlu(tampilkanNotif) {
+    const input = document.getElementById("inputJudulKitabBaru");
+    const judul = (input && input.value ? input.value : window.judulKitabBaruAktif || "").trim();
+    if (!judul) {
+      if (tampilkanNotif) alert("Tulis judul kitab terlebih dahulu.");
       return;
     }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(teks).then(function () {
-          setStatus(statusId, "Teks berhasil disalin ke clipboard.");
-        }).catch(function () {
-          fallbackCopy(teks, statusId);
-        });
-      } else {
-        fallbackCopy(teks, statusId);
-      }
-    } catch (e) {
-      fallbackCopy(teks, statusId);
-    }
+    window.judulKitabBaruAktif = judul;
+    const status = document.getElementById("statusSimpanKitab");
+    if (status) status.textContent = "Judul kitab disimpan: " + judul;
   }
 
-  function fallbackCopy(teks, statusId) {
-    var ta = document.createElement("textarea");
-    ta.value = teks;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand("copy");
-      setStatus(statusId, "Teks berhasil disalin ke clipboard.");
-    } catch (err) {
-      setStatus(statusId, "Gagal menyalin teks: " + err.message);
-    }
-    document.body.removeChild(ta);
-  }
-
-  /* -------------------------------------------------------------------------
-     1. RENDER TAB: DAFTAR & BACA KITAB
-     ------------------------------------------------------------------------- */
-  function renderTabDaftar() {
-    if (state.kitabAktif) {
-      return renderReaderKitab(state.kitabAktif);
-    }
-    return `
-      <div class="question-box" style="margin-top:14px;">
-        <label for="mzCariKitabInput">🔎 CARI KOLEKSI KITAB</label>
-        <input type="text" id="mzCariKitabInput" placeholder="Ketik judul kitab, pengarang, atau kategori..." oninput="window.MZAI_MAKTABAH.filterKitab(this.value)">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
-          <button type="button" class="start-button" onclick="window.MZAI_MAKTABAH.muatDariServer()">↻ Muat Database Server</button>
-          <button type="button" class="back-button" style="margin-top:12px;" onclick="window.MZAI_MAKTABAH.gantiTab('ocr')">📷 Tambah via Foto OCR</button>
-        </div>
-        <div id="mzDaftarStatus" class="discussion-status" style="margin-top:12px;">
-          Menampilkan ${state.daftarKitab.length} kitab. Klik salah satu kartu untuk membaca.
-        </div>
+  window.MZAI_MODULES = window.MZAI_MODULES || {};
+  window.MZAI_MODULES.maktabah = function(content) {
+    content.innerHTML = `
+      <div class="bahtsul-header">
+        <h2>MAKTABAH DIGITAL</h2>
+        <p>Perpustakaan Digital Kitab Turats</p>
+        <div class="line"></div>
+        <p>Pusat koleksi dan referensi keilmuan Islam.</p>
       </div>
 
-      <div id="mzDaftarKitabGrid" class="agent-grid" style="margin-top:16px;">
-        ${renderKartuKitab(state.daftarKitab)}
+      <h3 style="color:var(--gold);font-family:Cinzel,serif">
+        KOLEKSI TURATS
+      </h3>
+      <div class="agent-grid">
+        <div class="agent-card" data-kategori="Fikih" data-jenis="Turats"><strong>FIKIH</strong></div>
+        <div class="agent-card" data-kategori="Hadis" data-jenis="Turats"><strong>HADIS</strong></div>
+        <div class="agent-card" data-kategori="Tafsir" data-jenis="Turats"><strong>TAFSIR</strong></div>
+        <div class="agent-card" data-kategori="Ushul Fiqh" data-jenis="Turats"><strong>USHUL FIQH</strong></div>
+        <div class="agent-card" data-kategori="Aqidah" data-jenis="Turats"><strong>AQIDAH</strong></div>
+        <div class="agent-card" data-kategori="Akhlaq" data-jenis="Turats"><strong>AKHLAQ</strong></div>
+        <div class="agent-card" data-kategori="Qowaid Lughoh" data-jenis="Turats"><strong>QOWAID LUGHOH</strong></div>
+        <div class="agent-card" data-kategori="Tarikh" data-jenis="Turats"><strong>TARIKH</strong></div>
+      </div>
+
+      <h3 style="color:var(--gold);font-family:Cinzel,serif;margin-top:22px;">
+        KOLEKSI NON-TURATS
+      </h3>
+      <div class="agent-grid">
+        <div class="agent-card" data-kategori="Umum" data-jenis="Non-Turats"><strong>UMUM</strong></div>
+        <div class="agent-card" data-kategori="Islam" data-jenis="Non-Turats"><strong>ISLAM</strong></div>
+      </div>
+
+      <div class="agent-card" data-kategori="SEMUA" style="margin-top:15px;text-align:center">
+        <strong>SEMUA KITAB</strong>
+      </div>
+
+      <div id="daftarKitab"></div>
+    `;
+
+    if (typeof window.pasangUkiranKayuKeKartuMenu === "function") {
+      window.pasangUkiranKayuKeKartuMenu();
+    }
+
+    muatKatalogKitab();
+
+    content.onclick = function(event) {
+      const kartu = event.target.closest("[data-kategori]");
+      if (!kartu) return;
+      const kategori = kartu.dataset.kategori;
+      const jenis = kartu.dataset.jenis || "";
+      if (kategori === "SEMUA") {
+        tampilkanKatalogKitab(window.dataKoleksiKitab || [], "SEMUA");
+      } else {
+        filterKategori(kategori, jenis);
+      }
+    };
+  };
+
+  function muatKatalogKitab() {
+    const daftar = document.getElementById("daftarKitab");
+    if (!daftar) return;
+    daftar.innerHTML = "<p style='color:var(--gold);margin-top:20px;'>Memuat koleksi kitab...</p>";
+    google.script.run
+      .withSuccessHandler(function(kitab) {
+        window.dataKoleksiKitab = kitab || [];
+        daftar.innerHTML = `
+          <p style="color:var(--gold);margin-top:25px">
+            Silakan pilih kategori kitab di atas.
+          </p>
+        `;
+      })
+      .withFailureHandler(function(error) {
+        daftar.innerHTML = "<p>Gagal memuat koleksi: " + escapeHTML(error.message) + "</p>";
+      })
+      .getKoleksiKitab();
+  }
+
+  function filterKategori(kategori, jenis) {
+    const semua = window.dataKoleksiKitab || [];
+    function normalisasi(teks) {
+      return String(teks || "")
+        .trim()
+        .toLowerCase()
+        .replace(/fiqih/g, "fikih");
+    }
+    const hasil = semua.filter(function(kitab) {
+      return (
+        normalisasi(kitab.KATEGORI) === normalisasi(kategori) &&
+        normalisasi(kitab.JENIS_KOLEKSI) === normalisasi(jenis)
+      );
+    });
+    tampilkanKatalogKitab(hasil, kategori);
+  }
+
+  function tampilkanKatalogKitab(data, kategori) {
+    const daftar = document.getElementById("daftarKitab");
+    if (!daftar) return;
+    if (!data || !data.length) {
+      daftar.innerHTML = `
+        <p style="color:var(--gold);margin-top:25px">
+          Belum ada kitab dalam kategori ${escapeHTML(kategori || "ini")}.
+        </p>`;
+      return;
+    }
+    daftar.innerHTML = `
+      <h3 style="color:var(--gold);margin-top:25px">
+        DAFTAR KITAB ${escapeHTML(kategori || "")}
+      </h3>
+      <div class="agent-grid">
+        ${data.map(function(kitab, index) {
+          return `
+            <div class="agent-card" style="cursor:pointer" data-pilih-kitab="${index}">
+              <strong>${escapeHTML(kitab.JUDUL_KITAB || "Tanpa Judul")}</strong>
+              <p>Pengarang: ${escapeHTML(kitab.PENGARANG || "-")}</p>
+              <p>Penerbit: ${escapeHTML(kitab.PENERBIT || "-")}</p>
+              <p>Jumlah jilid: ${escapeHTML(kitab.JUMLAH_JILID || 0)}</p>
+              <p style="color:var(--gold);margin-top:10px">
+                Buka kitab →
+              </p>
+            </div>
+          `;
+        }).join("")}
       </div>
     `;
+    if (typeof window.pasangUkiranKayuKeKartuMenu === "function") {
+      window.pasangUkiranKayuKeKartuMenu();
+    }
+    window.koleksiSedangDitampilkan = data;
+    daftar.onclick = function(event) {
+      const kartu = event.target.closest("[data-pilih-kitab]");
+      if (!kartu) return;
+      const index = Number(kartu.dataset.pilihKitab);
+      pilihKitab(index);
+    };
   }
 
-  function renderKartuKitab(list) {
-    if (!Array.isArray(list) || list.length === 0) {
-      return `<div class="question-box" style="grid-column:1 / -1;text-align:center;">
-        <p style="margin:0;">Kitab tidak ditemukan.</p>
-      </div>`;
+  function pilihKitab(index) {
+    const data = window.koleksiSedangDitampilkan || [];
+    kitabTerpilih = data[index];
+    if (!kitabTerpilih) return;
+    const daftar = document.getElementById("daftarKitab");
+    if (!daftar) return;
+
+    daftar.innerHTML = `
+      <button type="button" class="back-button mzai-kembali-pencarian" onclick="kembaliKeDaftarKitab()">
+        ← Kembali ke Daftar Kitab
+      </button>
+      <div class="agent-card" style="margin-top:20px">
+        <h2>${escapeHTML(kitabTerpilih.JUDUL_KITAB)}</h2>
+        <p>Pengarang: ${escapeHTML(kitabTerpilih.PENGARANG || "-")}</p>
+        <p>Penerbit: ${escapeHTML(kitabTerpilih.PENERBIT || "-")}</p>
+        <p>Tahun: ${escapeHTML(kitabTerpilih.TAHUN_TERBIT || "-")}</p>
+        <p>Bahasa: ${escapeHTML(kitabTerpilih.BAHASA || "-")}</p>
+        <p>Jumlah jilid: ${escapeHTML(kitabTerpilih.JUMLAH_JILID || 0)}</p>
+        <h3 style="color:var(--gold);margin-top:25px">PILIH FITUR KITAB</h3>
+        <div class="agent-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="agent-card" style="cursor:pointer" onclick="bukaFiturKitab('baca')">
+            <strong>📖 BACA KITAB</strong>
+            <p>Membaca teks lengkap kitab.</p>
+          </div>
+          <div class="agent-card" style="cursor:pointer" onclick="bukaFiturKitab('cari')">
+            <strong>🔎 PENCARIAN KATA</strong>
+            <p>Mencari kata dan ibarat dalam kitab.</p>
+          </div>
+          <div class="agent-card" style="cursor:pointer" onclick="bukaFiturKitab('tambah')">
+            <strong>✍️ TAMBAH KITAB</strong>
+            <p>Menulis kitab baru dari awal dengan editor halaman.</p>
+          </div>
+        </div>
+      </div>
+    `;
+    if (typeof window.pasangUkiranKayuKeKartuMenu === "function") {
+      window.pasangUkiranKayuKeKartuMenu();
     }
-    return list.map(function (k) {
+  }
+
+  function kembaliKeDaftarKitab() {
+    tampilkanKatalogKitab(
+      window.koleksiSedangDitampilkan || [],
+      kitabTerpilih ? kitabTerpilih.KATEGORI : ""
+    );
+  }
+
+  function pilihKitabKembali() {
+    if (!kitabTerpilih) return;
+    const koleksi = window.koleksiSedangDitampilkan || [];
+    const index = koleksi.findIndex(function(item) {
+      return String(item.ID_KITAB) === String(kitabTerpilih.ID_KITAB);
+    });
+    if (index !== -1) {
+      pilihKitab(index);
+    }
+  }
+
+  function bukaFiturKitab(jenis) {
+    const daftar = document.getElementById("daftarKitab");
+    if (!daftar || !kitabTerpilih) return;
+    const judul = escapeHTML(kitabTerpilih.JUDUL_KITAB);
+
+    if (jenis === "baca") {
+      document.body.style.overflow = "hidden";
+      const lama = document.getElementById("ruangBacaKitabFullscreen");
+      if (lama) lama.remove();
+
+      const overlay = document.createElement("div");
+      overlay.id = "ruangBacaKitabFullscreen";
+      overlay.innerHTML = `
+        <style>
+          #ruangBacaKitabFullscreen { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; width: 100vw; height: 100dvh; background: radial-gradient(circle at 50% 20%, #0e3d2f 0%, #041c15 100%); color: #f5e8c8; overflow: hidden; box-sizing: border-box; }
+          .mz-reader-topbar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: linear-gradient(180deg, rgba(2, 20, 15, 0.98), rgba(6, 36, 27, 0.96)); border-bottom: 1px solid rgba(228, 199, 134, 0.38); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); }
+          .mz-reader-back-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 11px; border: 1px solid rgba(228, 199, 134, 0.55); background: linear-gradient(145deg, #165944, #082e22); color: #f6e6be; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 #02130e; }
+          .mz-reader-title-wrap { flex: 1; min-width: 0; text-align: center; }
+          .mz-reader-title-wrap strong { display: block; font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700; color: #e4c786; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .mz-reader-ai-toggle { display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px; border-radius: 11px; border: 1px solid #f5dfa5; background: linear-gradient(135deg, #f3dc9f, #c49b52); color: #0b261d; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 #59411a; }
+          .mz-reader-stage { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 12px; display: flex; flex-direction: column; align-items: center; }
+          #halamanKitab { width: 100%; max-width: 920px; margin: 0 auto; }
+          #drawerAnalisisReader { display: none; width: 100%; max-width: 920px; margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid rgba(228, 199, 134, 0.45); background: rgba(4, 28, 21, 0.96); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); }
+          .mz-reader-bottomdock { flex-shrink: 0; max-height: 52vh; overflow-y: auto; padding: 8px 12px 12px; background: linear-gradient(0deg, rgba(2, 18, 13, 0.99), rgba(5, 32, 24, 0.96)); border-top: 1px solid rgba(228, 199, 134, 0.38); box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45); }
+          .mz-reader-bottomdock #navigasiHalaman { max-width: 920px; margin: 0 auto !important; }
+        </style>
+        <div class="mz-reader-topbar">
+          <button type="button" class="mz-reader-back-btn" onclick="tutupRuangBacaKitab()">← Kembali</button>
+          <div class="mz-reader-title-wrap"><strong>${judul}</strong></div>
+          <button type="button" class="mz-reader-ai-toggle" onclick="toggleDrawerAnalisisReader()">✦ Analisis AI</button>
+        </div>
+        <div class="mz-reader-stage" id="stageBacaKitab">
+          <div id="halamanKitab"><p style="text-align:center;color:#e4c786;padding:40px 0;">Memuat halaman kitab...</p></div>
+          <div id="drawerAnalisisReader">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:#e4c786;font-family:'Cinzel',serif;font-size:12px;">✦ ANALISIS BAHASA ARAB &amp; IBARAH</strong>
+              <button type="button" onclick="toggleDrawerAnalisisReader()" style="background:none;border:1px solid rgba(228,199,134,0.4);color:#e4c786;border-radius:6px;padding:3px 9px;cursor:pointer;">✕</button>
+            </div>
+            <p style="font-size:11px;color:#cbd6cc;margin:0 0 8px;">Blok kalimat Arab di dalam kitab terlebih dahulu, lalu pilih jenis analisis:</p>
+            <div id="alatAnalisisKitab">${tombolAnalisis()}</div>
+            <div id="hasilAnalisisKitab"></div>
+          </div>
+        </div>
+        <div class="mz-reader-bottomdock"><div id="navigasiHalaman"></div></div>
+      `;
+      document.body.appendChild(overlay);
+
+      window.idKitabHalamanAktif = String(kitabTerpilih.ID_KITAB);
+      google.script.run
+        .withSuccessHandler(function(halaman) {
+          window.daftarHalamanAktif = halaman || [];
+          window.indexHalamanAktif = 0;
+          if (!halaman || !halaman.length) {
+            const hk = document.getElementById("halamanKitab");
+            if (hk) hk.innerHTML = "<p style='text-align:center;color:#e4c786;padding:40px;'>Belum ada data halaman untuk kitab ini.</p>";
+            return;
+          }
+          renderHalamanKitab();
+        })
+        .withFailureHandler(function(error) {
+          const hk = document.getElementById("halamanKitab");
+          if (hk) hk.textContent = "Gagal memuat halaman: " + error.message;
+        })
+        .getDaftarHalamanKitab(window.idKitabHalamanAktif);
+      return;
+    }
+
+    if (jenis === "tambah") {
+      document.body.style.overflow = "hidden";
+      const lama = document.getElementById("ruangBacaKitabFullscreen");
+      if (lama) lama.remove();
+
+      window.modeTambahKitabBaru = true;
+      window.idKitabBaruTersimpan = "";
+      window.idKitabHalamanAktif = "KITAB_BARU_DRAFT";
+      window.idKitabAktif = "KITAB_BARU_DRAFT";
+      window.daftarHalamanAktif = [1];
+      window.indexHalamanAktif = 0;
+      window.nomorHalamanAktif = 1;
+
+      const htmlAwalKosong = `<p class="mz-paragraf-kitab" dir="rtl" style="direction:rtl;text-align:justify;line-height:2.2;margin-bottom:10px;"><br></p>`;
+      window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
+      window.cacheHalamanKitab["KITAB_BARU_DRAFT|1"] = htmlAwalKosong;
+
+      const overlay = document.createElement("div");
+      overlay.id = "ruangBacaKitabFullscreen";
+      overlay.innerHTML = `
+        <style>
+          #ruangBacaKitabFullscreen { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; width: 100vw; height: 100dvh; background: radial-gradient(circle at 50% 20%, #0e3d2f 0%, #041c15 100%); color: #f5e8c8; overflow: hidden; box-sizing: border-box; }
+          .mz-reader-topbar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: linear-gradient(180deg, rgba(2, 20, 15, 0.98), rgba(6, 36, 27, 0.96)); border-bottom: 1px solid rgba(228, 199, 134, 0.38); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); }
+          .mz-reader-back-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 11px; border: 1px solid rgba(228, 199, 134, 0.55); background: linear-gradient(145deg, #165944, #082e22); color: #f6e6be; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 #02130e; }
+          .mz-reader-title-wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+          .mz-input-judul-kitab-baru { width: 100%; max-width: 360px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(228, 199, 134, 0.55); background: rgba(2, 20, 15, 0.85); color: #fff3d1; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; outline: none; }
+          .mz-input-judul-kitab-baru::placeholder { color: rgba(228, 199, 134, 0.6); }
+          .mz-reader-ai-toggle { display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px; border-radius: 11px; border: 1px solid #f5dfa5; background: linear-gradient(135deg, #f3dc9f, #c49b52); color: #0b261d; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 #59411a; }
+          .mz-reader-stage { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 12px; display: flex; flex-direction: column; align-items: center; }
+          #halamanKitab { width: 100%; max-width: 920px; margin: 0 auto; }
+          #drawerAnalisisReader { display: none; width: 100%; max-width: 920px; margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid rgba(228, 199, 134, 0.45); background: rgba(4, 28, 21, 0.96); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); }
+          .mz-reader-bottomdock { flex-shrink: 0; max-height: 52vh; overflow-y: auto; padding: 8px 12px 12px; background: linear-gradient(0deg, rgba(2, 18, 13, 0.99), rgba(5, 32, 24, 0.96)); border-top: 1px solid rgba(228, 199, 134, 0.38); box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45); }
+          .mz-reader-bottomdock #navigasiHalaman { max-width: 920px; margin: 0 auto !important; }
+        </style>
+        <div class="mz-reader-topbar">
+          <button type="button" class="mz-reader-back-btn" onclick="tutupRuangBacaKitab()">← Kembali</button>
+          <div class="mz-reader-title-wrap">
+            <input type="text" id="inputJudulKitabBaru" class="mz-input-judul-kitab-baru" placeholder="Tulis judul kitab baru di sini..." oninput="window.judulKitabBaruAktif = this.value.trim()">
+          </div>
+          <button type="button" class="mz-reader-ai-toggle" onclick="daftarkanKitabBaruJikaPerlu(true)">✦ Simpan Judul</button>
+        </div>
+        <div class="mz-reader-stage" id="stageBacaKitab">
+          <div id="halamanKitab"></div>
+          <div id="drawerAnalisisReader">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:#e4c786;font-family:'Cinzel',serif;font-size:12px;">✦ ANALISIS BAHASA ARAB &amp; IBARAH</strong>
+              <button type="button" onclick="toggleDrawerAnalisisReader()" style="background:none;border:1px solid rgba(228,199,134,0.4);color:#e4c786;border-radius:6px;padding:3px 9px;cursor:pointer;">✕</button>
+            </div>
+            <div id="alatAnalisisKitab">${tombolAnalisis()}</div>
+            <div id="hasilAnalisisKitab"></div>
+          </div>
+        </div>
+        <div class="mz-reader-bottomdock"><div id="navigasiHalaman"></div></div>
+      `;
+      document.body.appendChild(overlay);
+      renderHalamanKitab();
+      if (!window.modeEditorKitabAktif) aktifkanEditorKitab();
+      const isiAwal = document.getElementById("isiHalamanArab");
+      if (isiAwal) isiAwal.focus();
+      return;
+    }
+
+    if (jenis === "cari") {
+      daftar.innerHTML = `
+        <button type="button" class="back-button mzai-kembali-pencarian" onclick="pilihKitabKembali()">← Kembali ke Pilihan Fitur</button>
+        <div class="agent-card" style="margin-top:20px">
+          <h2>PENCARIAN KATA</h2>
+          <h3>${judul}</h3>
+          <p>Cari kata atau frasa Arab dalam seluruh teks kitab.</p>
+          <input id="kataDicari" type="text" dir="rtl" placeholder="اكتب الكلمة أو العبارة هنا" style="width:100%;padding:14px;font-size:22px;border-radius:10px;border:1px solid rgba(228,199,134,.4);background:rgba(0,0,0,.3);color:white;">
+          <button class="start-button" onclick="cariKataKitab()">CARI DALAM KITAB</button>
+          <div id="statusPencarianKitab" style="margin-top:12px;color:var(--gold);"></div>
+          <div id="hasilPencarianKitab"></div>
+        </div>
+      `;
+      if (typeof window.pasangUkiranKayuKeKartuMenu === "function") {
+        window.pasangUkiranKayuKeKartuMenu();
+      }
+      const idAktif = String(kitabTerpilih.ID_KITAB);
+      if (!window.teksKitabAktif || window.idKitabTeksAktif !== idAktif) {
+        const status = document.getElementById("statusPencarianKitab");
+        status.textContent = "Memuat teks kitab...";
+        google.script.run
+          .withSuccessHandler(function(result) {
+            window.teksKitabAktif = result.teks;
+            window.idKitabTeksAktif = idAktif;
+            const pesan = document.getElementById("statusPencarianKitab");
+            if (pesan) pesan.textContent = "Teks kitab berhasil dimuat. Silakan mencari.";
+          })
+          .withFailureHandler(function(error) {
+            const pesan = document.getElementById("statusPencarianKitab");
+            if (pesan) pesan.textContent = "Gagal memuat teks: " + error.message;
+          })
+          .getTeksKitab(kitabTerpilih.ID_KITAB, 1);
+      }
+    }
+  }
+
+  function tutupRuangBacaKitab() {
+    clearTimeout(timerDeteksiMatanKitab);
+    if (window.dokumenKitabBelumTersimpan || window.modeEditorKitabAktif) {
+      simpanDokumenKitabSekarang(false);
+    }
+    const sedangTambahBaru = Boolean(window.modeTambahKitabBaru);
+    const idBaru = String(window.idKitabBaruTersimpan || "").trim();
+    const judulBaru = String(
+      (document.getElementById("inputJudulKitabBaru") && document.getElementById("inputJudulKitabBaru").value) ||
+      window.judulKitabBaruAktif || ""
+    ).trim();
+
+    window.modeTambahKitabBaru = false;
+    window.idKitabBaruTersimpan = "";
+    window.judulKitabBaruAktif = "";
+    document.body.style.overflow = "";
+    const overlay = document.getElementById("ruangBacaKitabFullscreen");
+    if (overlay) overlay.remove();
+
+    if (sedangTambahBaru && idBaru) {
+      const itemBaru = { ID_KITAB: idBaru, JUDUL_KITAB: judulBaru || idBaru };
+      if (Array.isArray(window.daftarKitabData)) {
+        if (!window.daftarKitabData.some(function(k) { return String(k.ID_KITAB) === idBaru; })) {
+          window.daftarKitabData.unshift(itemBaru);
+        }
+      }
+      if (typeof window.muatDaftarKitab === "function") {
+        window.muatDaftarKitab();
+        return;
+      }
+    }
+    pilihKitabKembali();
+  }
+
+  function toggleDrawerAnalisisReader() {
+    const drawer = document.getElementById("drawerAnalisisReader");
+    if (!drawer) return;
+    const sedangTerbuka = drawer.style.display === "block";
+    drawer.style.display = sedangTerbuka ? "none" : "block";
+    if (!sedangTerbuka) drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function normalisasiArab(teks) {
+    return String(teks || "").normalize("NFD").replace(/[\u064B-\u065F\u0670\u0640]/g, "").normalize("NFC");
+  }
+
+  function cariKataKitab() {
+    const input = document.getElementById("kataDicari");
+    const hasil = document.getElementById("hasilPencarianKitab");
+    const status = document.getElementById("statusPencarianKitab");
+    if (!input || !hasil) return;
+    const kata = input.value.trim();
+    if (!kata) { hasil.textContent = "Masukkan kata atau frasa Arab terlebih dahulu."; return; }
+    const teks = window.teksKitabAktif;
+    if (!teks) { hasil.textContent = "Teks kitab belum berhasil dimuat."; return; }
+
+    const teksAsli = Array.from(teks);
+    const kataNormal = normalisasiArab(kata);
+    if (!kataNormal) return;
+    const karakterNormal = [];
+    const petaPosisi = [];
+    teksAsli.forEach(function(karakter, index) {
+      Array.from(normalisasiArab(karakter)).forEach(function(huruf) {
+        karakterNormal.push(huruf);
+        petaPosisi.push(index);
+      });
+    });
+    const sumber = karakterNormal.join("");
+    const pencarian = Array.from(kataNormal);
+    const hasilTemuan = [];
+    let posisi = 0;
+    while (posisi <= sumber.length - pencarian.length) {
+      const ditemukan = sumber.indexOf(kataNormal, posisi);
+      if (ditemukan === -1) break;
+      hasilTemuan.push({ awal: petaPosisi[ditemukan], akhir: petaPosisi[ditemukan + pencarian.length - 1] + 1 });
+      posisi = ditemukan + Math.max(1, pencarian.length);
+    }
+    if (!hasilTemuan.length) {
+      hasil.innerHTML = `<div class="discussion-status">Kata "<span dir="rtl">${escapeHTML(kata)}</span>" tidak ditemukan dalam teks kitab.</div>`;
+      return;
+    }
+    const cuplikan = hasilTemuan.map(function(item, index) {
+      const awal = Math.max(0, item.awal - 100);
+      const akhir = Math.min(teksAsli.length, item.akhir + 100);
       return `
-        <div class="agent-card" role="button" tabindex="0" onclick="window.MZAI_MAKTABAH.bukaKitab('${safeEscape(k.id)}')">
-          <strong>${safeEscape(k.judul)}</strong>
-          <p style="margin-top:6px;">${safeEscape(k.penulis || "Pengarang tidak diketahui")}</p>
-          <p style="margin-top:4px;opacity:0.85;font-size:11px;">📂 ${safeEscape(k.kategori || "Umum")}</p>
+        <div class="agent-card" style="margin-top:15px">
+          <strong style="color:var(--gold)">HASIL ${index + 1}</strong>
+          <div dir="rtl" style="text-align:justify;line-height:2.3;font-size:21px;padding:12px;user-select:text;">
+            ${escapeHTML(teksAsli.slice(awal, item.awal).join(""))}<mark style="background:#d8b65c;color:#17251d;padding:2px 5px">${escapeHTML(teksAsli.slice(item.awal, item.akhir).join(""))}</mark>${escapeHTML(teksAsli.slice(item.akhir, akhir).join(""))}
+          </div>
+          <button class="start-button" onclick="pilihHasilPencarian(${index})">ANALISIS KATA INI</button>
         </div>
       `;
     }).join("");
+    window.hasilCariKitab = hasilTemuan;
+    if (status) status.textContent = "";
+    hasil.innerHTML = `<div class="discussion-status" style="margin-top:20px"><h3>HASIL PENCARIAN</h3><p>Kata: <strong dir="rtl">${escapeHTML(kata)}</strong></p><p>Ditemukan ${hasilTemuan.length} kemunculan dalam teks kitab.</p></div>${cuplikan}`;
+    if (typeof window.pasangUkiranKayuKeKartuMenu === "function") window.pasangUkiranKayuKeKartuMenu();
   }
 
-  function renderReaderKitab(kitab) {
-    var htmlAnalisis = typeof window.tombolAnalisis === "function" ? window.tombolAnalisis() : "";
-    return `
-      <div class="question-box" style="margin-top:14px;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-          <button type="button" class="back-button" onclick="window.MZAI_MAKTABAH.tutupKitab()">← Daftar Kitab</button>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <button type="button" class="back-button" style="padding:8px 12px;" onclick="window.MZAI_MAKTABAH.ubahUkuranFont(-2)">A−</button>
-            <span id="mzUkuranFontLabel" style="font-size:12px;font-weight:700;">${state.fontSizeArab}px</span>
-            <button type="button" class="back-button" style="padding:8px 12px;" onclick="window.MZAI_MAKTABAH.ubahUkuranFont(2)">A+</button>
-          </div>
-        </div>
-
-        <h3 style="margin:6px 0 4px;">${safeEscape(kitab.judul)}</h3>
-        <p style="margin:0 0 12px;opacity:0.85;font-size:12px;">
-          ${safeEscape(kitab.penulis || "")} · ${safeEscape(kitab.kategori || "")}
-        </p>
-
-        <div id="mzReaderTeksArab" dir="rtl" class="markdown-output" style="font-family:'Amiri','Traditional Arabic',serif !important;font-size:${state.fontSizeArab}px !important;line-height:2.2 !important;padding:18px;border-radius:12px;background:rgba(0,0,0,0.22);border:1px solid rgba(228,199,134,0.28);text-align:right;user-select:text;">
-          ${safeEscape(kitab.teksArab || "Belum ada isi teks kitab.")}
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
-          <button type="button" class="start-button" onclick="window.MZAI_MAKTABAH.bacakanKitab()">🔊 Bacakan Audio</button>
-          <button type="button" class="back-button" style="margin-top:12px;" onclick="window.MZAI_MAKTABAH.stopAudioKitab()">⏹ Stop Audio</button>
-        </div>
-
-        <div id="mzReaderStatus" class="discussion-status" style="margin-top:12px;">
-          Blok kata atau kalimat Arab di atas, lalu pilih tombol analisis di bawah.
-        </div>
-
-        ${htmlAnalisis}
-        <div id="hasilAnalisisKitab"></div>
-      </div>
-    `;
-  }
-
-  /* -------------------------------------------------------------------------
-     2. RENDER TAB: INPUT FOTO KITAB (KAMERA / AI OCR -> TEKS EDITABLE -> DRIVE)
-     ------------------------------------------------------------------------- */
-  function renderTabOcr() {
-    return `
-      <div class="question-box" style="margin-top:14px;">
-        <label for="mzOcrKitabFile">📷 INPUT FOTO HALAMAN KITAB (KAMERA / AI OCR → TEKS EDITABLE)</label>
-        <p style="font-size:12px;margin:0 0 12px;opacity:0.9;">
-          Gunakan kamera atau pilih foto halaman kitab untuk mengubah teks Arab/Latin menjadi teks yang bisa diedit dan langsung disimpan ke Google Drive.
-        </p>
-
-        <input type="file" id="mzOcrKitabFile" accept="image/*" capture="environment" style="width:100%;padding:10px;color:inherit;margin-bottom:10px;">
-
-        <label for="mzOcrKitabLang">BAHASA DOKUMEN / KITAB</label>
-        <select id="mzOcrKitabLang" style="width:100%;padding:12px;border-radius:10px;background:rgba(0,0,0,0.3);color:inherit;border:1px solid rgba(228,199,134,0.4);margin-bottom:6px;">
-          <option value="ara+ind" selected>Arab + Indonesia (ara+ind)</option>
-          <option value="ara">Khusus Bahasa Arab (ara)</option>
-          <option value="ind+eng">Indonesia + Inggris (ind+eng)</option>
-        </select>
-
-        <button type="button" class="start-button" onclick="window.MZAI_MAKTABAH.prosesOcrKitab()">
-          🔍 Baca Teks dari Foto Kitab
-        </button>
-
-        <div id="mzOcrKitabStatus" class="discussion-status">Siap membaca foto halaman kitab.</div>
-
-        <label for="mzOcrKitabJudul" style="margin-top:14px;">JUDUL KITAB &amp; BAB</label>
-        <input type="text" id="mzOcrKitabJudul" placeholder="Contoh: Fathul Qarib - Bab Thaharah Hal 12">
-
-        <label for="mzOcrKitabOutput" style="margin-top:14px;">HASIL TEKS KITAB (BISA DIEDIT)</label>
-        <textarea id="mzOcrKitabOutput" dir="auto" placeholder="Hasil ekstraksi teks dari foto kitab akan muncul di sini dan siap Anda koreksi..." style="min-height:210px;font-family:'Amiri','Plus Jakarta Sans',serif;font-size:17px;line-height:1.9;"></textarea>
-
-        <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px;margin-top:12px;">
-          <button type="button" class="back-button" style="padding:12px 8px;" onclick="window.MZAI_MAKTABAH.bacakanOcr()">🔊 Bacakan</button>
-          <button type="button" class="back-button" style="padding:12px 8px;" onclick="window.MZAI_MAKTABAH.salinOcr()">📋 Salin Teks</button>
-          <button type="button" class="start-button" style="margin-top:0;padding:12px 8px;" onclick="window.MZAI_MAKTABAH.simpanOcrKeDrive()">💾 Simpan Drive</button>
-        </div>
-      </div>
-    `;
-  }
-
-  /* -------------------------------------------------------------------------
-     3. RENDER TAB: EKSTRAK PDF KE TEKS KITAB -> GOOGLE DRIVE
-     ------------------------------------------------------------------------- */
-  function renderTabPdf() {
-    return `
-      <div class="question-box" style="margin-top:14px;">
-        <label for="mzPdfKitabFile">📄 EKSTRAK FILE PDF KITAB KE TEKS</label>
-        <p style="font-size:12px;margin:0 0 12px;opacity:0.9;">
-          Pilih file PDF kitab atau makalah untuk diekstrak menjadi teks yang bisa diedit, dibacakan, dan disimpan ke Google Drive.
-        </p>
-
-        <input type="file" id="mzPdfKitabFile" accept="application/pdf" style="width:100%;padding:10px;color:inherit;">
-
-        <button type="button" class="start-button" onclick="window.MZAI_MAKTABAH.prosesPdfKitab()">
-          📄 Konversi PDF ke Teks Kitab
-        </button>
-
-        <div id="mzPdfKitabStatus" class="discussion-status">Belum ada file PDF dipilih.</div>
-
-        <label for="mzPdfKitabJudul" style="margin-top:14px;">JUDUL KITAB / DOKUMEN PDF</label>
-        <input type="text" id="mzPdfKitabJudul" placeholder="Contoh: Kitab Fathul Muin - Bagian 1">
-
-        <label for="mzPdfKitabOutput" style="margin-top:14px;">HASIL TEKS PDF (BISA DIEDIT)</label>
-        <textarea id="mzPdfKitabOutput" dir="auto" placeholder="Hasil ekstraksi PDF akan muncul di sini..." style="min-height:220px;line-height:1.8;"></textarea>
-
-        <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px;margin-top:12px;">
-          <button type="button" class="back-button" style="padding:12px 8px;" onclick="window.MZAI_MAKTABAH.bacakanPdf()">🔊 Bacakan</button>
-          <button type="button" class="back-button" style="padding:12px 8px;" onclick="window.MZAI_MAKTABAH.salinPdf()">📋 Salin Teks</button>
-          <button type="button" class="start-button" style="margin-top:0;padding:12px 8px;" onclick="window.MZAI_MAKTABAH.simpanPdfKeDrive()">💾 Simpan Drive</button>
-        </div>
-      </div>
-    `;
-  }
-
-  /* -------------------------------------------------------------------------
-     RENDER UTAMA MODUL 01: MAKTABAH
-     ------------------------------------------------------------------------- */
-  function renderHalamanMaktabah() {
-    var container = document.getElementById("mzMaktabahContainer");
-    if (!container) return;
-
-    var tabHtml = `
-      <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px;margin-bottom:16px;">
-        <button type="button" class="${state.tabAktif === "daftar" ? "start-button" : "back-button"}" style="margin-top:0;padding:12px 6px;font-size:12px;" onclick="window.MZAI_MAKTABAH.gantiTab('daftar')">
-          📚 Daftar &amp; Baca
-        </button>
-        <button type="button" class="${state.tabAktif === "ocr" ? "start-button" : "back-button"}" style="margin-top:0;padding:12px 6px;font-size:12px;" onclick="window.MZAI_MAKTABAH.gantiTab('ocr')">
-          📷 Foto / OCR
-        </button>
-        <button type="button" class="${state.tabAktif === "pdf" ? "start-button" : "back-button"}" style="margin-top:0;padding:12px 6px;font-size:12px;" onclick="window.MZAI_MAKTABAH.gantiTab('pdf')">
-          📄 PDF ke Teks
-        </button>
-      </div>
-    `;
-
-    var isiTab = "";
-    if (state.tabAktif === "ocr") {
-      isiTab = renderTabOcr();
-    } else if (state.tabAktif === "pdf") {
-      isiTab = renderTabPdf();
-    } else {
-      isiTab = renderTabDaftar();
+  function pilihHasilPencarian(index) {
+    const item = (window.hasilCariKitab || [])[index];
+    if (!item) return;
+    const kata = Array.from(window.teksKitabAktif || "").slice(item.awal, item.akhir).join("");
+    window.kataAnalisisAktif = kata;
+    const hasilAnalisis = document.getElementById("hasilPencarianKitab");
+    if (hasilAnalisis) {
+      hasilAnalisis.innerHTML += `<div class="discussion-status" style="margin-top:15px"><h3>ANALISIS KATA</h3><p dir="rtl" style="font-size:25px">${escapeHTML(kata)}</p>${tombolAnalisis()}<div id="hasilAnalisisKitab"></div></div>`;
     }
-
-    container.innerHTML = tabHtml + isiTab;
   }
 
-  /* -------------------------------------------------------------------------
-     API PUBLIC MODUL MAKTABAH
-     ------------------------------------------------------------------------- */
-  window.MZAI_MAKTABAH = {
-    gantiTab: function (namaTab) {
-      state.tabAktif = namaTab;
-      if (namaTab !== "daftar") state.kitabAktif = null;
-      renderHalamanMaktabah();
-    },
+  function pindahHalamanKitab(arah) {
+    clearTimeout(timerDeteksiMatanKitab);
+    if (window.dokumenKitabBelumTersimpan || window.modeEditorKitabAktif) simpanDokumenKitabSekarang(false);
+    const daftar = window.daftarHalamanAktif || [];
+    const tujuan = (Number(window.indexHalamanAktif) || 0) + Number(arah);
+    if (tujuan < 0 || tujuan >= daftar.length) return;
+    window.indexHalamanAktif = tujuan;
+    renderHalamanKitab();
+  }
 
-    filterKitab: function (kataKunci) {
-      var q = String(kataKunci || "").toLowerCase().trim();
-      var hasil = state.daftarKitab.filter(function (k) {
-        return (k.judul || "").toLowerCase().indexOf(q) !== -1 ||
-               (k.penulis || "").toLowerCase().indexOf(q) !== -1 ||
-               (k.kategori || "").toLowerCase().indexOf(q) !== -1;
-      });
-      var grid = document.getElementById("mzDaftarKitabGrid");
-      if (grid) grid.innerHTML = renderKartuKitab(hasil);
-      setStatus("mzDaftarStatus", "Ditemukan " + hasil.length + " kitab.");
-    },
+  function tambahHalamanBaruKitab() {
+    const idKitab = window.idKitabAktif || window.idKitabHalamanAktif;
+    if (!idKitab) { alert("Data kitab aktif tidak ditemukan."); return; }
+    clearTimeout(timerDeteksiMatanKitab);
+    if (window.dokumenKitabBelumTersimpan || window.modeEditorKitabAktif) simpanDokumenKitabSekarang(false);
+    const daftar = Array.isArray(window.daftarHalamanAktif) ? window.daftarHalamanAktif.slice() : [];
+    const nomorBaru = daftar.reduce(function(m, i) { const n = parseInt(i, 10); return !isNaN(n) && n > m ? n : m; }, daftar.length) + 1;
+    daftar.push(nomorBaru);
+    window.daftarHalamanAktif = daftar;
+    window.indexHalamanAktif = daftar.length - 1;
+    const htmlKosongBaru = `<p class="mz-paragraf-kitab" dir="rtl" style="direction:rtl;text-align:justify;line-height:2.2;margin-bottom:10px;"><br></p>`;
+    window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
+    window.cacheHalamanKitab[String(idKitab) + "|" + String(nomorBaru)] = htmlKosongBaru;
+    renderHalamanKitab(false);
+  }
 
-    muatDariServer: function () {
-      setStatus("mzDaftarStatus", "Menghubungkan ke database server...");
-      if (window.google && google.script && google.script.run && typeof google.script.run.ambilDaftarKitab === "function") {
-        google.script.run
-          .withSuccessHandler(function (res) {
-            if (Array.isArray(res) && res.length > 0) {
-              state.daftarKitab = res;
-              renderHalamanMaktabah();
-              setStatus("mzDaftarStatus", "Berhasil memuat " + res.length + " kitab dari Google Drive / Server.");
-            } else {
-              setStatus("mzDaftarStatus", "Database server kosong, menampilkan koleksi bawaan.");
-            }
-          })
-          .withFailureHandler(function (err) {
-            setStatus("mzDaftarStatus", "Gagal memuat dari server: " + err.message);
-          })
-          .ambilDaftarKitab();
-      } else {
-        setStatus("mzDaftarStatus", "Mode static preview aktif. Menampilkan " + state.daftarKitab.length + " koleksi bawaan.");
-      }
-    },
+  function aktifkanEditorKitab() {
+    const isi = document.getElementById("isiHalamanArab");
+    const tombol = document.getElementById("tombolEditorKitab");
+    if (!isi || !tombol) return;
+    window.modeEditorKitabAktif = !window.modeEditorKitabAktif;
+    isi.contentEditable = window.modeEditorKitabAktif ? "true" : "false";
+    tombol.textContent = window.modeEditorKitabAktif ? "✓ Selesai Mengedit" : "✎ Aktifkan Editor";
+  }
 
-    bukaKitab: function (idKitab) {
-      var ditemukan = state.daftarKitab.find(function (k) { return String(k.id) === String(idKitab); });
-      if (!ditemukan) return;
-      state.kitabAktif = ditemukan;
-      renderHalamanMaktabah();
-    },
+  function simpanDokumenKitabSekarang(tampilkanNotif) {
+    clearTimeout(timerSimpanDokumenKitab);
+    const isi = document.getElementById("isiHalamanArab");
+    const idKitab = window.idKitabAktif || window.idKitabHalamanAktif;
+    const nomorHalaman = window.nomorHalamanAktif || (window.daftarHalamanAktif && window.daftarHalamanAktif[window.indexHalamanAktif]);
+    if (!isi || !idKitab || !nomorHalaman) return;
+    const status = document.getElementById("statusSimpanKitab");
+    if (status) status.textContent = "Menyimpan perubahan halaman...";
+    window.dokumenKitabBelumTersimpan = false;
+    google.script.run
+      .withSuccessHandler(function() { if (status) status.textContent = "Perubahan tersimpan."; })
+      .withFailureHandler(function(err) { if (tampilkanNotif) alert("Gagal menyimpan: " + err.message); })
+      .simpanDokumenEditingKitab({ idKitab: idKitab, nomorHalaman: nomorHalaman, konten: isi.innerHTML });
+  }
 
-    tutupKitab: function () {
-      if (window.MZEditorTools && typeof window.MZEditorTools.stopAudio === "function") {
-        window.MZEditorTools.stopAudio();
-      }
-      state.kitabAktif = null;
-      renderHalamanMaktabah();
-    },
+  function pulihkanNaskahAsliKitab() {
+    if (!confirm("Kembalikan halaman ini ke naskah asli?")) return;
+    renderHalamanKitab(true);
+  }
 
-    ubahUkuranFont: function (delta) {
-      state.fontSizeArab = Math.max(16, Math.min(40, state.fontSizeArab + delta));
-      var reader = document.getElementById("mzReaderTeksArab");
-      var label = document.getElementById("mzUkuranFontLabel");
-      if (reader) reader.style.setProperty("font-size", state.fontSizeArab + "px", "important");
-      if (label) label.textContent = state.fontSizeArab + "px";
-    },
+  function renderHalamanKitab(paksaNaskahAsli) {
+    const daftar = window.daftarHalamanAktif || [];
+    const index = window.indexHalamanAktif || 0;
+    if (!daftar.length || !daftar[index]) return;
+    const nomor = daftar[index];
+    const idKitab = window.idKitabHalamanAktif;
+    window.idKitabAktif = idKitab;
+    window.nomorHalamanAktif = nomor;
+    const area = document.getElementById("halamanKitab");
+    const navigasi = document.getElementById("navigasiHalaman");
+    if (!area || !navigasi) return;
 
-    bacakanKitab: function () {
-      if (!window.MZEditorTools || typeof window.MZEditorTools.bacaAudio !== "function") {
-        setStatus("mzReaderStatus", "Utilitas audio (editor-tools.js) belum termuat.");
-        return;
-      }
-      window.MZEditorTools.bacaAudio("mzReaderTeksArab", {
-        lang: "ar-SA",
-        statusEl: "mzReaderStatus"
-      });
-    },
+    area.innerHTML = `<div style="background:#fbf6ea;color:#262118;border-radius:12px;padding:24px;"><div id="isiHalamanArab" dir="rtl" style="text-align:justify;line-height:2.1;font-size:23px;font-family:'Amiri',serif;">Memuat teks...</div><div id="statusSimpanKitab" style="font-size:11px;color:#8a6b3e;margin-top:16px;">Siap dibaca</div></div>`;
+    navigasi.innerHTML = `<div style="display:flex;gap:8px;justify-content:center;"><button class="mz-btn-nav-page" ${index === 0 ? "disabled" : ""} onclick="pindahHalamanKitab(-1)">← Sebelumnya</button><span style="color:#e4c786;padding:10px;">HAL. ${nomor}</span><button class="mz-btn-nav-page" ${index === daftar.length - 1 ? "disabled" : ""} onclick="pindahHalamanKitab(1)">Berikutnya →</button><button class="mz-btn-3d-gold" id="tombolEditorKitab" style="width:auto;padding:0 14px;" onclick="aktifkanEditorKitab()">✎ Aktifkan Editor</button><button class="mz-btn-3d-emerald" style="width:auto;padding:0 14px;" onclick="tambahHalamanBaruKitab()">+ Halaman</button></div>`;
 
-    stopAudioKitab: function () {
-      if (window.MZEditorTools && typeof window.MZEditorTools.stopAudio === "function") {
-        window.MZEditorTools.stopAudio("mzReaderStatus");
-      }
-    },
-
-    prosesOcrKitab: function () {
-      var file = document.getElementById("mzOcrKitabFile") && document.getElementById("mzOcrKitabFile").files[0];
-      var lang = (document.getElementById("mzOcrKitabLang") && document.getElementById("mzOcrKitabLang").value) || "ara+ind";
-      if (!window.MZEditorTools || typeof window.MZEditorTools.ocrKeTarget !== "function") {
-        setStatus("mzOcrKitabStatus", "Utilitas OCR (editor-tools.js) belum termuat.");
-        return;
-      }
-      window.MZEditorTools.ocrKeTarget(file, "mzOcrKitabOutput", {
-        lang: lang,
-        statusEl: "mzOcrKitabStatus"
-      });
-    },
-
-    bacakanOcr: function () {
-      if (!window.MZEditorTools) return;
-      window.MZEditorTools.bacaAudio("mzOcrKitabOutput", { statusEl: "mzOcrKitabStatus" });
-    },
-
-    salinOcr: function () {
-      salinKeClipboard("mzOcrKitabOutput", "mzOcrKitabStatus");
-    },
-
-    simpanOcrKeDrive: function () {
-      var judul = (document.getElementById("mzOcrKitabJudul") && document.getElementById("mzOcrKitabJudul").value.trim()) || "Kitab_OCR_Baru";
-      var isi = (document.getElementById("mzOcrKitabOutput") && document.getElementById("mzOcrKitabOutput").value) || "";
-      if (!window.MZEditorTools || typeof window.MZEditorTools.simpanKeDrive !== "function") {
-        setStatus("mzOcrKitabStatus", "Fungsi simpanKeDrive (editor-tools.js) belum termuat.");
-        return;
-      }
-      window.MZEditorTools.simpanKeDrive("Maktabah", judul, isi, "mzOcrKitabStatus").catch(function () {
-        // Error sudah ditampilkan pada mzOcrKitabStatus
-      });
-    },
-
-    prosesPdfKitab: function () {
-      var file = document.getElementById("mzPdfKitabFile") && document.getElementById("mzPdfKitabFile").files[0];
-      if (!window.MZEditorTools || typeof window.MZEditorTools.pdfKeTarget !== "function") {
-        setStatus("mzPdfKitabStatus", "Utilitas PDF (editor-tools.js) belum termuat.");
-        return;
-      }
-      window.MZEditorTools.pdfKeTarget(file, "mzPdfKitabOutput", {
-        statusEl: "mzPdfKitabStatus"
-      });
-    },
-
-    bacakanPdf: function () {
-      if (!window.MZEditorTools) return;
-      window.MZEditorTools.bacaAudio("mzPdfKitabOutput", { statusEl: "mzPdfKitabStatus" });
-    },
-
-    salinPdf: function () {
-      salinKeClipboard("mzPdfKitabOutput", "mzPdfKitabStatus");
-    },
-
-    simpanPdfKeDrive: function () {
-      var judul = (document.getElementById("mzPdfKitabJudul") && document.getElementById("mzPdfKitabJudul").value.trim()) || "Kitab_PDF_Baru";
-      var isi = (document.getElementById("mzPdfKitabOutput") && document.getElementById("mzPdfKitabOutput").value) || "";
-      if (!window.MZEditorTools || typeof window.MZEditorTools.simpanKeDrive !== "function") {
-        setStatus("mzPdfKitabStatus", "Fungsi simpanKeDrive (editor-tools.js) belum termuat.");
-        return;
-      }
-      window.MZEditorTools.simpanKeDrive("Maktabah", judul, isi, "mzPdfKitabStatus").catch(function () {
-        // Error sudah ditampilkan pada mzPdfKitabStatus
-      });
+    const kunci = String(idKitab) + "|" + String(nomor);
+    if (!paksaNaskahAsli && window.cacheHalamanKitab && window.cacheHalamanKitab[kunci]) {
+      const isi = document.getElementById("isiHalamanArab");
+      if (isi) isi.innerHTML = window.cacheHalamanKitab[kunci];
+      return;
     }
-  };
+    google.script.run
+      .withSuccessHandler(function(paket) {
+        const isi = document.getElementById("isiHalamanArab");
+        if (isi) isi.innerHTML = (paket && paket.kontenEdit) ? paket.kontenEdit : "<p dir='rtl'>Halaman ini belum memiliki teks.</p>";
+      })
+      .withFailureHandler(function(err) {
+        const isi = document.getElementById("isiHalamanArab");
+        if (isi) isi.textContent = "Gagal memuat kitab: " + err.message;
+      })
+      .getPaketHalamanKitab(idKitab, nomor);
+  }
 
-  /* -------------------------------------------------------------------------
-     PENDAFTARAN MODUL KE SANTRI AI
-     ------------------------------------------------------------------------- */
-  window.MZAI_MODULES.maktabah = function (content) {
-    if (!content) return;
-    content.innerHTML = `
-      <div class="bahtsul-header">
-        <h2>MAKTABAH</h2>
-        <p>Perpustakaan Kitab Turats · Input Foto OCR AI · Ekstrak PDF ke Google Drive</p>
-        <div class="line"></div>
-      </div>
-      <div id="mzMaktabahContainer"></div>
-    `;
-    renderHalamanMaktabah();
-  };
+  window.kembaliKeDaftarKitab = kembaliKeDaftarKitab;
+  window.pilihKitabKembali = pilihKitabKembali;
+  window.bukaFiturKitab = bukaFiturKitab;
+  window.tutupRuangBacaKitab = tutupRuangBacaKitab;
+  window.toggleDrawerAnalisisReader = toggleDrawerAnalisisReader;
+  window.cariKataKitab = cariKataKitab;
+  window.pilihHasilPencarian = pilihHasilPencarian;
+  window.pindahHalamanKitab = pindahHalamanKitab;
+  window.tambahHalamanBaruKitab = tambahHalamanBaruKitab;
+  window.aktifkanEditorKitab = aktifkanEditorKitab;
+  window.simpanDokumenKitabSekarang = simpanDokumenKitabSekarang;
+  window.pulihkanNaskahAsliKitab = pulihkanNaskahAsliKitab;
+  window.daftarkanKitabBaruJikaPerlu = daftarkanKitabBaruJikaPerlu;
 })();
