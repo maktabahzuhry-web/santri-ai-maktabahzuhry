@@ -1,236 +1,272 @@
 /* =====================================================================
-   SANTRI AI — 4-THEME ENGINE SYNC (GAYA PUSAT KREATOR)
-   - 4 Tema Murni CSS + SVG Inline (TANPA gambar background eksternal):
-     1. jarvis  (Digital / HUD Cyan-Biru)
-     2. jawa    (Kayu Jati & Emas Keraton)
-     3. arab    (Zamrud, Emas & Kaligrafi Rub el Hizb)
-     4. kutub   (Dark: Rose Sakura • Light: Es Kristal)
-   - 2 Mode Kecerahan: dark & light (total 8 kombinasi visual)
-   - Animasi halus: pkJarvisBeam, pkJawaGlow, pkArabShimmer,
-     pkSakuraDrift, jsplSpin + lapisan partikel #pkAmbientCanvas
-   - Font: Plus Jakarta Sans (UI), Cinzel (Judul), Amiri (Arab)
+   SANTRI AI — 4-THEME 3D SYSTEM (JARVIS, JAWA, ARAB, JEPANG)
+   - 4 Tema Murni CSS + SVG 3D (TANPA gambar eksternal):
+     1. jarvis  (3D Cyber HUD / Perspektif Grid & Neon)
+     2. jawa    (3D Papan Kayu Jati Ukir & Cahaya Pendopo)
+     3. arab    (3D Ornamen Rub el Hizb Timbul & Cahaya Mihrab)
+     4. jepang  (Dark: Malam Sakura • Light: Merah Muda Terang Sakura)
+   - Mode Gelap: SEMUA font terang + judul bersinar (glow)
+   - Mode Terang: SEMUA font gelap, tegas, kontras tinggi
+   - Portrait HP & Tablet: 2 kolom x 3 baris berbentuk buku penuh 1 layar
    ===================================================================== */
 
 /* =====================================================================
    1. VARIABEL 4 TEMA × 2 MODE (DARK / LIGHT)
    ===================================================================== */
 
-/* --- A. JARVIS (Digital / HUD) — DARK --- */
+/* --- A. JARVIS — DARK --- */
 :root,
 body[data-theme="jarvis"],
 body[data-theme="jarvis"][data-submode="dark"],
 body[data-theme="digital"],
 body[data-theme="kreator"] {
-  --pk-bg: #020812;
-  --pk-ink: #eef7ff;
-  --pk-ink-2: #cbd5e1;
-  --pk-ink-muted: #94a3b8;
+  --pk-bg: #020814;
+  --pk-ink: #f8fcff;
+  --pk-ink-2: #e2f1ff;
+  --pk-ink-muted: #bcd8f2;
+  --pk-title-color: #ffffff;
+  --pk-title-glow: 0 0 14px rgba(56, 189, 248, 0.85), 0 0 32px rgba(14, 165, 233, 0.45), 0 2px 6px rgba(0, 0, 0, 0.85);
+  --pk-subtitle-glow: 0 0 10px rgba(56, 189, 248, 0.55), 0 1px 4px rgba(0, 0, 0, 0.8);
   --pk-accent: #38bdf8;
   --pk-accent-2: #22d3ee;
   --pk-gold: #fbbf24;
-  --pk-surface: rgba(4, 15, 34, 0.86);
-  --pk-surface-2: rgba(2, 8, 22, 0.92);
-  --pk-border: rgba(56, 189, 248, 0.36);
-  --pk-border-strong: rgba(56, 189, 248, 0.82);
-  --pk-icon-tint: linear-gradient(145deg, rgba(12, 36, 70, 0.94), rgba(3, 12, 28, 0.98));
-  --pk-tile-bg: linear-gradient(155deg, rgba(8, 28, 56, 0.92), rgba(2, 10, 24, 0.96));
+  --pk-surface: rgba(5, 18, 40, 0.84);
+  --pk-surface-2: rgba(2, 10, 26, 0.92);
+  --pk-border: rgba(56, 189, 248, 0.42);
+  --pk-border-strong: rgba(125, 211, 252, 0.92);
+  --pk-icon-tint: linear-gradient(145deg, rgba(14, 52, 98, 0.96), rgba(4, 16, 38, 0.98));
+  --pk-tile-bg: linear-gradient(155deg, rgba(10, 34, 68, 0.90), rgba(3, 12, 28, 0.95));
   --pk-btn-bg: linear-gradient(135deg, #0ea5e9, #0369a1);
   --pk-btn-hover: linear-gradient(135deg, #38bdf8, #0284c7);
   --pk-btn-text: #ffffff;
-  --pk-input-bg: rgba(2, 10, 24, 0.86);
-  --pk-shadow-card: 0 18px 36px rgba(0, 0, 0, 0.68), 0 5px 0 rgba(0, 0, 0, 0.52), inset 0 2px 1px rgba(255, 255, 255, 0.22), inset 0 -3px 8px rgba(0, 0, 0, 0.45);
-  --pk-shadow-hover: 0 22px 42px rgba(2, 132, 199, 0.28), 0 6px 0 rgba(0, 0, 0, 0.58), inset 0 2px 1px rgba(186, 230, 253, 0.32);
-  --pk-focus-ring: rgba(56, 189, 248, 0.30);
-  --pk-header-bg: rgba(2, 10, 24, 0.78);
-  --pk-badge-bg: rgba(56, 189, 248, 0.14);
+  --pk-input-bg: rgba(2, 10, 24, 0.88);
+  --pk-shadow-card: 0 18px 36px rgba(0, 0, 0, 0.72), 0 6px 0 rgba(2, 8, 22, 0.82), inset 0 2px 1px rgba(186, 230, 253, 0.28), inset 0 -4px 10px rgba(0, 0, 0, 0.5);
+  --pk-shadow-hover: 0 24px 44px rgba(14, 165, 233, 0.34), 0 8px 0 rgba(2, 8, 22, 0.86), inset 0 2px 2px rgba(224, 242, 254, 0.4);
+  --pk-focus-ring: rgba(56, 189, 248, 0.34);
+  --pk-header-bg: rgba(2, 10, 24, 0.82);
+  --pk-badge-bg: rgba(56, 189, 248, 0.20);
+  --pk-spine-glow: rgba(56, 189, 248, 0.45);
 }
 
-/* --- A. JARVIS (Digital / HUD) — LIGHT --- */
+/* --- A. JARVIS — LIGHT --- */
 body[data-theme="jarvis"][data-submode="light"] {
-  --pk-bg: #e8f2fc;
-  --pk-ink: #0b2239;
-  --pk-ink-2: #1e3a5f;
-  --pk-ink-muted: #475569;
-  --pk-accent: #0284c7;
-  --pk-accent-2: #0369a1;
-  --pk-gold: #b45309;
-  --pk-surface: rgba(255, 255, 255, 0.86);
-  --pk-surface-2: rgba(240, 248, 255, 0.94);
-  --pk-border: rgba(2, 132, 199, 0.30);
-  --pk-border-strong: rgba(2, 132, 199, 0.72);
-  --pk-icon-tint: linear-gradient(145deg, rgba(224, 242, 254, 0.96), rgba(186, 230, 253, 0.90));
-  --pk-tile-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(224, 242, 254, 0.88));
-  --pk-btn-bg: linear-gradient(135deg, #0284c7, #0369a1);
-  --pk-btn-hover: linear-gradient(135deg, #0ea5e9, #0284c7);
+  --pk-bg: #dbeeff;
+  --pk-ink: #071b30;
+  --pk-ink-2: #0f2f52;
+  --pk-ink-muted: #1e4066;
+  --pk-title-color: #05182d;
+  --pk-title-glow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  --pk-subtitle-glow: none;
+  --pk-accent: #0369a1;
+  --pk-accent-2: #0284c7;
+  --pk-gold: #92400e;
+  --pk-surface: rgba(255, 255, 255, 0.88);
+  --pk-surface-2: rgba(236, 246, 255, 0.95);
+  --pk-border: rgba(3, 105, 161, 0.38);
+  --pk-border-strong: rgba(2, 132, 199, 0.85);
+  --pk-icon-tint: linear-gradient(145deg, #e0f2fe, #bae6fd);
+  --pk-tile-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(220, 240, 255, 0.92));
+  --pk-btn-bg: linear-gradient(135deg, #0284c7, #075985);
+  --pk-btn-hover: linear-gradient(135deg, #0ea5e9, #0369a1);
   --pk-btn-text: #ffffff;
-  --pk-input-bg: rgba(255, 255, 255, 0.94);
-  --pk-shadow-card: 0 10px 24px rgba(15, 23, 42, 0.12), 0 4px 0 rgba(15, 23, 42, 0.10), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -3px 6px rgba(15, 23, 42, 0.06);
-  --pk-shadow-hover: 0 16px 32px rgba(2, 132, 199, 0.18), 0 5px 0 rgba(2, 132, 199, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
-  --pk-focus-ring: rgba(2, 132, 199, 0.24);
-  --pk-header-bg: rgba(232, 242, 252, 0.82);
-  --pk-badge-bg: rgba(2, 132, 199, 0.12);
+  --pk-input-bg: #ffffff;
+  --pk-shadow-card: 0 14px 28px rgba(7, 27, 48, 0.16), 0 5px 0 rgba(3, 105, 161, 0.20), inset 0 2px 0 #ffffff, inset 0 -3px 8px rgba(3, 105, 161, 0.08);
+  --pk-shadow-hover: 0 20px 36px rgba(2, 132, 199, 0.24), 0 7px 0 rgba(3, 105, 161, 0.24), inset 0 2px 0 #ffffff;
+  --pk-focus-ring: rgba(2, 132, 199, 0.26);
+  --pk-header-bg: rgba(228, 243, 255, 0.88);
+  --pk-badge-bg: rgba(2, 132, 199, 0.14);
+  --pk-spine-glow: rgba(2, 132, 199, 0.35);
 }
 
-/* --- B. JAWA (Kayu Jati & Keraton) — DARK --- */
+/* --- B. JAWA — DARK --- */
 body[data-theme="jawa"],
 body[data-theme="jawa"][data-submode="dark"] {
-  --pk-bg: #180d07;
-  --pk-ink: #fef3c7;
-  --pk-ink-2: #fde68a;
-  --pk-ink-muted: #d6b98c;
-  --pk-accent: #f59e0b;
-  --pk-accent-2: #d97706;
-  --pk-gold: #fbbf24;
-  --pk-surface: rgba(44, 24, 12, 0.88);
-  --pk-surface-2: rgba(28, 14, 7, 0.92);
-  --pk-border: rgba(217, 119, 6, 0.46);
-  --pk-border-strong: rgba(251, 191, 36, 0.82);
-  --pk-icon-tint: linear-gradient(145deg, #5c3317, #2c1608);
-  --pk-tile-bg: linear-gradient(155deg, rgba(58, 30, 14, 0.92), rgba(28, 13, 6, 0.95));
+  --pk-bg: #180c06;
+  --pk-ink: #fffbeb;
+  --pk-ink-2: #fef3c7;
+  --pk-ink-muted: #fde68a;
+  --pk-title-color: #fff8dc;
+  --pk-title-glow: 0 0 16px rgba(251, 191, 36, 0.85), 0 0 34px rgba(217, 119, 6, 0.55), 0 2px 6px rgba(0, 0, 0, 0.9);
+  --pk-subtitle-glow: 0 0 10px rgba(245, 158, 11, 0.55), 0 1px 4px rgba(0, 0, 0, 0.88);
+  --pk-accent: #fbbf24;
+  --pk-accent-2: #f59e0b;
+  --pk-gold: #fde68a;
+  --pk-surface: rgba(48, 24, 10, 0.88);
+  --pk-surface-2: rgba(28, 13, 5, 0.94);
+  --pk-border: rgba(251, 191, 36, 0.44);
+  --pk-border-strong: rgba(253, 230, 138, 0.90);
+  --pk-icon-tint: linear-gradient(145deg, #6e3a16, #321807);
+  --pk-tile-bg: linear-gradient(155deg, rgba(66, 33, 14, 0.92), rgba(30, 14, 6, 0.96));
   --pk-btn-bg: linear-gradient(135deg, #d97706, #92400e);
   --pk-btn-hover: linear-gradient(135deg, #f59e0b, #b45309);
   --pk-btn-text: #fffbeb;
-  --pk-input-bg: rgba(22, 11, 5, 0.84);
-  --pk-shadow-card: 0 18px 36px rgba(0, 0, 0, 0.68), 0 5px 0 rgba(0, 0, 0, 0.52), inset 0 2px 1px rgba(254, 243, 199, 0.20), inset 0 -3px 8px rgba(0, 0, 0, 0.48);
-  --pk-shadow-hover: 0 22px 42px rgba(217, 119, 6, 0.28), 0 6px 0 rgba(0, 0, 0, 0.58), inset 0 2px 1px rgba(253, 230, 138, 0.30);
-  --pk-focus-ring: rgba(245, 158, 11, 0.28);
-  --pk-header-bg: rgba(24, 13, 7, 0.80);
-  --pk-badge-bg: rgba(245, 158, 11, 0.16);
+  --pk-input-bg: rgba(22, 10, 4, 0.90);
+  --pk-shadow-card: 0 18px 38px rgba(0, 0, 0, 0.76), 0 6px 0 rgba(18, 8, 2, 0.88), inset 0 2px 1px rgba(254, 243, 199, 0.28), inset 0 -4px 10px rgba(0, 0, 0, 0.55);
+  --pk-shadow-hover: 0 24px 46px rgba(245, 158, 11, 0.34), 0 8px 0 rgba(18, 8, 2, 0.92), inset 0 2px 2px rgba(254, 243, 199, 0.38);
+  --pk-focus-ring: rgba(251, 191, 36, 0.32);
+  --pk-header-bg: rgba(24, 12, 6, 0.84);
+  --pk-badge-bg: rgba(251, 191, 36, 0.18);
+  --pk-spine-glow: rgba(251, 191, 36, 0.50);
 }
 
-/* --- B. JAWA (Kayu Jati & Keraton) — LIGHT --- */
+/* --- B. JAWA — LIGHT --- */
 body[data-theme="jawa"][data-submode="light"] {
-  --pk-bg: #f4e6d2;
-  --pk-ink: #2c1506;
-  --pk-ink-2: #4a250e;
-  --pk-ink-muted: #6b3e1f;
+  --pk-bg: #f3e2c8;
+  --pk-ink: #241004;
+  --pk-ink-2: #3d1d09;
+  --pk-ink-muted: #5c2e10;
+  --pk-title-color: #1f0d03;
+  --pk-title-glow: 0 1px 0 rgba(255, 251, 235, 0.9);
+  --pk-subtitle-glow: none;
   --pk-accent: #9a3412;
   --pk-accent-2: #b45309;
-  --pk-gold: #92400e;
-  --pk-surface: rgba(252, 243, 226, 0.90);
-  --pk-surface-2: rgba(245, 229, 200, 0.94);
-  --pk-border: rgba(146, 64, 14, 0.38);
-  --pk-border-strong: rgba(154, 52, 18, 0.72);
-  --pk-icon-tint: linear-gradient(145deg, #f3e0bf, #e1c091);
-  --pk-tile-bg: linear-gradient(155deg, rgba(254, 247, 233, 0.95), rgba(240, 220, 186, 0.92));
+  --pk-gold: #7c2d12;
+  --pk-surface: rgba(255, 247, 232, 0.92);
+  --pk-surface-2: rgba(245, 228, 198, 0.96);
+  --pk-border: rgba(146, 64, 14, 0.42);
+  --pk-border-strong: rgba(124, 45, 18, 0.84);
+  --pk-icon-tint: linear-gradient(145deg, #f6e3c1, #dfba86);
+  --pk-tile-bg: linear-gradient(155deg, rgba(255, 249, 238, 0.97), rgba(238, 214, 174, 0.94));
   --pk-btn-bg: linear-gradient(135deg, #b45309, #7c2d12);
   --pk-btn-hover: linear-gradient(135deg, #c2410c, #9a3412);
   --pk-btn-text: #fffbeb;
-  --pk-input-bg: rgba(255, 251, 242, 0.95);
-  --pk-shadow-card: 0 10px 24px rgba(69, 26, 3, 0.16), 0 4px 0 rgba(120, 53, 15, 0.12), inset 0 1.5px 0 rgba(255, 251, 235, 0.90), inset 0 -3px 6px rgba(69, 26, 3, 0.08);
-  --pk-shadow-hover: 0 16px 32px rgba(154, 52, 18, 0.20), 0 5px 0 rgba(146, 64, 14, 0.18), inset 0 1.5px 0 rgba(255, 251, 235, 0.96);
-  --pk-focus-ring: rgba(180, 83, 9, 0.22);
-  --pk-header-bg: rgba(244, 230, 210, 0.84);
-  --pk-badge-bg: rgba(154, 52, 18, 0.12);
+  --pk-input-bg: #fffdf7;
+  --pk-shadow-card: 0 14px 28px rgba(69, 26, 3, 0.20), 0 5px 0 rgba(120, 53, 15, 0.20), inset 0 2px 0 rgba(255, 252, 240, 0.96), inset 0 -3px 8px rgba(69, 26, 3, 0.08);
+  --pk-shadow-hover: 0 20px 36px rgba(154, 52, 18, 0.24), 0 7px 0 rgba(120, 53, 15, 0.24), inset 0 2px 0 #fffdf5;
+  --pk-focus-ring: rgba(180, 83, 9, 0.26);
+  --pk-header-bg: rgba(245, 231, 206, 0.90);
+  --pk-badge-bg: rgba(154, 52, 18, 0.14);
+  --pk-spine-glow: rgba(154, 52, 18, 0.35);
 }
 
-/* --- C. ARAB (Zamrud, Emas & Kaligrafi) — DARK --- */
+/* --- C. ARAB — DARK --- */
 body[data-theme="arab"],
 body[data-theme="arab"][data-submode="dark"] {
-  --pk-bg: #061812;
-  --pk-ink: #fef9e7;
-  --pk-ink-2: #d1fae5;
-  --pk-ink-muted: #93c5b2;
-  --pk-accent: #10b981;
-  --pk-accent-2: #eab308;
-  --pk-gold: #facc15;
-  --pk-surface: rgba(8, 36, 27, 0.88);
-  --pk-surface-2: rgba(4, 22, 16, 0.92);
-  --pk-border: rgba(234, 179, 8, 0.42);
-  --pk-border-strong: rgba(250, 204, 21, 0.80);
-  --pk-icon-tint: linear-gradient(145deg, #0d4a36, #05261b);
-  --pk-tile-bg: linear-gradient(155deg, rgba(8, 40, 29, 0.92), rgba(4, 20, 14, 0.96));
+  --pk-bg: #041711;
+  --pk-ink: #f8fffb;
+  --pk-ink-2: #e6fff2;
+  --pk-ink-muted: #bbf7d0;
+  --pk-title-color: #fefce8;
+  --pk-title-glow: 0 0 16px rgba(250, 204, 21, 0.85), 0 0 34px rgba(16, 185, 129, 0.55), 0 2px 6px rgba(0, 0, 0, 0.9);
+  --pk-subtitle-glow: 0 0 10px rgba(52, 211, 153, 0.55), 0 1px 4px rgba(0, 0, 0, 0.88);
+  --pk-accent: #facc15;
+  --pk-accent-2: #10b981;
+  --pk-gold: #fde047;
+  --pk-surface: rgba(7, 38, 28, 0.88);
+  --pk-surface-2: rgba(3, 22, 16, 0.94);
+  --pk-border: rgba(250, 204, 21, 0.42);
+  --pk-border-strong: rgba(253, 224, 71, 0.90);
+  --pk-icon-tint: linear-gradient(145deg, #0f563e, #05261b);
+  --pk-tile-bg: linear-gradient(155deg, rgba(10, 46, 34, 0.92), rgba(4, 22, 16, 0.96));
   --pk-btn-bg: linear-gradient(135deg, #059669, #047857);
   --pk-btn-hover: linear-gradient(135deg, #10b981, #059669);
-  --pk-btn-text: #fef9e7;
-  --pk-input-bg: rgba(4, 20, 14, 0.86);
-  --pk-shadow-card: 0 18px 36px rgba(0, 0, 0, 0.68), 0 5px 0 rgba(0, 0, 0, 0.52), inset 0 2px 1px rgba(254, 249, 231, 0.18), inset 0 -3px 8px rgba(0, 0, 0, 0.45);
-  --pk-shadow-hover: 0 22px 42px rgba(16, 185, 129, 0.24), 0 6px 0 rgba(0, 0, 0, 0.58), inset 0 2px 1px rgba(250, 204, 21, 0.28);
-  --pk-focus-ring: rgba(234, 179, 8, 0.26);
-  --pk-header-bg: rgba(6, 24, 18, 0.80);
-  --pk-badge-bg: rgba(234, 179, 8, 0.15);
+  --pk-btn-text: #ffffff;
+  --pk-input-bg: rgba(3, 18, 13, 0.90);
+  --pk-shadow-card: 0 18px 38px rgba(0, 0, 0, 0.74), 0 6px 0 rgba(2, 12, 9, 0.86), inset 0 2px 1px rgba(254, 249, 231, 0.24), inset 0 -4px 10px rgba(0, 0, 0, 0.52);
+  --pk-shadow-hover: 0 24px 46px rgba(16, 185, 129, 0.30), 0 8px 0 rgba(2, 12, 9, 0.90), inset 0 2px 2px rgba(250, 204, 21, 0.36);
+  --pk-focus-ring: rgba(250, 204, 21, 0.30);
+  --pk-header-bg: rgba(4, 23, 17, 0.84);
+  --pk-badge-bg: rgba(250, 204, 21, 0.16);
+  --pk-spine-glow: rgba(250, 204, 21, 0.48);
 }
 
-/* --- C. ARAB (Zamrud, Emas & Kaligrafi) — LIGHT --- */
+/* --- C. ARAB — LIGHT --- */
 body[data-theme="arab"][data-submode="light"] {
-  --pk-bg: #f4ecda;
-  --pk-ink: #0a2e22;
-  --pk-ink-2: #144d39;
-  --pk-ink-muted: #3d6656;
+  --pk-bg: #f3ead5;
+  --pk-ink: #06281c;
+  --pk-ink-2: #0c3d2c;
+  --pk-ink-muted: #1b523e;
+  --pk-title-color: #042117;
+  --pk-title-glow: 0 1px 0 rgba(255, 253, 245, 0.9);
+  --pk-subtitle-glow: none;
   --pk-accent: #047857;
   --pk-accent-2: #a16207;
   --pk-gold: #854d0e;
-  --pk-surface: rgba(254, 250, 238, 0.91);
-  --pk-surface-2: rgba(242, 234, 212, 0.95);
-  --pk-border: rgba(161, 98, 7, 0.36);
-  --pk-border-strong: rgba(4, 120, 87, 0.70);
+  --pk-surface: rgba(255, 252, 242, 0.92);
+  --pk-surface-2: rgba(242, 233, 208, 0.96);
+  --pk-border: rgba(161, 98, 7, 0.40);
+  --pk-border-strong: rgba(4, 120, 87, 0.84);
   --pk-icon-tint: linear-gradient(145deg, #d1fae5, #fef3c7);
-  --pk-tile-bg: linear-gradient(155deg, rgba(255, 253, 245, 0.96), rgba(238, 229, 204, 0.92));
+  --pk-tile-bg: linear-gradient(155deg, rgba(255, 253, 245, 0.97), rgba(235, 224, 194, 0.94));
   --pk-btn-bg: linear-gradient(135deg, #047857, #065f46);
   --pk-btn-hover: linear-gradient(135deg, #059669, #047857);
-  --pk-btn-text: #fffbeb;
-  --pk-input-bg: rgba(255, 253, 247, 0.96);
-  --pk-shadow-card: 0 10px 24px rgba(6, 78, 59, 0.14), 0 4px 0 rgba(133, 77, 14, 0.12), inset 0 1.5px 0 rgba(255, 253, 245, 0.92), inset 0 -3px 6px rgba(6, 78, 59, 0.06);
-  --pk-shadow-hover: 0 16px 32px rgba(4, 120, 87, 0.18), 0 5px 0 rgba(161, 98, 7, 0.16), inset 0 1.5px 0 rgba(255, 253, 245, 0.98);
-  --pk-focus-ring: rgba(4, 120, 87, 0.22);
-  --pk-header-bg: rgba(244, 236, 218, 0.84);
-  --pk-badge-bg: rgba(4, 120, 87, 0.12);
+  --pk-btn-text: #ffffff;
+  --pk-input-bg: #fffef9;
+  --pk-shadow-card: 0 14px 28px rgba(6, 40, 28, 0.16), 0 5px 0 rgba(133, 77, 14, 0.18), inset 0 2px 0 #ffffff, inset 0 -3px 8px rgba(6, 78, 59, 0.08);
+  --pk-shadow-hover: 0 20px 36px rgba(4, 120, 87, 0.22), 0 7px 0 rgba(133, 77, 14, 0.22), inset 0 2px 0 #ffffff;
+  --pk-focus-ring: rgba(4, 120, 87, 0.24);
+  --pk-header-bg: rgba(244, 236, 214, 0.90);
+  --pk-badge-bg: rgba(4, 120, 87, 0.14);
+  --pk-spine-glow: rgba(4, 120, 87, 0.35);
 }
 
-/* --- D. KUTUB (Dark: Rose Sakura / Light: Es Kristal) — DARK --- */
+/* --- D. JEPANG (Ganti dari Kutub) — DARK: Malam Sakura --- */
+body[data-theme="jepang"],
+body[data-theme="jepang"][data-submode="dark"],
 body[data-theme="kutub"],
 body[data-theme="kutub"][data-submode="dark"] {
-  --pk-bg: #240816;
-  --pk-ink: #fdf2f8;
-  --pk-ink-2: #fbcfe8;
-  --pk-ink-muted: #f9a8d4;
+  --pk-bg: #240818;
+  --pk-ink: #fff5f9;
+  --pk-ink-2: #ffe4f0;
+  --pk-ink-muted: #fbcfe8;
+  --pk-title-color: #ffffff;
+  --pk-title-glow: 0 0 16px rgba(244, 114, 182, 0.90), 0 0 36px rgba(236, 72, 153, 0.55), 0 2px 6px rgba(0, 0, 0, 0.9);
+  --pk-subtitle-glow: 0 0 10px rgba(244, 114, 182, 0.60), 0 1px 4px rgba(0, 0, 0, 0.85);
   --pk-accent: #f472b6;
-  --pk-accent-2: #ec4899;
+  --pk-accent-2: #fb7185;
   --pk-gold: #fbcfe8;
-  --pk-surface: rgba(58, 14, 36, 0.94);
-  --pk-surface-2: rgba(36, 8, 22, 0.95);
-  --pk-border: rgba(244, 114, 182, 0.44);
-  --pk-border-strong: rgba(251, 207, 232, 0.82);
-  --pk-icon-tint: linear-gradient(145deg, #6b1b42, #380b21);
-  --pk-tile-bg: linear-gradient(155deg, rgba(64, 16, 40, 0.94), rgba(30, 7, 19, 0.96));
+  --pk-surface: rgba(60, 14, 38, 0.90);
+  --pk-surface-2: rgba(34, 7, 22, 0.94);
+  --pk-border: rgba(244, 114, 182, 0.46);
+  --pk-border-strong: rgba(251, 207, 232, 0.92);
+  --pk-icon-tint: linear-gradient(145deg, #7d1d4d, #3a0b22);
+  --pk-tile-bg: linear-gradient(155deg, rgba(72, 18, 46, 0.92), rgba(32, 7, 20, 0.96));
   --pk-btn-bg: linear-gradient(135deg, #db2777, #9d174d);
   --pk-btn-hover: linear-gradient(135deg, #f472b6, #be185d);
-  --pk-btn-text: #fdf2f8;
-  --pk-input-bg: rgba(28, 6, 17, 0.88);
-  --pk-shadow-card: 0 18px 34px rgba(10, 2, 7, 0.72), 0 5px 0 rgba(20, 4, 12, 0.85), inset 0 2px 1px rgba(251, 207, 232, 0.28), inset 0 -3px 8px rgba(15, 2, 9, 0.55);
-  --pk-shadow-hover: 0 22px 42px rgba(236, 72, 153, 0.30), 0 6px 0 rgba(20, 4, 12, 0.90), inset 0 2px 1px rgba(253, 242, 248, 0.36);
-  --pk-focus-ring: rgba(244, 114, 182, 0.30);
-  --pk-header-bg: rgba(36, 8, 22, 0.82);
-  --pk-badge-bg: rgba(244, 114, 182, 0.16);
+  --pk-btn-text: #ffffff;
+  --pk-input-bg: rgba(28, 6, 18, 0.90);
+  --pk-shadow-card: 0 18px 36px rgba(12, 2, 8, 0.78), 0 6px 0 rgba(20, 3, 12, 0.88), inset 0 2px 1px rgba(251, 207, 232, 0.32), inset 0 -4px 10px rgba(15, 2, 9, 0.55);
+  --pk-shadow-hover: 0 24px 46px rgba(244, 114, 182, 0.36), 0 8px 0 rgba(20, 3, 12, 0.92), inset 0 2px 2px rgba(253, 242, 248, 0.42);
+  --pk-focus-ring: rgba(244, 114, 182, 0.34);
+  --pk-header-bg: rgba(36, 8, 24, 0.84);
+  --pk-badge-bg: rgba(244, 114, 182, 0.20);
+  --pk-spine-glow: rgba(244, 114, 182, 0.52);
 }
 
-/* --- D. KUTUB (Es Kristal / Biru Cerah) — LIGHT --- */
+/* --- D. JEPANG — LIGHT: Merah Muda Terang (Sakura Siang) --- */
+body[data-theme="jepang"][data-submode="light"],
 body[data-theme="kutub"][data-submode="light"] {
-  --pk-bg: #e6f3fb;
-  --pk-ink: #082f49;
-  --pk-ink-2: #0c4a6e;
-  --pk-ink-muted: #3b6988;
-  --pk-accent: #0369a1;
-  --pk-accent-2: #0284c7;
-  --pk-gold: #075985;
-  --pk-surface: rgba(248, 253, 255, 0.90);
-  --pk-surface-2: rgba(226, 243, 252, 0.94);
-  --pk-border: rgba(14, 116, 144, 0.30);
-  --pk-border-strong: rgba(3, 105, 161, 0.72);
-  --pk-icon-tint: linear-gradient(145deg, #e0f2fe, #bae6fd);
-  --pk-tile-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.95), rgba(224, 242, 254, 0.90));
-  --pk-btn-bg: linear-gradient(135deg, #0284c7, #075985);
-  --pk-btn-hover: linear-gradient(135deg, #0ea5e9, #0369a1);
-  --pk-btn-text: #f0f9ff;
-  --pk-input-bg: rgba(255, 255, 255, 0.96);
-  --pk-shadow-card: 0 10px 24px rgba(12, 74, 110, 0.14), 0 4px 0 rgba(12, 74, 110, 0.10), inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -3px 6px rgba(12, 74, 110, 0.06);
-  --pk-shadow-hover: 0 16px 32px rgba(2, 132, 199, 0.20), 0 5px 0 rgba(3, 105, 161, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 1);
-  --pk-focus-ring: rgba(2, 132, 199, 0.24);
-  --pk-header-bg: rgba(230, 243, 251, 0.84);
-  --pk-badge-bg: rgba(3, 105, 161, 0.12);
+  --pk-bg: #ffd9e6;
+  --pk-ink: #3a0720;
+  --pk-ink-2: #5a1235;
+  --pk-ink-muted: #751f48;
+  --pk-title-color: #36051d;
+  --pk-title-glow: 0 1px 0 rgba(255, 255, 255, 0.92);
+  --pk-subtitle-glow: none;
+  --pk-accent: #be185d;
+  --pk-accent-2: #db2777;
+  --pk-gold: #9d174d;
+  --pk-surface: rgba(255, 244, 248, 0.92);
+  --pk-surface-2: rgba(255, 224, 235, 0.95);
+  --pk-border: rgba(190, 24, 93, 0.36);
+  --pk-border-strong: rgba(157, 23, 77, 0.82);
+  --pk-icon-tint: linear-gradient(145deg, #ffe4ef, #f9b8d4);
+  --pk-tile-bg: linear-gradient(155deg, rgba(255, 248, 251, 0.97), rgba(255, 214, 230, 0.94));
+  --pk-btn-bg: linear-gradient(135deg, #db2777, #9d174d);
+  --pk-btn-hover: linear-gradient(135deg, #ec4899, #be185d);
+  --pk-btn-text: #ffffff;
+  --pk-input-bg: #fff9fb;
+  --pk-shadow-card: 0 14px 28px rgba(131, 24, 67, 0.18), 0 5px 0 rgba(190, 24, 93, 0.18), inset 0 2px 0 #ffffff, inset 0 -3px 8px rgba(190, 24, 93, 0.08);
+  --pk-shadow-hover: 0 20px 36px rgba(219, 39, 119, 0.24), 0 7px 0 rgba(190, 24, 93, 0.22), inset 0 2px 0 #ffffff;
+  --pk-focus-ring: rgba(219, 39, 119, 0.26);
+  --pk-header-bg: rgba(255, 224, 236, 0.90);
+  --pk-badge-bg: rgba(190, 24, 93, 0.13);
+  --pk-spine-glow: rgba(219, 39, 119, 0.38);
 }
 
-/* --- JEMBATAN ALIAS KE VARIABEL LAMA SANTRI AI --- */
+/* =====================================================================
+   2. JEMBATAN ALIAS & PENEGASAN WARNA FONT (DARK = TERANG, LIGHT = GELAP)
+   ===================================================================== */
 body[data-theme] {
   --mz-surface: var(--pk-surface);
   --mz-card-bg: var(--pk-tile-bg);
@@ -264,18 +300,18 @@ body[data-theme] {
   background-color: var(--pk-bg) !important;
   background-image: none !important;
   color: var(--pk-ink) !important;
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 
-/* Matikan overlay gelap bawaan lama di index.html agar atmosfer tema murni bersinar */
+/* Matikan overlay gelap bawaan lama di index.html */
 body::before {
   display: none !important;
   content: none !important;
 }
 
-/* Pastikan isi aplikasi selalu di atas .atmosphere & #pkAmbientCanvas */
+/* Pastikan seluruh konten selalu berada di atas .atmosphere & #pkAmbientCanvas */
 .app,
 #homeView,
 #pageView,
@@ -285,38 +321,110 @@ footer {
   z-index: 2;
 }
 
+/* OVERRIDE TOTAL SEMUA ATURAN WARNA TEKS LAMA DARI index.html */
+body[data-theme] .subtitle,
+body[data-theme] .heading small,
+body[data-theme] .hero p,
+body[data-theme] .bahtsul-header p,
+body[data-theme] .mzai-section-desc,
+body[data-theme] .card p,
+body[data-theme] .agent-card p,
+body[data-theme] .pengaturan-menu-card p,
+body[data-theme] #pageContent p,
+body[data-theme] #pageContent label,
+body[data-theme] .topbar,
+body[data-theme] footer {
+  color: var(--pk-ink-2) !important;
+  text-shadow: var(--pk-subtitle-glow) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+body[data-theme] .heading h2,
+body[data-theme] .page-view h2,
+body[data-theme] .bahtsul-header h2,
+body[data-theme] #pageView h1,
+body[data-theme] #pageView h2,
+body[data-theme] #pageContent h2,
+body[data-theme] #pageContent h3,
+body[data-theme] .mzai-section-title,
+body[data-theme] #homeView .grid .card h3,
+body[data-theme] #pageContent .agent-card strong,
+body[data-theme] .pengaturan-menu-card strong,
+body[data-theme] footer strong {
+  color: var(--pk-title-color) !important;
+  text-shadow: var(--pk-title-glow) !important;
+  -webkit-text-fill-color: currentColor !important;
+  font-weight: 800 !important;
+}
+
+/* Khusus Mode Gelap: pastikan teks isi kartu terang jelas & judul bersinar */
+body[data-theme][data-submode="dark"] .hero .subtitle,
+body[data-theme][data-submode="dark"] #homeView .heading small {
+  color: var(--pk-ink-muted) !important;
+  font-weight: 700 !important;
+  letter-spacing: 2.2px !important;
+}
+body[data-theme][data-submode="dark"] .hero p {
+  color: var(--pk-ink) !important;
+  font-weight: 600 !important;
+}
+
+/* Khusus Mode Terang: semua font gelap, tebal, tegas */
+body[data-theme][data-submode="light"] .hero .subtitle,
+body[data-theme][data-submode="light"] #homeView .heading small,
+body[data-theme][data-submode="light"] .hero p,
+body[data-theme][data-submode="light"] .card p,
+body[data-theme][data-submode="light"] .agent-card p,
+body[data-theme][data-submode="light"] .pengaturan-menu-card p {
+  color: var(--pk-ink) !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+}
+body[data-theme][data-submode="light"] .heading h2,
+body[data-theme][data-submode="light"] #homeView .grid .card h3,
+body[data-theme][data-submode="light"] .bahtsul-header h2,
+body[data-theme][data-submode="light"] #pageContent h2,
+body[data-theme][data-submode="light"] #pageContent h3 {
+  color: var(--pk-title-color) !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+
 /* =====================================================================
-   2. ANIMASI @KEYFRAMES (IDENTIK PUSAT KREATOR)
+   3. ANIMASI @KEYFRAMES 3D
    ===================================================================== */
 @keyframes pkJarvisBeam {
-  0%   { background-position: 0% 0%, -220px -220px, 0 0; }
-  100% { background-position: 0% 0%, 120% 120%, 0 0; }
+  0%   { background-position: 0% 0%, -240px -240px, 0 0; }
+  100% { background-position: 0% 0%, 140% 140%, 0 0; }
+}
+@keyframes pkGridAdvance {
+  0%   { transform: perspective(560px) rotateX(62deg) translateY(0); }
+  100% { transform: perspective(560px) rotateX(62deg) translateY(64px); }
 }
 @keyframes pkJawaGlow {
-  0%   { opacity: 0.45; transform: translateX(-8%); }
-  50%  { opacity: 0.85; transform: translateX(8%); }
-  100% { opacity: 0.45; transform: translateX(-8%); }
+  0%   { opacity: 0.55; transform: translateX(-6%) scale(1); }
+  50%  { opacity: 0.95; transform: translateX(6%) scale(1.06); }
+  100% { opacity: 0.55; transform: translateX(-6%) scale(1); }
 }
 @keyframes pkArabShimmer {
-  0%   { background-position: 0% 50%; opacity: 0.40; }
-  50%  { background-position: 100% 50%; opacity: 0.80; }
-  100% { background-position: 0% 50%; opacity: 0.40; }
+  0%   { background-position: 0% 50%; opacity: 0.48; }
+  50%  { background-position: 100% 50%; opacity: 0.88; }
+  100% { background-position: 0% 50%; opacity: 0.48; }
 }
 @keyframes pkSakuraDrift {
-  0%   { background-position: 0px 0px, 0 0; }
-  100% { background-position: 120px 160px, 0 0; }
+  0%   { background-position: 0px 0px, 0 0, 0 0; }
+  100% { background-position: 140px 180px, 0 0, 0 0; }
 }
 @keyframes jsplSpin {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
 }
-
 .pk-spin {
   animation: jsplSpin 9s linear infinite;
 }
 
 /* =====================================================================
-   3. LAPISAN ATMOSFER & CANVAS PARTIKEL (MURNI CSS + INLINE SVG)
+   4. LAPISAN ATMOSFER 3D BERLAPIS (TANPA GAMBAR EKSTERNAL)
    ===================================================================== */
 .atmosphere {
   position: fixed;
@@ -324,7 +432,9 @@ footer {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  perspective: 900px;
 }
+.atmosphere::before,
 .atmosphere::after {
   content: "";
   position: fixed;
@@ -339,111 +449,191 @@ footer {
   height: 100vh;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.92;
+  opacity: 0.94;
 }
 
-/* --- ATMOSFER JARVIS: Jaringan Sirkuit + Sinar Berjalan --- */
+/* --- 3D JARVIS: Perspektif Lantai Grid Hologram + Sinar Neon --- */
 body[data-theme="jarvis"] .atmosphere,
 body[data-theme="digital"] .atmosphere,
 body[data-theme="kreator"] .atmosphere {
-  background-color: #020812;
+  background-color: #020814;
   background-image:
-    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 52%),
-    linear-gradient(125deg, transparent 20%, rgba(34, 211, 238, 0.14) 50%, transparent 80%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%2338bdf8' stroke-opacity='0.14' stroke-width='1'%3E%3Cpath d='M0 40h70l20 20h60l20-20h70M0 120h50l30 30h80l30-30h50M0 200h90l20-20h20l20 20h90M60 0v50l20 20v100l-20 20v50M180 0v60l-20 20v80l20 20v60'/%3E%3C/g%3E%3Cg fill='%2322d3ee' fill-opacity='0.28'%3E%3Ccircle cx='70' cy='40' r='2.4'/%3E%3Ccircle cx='170' cy='40' r='2.4'/%3E%3Ccircle cx='80' cy='150' r='2.4'/%3E%3Ccircle cx='160' cy='150' r='2.4'/%3E%3Ccircle cx='110' cy='180' r='2.4'/%3E%3Ccircle cx='130' cy='180' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 460px 460px, 240px 240px;
+    radial-gradient(ellipse at 50% 18%, rgba(56, 189, 248, 0.34), transparent 55%),
+    linear-gradient(125deg, transparent 22%, rgba(34, 211, 238, 0.16) 50%, transparent 78%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%2338bdf8' stroke-opacity='0.18' stroke-width='1.1'%3E%3Cpath d='M0 40h60l20 20h60l20-20h60M0 110h40l30 30h80l30-30h40M0 180h80l20-20h20l20 20h80M55 0v45l20 20v90l-20 20v45M165 0v55l-20 20v70l20 20v55'/%3E%3C/g%3E%3Cg fill='%2322d3ee' fill-opacity='0.42'%3E%3Ccircle cx='60' cy='40' r='2.8'/%3E%3Ccircle cx='160' cy='40' r='2.8'/%3E%3Ccircle cx='70' cy='140' r='2.8'/%3E%3Ccircle cx='150' cy='140' r='2.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 480px 480px, 220px 220px;
   animation: pkJarvisBeam 11s linear infinite;
 }
-body[data-theme="jarvis"][data-submode="light"] .atmosphere {
-  background-color: #e8f2fc;
+body[data-theme="jarvis"] .atmosphere::before {
+  inset: auto -25% -18% -25%;
+  height: 58vh;
   background-image:
-    radial-gradient(circle at 80% 15%, rgba(2, 132, 199, 0.14), transparent 52%),
-    linear-gradient(125deg, transparent 20%, rgba(14, 165, 233, 0.12) 50%, transparent 80%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%230284c7' stroke-opacity='0.14' stroke-width='1'%3E%3Cpath d='M0 40h70l20 20h60l20-20h70M0 120h50l30 30h80l30-30h50M0 200h90l20-20h20l20 20h90M60 0v50l20 20v100l-20 20v50M180 0v60l-20 20v80l20 20v60'/%3E%3C/g%3E%3Cg fill='%230369a1' fill-opacity='0.22'%3E%3Ccircle cx='70' cy='40' r='2.4'/%3E%3Ccircle cx='170' cy='40' r='2.4'/%3E%3Ccircle cx='80' cy='150' r='2.4'/%3E%3Ccircle cx='160' cy='150' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
+    linear-gradient(rgba(56, 189, 248, 0.24) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.24) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to top, rgba(0,0,0,0.85), transparent 90%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.85), transparent 90%);
+  animation: pkGridAdvance 4.5s linear infinite;
+}
+body[data-theme="jarvis"] .atmosphere::after {
+  background: radial-gradient(circle at 50% 42%, rgba(14, 165, 233, 0.14), transparent 58%);
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.65);
+}
+body[data-theme="jarvis"][data-submode="light"] .atmosphere {
+  background-color: #dbeeff;
+  background-image:
+    radial-gradient(ellipse at 50% 15%, rgba(255, 255, 255, 0.85), transparent 56%),
+    linear-gradient(125deg, transparent 22%, rgba(14, 165, 233, 0.16) 50%, transparent 78%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%230284c7' stroke-opacity='0.18' stroke-width='1.2'%3E%3Cpath d='M0 40h60l20 20h60l20-20h60M0 110h40l30 30h80l30-30h40M0 180h80l20-20h20l20 20h80'/%3E%3C/g%3E%3C/svg%3E");
   animation: pkJarvisBeam 13s linear infinite;
 }
-
-/* --- ATMOSFER JAWA: Serat Kayu Jati + Cahaya Emas --- */
-body[data-theme="jawa"] .atmosphere {
-  background-color: #180d07;
+body[data-theme="jarvis"][data-submode="light"] .atmosphere::before {
   background-image:
-    linear-gradient(160deg, rgba(217, 119, 6, 0.12), transparent 45%, rgba(28, 14, 7, 0.65)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23d97706' stroke-opacity='0.10' stroke-width='1.5'%3E%3Cpath d='M0 20c90-14 180 14 270 0s90 12 90 12M0 60c80 12 160-12 240 0s120-10 120-10M0 105c110-18 190 18 360-6M0 155c95 16 185-16 360 8M0 205c120-14 200 14 360-4M0 260c90 14 180-14 360 6M0 315c100-16 200 16 360-8'/%3E%3C/g%3E%3Cg fill='none' stroke='%235c3317' stroke-opacity='0.28' stroke-width='3'%3E%3Cpath d='M0 40c100-10 200 12 360-8M0 130c120 14 220-14 360 10M0 230c90-12 190 12 360-6M0 335c110 10 210-10 360 4'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 460px 460px;
+    linear-gradient(rgba(2, 132, 199, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(2, 132, 199, 0.22) 1px, transparent 1px);
+}
+body[data-theme="jarvis"][data-submode="light"] .atmosphere::after {
+  box-shadow: inset 0 0 90px rgba(3, 105, 161, 0.18);
+}
+
+/* --- 3D JAWA: Papan Kayu Jati Bevel 3D + Lampu Pendopo Hangat --- */
+body[data-theme="jawa"] .atmosphere {
+  background-color: #180c06;
+  background-image:
+    radial-gradient(ellipse at 50% 8%, rgba(251, 191, 36, 0.36), transparent 52%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 210, 140, 0.04) 0px,
+      rgba(255, 210, 140, 0.04) 2px,
+      transparent 2px,
+      transparent 92px,
+      rgba(0, 0, 0, 0.42) 92px,
+      rgba(0, 0, 0, 0.42) 96px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23d97706' stroke-opacity='0.14' stroke-width='1.8'%3E%3Cpath d='M0 24c90-14 180 14 270 0s90 12 90 12M0 72c80 12 160-12 240 0s120-10 120-10M0 120c110-18 190 18 360-6M0 172c95 16 185-16 360 8M0 226c120-14 200 14 360-4M0 280c90 14 180-14 360 6M0 330c100-16 200 16 360-8'/%3E%3C/g%3E%3Cg fill='none' stroke='%23090300' stroke-opacity='0.45' stroke-width='3'%3E%3Cpath d='M0 28c90-14 180 14 270 0s90 12 90 12M0 124c110-18 190 18 360-6M0 230c120-14 200 14 360-4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 460px 460px;
+}
+body[data-theme="jawa"] .atmosphere::before {
+  inset: auto -20% -24% -20%;
+  height: 55vh;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(251, 191, 36, 0.14) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(0deg, rgba(217, 119, 6, 0.14) 0 1px, transparent 1px 42px);
+  transform: perspective(520px) rotateX(60deg);
+  mask-image: linear-gradient(to top, rgba(0,0,0,0.75), transparent 88%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.75), transparent 88%);
 }
 body[data-theme="jawa"] .atmosphere::after {
-  background: radial-gradient(ellipse at 50% 18%, rgba(251, 191, 36, 0.16), transparent 62%);
+  background: radial-gradient(ellipse at 50% 18%, rgba(251, 191, 36, 0.22), transparent 62%);
+  box-shadow: inset 0 0 130px rgba(0, 0, 0, 0.70);
   animation: pkJawaGlow 9s ease-in-out infinite;
 }
 body[data-theme="jawa"][data-submode="light"] .atmosphere {
-  background-color: #f4e6d2;
+  background-color: #f3e2c8;
   background-image:
-    linear-gradient(160deg, rgba(255, 251, 235, 0.55), transparent 50%, rgba(180, 83, 9, 0.10)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%2392400e' stroke-opacity='0.11' stroke-width='1.5'%3E%3Cpath d='M0 20c90-14 180 14 270 0s90 12 90 12M0 60c80 12 160-12 240 0s120-10 120-10M0 105c110-18 190 18 360-6M0 155c95 16 185-16 360 8M0 205c120-14 200 14 360-4M0 260c90 14 180-14 360 6M0 315c100-16 200 16 360-8'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 460px 460px;
+    radial-gradient(ellipse at 50% 10%, rgba(255, 251, 235, 0.90), transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.35) 0px,
+      rgba(255, 255, 255, 0.35) 2px,
+      transparent 2px,
+      transparent 92px,
+      rgba(120, 53, 15, 0.14) 92px,
+      rgba(120, 53, 15, 0.14) 95px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%2392400e' stroke-opacity='0.14' stroke-width='1.7'%3E%3Cpath d='M0 24c90-14 180 14 270 0s90 12 90 12M0 120c110-18 190 18 360-6M0 226c120-14 200 14 360-4M0 330c100-16 200 16 360-8'/%3E%3C/g%3E%3C/svg%3E");
 }
 body[data-theme="jawa"][data-submode="light"] .atmosphere::after {
-  background: radial-gradient(ellipse at 50% 15%, rgba(254, 243, 199, 0.65), transparent 60%);
-  animation: pkJawaGlow 9s ease-in-out infinite;
+  box-shadow: inset 0 0 95px rgba(120, 53, 15, 0.18);
 }
 
-/* --- ATMOSFER ARAB: Ornamen Rub el Hizb 3D + Kilau Lentera --- */
+/* --- 3D ARAB: Ubin Rub el Hizb Timbul 3D + Cahaya Kubah Mihrab --- */
 body[data-theme="arab"] .atmosphere {
-  background-color: #061812;
+  background-color: #041711;
   background-image:
-    radial-gradient(circle at 75% 18%, rgba(234, 179, 8, 0.14), transparent 50%),
-    radial-gradient(circle at 15% 85%, rgba(16, 185, 129, 0.14), transparent 52%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23eab308' stroke-opacity='0.14' stroke-width='1.1'%3E%3Crect x='34' y='34' width='52' height='52'/%3E%3Crect x='34' y='34' width='52' height='52' transform='rotate(45 60 60)'/%3E%3Ccircle cx='60' cy='60' r='16' stroke-opacity='0.10'/%3E%3Cpath d='M0 60L16 44L32 60L16 76Z M88 60L104 44L120 60L104 76Z M60 0L76 16L60 32L44 16Z M60 88L76 104L60 120L44 104Z' stroke-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 100% 100%, 120px 120px;
+    radial-gradient(ellipse at 50% 10%, rgba(250, 204, 21, 0.28), transparent 52%),
+    radial-gradient(circle at 20% 85%, rgba(16, 185, 129, 0.24), transparent 52%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23000000' stroke-opacity='0.48' stroke-width='3' transform='translate(2 2)'%3E%3Crect x='38' y='38' width='64' height='64'/%3E%3Crect x='38' y='38' width='64' height='64' transform='rotate(45 70 70)'/%3E%3C/g%3E%3Cg fill='none' stroke='%23facc15' stroke-opacity='0.22' stroke-width='1.4'%3E%3Crect x='38' y='38' width='64' height='64'/%3E%3Crect x='38' y='38' width='64' height='64' transform='rotate(45 70 70)'/%3E%3Ccircle cx='70' cy='70' r='18' stroke-opacity='0.18'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 140px 140px;
+}
+body[data-theme="arab"] .atmosphere::before {
+  inset: 0;
+  background: radial-gradient(ellipse 68% 48% at 50% 24%, rgba(16, 185, 129, 0.18), transparent 72%);
+  border-top: 2px solid rgba(250, 204, 21, 0.18);
 }
 body[data-theme="arab"] .atmosphere::after {
-  background: linear-gradient(115deg, transparent 25%, rgba(250, 204, 21, 0.10) 50%, transparent 75%);
+  background: linear-gradient(115deg, transparent 22%, rgba(250, 204, 21, 0.14) 50%, transparent 78%);
   background-size: 220% 220%;
+  box-shadow: inset 0 0 130px rgba(0, 0, 0, 0.68);
   animation: pkArabShimmer 10s ease-in-out infinite;
 }
 body[data-theme="arab"][data-submode="light"] .atmosphere {
-  background-color: #f4ecda;
+  background-color: #f3ead5;
   background-image:
-    radial-gradient(circle at 75% 18%, rgba(161, 98, 7, 0.12), transparent 50%),
-    radial-gradient(circle at 20% 80%, rgba(4, 120, 87, 0.10), transparent 52%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23a16207' stroke-opacity='0.14' stroke-width='1.1'%3E%3Crect x='34' y='34' width='52' height='52'/%3E%3Crect x='34' y='34' width='52' height='52' transform='rotate(45 60 60)'/%3E%3Ccircle cx='60' cy='60' r='16' stroke-opacity='0.10'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 100% 100%, 120px 120px;
+    radial-gradient(ellipse at 50% 12%, rgba(255, 253, 245, 0.90), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.75' stroke-width='2.4' transform='translate(-1.5 -1.5)'%3E%3Crect x='38' y='38' width='64' height='64'/%3E%3Crect x='38' y='38' width='64' height='64' transform='rotate(45 70 70)'/%3E%3C/g%3E%3Cg fill='none' stroke='%23a16207' stroke-opacity='0.22' stroke-width='1.3'%3E%3Crect x='38' y='38' width='64' height='64'/%3E%3Crect x='38' y='38' width='64' height='64' transform='rotate(45 70 70)'/%3E%3Ccircle cx='70' cy='70' r='18' stroke-opacity='0.14'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 140px 140px;
 }
 body[data-theme="arab"][data-submode="light"] .atmosphere::after {
-  background: linear-gradient(115deg, transparent 25%, rgba(254, 243, 199, 0.55) 50%, transparent 75%);
-  background-size: 220% 220%;
-  animation: pkArabShimmer 10s ease-in-out infinite;
+  box-shadow: inset 0 0 95px rgba(133, 77, 14, 0.16);
 }
 
-/* --- ATMOSFER KUTUB: Kelopak Sakura (Dark) / Es Kristal (Light) --- */
+/* --- 3D JEPANG: Malam Sakura (Dark) / Merah Muda Terang (Light) --- */
+body[data-theme="jepang"] .atmosphere,
 body[data-theme="kutub"] .atmosphere {
-  background-color: #240816;
+  background-color: #240818;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23f472b6' fill-opacity='0.14'%3E%3Cpath d='M42 28c6-12 20-8 14 4-4 8-14 12-14 12s-6-8 0-16z'/%3E%3Cpath d='M160 66c8-10 20-4 12 6-5 7-15 8-15 8s-3-7 3-14z'/%3E%3Cpath d='M92 146c7-11 21-5 13 6-5 7-15 9-15 9s-3-8 2-15z'/%3E%3Cpath d='M188 182c6-10 18-6 12 5-4 6-13 9-13 9s-4-7 1-14z'/%3E%3C/g%3E%3Cg fill='%23fbcfe8' fill-opacity='0.16'%3E%3Ccircle cx='30' cy='110' r='2.2'/%3E%3Ccircle cx='128' cy='38' r='2'/%3E%3Ccircle cx='144' cy='190' r='1.8'/%3E%3Ccircle cx='58' cy='198' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(circle at 22% 20%, rgba(244, 114, 182, 0.22), transparent 55%),
-    radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.16), transparent 55%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23f472b6' fill-opacity='0.22'%3E%3Cpath d='M42 28c6-12 20-8 14 4-4 8-14 12-14 12s-6-8 0-16z'/%3E%3Cpath d='M160 66c8-10 20-4 12 6-5 7-15 8-15 8s-3-7 3-14z'/%3E%3Cpath d='M92 146c7-11 21-5 13 6-5 7-15 9-15 9s-3-8 2-15z'/%3E%3Cpath d='M188 182c6-10 18-6 12 5-4 6-13 9-13 9s-4-7 1-14z'/%3E%3C/g%3E%3Cg fill='%23fbcfe8' fill-opacity='0.26'%3E%3Ccircle cx='30' cy='110' r='2.5'/%3E%3Ccircle cx='128' cy='38' r='2.2'/%3E%3Ccircle cx='144' cy='190' r='2'/%3E%3Ccircle cx='58' cy='198' r='2.5'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 18%, rgba(251, 207, 232, 0.32), transparent 36%),
+    radial-gradient(circle at 80% 78%, rgba(236, 72, 153, 0.24), transparent 56%);
   background-size: 220px 220px, 100% 100%, 100% 100%;
-  animation: pkSakuraDrift 38s linear infinite;
+  animation: pkSakuraDrift 36s linear infinite;
 }
+body[data-theme="jepang"] .atmosphere::before,
+body[data-theme="kutub"] .atmosphere::before {
+  inset: auto 0 0 0;
+  height: 36vh;
+  background:
+    radial-gradient(ellipse 65% 85% at 22% 105%, rgba(131, 24, 67, 0.52), transparent 68%),
+    radial-gradient(ellipse 70% 90% at 78% 110%, rgba(157, 23, 77, 0.45), transparent 70%);
+}
+body[data-theme="jepang"] .atmosphere::after,
+body[data-theme="kutub"] .atmosphere::after {
+  box-shadow: inset 0 0 130px rgba(10, 2, 8, 0.72);
+}
+
+/* JEPANG LIGHT: MERAH MUDA TERANG (SAKURA SIANG 3D) */
+body[data-theme="jepang"][data-submode="light"] .atmosphere,
 body[data-theme="kutub"][data-submode="light"] .atmosphere {
-  background-color: #e6f3fb;
+  background-color: #ffd9e6;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg stroke='%230284c7' stroke-opacity='0.18' stroke-width='1.1' fill='none'%3E%3Cpath d='M50 34v20M40 44h20M43 37l14 14M57 37L43 51'/%3E%3Cpath d='M165 88v16M157 96h16M159 90l12 12M171 90l-12 12'/%3E%3Cpath d='M95 162v18M86 171h18M89 165l12 12M101 165l-12 12'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.65'%3E%3Ccircle cx='30' cy='125' r='2.5'/%3E%3Ccircle cx='140' cy='38' r='2'/%3E%3Ccircle cx='195' cy='180' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.72), transparent 55%),
-    radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.14), transparent 55%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23ffffff' fill-opacity='0.65'%3E%3Cpath d='M42 28c6-12 20-8 14 4-4 8-14 12-14 12s-6-8 0-16z'/%3E%3Cpath d='M160 66c8-10 20-4 12 6-5 7-15 8-15 8s-3-7 3-14z'/%3E%3Cpath d='M92 146c7-11 21-5 13 6-5 7-15 9-15 9s-3-8 2-15z'/%3E%3C/g%3E%3Cg fill='%23ec4899' fill-opacity='0.22'%3E%3Cpath d='M188 182c6-10 18-6 12 5-4 6-13 9-13 9s-4-7 1-14z'/%3E%3Ccircle cx='30' cy='110' r='2.5'/%3E%3Ccircle cx='128' cy='38' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 14%, rgba(255, 255, 255, 0.90), transparent 46%),
+    linear-gradient(180deg, #ffeaf1 0%, #ffd2e1 52%, #ffc0d6 100%);
   background-size: 220px 220px, 100% 100%, 100% 100%;
-  animation: pkSakuraDrift 42s linear infinite;
+  animation: pkSakuraDrift 40s linear infinite;
+}
+body[data-theme="jepang"][data-submode="light"] .atmosphere::before,
+body[data-theme="kutub"][data-submode="light"] .atmosphere::before {
+  inset: auto 0 0 0;
+  height: 36vh;
+  background:
+    radial-gradient(ellipse 68% 82% at 24% 106%, rgba(244, 114, 182, 0.34), transparent 68%),
+    radial-gradient(ellipse 72% 88% at 78% 108%, rgba(236, 72, 153, 0.28), transparent 70%);
+}
+body[data-theme="jepang"][data-submode="light"] .atmosphere::after,
+body[data-theme="kutub"][data-submode="light"] .atmosphere::after {
+  box-shadow: inset 0 0 90px rgba(190, 24, 93, 0.16);
 }
 
 /* =====================================================================
-   4. TIPOGRAFI
+   5. TIPOGRAFI TEGAS & BESAR
    ===================================================================== */
 .bahtsul-header h2,
 #pageContent h2,
 #pageContent h3 {
   font-family: "Cinzel", Georgia, serif !important;
-  letter-spacing: 0.6px;
-  color: var(--pk-ink);
+  letter-spacing: 0.7px;
 }
 [dir="rtl"],
 .arab,
@@ -454,27 +644,28 @@ body[data-theme="kutub"][data-submode="light"] .atmosphere {
 }
 
 /* =====================================================================
-   5. HEADER, FOOTER, PANEL, KOTAK & KEDALAMAN 3D (GAYA PUSAT KREATOR)
+   6. HEADER, FOOTER, PANEL & KARTU 3D
    ===================================================================== */
 .topbar {
   background: var(--pk-header-bg) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
   border-bottom: 1px solid var(--pk-border) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16) !important;
-  color: var(--pk-ink) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;
+  font-weight: 700 !important;
 }
 footer {
   background: var(--pk-header-bg) !important;
-  backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(16px) !important;
   border-top: 1px solid var(--pk-border) !important;
-  color: var(--pk-ink-muted) !important;
-}
-footer strong {
-  color: var(--pk-accent) !important;
+  font-weight: 600 !important;
 }
 
-/* Semua panel & kotak utama mengikuti 4 tema + efek kaca 3D */
+.mz-ukiran-kayu-svg,
+.mz-ukiran-arab-svg {
+  display: none !important;
+}
+
 #panelOcrKitabMaktabah,
 #panelBahanKajianOCR,
 #panelKontrolAudioBahtsul,
@@ -495,13 +686,6 @@ footer strong {
   padding: 18px !important;
   box-sizing: border-box !important;
   width: 100% !important;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-/* Hilangkan ukiran SVG lama agar kotak bersih sesuai Pusat Kreator */
-.mz-ukiran-kayu-svg,
-.mz-ukiran-arab-svg {
-  display: none !important;
 }
 
 #pageContent .agent-card,
@@ -529,11 +713,6 @@ footer strong {
   transform: translateY(2px) !important;
 }
 
-/* Warna teks label & status mengikuti tema */
-.mzai-section-title,
-.bahtsul-header h2,
-.heading h2,
-.page-view h2,
 #panelOcrKitabMaktabah label:not(.start-button),
 #panelBahanKajianOCR label:not(.start-button),
 #panelKontrolAudioBahtsul strong,
@@ -551,27 +730,20 @@ footer strong {
 #statusPanelisKustom {
   color: var(--pk-accent) !important;
 }
-
-.heading small,
-.subtitle,
-.hero p,
-.bahtsul-header p,
-.mzai-section-desc {
-  color: var(--pk-ink-2) !important;
-}
 .heading .line,
 .bahtsul-header .line {
   background: linear-gradient(90deg, transparent, var(--pk-accent), transparent) !important;
 }
 
 /* =====================================================================
-   6. INPUT, SELECT, TEXTAREA & TOMBOL
+   7. INPUT & TOMBOL
    ===================================================================== */
 #pageContent input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 #pageContent textarea,
 #pageContent select {
-  font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 14px;
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
   background: var(--pk-input-bg) !important;
   color: var(--pk-ink) !important;
   border: 1px solid var(--pk-border) !important;
@@ -580,7 +752,6 @@ footer strong {
   box-sizing: border-box !important;
   outline: none;
   margin: 0 !important;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 #pageContent input:focus,
 #pageContent textarea:focus,
@@ -594,18 +765,11 @@ footer strong {
   color: var(--pk-ink) !important;
   border: 1px solid var(--pk-border-strong) !important;
   border-radius: 12px !important;
+  font-weight: 700 !important;
   backdrop-filter: blur(12px);
   box-shadow: var(--pk-shadow-card);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
-}
-.back-button:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--pk-shadow-hover);
 }
 
-/* =====================================================================
-   7. GRID TOMBOL PRESISI RATA KANAN-KIRI
-   ===================================================================== */
 .mz-row-2 {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -648,27 +812,20 @@ footer strong {
   justify-content: center !important;
   gap: 6px !important;
   width: 100% !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  height: 40px !important;
+  height: 42px !important;
   padding: 0 12px !important;
   margin: 0 !important;
   border-radius: 10px !important;
   border: 1px solid var(--pk-border-strong) !important;
   background: var(--pk-btn-bg) !important;
   color: var(--pk-btn-text) !important;
-  font-family: "Plus Jakarta Sans", sans-serif !important;
-  font-size: 12.5px !important;
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
-  line-height: 1.2 !important;
-  text-align: center !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, box-shadow 0.2s ease !important;
+  transition: transform 0.16s ease, background 0.18s ease !important;
 }
 
 #mzReaderSantriBar {
@@ -678,79 +835,48 @@ footer strong {
   padding: 10px !important;
 }
 
-.mz-row-2 .start-button:hover,
-.mz-row-4 .start-button:hover,
-.mz-row-auto .start-button:hover,
-#mzReaderSantriBar .start-button:hover,
-#panelOcrKitabMaktabah .start-button:hover,
-#panelBahanKajianOCR .start-button:hover,
-#panelKontrolAudioBahtsul .start-button:hover,
-.mzai-save:hover,
-.mzb-btn-apply:hover {
-  background: var(--pk-btn-hover) !important;
-  transform: translateY(-2px) !important;
-}
-
-.mz-row-2 .start-button:active,
-.mz-row-4 .start-button:active,
-.mz-row-auto .start-button:active,
-.mzai-save:active {
-  transform: translateY(2px) !important;
-}
-
-@media (max-width: 780px) {
-  .mz-row-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-  .mz-row-2 .start-button,
-  .mz-row-4 .start-button,
-  .mz-row-auto .start-button {
-    font-size: 12px !important;
-    height: 42px !important;
-    white-space: normal !important;
-    padding: 4px 8px !important;
-  }
-}
-
-@media (max-width: 480px) {
-  #panelOcrKitabMaktabah > .mz-row-2:first-of-type {
-    grid-template-columns: 1fr 90px !important;
-  }
-}
-
 /* =====================================================================
-   8. HOME COMMAND CENTER — KARTU 3D GAYA PUSAT KREATOR
+   8. HOME VIEW — KARTU MENU BESAR, TEGAS & MODE BUKU (2×3) SAAT PORTRAIT
    ===================================================================== */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
 #homeView {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   max-width: 1380px !important;
   margin: 0 auto !important;
-  padding: 6px 14px 14px !important;
+  padding: 8px 18px 20px !important;
   box-sizing: border-box !important;
   width: 100% !important;
-  overflow-x: hidden !important;
 }
 #homeView .heading {
-  margin: 4px auto 12px !important;
+  margin: 8px auto 18px !important;
   text-align: center !important;
 }
 #homeView .heading small {
-  font-size: 10.5px !important;
-  letter-spacing: 2.2px !important;
-  opacity: 0.85;
+  font-size: 12px !important;
+  letter-spacing: 2.6px !important;
 }
 #homeView .heading h2 {
-  font-size: clamp(20px, 2.6vw, 28px) !important;
-  margin: 2px 0 6px !important;
+  font-size: clamp(24px, 3vw, 34px) !important;
+  margin: 4px 0 8px !important;
+  letter-spacing: 1.4px !important;
 }
 #homeView .heading .line {
   margin: 0 auto !important;
-  height: 2px !important;
-  width: 84px !important;
+  height: 2.5px !important;
+  width: 100px !important;
 }
+
+/* Default Desktop / Landscape: 3 kolom × 2 baris */
 #homeView .grid {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 14px !important;
+  gap: 16px !important;
   width: 100% !important;
   margin: 0 auto !important;
   padding: 0 !important;
@@ -760,11 +886,11 @@ footer strong {
   position: relative !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: flex-start !important;
-  align-items: flex-start !important;
-  text-align: left !important;
-  min-height: 152px !important;
-  padding: 16px 16px 14px !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+  min-height: 185px !important;
+  padding: 20px 18px 18px !important;
   border-radius: 16px !important;
   background: var(--pk-tile-bg) !important;
   background-image: var(--pk-tile-bg) !important;
@@ -778,171 +904,171 @@ footer strong {
   cursor: pointer !important;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease !important;
 }
-
-/* Sudut bracket HUD ala Pusat Kreator */
 #homeView .grid .card::before,
 #homeView .grid .card::after {
   content: "";
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   pointer-events: none;
   border-color: var(--pk-accent);
   border-style: solid;
-  opacity: 0.72;
+  opacity: 0.78;
   background: transparent !important;
-  transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
 }
 #homeView .grid .card::before {
-  top: 6px;
-  left: 6px;
+  top: 7px;
+  left: 7px;
   border-width: 2px 0 0 2px;
   border-top-left-radius: 5px;
 }
 #homeView .grid .card::after {
-  bottom: 6px;
-  right: 6px;
+  bottom: 7px;
+  right: 7px;
   border-width: 0 2px 2px 0;
   border-bottom-right-radius: 5px;
 }
-
 #homeView .grid .card:hover {
-  transform: translateY(-3px) !important;
+  transform: translateY(-4px) !important;
   border-color: var(--pk-border-strong) !important;
   box-shadow: var(--pk-shadow-hover) !important;
 }
 #homeView .grid .card:active {
   transform: translateY(2px) !important;
 }
-#homeView .grid .card:hover::before,
-#homeView .grid .card:hover::after {
-  opacity: 1;
-  width: 18px;
-  height: 18px;
-}
 
 #homeView .grid .card .card-number {
   position: absolute !important;
   top: 12px !important;
   right: 12px !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
   letter-spacing: 0.8px !important;
-  padding: 2px 7px !important;
-  border-radius: 6px !important;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
   border: 1px solid var(--pk-border) !important;
   color: var(--pk-accent) !important;
   background: var(--pk-badge-bg) !important;
 }
 #homeView .grid .card .icon {
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 11px !important;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 13px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  margin-bottom: 10px !important;
+  margin-bottom: 12px !important;
   border: 1px solid var(--pk-border) !important;
   background: var(--pk-icon-tint) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 #homeView .grid .card .icon svg {
-  width: 20px !important;
-  height: 20px !important;
+  width: 24px !important;
+  height: 24px !important;
   stroke: var(--pk-accent) !important;
   fill: none !important;
-  stroke-width: 1.9 !important;
+  stroke-width: 2 !important;
 }
 #homeView .grid .card h3 {
-  font-family: "Plus Jakarta Sans", sans-serif !important;
-  font-size: 14px !important;
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 17px !important;
   font-weight: 800 !important;
-  letter-spacing: 0.3px !important;
-  margin: 0 0 4px !important;
-  color: var(--pk-ink) !important;
+  letter-spacing: 0.6px !important;
+  margin: 0 0 6px !important;
   line-height: 1.25 !important;
 }
 #homeView .grid .card p {
-  font-size: 11.5px !important;
-  line-height: 1.44 !important;
+  font-size: 13px !important;
+  line-height: 1.48 !important;
   margin: 0 !important;
-  opacity: 0.88 !important;
-  color: var(--pk-ink-2) !important;
+  opacity: 0.96 !important;
+  max-width: 96%;
   display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important;
+  -webkit-line-clamp: 3 !important;
   -webkit-box-orient: vertical !important;
   overflow: hidden !important;
 }
 #homeView .grid .card .arrow {
-  position: absolute !important;
-  bottom: 10px !important;
-  right: 12px !important;
-  font-size: 13px !important;
-  color: var(--pk-accent) !important;
-  opacity: 0.78 !important;
+  display: none !important;
 }
 
-@media (max-width: 900px) {
+/* =====================================================================
+   MODE PORTRAIT (TABLET & HP): 2 KOLOM × 3 BARIS BERBENTUK BUKU PENUH
+   ===================================================================== */
+@media (orientation: portrait) {
   #homeView {
-    padding: 4px 10px 10px !important;
-  }
-  #homeView .heading {
-    margin: 2px auto 8px !important;
+    padding: 8px 18px 22px !important;
   }
   #homeView .grid {
+    flex: 1 1 auto !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    min-height: 58vh !important;
   }
   #homeView .grid .card {
-    min-height: 120px !important;
-    padding: 12px 11px 11px !important;
-    border-radius: 13px !important;
+    height: 100% !important;
+    min-height: 210px !important;
+    border-radius: 6px 16px 16px 6px !important;
+    border-left: 5px solid var(--pk-accent) !important;
+    box-shadow: var(--pk-shadow-card), -4px 0 14px rgba(0, 0, 0, 0.24), inset 8px 0 18px -10px var(--pk-spine-glow) !important;
+    padding: 20px 16px !important;
   }
   #homeView .grid .card .icon {
-    width: 32px !important;
-    height: 32px !important;
-    margin-bottom: 8px !important;
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 14px !important;
+    margin-bottom: 14px !important;
   }
   #homeView .grid .card .icon svg {
-    width: 17px !important;
-    height: 17px !important;
+    width: 28px !important;
+    height: 28px !important;
   }
   #homeView .grid .card h3 {
-    font-size: 12px !important;
+    font-size: clamp(15px, 2.2vw, 19px) !important;
+    margin-bottom: 8px !important;
   }
   #homeView .grid .card p {
-    font-size: 10.5px !important;
-  }
-  #homeView .grid .card .card-number {
-    top: 8px !important;
-    right: 8px !important;
-    font-size: 9px !important;
-    padding: 1px 5px !important;
-  }
-  #homeView .grid .card .arrow {
-    display: none !important;
+    font-size: clamp(12.5px, 1.7vw, 14.5px) !important;
+    line-height: 1.5 !important;
   }
 }
 
-@media (orientation: landscape) and (max-height: 520px) {
-  #homeView .heading {
-    margin: 0 auto 6px !important;
-  }
-  #homeView .heading h2 {
-    font-size: 16px !important;
+/* Portrait HP kecil (lebar < 540px): tetap 2×3 buku rapi & terbaca jelas */
+@media (orientation: portrait) and (max-width: 540px) {
+  #homeView {
+    padding: 4px 12px 14px !important;
   }
   #homeView .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 8px !important;
+    gap: 10px !important;
+    min-height: 56vh !important;
   }
   #homeView .grid .card {
-    min-height: 108px !important;
-    padding: 9px 10px !important;
+    min-height: 158px !important;
+    padding: 14px 11px !important;
+    border-left-width: 4px !important;
+  }
+  #homeView .grid .card .icon {
+    width: 40px !important;
+    height: 40px !important;
+    margin-bottom: 9px !important;
+  }
+  #homeView .grid .card .icon svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+  #homeView .grid .card h3 {
+    font-size: 13.5px !important;
+    margin-bottom: 5px !important;
+  }
+  #homeView .grid .card p {
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
   }
 }
 
 /* =====================================================================
-   9. KARTU PEMILIH 4 TEMA & MODE DARK/LIGHT DI PENGATURAN -> TAMPILAN
+   9. KARTU PEMILIH 4 TEMA & MODE DARK/LIGHT (PENGATURAN -> TAMPILAN)
    ===================================================================== */
 .mzt-theme-grid {
   display: grid !important;
@@ -960,41 +1086,36 @@ footer strong {
   background: var(--pk-tile-bg) !important;
   border: 1px solid var(--pk-border) !important;
   box-shadow: var(--pk-shadow-card) !important;
-  padding: 10px !important;
+  padding: 11px !important;
   text-align: center !important;
   color: var(--pk-ink) !important;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease !important;
-}
-.mzt-theme-card:hover {
-  transform: translateY(-3px) !important;
-  border-color: var(--pk-border-strong) !important;
-  box-shadow: var(--pk-shadow-hover) !important;
 }
 .mzt-theme-card.active {
   border: 2px solid var(--pk-accent) !important;
   box-shadow: 0 0 0 3px var(--pk-focus-ring), var(--pk-shadow-card) !important;
 }
 .mzt-theme-card h4 {
-  color: var(--pk-accent) !important;
-  font-size: 11px !important;
-  margin: 6px 0 4px !important;
-  min-height: 18px !important;
+  color: var(--pk-title-color) !important;
+  text-shadow: var(--pk-subtitle-glow) !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  margin: 7px 0 4px !important;
 }
 .mzt-theme-card p {
   color: var(--pk-ink-2) !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   line-height: 1.45 !important;
-  min-height: 32px !important;
-  margin: 0 0 8px !important;
+  min-height: 34px !important;
+  margin: 0 0 9px !important;
 }
 .mzt-theme-button {
   width: 100%;
-  padding: 7px 6px !important;
+  padding: 8px 6px !important;
   border-radius: 8px !important;
   border: 1px solid var(--pk-border-strong) !important;
   background: transparent !important;
-  color: var(--pk-accent) !important;
-  font-size: 10px !important;
+  color: var(--pk-ink) !important;
+  font-size: 10.5px !important;
   font-weight: 800 !important;
   cursor: pointer !important;
 }
@@ -1004,20 +1125,20 @@ footer strong {
 }
 
 .mzt-preview-jarvis {
-  background: radial-gradient(circle at 28% 24%, rgba(56, 189, 248, 0.55), transparent 46%),
-              linear-gradient(145deg, #020812, #0b2239 60%, #0284c7) !important;
+  background: radial-gradient(circle at 28% 24%, rgba(56, 189, 248, 0.7), transparent 46%),
+              linear-gradient(145deg, #020814, #0b2239 60%, #0284c7) !important;
 }
 .mzt-preview-jawa {
-  background: radial-gradient(circle at 50% 20%, rgba(251, 191, 36, 0.55), transparent 50%),
-              linear-gradient(145deg, #180d07, #5c3317 58%, #b45309) !important;
+  background: radial-gradient(circle at 50% 20%, rgba(251, 191, 36, 0.7), transparent 50%),
+              linear-gradient(145deg, #180c06, #5c3317 58%, #b45309) !important;
 }
 .mzt-preview-arab {
-  background: radial-gradient(circle at 72% 24%, rgba(250, 204, 21, 0.52), transparent 46%),
-              linear-gradient(145deg, #061812, #0d4a36 58%, #10b981) !important;
+  background: radial-gradient(circle at 72% 24%, rgba(250, 204, 21, 0.65), transparent 46%),
+              linear-gradient(145deg, #041711, #0d4a36 58%, #10b981) !important;
 }
-.mzt-preview-kutub {
-  background: radial-gradient(circle at 28% 22%, rgba(244, 114, 182, 0.58), transparent 48%),
-              linear-gradient(145deg, #240816, #6b1b42 52%, #0284c7) !important;
+.mzt-preview-jepang {
+  background: radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.75), transparent 46%),
+              linear-gradient(145deg, #3a0720, #db2777 52%, #ffd1e3) !important;
 }
 
 .pk-mode-switch-row {
@@ -1027,19 +1148,14 @@ footer strong {
   margin-top: 12px;
 }
 .pk-mode-btn {
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-radius: 10px;
   border: 1px solid var(--pk-border);
   background: var(--pk-tile-bg);
   color: var(--pk-ink);
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: 800;
+  font-size: 12.5px;
   cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
-}
-.pk-mode-btn:hover {
-  transform: translateY(-2px);
-  border-color: var(--pk-border-strong);
 }
 .pk-mode-btn.active {
   background: var(--pk-btn-bg);
@@ -1049,7 +1165,7 @@ footer strong {
 }
 
 /* =====================================================================
-   10. MODAL / DRAWER KAMUS (MU'JAM ZUHRY)
+   10. MODAL / DRAWER KAMUS
    ===================================================================== */
 #mzKamusDrawerBackdrop {
   position: fixed;
@@ -1057,7 +1173,6 @@ footer strong {
   z-index: 9995;
   background: rgba(2, 10, 18, 0.72);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   display: none;
   align-items: center;
   justify-content: center;
@@ -1091,13 +1206,15 @@ footer strong {
 }
 #mzKamusDrawerHeader h3 {
   margin: 0;
-  font-size: 16px;
-  color: var(--pk-accent);
+  font-size: 17px;
+  color: var(--pk-title-color);
+  text-shadow: var(--pk-title-glow);
   font-family: "Cinzel", serif;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .atmosphere,
+  .atmosphere::before,
   .atmosphere::after,
   .pk-spin {
     animation: none !important;

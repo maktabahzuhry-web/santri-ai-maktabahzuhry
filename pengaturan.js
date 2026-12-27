@@ -371,11 +371,11 @@ function buatHtmlPengaturanTampilan(temaAktif) {
             <p>Zamrud, emas kaligrafi &amp; pola Rub el Hizb 3D.</p>
             <button class="mzt-theme-button" onclick="pilihTemaMZAI('arab')">PILIH TEMA</button>
           </div>
-          <div class="mzt-theme-card" data-theme-card="kutub">
-            <div class="mzt-theme-preview mzt-preview-kutub"><div class="mzt-preview-panel"></div></div>
-            <h4>KUTUB</h4>
-            <p>Gelap: rose sakura • Terang: es kristal biru.</p>
-            <button class="mzt-theme-button" onclick="pilihTemaMZAI('kutub')">PILIH TEMA</button>
+          <div class="mzt-theme-card" data-theme-card="jepang">
+            <div class="mzt-theme-preview mzt-preview-jepang"><div class="mzt-preview-panel"></div></div>
+            <h4>JEPANG</h4>
+            <p>Gelap: malam sakura • Terang: merah muda sakura.</p>
+            <button class="mzt-theme-button" onclick="pilihTemaMZAI('jepang')">PILIH TEMA</button>
           </div>
         </div>
         <div class="pk-mode-switch-row">
@@ -519,11 +519,11 @@ function muatPreferensiKeilmuanMZAI() {
 
 /* --- FUNGSI TEMA, BACKGROUND & WARNA --- */
 function terapkanTema(namaTema) {
-  const norm = (namaTema === "digital" || namaTema === "kreator") ? "jarvis" : namaTema;
+  const norm = (namaTema === "digital" || namaTema === "kreator") ? "jarvis" : (namaTema === "kutub" ? "jepang" : namaTema);
   if (typeof window.pkSetTheme === "function") {
     return window.pkSetTheme(norm);
   }
-  const valid = ["jarvis", "jawa", "arab", "kutub"];
+  const valid = ["jarvis", "jawa", "arab", "jepang"];
   const finalTema = valid.includes(norm) ? norm : "jarvis";
   document.body.setAttribute("data-theme", finalTema);
   localStorage.setItem("mzai_tema", finalTema);

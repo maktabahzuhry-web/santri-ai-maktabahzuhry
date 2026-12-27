@@ -1,26 +1,27 @@
 /* =====================================================================
-   SANTRI AI — 4-THEME ENGINE & AMBIENT CANVAS (GAYA PUSAT KREATOR)
-   - Tema valid: jarvis, jawa, arab, kutub
+   SANTRI AI — 4-THEME ENGINE & AMBIENT CANVAS (3D)
+   - Tema valid: jarvis, jawa, arab, jepang (kutub otomatis -> jepang)
    - Mode valid: dark, light
    - Animasi partikel di #pkAmbientCanvas menyesuaikan tema & mode aktif
    ===================================================================== */
 (function () {
-  var THEMES = ["jarvis", "jawa", "arab", "kutub"];
+  var THEMES = ["jarvis", "jawa", "arab", "jepang"];
   var MODES = ["dark", "light"];
   var STORAGE_CFG = "pk_theme_cfg_v1";
   var STORAGE_TEMA = "mzai_tema";
   var STORAGE_MODE = "mzai_submode";
 
   var THEME_COLORS = {
-    jarvis: { dark: "#020812", light: "#e8f2fc" },
-    jawa:   { dark: "#180d07", light: "#f4e6d2" },
-    arab:   { dark: "#061812", light: "#f4ecda" },
-    kutub:  { dark: "#240816", light: "#e6f3fb" }
+    jarvis: { dark: "#020814", light: "#dbeeff" },
+    jawa:   { dark: "#180c06", light: "#f3e2c8" },
+    arab:   { dark: "#041711", light: "#f3ead5" },
+    jepang: { dark: "#240818", light: "#ffd9e6" }
   };
 
   function normalizeTheme(name) {
     var t = String(name || "").toLowerCase().trim();
     if (t === "digital" || t === "kreator") return "jarvis";
+    if (t === "kutub" || t === "sakura") return "jepang";
     return THEMES.indexOf(t) !== -1 ? t : "jarvis";
   }
 
@@ -63,7 +64,7 @@
 
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta && THEME_COLORS[state.theme]) {
-      meta.setAttribute("content", THEME_COLORS[state.theme][state.mode] || "#020812");
+      meta.setAttribute("content", THEME_COLORS[state.theme][state.mode] || "#020814");
     }
 
     try {
@@ -137,22 +138,22 @@
         horiz: horiz,
         x: Math.random() * width,
         y: Math.random() * height,
-        len: 42 + Math.random() * 78,
-        speed: (0.7 + Math.random() * 1.4) * (Math.random() > 0.5 ? 1 : -1),
-        alpha: 0.28 + Math.random() * 0.45
+        len: 46 + Math.random() * 88,
+        speed: (0.75 + Math.random() * 1.5) * (Math.random() > 0.5 ? 1 : -1),
+        alpha: 0.32 + Math.random() * 0.48
       };
     }
     if (t === "jawa") {
       return {
-        type: Math.random() > 0.72 ? "leaf" : "dust",
+        type: Math.random() > 0.68 ? "leaf" : "dust",
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 1.4 + Math.random() * 3.2,
+        r: 1.5 + Math.random() * 3.4,
         vx: -0.25 + Math.random() * 0.5,
         vy: 0.18 + Math.random() * 0.55,
         rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 0.03,
-        alpha: 0.22 + Math.random() * 0.45
+        alpha: 0.28 + Math.random() * 0.48
       };
     }
     if (t === "arab") {
@@ -160,30 +161,30 @@
         type: "mote",
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 1.2 + Math.random() * 2.8,
+        r: 1.4 + Math.random() * 3.0,
         vx: 0.35 + Math.random() * 0.65,
         vy: -0.15 + Math.random() * 0.3,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.2 + Math.random() * 0.48
+        alpha: 0.25 + Math.random() * 0.5
       };
     }
-    /* kutub */
+    /* jepang: kelopak sakura 3D (gelap & merah muda terang) */
     return {
-      type: state.mode === "dark" ? "petal" : "snow",
+      type: "petal",
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 2.2 + Math.random() * 4.2,
-      vx: -0.35 + Math.random() * 0.7,
-      vy: 0.35 + Math.random() * 0.75,
+      r: 2.6 + Math.random() * 4.6,
+      vx: -0.45 + Math.random() * 0.9,
+      vy: 0.38 + Math.random() * 0.85,
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.025,
-      alpha: 0.26 + Math.random() * 0.5
+      vrot: (Math.random() - 0.5) * 0.028,
+      alpha: state.mode === "light" ? (0.48 + Math.random() * 0.42) : (0.34 + Math.random() * 0.5)
     };
   }
 
   function rebuildParticles() {
     if (!canvas || !width || !height) return;
-    var count = state.theme === "jarvis" ? 20 : 28;
+    var count = state.theme === "jarvis" ? 22 : 30;
     particles = [];
     for (var i = 0; i < count; i++) {
       particles.push(makeParticle());
@@ -209,7 +210,7 @@
           g.addColorStop(0.5, col + p.alpha + ")");
           g.addColorStop(1, col + "0)");
           ctx.strokeStyle = g;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x + p.len, p.y);
@@ -223,14 +224,14 @@
           gv.addColorStop(0.5, col + p.alpha + ")");
           gv.addColorStop(1, col + "0)");
           ctx.strokeStyle = gv;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x, p.y + p.len);
           ctx.stroke();
         }
       } else if (p.type === "leaf") {
-        p.x += p.vx + Math.sin(p.rot) * 0.25;
+        p.x += p.vx + Math.sin(p.rot) * 0.28;
         p.y += p.vy;
         p.rot += p.vrot;
         if (p.y > height + 16) { p.y = -16; p.x = Math.random() * width; }
@@ -239,7 +240,7 @@
         ctx.rotate(p.rot);
         ctx.fillStyle = (isLight ? "rgba(154, 52, 18, " : "rgba(217, 119, 6, ") + p.alpha + ")";
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.r * 2.1, p.r * 0.9, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, p.r * 2.2, p.r * 0.9, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       } else if (p.type === "dust") {
@@ -250,39 +251,35 @@
         if (p.x < -8) p.x = width + 8;
         ctx.fillStyle = (isLight ? "rgba(180, 83, 9, " : "rgba(251, 191, 36, ") + p.alpha + ")";
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 0.75, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r * 0.8, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.type === "mote") {
-        p.phase += 0.02;
+        p.phase += 0.022;
         p.x += p.vx;
-        p.y += p.vy + Math.sin(p.phase) * 0.15;
+        p.y += p.vy + Math.sin(p.phase) * 0.16;
         if (p.x > width + 10) { p.x = -10; p.y = Math.random() * height; }
         ctx.fillStyle = (isLight ? "rgba(161, 98, 7, " : "rgba(250, 204, 21, ") + (p.alpha * (0.7 + 0.3 * Math.sin(p.phase))) + ")";
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.type === "petal") {
-        p.x += p.vx + Math.sin(p.rot) * 0.3;
+        p.x += p.vx + Math.sin(p.rot) * 0.36;
         p.y += p.vy;
         p.rot += p.vrot;
-        if (p.y > height + 16) { p.y = -16; p.x = Math.random() * width; }
+        if (p.y > height + 18) { p.y = -18; p.x = Math.random() * width; }
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
-        ctx.fillStyle = "rgba(244, 114, 182, " + p.alpha + ")";
+        ctx.fillStyle = (isLight ? "rgba(255, 255, 255, " : "rgba(244, 114, 182, ") + p.alpha + ")";
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.r * 1.45, p.r * 0.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, p.r * 1.5, p.r * 0.82, 0, 0, Math.PI * 2);
         ctx.fill();
+        if (isLight) {
+          ctx.strokeStyle = "rgba(219, 39, 119, " + (p.alpha * 0.45) + ")";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
         ctx.restore();
-      } else if (p.type === "snow") {
-        p.x += p.vx + Math.sin(p.rot) * 0.2;
-        p.y += p.vy;
-        p.rot += p.vrot;
-        if (p.y > height + 12) { p.y = -12; p.x = Math.random() * width; }
-        ctx.fillStyle = "rgba(255, 255, 255, " + Math.min(0.9, p.alpha + 0.2) + ")";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 0.72, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
 

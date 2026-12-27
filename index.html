@@ -13,7 +13,7 @@
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 
 <style>
 * {
@@ -1775,13 +1775,13 @@ function renderMarkdown(teks) {
     var isLight = mode === "light" || (document.body && document.body.getAttribute("data-submode") === "light");
     var isJawa = t === "jawa";
     var isArab = t === "arab";
-    var isKutub = t === "kutub";
+    var isJepang = t === "jepang" || t === "kutub";
     var palet = isJawa
       ? (isLight ? ["#9a3412", "#b45309", "#7c2d12", "#451a03", "#d97706"] : ["#fef3c7", "#fbbf24", "#d97706", "#92400e", "#f59e0b"])
       : isArab
       ? (isLight ? ["#065f46", "#047857", "#a16207", "#0a2e22", "#10b981"] : ["#fef9e7", "#facc15", "#10b981", "#047857", "#eab308"])
-      : isKutub
-      ? (isLight ? ["#0c4a6e", "#0369a1", "#0284c7", "#38bdf8", "#075985"] : ["#fdf2f8", "#fbcfe8", "#f472b6", "#db2777", "#ec4899"])
+      : isJepang
+      ? (isLight ? ["#3a0720", "#9d174d", "#be185d", "#db2777", "#ec4899"] : ["#fff5f9", "#fbcfe8", "#f472b6", "#db2777", "#fb7185"])
       : (isLight ? ["#0b2239", "#0284c7", "#0369a1", "#38bdf8", "#0ea5e9"] : ["#eef7ff", "#bae6fd", "#38bdf8", "#0284c7", "#22d3ee"]);
 
     ["goldBevel3D", "emasKaligrafi"].forEach(function(idGrad) {
@@ -1793,7 +1793,7 @@ function renderMarkdown(teks) {
       });
     });
 
-    var strokeWarna = isLight ? "#ffffff" : (isArab ? "#041610" : isKutub ? "#240816" : isJawa ? "#180d07" : "#020812");
+    var strokeWarna = isLight ? "#ffffff" : (isArab ? "#041610" : isJepang ? "#240816" : isJawa ? "#180d07" : "#020812");
     document.querySelectorAll("svg text").forEach(function(txt) {
       if (txt.hasAttribute("stroke")) txt.setAttribute("stroke", strokeWarna);
     });
