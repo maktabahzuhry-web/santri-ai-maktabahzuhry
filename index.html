@@ -6,10 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Santri AI — Maktabah Zuhry</title>
 
-<link rel="stylesheet" href="./theme-sync.css">
 <!-- PWA Manifest & Theme Color -->
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0a3429">
+<meta name="theme-color" content="#020812">
 
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,9 +74,7 @@ body[data-theme="digital"] {
   --theme-button-text: #0a3429;
   --theme-radius: 16px;
   --theme-font: "Plus Jakarta Sans", sans-serif;
-  background-image:
-    linear-gradient(rgba(1, 15, 12, .25), rgba(1, 18, 14, .65)),
-    var(--bg-digital, var(--bg-tema));
+  background-image: none;
 }
 
 body[data-theme="digital"] .mz-arab-kutipan {
@@ -120,9 +117,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   background-color: #061c16;
-  background-image:
-    linear-gradient(rgba(1, 15, 12, .25), rgba(1, 18, 14, .65)),
-    var(--bg-tema);
+  background-image: none;
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -619,7 +614,7 @@ body[data-theme="jawa"] {
   --theme-radius: 16px;
   --theme-font: "Plus Jakarta Sans", sans-serif;
   background-color: #2b2117;
-  background-image: var(--bg-jawa, var(--bg-tema)) !important;
+  background-image: none !important;
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -923,7 +918,7 @@ body[data-theme="arab"] {
   --theme-radius: 16px;
   --theme-font: "Cormorant Garamond", serif;
   background-color: transparent;
-  background-image: var(--bg-arab, var(--bg-tema)) !important;
+  background-image: none !important;
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -1517,8 +1512,11 @@ body[data-theme="arab"] #homeView .heading .line {
   background: linear-gradient(90deg, transparent, #9c621d, transparent) !important;
 }
 </style>
+<link rel="stylesheet" href="./theme-sync.css">
 </head>
-<body data-theme="digital">
+<body data-theme="jarvis" data-submode="dark">
+<div class="atmosphere" aria-hidden="true"></div>
+<canvas id="pkAmbientCanvas" aria-hidden="true"></canvas>
 <div id="authContainer" hidden></div>
 
 <div class="topbar">
@@ -1772,17 +1770,19 @@ function renderMarkdown(teks) {
     return "https://" + cdn + "/d/" + cleanId + "=w" + (lebar || 1000);
   }
 
-  function perbaruiWarnaSvgTema(namaTema) {
-    var isJawa = namaTema === "jawa";
-    var isArab = namaTema === "arab";
-    var isKreator = namaTema === "kreator";
+  function perbaruiWarnaSvgTema(namaTema, mode) {
+    var t = String(namaTema || "").toLowerCase();
+    var isLight = mode === "light" || (document.body && document.body.getAttribute("data-submode") === "light");
+    var isJawa = t === "jawa";
+    var isArab = t === "arab";
+    var isKutub = t === "kutub";
     var palet = isJawa
-      ? ["#c93424", "#a31e11", "#781309", "#4f0904", "#9e1c10"]
+      ? (isLight ? ["#9a3412", "#b45309", "#7c2d12", "#451a03", "#d97706"] : ["#fef3c7", "#fbbf24", "#d97706", "#92400e", "#f59e0b"])
       : isArab
-      ? ["#ffdf96", "#e6a645", "#b8701b", "#7c440b", "#f0ba62"]
-      : isKreator
-      ? ["#f8fafc", "#bae6fd", "#38bdf8", "#4f46e5", "#7dd3fc"]
-      : ["#fffbe6", "#f7df9b", "#cfa24e", "#8f6420", "#f2d385"];
+      ? (isLight ? ["#065f46", "#047857", "#a16207", "#0a2e22", "#10b981"] : ["#fef9e7", "#facc15", "#10b981", "#047857", "#eab308"])
+      : isKutub
+      ? (isLight ? ["#0c4a6e", "#0369a1", "#0284c7", "#38bdf8", "#075985"] : ["#fdf2f8", "#fbcfe8", "#f472b6", "#db2777", "#ec4899"])
+      : (isLight ? ["#0b2239", "#0284c7", "#0369a1", "#38bdf8", "#0ea5e9"] : ["#eef7ff", "#bae6fd", "#38bdf8", "#0284c7", "#22d3ee"]);
 
     ["goldBevel3D", "emasKaligrafi"].forEach(function(idGrad) {
       var grad = document.getElementById(idGrad);
@@ -1793,7 +1793,7 @@ function renderMarkdown(teks) {
       });
     });
 
-    var strokeWarna = isArab ? "#3b1d07" : isKreator ? "#0f172a" : "#3d0703";
+    var strokeWarna = isLight ? "#ffffff" : (isArab ? "#041610" : isKutub ? "#240816" : isJawa ? "#180d07" : "#020812");
     document.querySelectorAll("svg text").forEach(function(txt) {
       if (txt.hasAttribute("stroke")) txt.setAttribute("stroke", strokeWarna);
     });
@@ -1954,12 +1954,10 @@ function renderMarkdown(teks) {
   }
 
   try {
-    var temaAktif = localStorage.getItem(STORAGE_KEY_TEMA) || "digital";
+    var temaAktif = localStorage.getItem(STORAGE_KEY_TEMA) || "jarvis";
+    if (temaAktif === "digital" || temaAktif === "kreator") temaAktif = "jarvis";
     document.body.setAttribute("data-theme", temaAktif);
-    terapkanBgDefaultDariDrive();
-    terapkanBgJawaDariDrive();
-    terapkanBgArabDariDrive();
-    terapkanSeratKayuDrive();
+    /* Background gambar dinonaktifkan: menggunakan 4 tema CSS/SVG murni */
 
     var imgLogo = document.getElementById("logoUtamaMaktabah");
     if (imgLogo) {
@@ -1985,7 +1983,7 @@ function renderMarkdown(teks) {
         warnaiIsiPengaturanKayu();
         pasangUkiranKayuKeKartuMenu();
         bersihkanWarnaKuningDiTemaJawa();
-        var temaSekarang = document.body.getAttribute("data-theme") || "digital";
+        var temaSekarang = document.body.getAttribute("data-theme") || "jarvis";
         perbaruiWarnaSvgTema(temaSekarang);
       }, 200);
     }).observe(document.body, {
@@ -2009,6 +2007,7 @@ function renderMarkdown(teks) {
 <script src="./bahtsul.js"></script>
 <script src="./penelitian.js"></script>
 <script src="./arsip.js"></script>
+<script src="./themes-engine.js"></script>
 <script src="./pengaturan.js"></script>
 <script src="./kamus.js"></script>
 <script src="./riset-pro.js"></script>

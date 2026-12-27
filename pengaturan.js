@@ -288,7 +288,7 @@ function bukaPengaturan(menu) {
       </div>
     `;
   } else if (menu === "tampilan") {
-    const temaAktif = localStorage.getItem("mzai_tema") || "digital";
+    const temaAktif = (typeof window.pkGetThemeConfig === "function" ? window.pkGetThemeConfig().theme : (localStorage.getItem("mzai_tema") || "jarvis"));
     isiHalaman = buatHtmlPengaturanTampilan(temaAktif);
   } else if (menu === "profil") {
     isiHalaman = buatHtmlProfilPengguna();
@@ -351,52 +351,48 @@ function buatHtmlPengaturanTampilan(temaAktif) {
   return `
     <div class="mzai-control">
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">01 · PILIH TEMA APLIKASI</h3>
+        <h3 class="mzai-section-title">01 · PILIH TEMA APLIKASI (4 TEMA)</h3>
         <div class="mzt-theme-grid">
-          <div class="mzt-theme-card" data-theme-card="digital">
-            <div class="mzt-theme-preview mzt-preview-digital"><div class="mzt-preview-panel"></div></div>
-            <h4>DIGITAL ISLAMIC STUDY</h4>
-            <p>Hijau zamrud, emas, dan desain perpustakaan digital modern.</p>
-            <button class="mzt-theme-button" onclick="pilihTemaMZAI('digital')">PILIH TEMA</button>
+          <div class="mzt-theme-card" data-theme-card="jarvis">
+            <div class="mzt-theme-preview mzt-preview-jarvis"><div class="mzt-preview-panel"></div></div>
+            <h4>JARVIS</h4>
+            <p>Digital HUD cyan-biru dengan sirkuit &amp; pulsa sinyal.</p>
+            <button class="mzt-theme-button" onclick="pilihTemaMZAI('jarvis')">PILIH TEMA</button>
           </div>
           <div class="mzt-theme-card" data-theme-card="jawa">
             <div class="mzt-theme-preview mzt-preview-jawa"><div class="mzt-preview-panel"></div></div>
-            <h4>JAWA ISLAMIC STUDY</h4>
-            <p>Krem, hijau alami, dan desain klasik bernuansa Jawa.</p>
+            <h4>JAWA</h4>
+            <p>Serat kayu jati, emas keraton &amp; debu cahaya hangat.</p>
             <button class="mzt-theme-button" onclick="pilihTemaMZAI('jawa')">PILIH TEMA</button>
           </div>
           <div class="mzt-theme-card" data-theme-card="arab">
             <div class="mzt-theme-preview mzt-preview-arab"><div class="mzt-preview-panel"></div></div>
-            <h4>ARAB ISLAMIC STUDY</h4>
-            <p>Cokelat pasir, arsitektur Arab, dan nuansa Timur Tengah.</p>
+            <h4>ARAB</h4>
+            <p>Zamrud, emas kaligrafi &amp; pola Rub el Hizb 3D.</p>
             <button class="mzt-theme-button" onclick="pilihTemaMZAI('arab')">PILIH TEMA</button>
           </div>
+          <div class="mzt-theme-card" data-theme-card="kutub">
+            <div class="mzt-theme-preview mzt-preview-kutub"><div class="mzt-preview-panel"></div></div>
+            <h4>KUTUB</h4>
+            <p>Gelap: rose sakura • Terang: es kristal biru.</p>
+            <button class="mzt-theme-button" onclick="pilihTemaMZAI('kutub')">PILIH TEMA</button>
+          </div>
+        </div>
+        <div class="pk-mode-switch-row">
+          <button type="button" class="pk-mode-btn" data-mode-btn="dark" onclick="pilihModeMZAI('dark')">🌙 MODE GELAP (DARK)</button>
+          <button type="button" class="pk-mode-btn" data-mode-btn="light" onclick="pilihModeMZAI('light')">☀️ MODE TERANG (LIGHT)</button>
         </div>
         <div class="mzt-theme-status" id="statusTemaMZAI" style="margin-top:12px;">
-          Tema yang sedang digunakan: <strong>${temaAktif.toUpperCase()}</strong>
+          Tema aktif: <strong>${String(temaAktif || "jarvis").toUpperCase()}</strong>
         </div>
       </div>
 
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">02 · BACKGROUND APLIKASI</h3>
-        <div class="mzb-background-preview">
-          <img id="mzaiBackgroundPreview" alt="Pratinjau background" style="display:none;width:100%;height:170px;object-fit:cover;border-radius:9px;">
-          <div id="mzaiBackgroundPlaceholder" style="padding:20px;">
-            <span style="font-size:30px">▧</span><p>Pratinjau Background</p>
-          </div>
-        </div>
-        <label for="mzaiBackgroundFile" style="display:block;margin:13px 0 7px;font-size:11px;font-weight:700;">PILIH FOTO DARI GALERI</label>
-        <input type="file" id="mzaiBackgroundFile" accept="image/*" onchange="pratinjauBackgroundMZAI(this)" style="width:100%;font-size:11px;">
-        <div style="margin-top:15px;">
-          <label for="mzaiBackgroundGelap" style="font-size:11px;font-weight:700;">TINGKAT KEGELAPAN BACKGROUND</label>
-          <input type="range" id="mzaiBackgroundGelap" min="0" max="85" value="35" step="5" oninput="ubahKegelapanBackgroundMZAI(this.value)" style="width:100%;margin-top:8px;">
-          <p id="mzaiNilaiGelap" style="font-size:10px;opacity:.8;">Kegelapan: 35%</p>
-        </div>
-        <div class="mzb-background-actions">
-          <button class="mzb-btn-apply" style="margin:0;height:42px;" onclick="terapkanBackgroundMZAI()">✦ TERAPKAN</button>
-          <button class="mzb-btn-reset" onclick="resetBackgroundMZAI()">RESET</button>
-        </div>
-        <p id="mzaiBackgroundStatus" style="font-size:10px;margin-top:10px;text-align:center;"></p>
+        <h3 class="mzai-section-title">02 · LATAR BELAKANG &amp; ANIMASI</h3>
+        <p style="font-size:12px;line-height:1.55;margin:0;opacity:.9;">
+          Latar belakang kini menggunakan <strong>tema murni CSS + SVG beranimasi</strong> (tanpa gambar eksternal) sehingga aplikasi jauh lebih ringan, tajam di semua ukuran layar, dan seluruh kotak otomatis menyesuaikan 4 tema yang dipilih.
+        </p>
+        <p id="mzaiBackgroundStatus" style="font-size:11px;margin-top:8px;opacity:.8;"></p>
       </div>
 
       <div class="mzai-panel">
@@ -523,27 +519,49 @@ function muatPreferensiKeilmuanMZAI() {
 
 /* --- FUNGSI TEMA, BACKGROUND & WARNA --- */
 function terapkanTema(namaTema) {
-  const valid = ["digital", "jawa", "arab"];
-  if (!valid.includes(namaTema)) namaTema = "digital";
-  document.body.setAttribute("data-theme", namaTema);
-  localStorage.setItem("mzai_tema", namaTema);
+  const norm = (namaTema === "digital" || namaTema === "kreator") ? "jarvis" : namaTema;
+  if (typeof window.pkSetTheme === "function") {
+    return window.pkSetTheme(norm);
+  }
+  const valid = ["jarvis", "jawa", "arab", "kutub"];
+  const finalTema = valid.includes(norm) ? norm : "jarvis";
+  document.body.setAttribute("data-theme", finalTema);
+  localStorage.setItem("mzai_tema", finalTema);
+  return finalTema;
 }
-terapkanTema(localStorage.getItem("mzai_tema") || "digital");
-
 function pilihTemaMZAI(namaTema) {
   terapkanTema(namaTema);
   muatPilihanTemaMZAI();
 }
+function pilihModeMZAI(mode) {
+  const finalMode = mode === "light" ? "light" : "dark";
+  if (typeof window.pkSetMode === "function") {
+    window.pkSetMode(finalMode);
+  } else {
+    document.body.setAttribute("data-submode", finalMode);
+    localStorage.setItem("mzai_submode", finalMode);
+  }
+  muatPilihanTemaMZAI();
+}
+terapkanTema(localStorage.getItem("mzai_tema") || "jarvis");
+
 function muatPilihanTemaMZAI() {
-  const tema = localStorage.getItem("mzai_tema") || "digital";
+  const cfg = typeof window.pkGetThemeConfig === "function"
+    ? window.pkGetThemeConfig()
+    : { theme: localStorage.getItem("mzai_tema") || "jarvis", mode: localStorage.getItem("mzai_submode") || "dark" };
   document.querySelectorAll("[data-theme-card]").forEach(kartu => {
-    const aktif = kartu.getAttribute("data-theme-card") === tema;
+    const aktif = kartu.getAttribute("data-theme-card") === cfg.theme;
     kartu.classList.toggle("active", aktif);
     const btn = kartu.querySelector("button");
     if (btn) btn.textContent = aktif ? "TEMA AKTIF" : "PILIH TEMA";
   });
+  document.querySelectorAll("[data-mode-btn]").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-mode-btn") === cfg.mode);
+  });
   const st = document.getElementById("statusTemaMZAI");
-  if (st) st.innerHTML = "Tema yang sedang digunakan: <strong>" + tema.toUpperCase() + "</strong>";
+  if (st) {
+    st.innerHTML = "Tema aktif: <strong>" + cfg.theme.toUpperCase() + "</strong> · Mode: <strong>" + cfg.mode.toUpperCase() + "</strong>";
+  }
 }
 
 let mzaiBackgroundSementara = null;
@@ -598,7 +616,8 @@ function terapkanBackgroundMZAI() {
 function muatBackgroundMZAI() {
   const img = localStorage.getItem("mzai_background");
   const gelap = localStorage.getItem("mzai_background_gelap") || "35";
-  if (img) terapkanBackgroundKeHalamanMZAI(img, gelap);
+  /* Background gambar dinonaktifkan: selalu gunakan 4 tema CSS/SVG murni */
+  if (img) { localStorage.removeItem("mzai_background"); localStorage.removeItem("mzai_background_gelap"); document.body.style.removeProperty("background-image"); }
 }
 muatBackgroundMZAI();
 
