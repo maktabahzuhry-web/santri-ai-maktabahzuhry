@@ -1,732 +1,139 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#10b981" />
-  <title>Santri AI — Maktabah Zuhry</title>
-  <link rel="manifest" href="./manifest.json" />
-  <script src="./app-config.js"></script>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #111827;
-      --panel-2: #161f30;
-      --border: #243047;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
-      --accent: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.14);
-      --blue: #38bdf8;
-      --amber: #f59e0b;
-      --danger: #ef4444;
-      --radius: 10px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      font-size: 14px;
-      overflow: hidden;
-    }
-
-    .app-shell {
-      display: grid;
-      grid-template-columns: 230px 1fr;
-      grid-template-rows: 52px 1fr;
-      height: 100vh;
-    }
-
-    /* Topbar */
-    .topbar {
-      grid-column: 1 / -1;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      gap: 10px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      font-size: 14px;
-      white-space: nowrap;
-    }
-    .brand-dot {
-      width: 10px; height: 10px; border-radius: 999px;
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
-    }
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .badge {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      background: var(--panel-2);
-    }
-    .badge.ok { color: var(--accent); border-color: rgba(16,185,129,0.4); background: var(--accent-soft); }
-
-    /* Sidebar */
-    .sidebar {
-      background: var(--panel);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 10px;
-      gap: 6px;
-      overflow-y: auto;
-    }
-    .nav-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--muted);
-      padding: 6px 8px 2px;
-    }
-    .nav-btn {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text);
-      padding: 9px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: 0.15s;
-      font-size: 13px;
-    }
-    .nav-btn:hover { background: var(--panel-2); }
-    .nav-btn.active {
-      background: var(--accent-soft);
-      border-color: rgba(16, 185, 129, 0.35);
-      color: #ecfdf5;
-      font-weight: 600;
-    }
-
-    /* Main Workspace */
-    .main {
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .module-view { display: none; flex-direction: column; gap: 14px; }
-    .module-view.active { display: flex; }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-    }
-    .card-title {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-
-    input, textarea, select {
-      background: #0a0f1a;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 13px;
-      outline: none;
-      width: 100%;
-    }
-    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
-    .arabic {
-      font-family: "Amiri", "Traditional Arabic", "Scheherazade New", serif;
-      direction: rtl;
-      text-align: right;
-      font-size: 20px;
-      line-height: 1.9;
-    }
-
-    .btn {
-      background: var(--accent);
-      color: #052e16;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 13px;
-      white-space: nowrap;
-    }
-    .btn:hover { filter: brightness(1.08); }
-    .btn.secondary {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn.sm { padding: 6px 10px; font-size: 12px; }
-
-    .result-item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      margin-top: 10px;
-    }
-    .meta {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 6px;
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .debate-log {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 360px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-    .bubble {
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-    }
-    .bubble.ai-a { border-left: 3px solid var(--accent); }
-    .bubble.ai-b { border-left: 3px solid var(--blue); }
-    .bubble-head {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 5px;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .menu-toggle { display: none; }
-
-    @media (max-width: 820px) {
-      .app-shell { grid-template-columns: 1fr; }
-      .sidebar {
-        position: fixed;
-        top: 52px; left: 0; bottom: 0;
-        width: 240px;
-        z-index: 40;
-        transform: translateX(-100%);
-        transition: transform 0.2s ease;
-      }
-      .sidebar.open { transform: translateX(0); }
-      .menu-toggle { display: inline-flex; }
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="UTF-8">
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a3429">
+<title>Santri AI — Maktabah Zuhry</title>
+<link rel="manifest" href="./manifest.json">
+<script src="./app-config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --gold: #e4c786; --green: #0a3429; --glass: rgba(5, 32, 25, .55);
+  --mz-gold-gradient: linear-gradient(110deg, #fff0c5 0%, #e4c786 28%, #b58a48 52%, #f5dfa5 76%, #c29b5b 100%);
+  --theme-primary: #0a3429; --theme-secondary: #061c16; --theme-accent: #e4c786;
+  --theme-text: #f5f0e5; --theme-button: #e4c786; --theme-font: "Plus Jakarta Sans", sans-serif;
+}
+body[data-theme="digital"] { --theme-primary: #0a3429; --theme-accent: #e4c786; --theme-text: #f5f0e5; --theme-button: #e4c786; }
+body[data-theme="jawa"] { --gold: #261306 !important; --green: #381e0b !important; --theme-text: #190c03; --theme-button: #381e0b; background-color: #2b2117; background-image: var(--bg-jawa, var(--bg-tema)) !important; }
+body[data-theme="arab"] { --gold: #c9852c !important; --green: #5c371d !important; --theme-text: #2d1709; --theme-button: #df9f44; background-image: var(--bg-arab, var(--bg-tema)) !important; }
+body {
+  margin: 0; min-height: 100vh; color: var(--theme-text, #f5f0e5);
+  font-family: var(--mzai-user-font, var(--theme-font, "Plus Jakarta Sans", sans-serif));
+  background-color: #061c16;
+  background-image: linear-gradient(rgba(1, 15, 12, .25), rgba(1, 18, 14, .65)), var(--bg-digital, var(--bg-tema));
+  background-position: center; background-size: cover; background-repeat: no-repeat; background-attachment: fixed;
+}
+.topbar { height: 45px; padding: 0 5%; display: flex; align-items: center; justify-content: space-between; background: rgba(0,20,14,.55); border-bottom: 1px solid rgba(226,194,126,.25); backdrop-filter: blur(14px); font-size: 11px; letter-spacing: 2px; color: var(--gold); }
+.hero { text-align: center; padding: 46px 16px 34px; }
+.mz-judul-shape-menyatu { max-width: 740px; margin: 0 auto; padding: 16px 22px 18px; border-radius: 18px; background: linear-gradient(160deg, rgba(14,66,49,.62), rgba(4,28,21,.78)); border: 1px solid rgba(228,199,134,.36); backdrop-filter: blur(12px); }
+.subtitle { font-family: 'Cormorant Garamond', serif; font-size: clamp(16px,2.5vw,22px); font-weight: 700; color: #f7e6bd; letter-spacing: 3px; text-transform: uppercase; }
+.hero p { max-width: 680px; margin: 10px auto 0; color: #f4f7f2; font-size: 15px; line-height: 1.8; }
+main { width: min(1100px, 94%); margin: auto; padding-bottom: 55px; }
+.heading { text-align: center; margin: 22px 0 28px; }
+.heading small { display: block; color: #f5dfa5; letter-spacing: 5px; font-size: 11px; font-weight: 700; }
+.heading h2 { font-family: 'Cinzel', serif; font-size: clamp(26px,4.2vw,36px); font-weight: 800; letter-spacing: 3px; margin: 8px 0; background: linear-gradient(180deg,#fff6d9,#e4c786,#9e7535); -webkit-background-clip: text; color: transparent; }
+.heading .line { height: 3px; width: 120px; margin: 14px auto; border-radius: 99px; background: var(--mz-gold-gradient); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.card { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px 22px; min-height: 215px; border-radius: 12px; border: 1.5px solid #d4af63; background: linear-gradient(155deg, rgba(16,74,55,.72), rgba(2,19,14,.90)); backdrop-filter: blur(16px); box-shadow: 0 8px 0 #02140e, 0 18px 34px rgba(0,0,0,.55); cursor: pointer; transition: transform .25s; }
+.card:hover { transform: translateY(-5px); border-color: #ffe8ad; }
+.card-number { font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #e4c786; margin-bottom: 10px; }
+.icon { width: 58px; height: 58px; margin: 0 auto; border-radius: 17px; display: grid; place-items: center; color: #fff3d1; background: linear-gradient(145deg,#e0c482,#9e763e,#5e4526); border: 1px solid #f7e4b2; }
+.icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.card h3 { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; margin: 16px 0 8px; background: var(--mz-gold-gradient); -webkit-background-clip: text; color: transparent; }
+.card p { color: #ebf2ea; font-size: 11.5px; line-height: 1.75; margin: 0; }
+.page-view { min-height: 350px; padding: 25px; margin: 20px 0; border-radius: 14px; border: 1.5px solid #d4af63; background: linear-gradient(155deg, rgba(12,58,43,.78), rgba(3,24,18,.88)); backdrop-filter: blur(18px); }
+.back-button { padding: 12px 20px; border: 1px solid var(--gold); border-radius: 11px; background: rgba(228,199,134,.12); color: var(--gold); cursor: pointer; font-weight: 700; }
+.bottom-panel { margin-top: 32px; padding: 24px 20px; text-align: center; border-radius: 20px; background: linear-gradient(145deg, rgba(22,82,61,.55), rgba(4,30,22,.72)); border: 1px solid rgba(228,199,134,.45); }
+.bottom-panel p { max-width: 640px; margin: 0 auto; font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 700; font-style: italic; color: #f5eedc; }
+footer { padding: 25px 15px; text-align: center; background: rgba(0,15,11,.8); border-top: 1px solid rgba(223,194,133,.3); color: #b8c4b8; font-size: 9px; letter-spacing: 2px; line-height: 2.3; }
+footer strong { display: block; color: var(--gold); font-family: 'Cinzel', serif; font-size: 16px; }
+[hidden] { display: none !important; }
+@media(max-width:750px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media(max-width:480px) { .grid { grid-template-columns: 1fr; } .card { min-height: 175px; } }
+</style>
 </head>
-<body>
-  <div class="app-shell">
-    <!-- TOPBAR -->
-    <header class="topbar">
-      <div class="brand">
-        <button class="btn secondary sm menu-toggle" onclick="toggleSidebar()">☰</button>
-        <span class="brand-dot"></span>
-        <span>Santri AI — Maktabah Zuhry</span>
-      </div>
-      <div class="top-actions">
-        <span id="connStatus" class="badge">Mode Lokal (Siap Worker)</span>
-        <button id="installBtn" class="btn sm" style="display:none;">Install PWA</button>
-      </div>
-    </header>
-
-    <!-- SIDEBAR -->
-    <aside id="sidebar" class="sidebar">
-      <div class="nav-label">Modul Utama</div>
-      <button class="nav-btn active" data-tab="maktabah" onclick="openTab('maktabah', this)">1. Maktabah <span>📚</span></button>
-      <button class="nav-btn" data-tab="ibarah" onclick="openTab('ibarah', this)">2. Ibarah <span>🔍</span></button>
-      <button class="nav-btn" data-tab="bahtsul" onclick="openTab('bahtsul', this)">3. Bahtsul & Debat AI <span>⚖️</span></button>
-      <button class="nav-btn" data-tab="penelitian" onclick="openTab('penelitian', this)">4. Penelitian <span>🧪</span></button>
-      <button class="nav-btn" data-tab="arsip" onclick="openTab('arsip', this)">5. Arsip <span>🗂️</span></button>
-      <button class="nav-btn" data-tab="pengaturan" onclick="openTab('pengaturan', this)">6. Pengaturan <span>⚙️</span></button>
-      <div class="nav-label" style="margin-top:8px;">Ekstensi</div>
-      <button class="nav-btn" onclick="openWordCraft()">WordCraft <span>✍️</span></button>
-    </aside>
-
-    <!-- MAIN -->
-    <main class="main">
-      <!-- 1. MAKTABAH -->
-      <section id="tab-maktabah" class="module-view active">
-        <div class="card">
-          <div class="card-title">
-            <span>Pencarian Cepat Maktabah (Normalisasi Arab Otomatis)</span>
-            <span class="badge ok">Siap 20 GB Sharded JSON</span>
-          </div>
-          <div class="row" style="flex-wrap:nowrap;">
-            <input id="searchQuery" type="text" class="arabic" placeholder="ابحث في الكتب... (mis: العلم / البيع / النية)" />
-            <button class="btn" onclick="runMaktabahSearch()">Cari</button>
-          </div>
-          <div class="meta">
-            <span>Tips: Ketik dengan atau tanpa harakat — sistem menormalkan hamzah, alif maqsurah, dan ta' marbutah secara otomatis.</span>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>Hasil Pencarian & Koleksi Kitab</span>
-            <span id="searchCount" class="badge">0 hasil</span>
-          </div>
-          <div id="searchResults"></div>
-        </div>
-      </section>
-
-      <!-- 2. IBARAH -->
-      <section id="tab-ibarah" class="module-view">
-        <div class="card">
-          <div class="card-title"><span>Analisis Ibarah Arab (Nahwu / Shorof / Syarah)</span></div>
-          <textarea id="ibarahInput" rows="4" class="arabic" placeholder="أدخل العبارة العربية هنا..."></textarea>
-          <div class="row" style="margin-top:10px;">
-            <button class="btn" onclick="analyzeIbarah()">Analisis Ibarah</button>
-            <button class="btn secondary" onclick="document.getElementById('ibarahInput').value='';">Bersihkan</button>
-          </div>
-          <div id="ibarahOutput" style="margin-top:12px;"></div>
-        </div>
-      </section>
-
-      <!-- 3. BAHTSUL & DEBAT ANTAR MESIN AI -->
-      <section id="tab-bahtsul" class="module-view">
-        <div class="card">
-          <div class="card-title">
-            <span>Arena Bahtsul Masa'il — Debat Antar Mesin AI</span>
-            <span class="badge">RAG-Grounded</span>
-          </div>
-          <div class="grid-2" style="margin-bottom:10px;">
-            <div>
-              <label class="meta" style="margin-bottom:4px;">Mesin AI A (Pembahas)</label>
-              <select id="aiPersonaA">
-                <option value="syafii">AI Pembahas — Mazhab Syafi'i (Fathul Qorib / Muhadzdzab)</option>
-                <option value="muhaqqiq">AI Muhaqqiq — Analisis Ushul Fiqh</option>
-              </select>
-            </div>
-            <div>
-              <label class="meta" style="margin-bottom:4px;">Mesin AI B (Penguji / Pembanding)</label>
-              <select id="aiPersonaB">
-                <option value="muqarim">AI Penguji — Perbandingan Mazhab / Qaul Muqabil</option>
-                <option value="critic">AI Kritikus — Verifikasi Sanad & Ibarat</option>
-              </select>
-            </div>
-          </div>
-          <div class="row" style="flex-wrap:nowrap;">
-            <input id="debateTopic" type="text" placeholder="Masukkan masalah yang dibahas (mis: hukum jual beli digital tanpa ijab qabul lisan)..." />
-            <button class="btn" onclick="startAIDebate()">Mulai Debat</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>Jalannya Debat</span>
-            <button class="btn secondary sm" onclick="clearDebate()">Reset</button>
-          </div>
-          <div id="debateLog" class="debate-log">
-            <div class="meta">Belum ada debat aktif. Masukkan topik di atas lalu klik <strong>Mulai Debat</strong>.</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. PENELITIAN -->
-      <section id="tab-penelitian" class="module-view">
-        <div class="card">
-          <div class="card-title"><span>Ruang Penelitian & Catatan Rujukan</span></div>
-          <p class="meta" style="margin-bottom:10px;">Gunakan area ini untuk menyusun draf makalah, perbandingan ibarat, dan ekspor ke WordCraft.</p>
-          <textarea id="researchNotes" rows="10" placeholder="Tulis catatan penelitian, hasil takhrij, atau ringkasan bahtsul masa'il..."></textarea>
-          <div class="row" style="margin-top:10px;">
-            <button class="btn" onclick="saveResearchLocal()">Simpan Lokal</button>
-            <button class="btn secondary" onclick="exportResearchTxt()">Unduh .txt</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. ARSIP -->
-      <section id="tab-arsip" class="module-view">
-        <div class="card">
-          <div class="card-title">
-            <span>Arsip Bahtsul & Riwayat Tersimpan</span>
-            <button class="btn secondary sm" onclick="renderArchive()">Muat Ulang</button>
-          </div>
-          <div id="archiveList"></div>
-        </div>
-      </section>
-
-      <!-- 6. PENGATURAN -->
-      <section id="tab-pengaturan" class="module-view">
-        <div class="card">
-          <div class="card-title"><span>Koneksi Cloudflare Worker & Hugging Face</span></div>
-          <div class="grid-2">
-            <div>
-              <label class="meta" style="margin-bottom:4px;">Cloudflare Worker API URL</label>
-              <input id="cfgWorker" type="url" placeholder="https://maktabah-api.xxx.workers.dev" />
-            </div>
-            <div>
-              <label class="meta" style="margin-bottom:4px;">Hugging Face Space URL</label>
-              <input id="cfgHF" type="url" placeholder="https://maktabahzuhryai-xxx.hf.space" />
-            </div>
-          </div>
-          <div style="margin-top:10px;">
-            <label class="meta" style="margin-bottom:4px;">Apps Script Web App URL (Opsional untuk Google Sheets)</label>
-            <input id="cfgGAS" type="url" />
-          </div>
-          <div class="row" style="margin-top:12px;">
-            <button class="btn" onclick="saveSettings()">Simpan Pengaturan</button>
-            <button class="btn secondary" onclick="testConnection()">Uji Koneksi</button>
-          </div>
-          <div id="settingsMsg" class="meta" style="margin-top:8px;"></div>
-        </div>
-      </section>
-    </main>
+<body data-theme="digital">
+<div class="topbar"><span>✦ ISLAMIC DIGITAL LIBRARY</span><span>YAY. 2027</span></div>
+<header class="hero">
+  <img id="logoUtamaMaktabah" alt="Logo Santri AI" style="width:105px;height:105px;object-fit:contain;display:block;margin:0 auto 14px;">
+  <div class="mz-judul-shape-menyatu">
+    <div style="max-width:680px;margin:0 auto 6px;">
+      <svg viewBox="0 0 680 175" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="goldBevel3D" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fffbe6"/><stop offset="28%" stop-color="#f7df9b"/><stop offset="55%" stop-color="#cfa24e"/><stop offset="82%" stop-color="#8f6420"/><stop offset="100%" stop-color="#f2d385"/></linearGradient></defs>
+        <text x="340" y="96" text-anchor="middle" font-family="'Cinzel',Georgia,serif" font-size="68" font-weight="800" letter-spacing="7" fill="url(#goldBevel3D)" stroke="#3d0703" stroke-width="2.4" paint-order="stroke fill">SANTRI AI</text>
+        <text x="340" y="156" text-anchor="middle" font-family="'Cinzel',Georgia,serif" font-size="29" font-weight="800" letter-spacing="6" fill="url(#goldBevel3D)" stroke="#3d0703" stroke-width="1.8" paint-order="stroke fill">MAKTABAH ZUHRY</text>
+      </svg>
+    </div>
+    <div class="subtitle">Digital Turats Research &amp; Bahtsul Masail</div>
+    <p>Pusat kajian kitab turats, penelusuran ibarat, analisis dalil, dan majelis munaqasyah ilmiah dengan dukungan kecerdasan buatan.</p>
   </div>
-
-  <script>
-    // =========================================================================
-    // 1. UTILITAS NORMALISASI TEKS ARAB (UNTUK PENCARIAN CEPAT)
-    // =========================================================================
-    function normalizeArabic(text = "") {
-      return text
-        .replace(/[\u0617-\u061A\u064B-\u0652\u0670]/g, "") // Hapus harakat
-        .replace(/[إأآا]/g, "ا")
-        .replace(/ى/g, "ي")
-        .replace(/ة/g, "ه")
-        .replace(/ؤ/g, "و")
-        .replace(/ئ/g, "ي")
-        .replace(/ـ/g, "")
-        .trim()
-        .toLowerCase();
-    }
-
-    // Data demo ringan saat WORKER_API_URL belum terhubung
-    const DEMO_KITAB = [
-      {
-        kitab: "فتح القريب المجيب",
-        bab: "كتاب البيوع",
-        juz: "1",
-        halaman: "152",
-        text: "البيع لغة مقابلة شيء بشيء، وشرعا مقابلة مال بمال على وجه مخصوص."
-      },
-      {
-        kitab: "متن الآجرومية",
-        bab: "باب الكلام",
-        juz: "1",
-        halaman: "1",
-        text: "الكلام هو اللفظ المركب المفيد بالوضع، وأقسامه ثلاثة: اسم وفعل وحرف جاء لمعنى."
-      },
-      {
-        kitab: "تسهيل الطرقات في نظم الورقات",
-        bab: "باب العام والخاص",
-        juz: "1",
-        halaman: "18",
-        text: "والعام ما عم شيئين فصاعدا من غير حصر في لفظه."
-      }
-    ];
-
-    // =========================================================================
-    // 2. KONFIGURASI & BRIDGE API
-    // =========================================================================
-    function getCfg() {
-      const saved = JSON.parse(localStorage.getItem("mz_settings") || "{}");
-      return {
-        worker: saved.worker || window.MZ_CONFIG.WORKER_API_URL || "",
-        hf: saved.hf || window.MZ_CONFIG.HF_SPACE_URL || "",
-        gas: saved.gas || window.MZ_CONFIG.GAS_WEBAPP_URL || ""
-      };
-    }
-
-    async function callApi(path, payload = {}) {
-      const cfg = getCfg();
-      if (!cfg.worker) return null;
-      const res = await fetch(cfg.worker.replace(/\/$/, "") + path, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return await res.json();
-    }
-
-    // =========================================================================
-    // 3. NAVIGASI TAB & SIDEBAR
-    // =========================================================================
-    function openTab(id, btn) {
-      document.querySelectorAll(".module-view").forEach(el => el.classList.remove("active"));
-      document.getElementById("tab-" + id).classList.add("active");
-      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      document.getElementById("sidebar").classList.remove("open");
-      if (id === "arsip") renderArchive();
-    }
-
-    function toggleSidebar() {
-      document.getElementById("sidebar").classList.toggle("open");
-    }
-
-    function openWordCraft() {
-      const cfg = getCfg();
-      if (cfg.gas) {
-        window.open(cfg.gas + "?halaman=wordcraft", "_blank");
-      } else {
-        alert("URL Apps Script belum diatur di menu Pengaturan.");
-      }
-    }
-
-    // =========================================================================
-    // 4. MODUL 1: MAKTABAH
-    // =========================================================================
-    async function runMaktabahSearch() {
-      const raw = document.getElementById("searchQuery").value.trim();
-      const q = normalizeArabic(raw);
-      const container = document.getElementById("searchResults");
-      const countEl = document.getElementById("searchCount");
-      container.innerHTML = "<div class='meta'>Mencari...</div>";
-
-      try {
-        const remote = await callApi("/api/search", { query: raw, normalized: q, limit: 20 });
-        const items = remote && Array.isArray(remote.results)
-          ? remote.results
-          : DEMO_KITAB.filter(k =>
-              !q ||
-              normalizeArabic(k.text).includes(q) ||
-              normalizeArabic(k.kitab).includes(q) ||
-              normalizeArabic(k.bab).includes(q)
-            );
-
-        countEl.textContent = items.length + " hasil";
-        if (!items.length) {
-          container.innerHTML = "<div class='meta'>Tidak ditemukan ibarat yang cocok.</div>";
-          return;
-        }
-        container.innerHTML = items.map(it => `
-          <div class="result-item">
-            <div class="arabic">${it.text}</div>
-            <div class="meta">
-              <span><strong>Kitab:</strong> ${it.kitab}</span>
-              <span><strong>Bab:</strong> ${it.bab || "-"}</span>
-              <span><strong>Juz/Hal:</strong> ${it.juz || "-"} / ${it.halaman || "-"}</span>
-            </div>
-          </div>
-        `).join("");
-      } catch (err) {
-        container.innerHTML = `<div class="meta" style="color:var(--danger)">Gagal memuat dari Worker: ${err.message}</div>`;
-      }
-    }
-
-    // =========================================================================
-    // 5. MODUL 2: IBARAH
-    // =========================================================================
-    async function analyzeIbarah() {
-      const text = document.getElementById("ibarahInput").value.trim();
-      const out = document.getElementById("ibarahOutput");
-      if (!text) return;
-      out.innerHTML = "<div class='meta'>Menganalisis ibarat...</div>";
-
-      const remote = await callApi("/api/analyze-ibarah", { text }).catch(() => null);
-      if (remote && remote.analysis) {
-        out.innerHTML = `<div class="result-item">${remote.analysis}</div>`;
-        return;
-      }
-
-      const words = text.split(/\s+/).filter(Boolean);
-      out.innerHTML = `
-        <div class="result-item">
-          <div class="arabic">${text}</div>
-          <div class="meta">
-            <span><strong>Jumlah kata:</strong> ${words.length}</span>
-            <span><strong>Normalisasi:</strong> ${normalizeArabic(text)}</span>
-          </div>
-          <div class="meta" style="margin-top:8px;">
-            Hubungkan <strong>Cloudflare Worker + Hugging Face Space</strong> di menu Pengaturan untuk analisis i'rab, terjemahan, dan syarah otomatis.
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // 6. MODUL 3: BAHTSUL & DEBAT ANTAR MESIN AI
-    // =========================================================================
-    function appendBubble(cls, title, body, ref = "") {
-      const log = document.getElementById("debateLog");
-      const div = document.createElement("div");
-      div.className = "bubble " + cls;
-      div.innerHTML = `
-        <div class="bubble-head"><span>${title}</span><span>${ref}</span></div>
-        <div>${body}</div>
-      `;
-      log.appendChild(div);
-      log.scrollTop = log.scrollHeight;
-    }
-
-    async function startAIDebate() {
-      const topic = document.getElementById("debateTopic").value.trim();
-      const personaA = document.getElementById("aiPersonaA").value;
-      const personaB = document.getElementById("aiPersonaB").value;
-      if (!topic) return alert("Masukkan topik pembahasan terlebih dahulu.");
-
-      const log = document.getElementById("debateLog");
-      log.innerHTML = "";
-      appendBubble("ai-a", "TOPIK BAHTSUL", topic, "Putaran 1");
-
-      try {
-        const remote = await callApi("/api/debate", { topic, personaA, personaB, rounds: 2 });
-        if (remote && Array.isArray(remote.turns)) {
-          remote.turns.forEach(t => {
-            appendBubble(t.side === "B" ? "ai-b" : "ai-a", t.speaker, t.message, t.ref || "");
+</header>
+<main>
+  <div id="homeView">
+    <div class="heading"><small>WELCOME TO THE LIBRARY</small><h2>RUANG KEILMUAN</h2><div class="line"></div></div>
+    <section class="grid">
+      <div class="card" onclick="openPage('maktabah')"><span class="card-number">01</span><div class="icon"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v17H6a2 2 0 0 1-2-2z"/><path d="M4 17a2 2 0 0 1 2-2h14M8 7h8M8 10h7"/></svg></div><h3>MAKTABAH</h3><p>Koleksi kitab turats dan perpustakaan digital.</p></div>
+      <div class="card" onclick="openPage('ibarah')"><span class="card-number">02</span><div class="icon"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 8h6M7 11h4"/></svg></div><h3>PENCARIAN IBARAT</h3><p>Menelusuri teks Arab dan sumber referensi kitab.</p></div>
+      <div class="card" onclick="openPage('bahtsul')"><span class="card-number">03</span><div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6zM17 6l-4 8h8l-4-8zM8 21h8"/></svg></div><h3>BAHTSUL MASAIL</h3><p>Forum diskusi intensif bersama enam agen AI.</p></div>
+      <div class="card" onclick="openPage('penelitian')"><span class="card-number">04</span><div class="icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg></div><h3>ASISTEN PENELITIAN</h3><p>Analisis masalah, dalil, dan argumentasi ilmiah.</p></div>
+      <div class="card" onclick="openPage('arsip')"><span class="card-number">05</span><div class="icon"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h4M8 12h8M8 16h8"/></svg></div><h3>ARSIP MUSYAWARAH</h3><p>Menyimpan hasil pembahasan dan keputusan.</p></div>
+      <div class="card" onclick="openPage('pengaturan')"><span class="card-number">06</span><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5 21 15l-2 3-3-1-2 1-.5 3h-4L9 18l-2-1-3 1-2-3 2-1.5v-3L2 9l2-3 3 1 2-1 .5-3h4l.5 3 2 1 3-1 2 3-2 1.5z"/></svg></div><h3>PENGATURAN</h3><p>Pengelolaan sistem, koleksi, dan konfigurasi AI.</p></div>
+    </section>
+  </div>
+  <section id="pageView" class="page-view" hidden>
+    <button class="back-button" onclick="goHome()">← Kembali ke Dashboard</button>
+    <div id="pageContent" style="margin-top:16px;"></div>
+  </section>
+  <section class="bottom-panel">
+    <div dir="rtl" style="font-family:'Amiri',serif;font-size:20px;font-weight:700;margin-bottom:10px;color:#fff;">«التِّقْنِيَّةُ لَا تَصْنَعُ عَالِمًا، وَإِنَّمَا هِيَ وَسِيلَةٌ لِتَعَلُّمِ قَطْرَةٍ مِنْ بَحْرِ عِلْمِ اللَّهِ الْوَاسِعِ»</div>
+    <p>“Teknologi tidak mencetak seorang alim; hanya sebuah alat untuk belajar setitik luasnya Ilmu Allah.”</p>
+  </section>
+</main>
+<footer><strong>SANTRI AI</strong>MAKTABAH ZUHRY · DIGITAL TURATS RESEARCH &amp; BAHTSUL MASAIL<br>KHIDMAH LIL UMMAH · 2027</footer>
+<script>
+const WORKER_URL = (window.MZ_CONFIG && window.MZ_CONFIG.WORKER_API_URL) || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+window.MZAI_MODULES = window.MZAI_MODULES || {};
+function openPage(pageName) {
+  document.getElementById("homeView").style.display = "none";
+  const page = document.getElementById("pageView");
+  const content = document.getElementById("pageContent");
+  page.hidden = false; page.style.display = "block"; window.scrollTo(0, 0);
+  if (typeof window.MZAI_MODULES[pageName] === "function") {
+    window.MZAI_MODULES[pageName](content);
+  } else {
+    content.innerHTML = `<p style="color:#f5dfa5;">Modul <b>${pageName}</b> siap dimuat dari file <code>${pageName}.js</code>.</p>`;
+  }
+}
+function goHome() {
+  document.getElementById("homeView").style.display = "block";
+  const page = document.getElementById("pageView");
+  page.hidden = true; page.style.display = "none"; window.scrollTo(0, 0);
+}
+// Bridge otomatis menggantikan google.script.run agar langsung memanggil Cloudflare Worker
+window.google = window.google || {
+  script: {
+    run: {
+      withSuccessHandler(fn) { this._ok = fn; return this; },
+      withFailureHandler(fn) { this._err = fn; return this; },
+      async analisisBahasaArab(teks, jenis) {
+        try {
+          const r = await fetch(WORKER_URL + "/api/analyze-ibarah", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: teks, jenis })
           });
-          saveArchive({ type: "Debat AI", title: topic, date: new Date().toLocaleString("id-ID"), detail: remote.turns });
-          return;
-        }
-      } catch (e) {}
-
-      // Simulasi alur debat saat backend AI belum disambungkan
-      appendBubble(
-        "ai-a",
-        "AI Pembahas (" + personaA + ")",
-        "Secara prinsip, transaksi/masalah terkait <strong>" + topic + "</strong> ditinjau dari syarat rukun dan <em>'urf</em> yang berlaku selama tidak bertentangan dengan nash.",
-        "Mode Demo"
-      );
-      appendBubble(
-        "ai-b",
-        "AI Penguji (" + personaB + ")",
-        "Perlu verifikasi tambahan: bagaimana batasan <em>shighat</em> dan kejelasan objek agar tidak masuk kategori <em>gharar</em>? Mohon sertakan <em>ibarat mu'tabarah</em>.",
-        "Mode Demo"
-      );
-      saveArchive({ type: "Debat AI (Demo)", title: topic, date: new Date().toLocaleString("id-ID") });
-    }
-
-    function clearDebate() {
-      document.getElementById("debateLog").innerHTML =
-        "<div class='meta'>Belum ada debat aktif.</div>";
-    }
-
-    // =========================================================================
-    // 7. MODUL 4 & 5: PENELITIAN & ARSIP
-    // =========================================================================
-    function saveResearchLocal() {
-      const val = document.getElementById("researchNotes").value;
-      localStorage.setItem("mz_research", val);
-      saveArchive({ type: "Catatan Penelitian", title: val.slice(0, 60) || "Catatan kosong", date: new Date().toLocaleString("id-ID") });
-      alert("Catatan tersimpan di perangkat.");
-    }
-
-    function exportResearchTxt() {
-      const val = document.getElementById("researchNotes").value;
-      const blob = new Blob([val], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "penelitian-maktabah-zuhry.txt";
-      a.click();
-    }
-
-    function saveArchive(entry) {
-      const list = JSON.parse(localStorage.getItem("mz_archive") || "[]");
-      list.unshift(entry);
-      localStorage.setItem("mz_archive", JSON.stringify(list.slice(0, 50)));
-    }
-
-    function renderArchive() {
-      const list = JSON.parse(localStorage.getItem("mz_archive") || "[]");
-      const el = document.getElementById("archiveList");
-      if (!list.length) {
-        el.innerHTML = "<div class='meta'>Belum ada arsip tersimpan.</div>";
-        return;
-      }
-      el.innerHTML = list.map(item => `
-        <div class="result-item">
-          <div><strong>${item.title}</strong></div>
-          <div class="meta"><span>${item.type}</span><span>${item.date}</span></div>
-        </div>
-      `).join("");
-    }
-
-    // =========================================================================
-    // 8. MODUL 6: PENGATURAN
-    // =========================================================================
-    function loadSettingsUI() {
-      const cfg = getCfg();
-      document.getElementById("cfgWorker").value = cfg.worker;
-      document.getElementById("cfgHF").value = cfg.hf;
-      document.getElementById("cfgGAS").value = cfg.gas;
-      document.getElementById("researchNotes").value = localStorage.getItem("mz_research") || "";
-      const status = document.getElementById("connStatus");
-      if (cfg.worker) {
-        status.textContent = "Worker Terkonfigurasi";
-        status.classList.add("ok");
+          const d = await r.json();
+          if (this._ok) this._ok({ hasil: d.analysis || d.error || "" });
+        } catch (e) { if (this._err) this._err(e); }
       }
     }
-
-    function saveSettings() {
-      const data = {
-        worker: document.getElementById("cfgWorker").value.trim(),
-        hf: document.getElementById("cfgHF").value.trim(),
-        gas: document.getElementById("cfgGAS").value.trim()
-      };
-      localStorage.setItem("mz_settings", JSON.stringify(data));
-      document.getElementById("settingsMsg").textContent = "Pengaturan berhasil disimpan.";
-      loadSettingsUI();
-    }
-
-    async function testConnection() {
-      const msg = document.getElementById("settingsMsg");
-      msg.textContent = "Menguji koneksi ke Cloudflare Worker...";
-      try {
-        const res = await callApi("/api/health", {});
-        msg.textContent = res ? "Koneksi OK: " + JSON.stringify(res) : "URL Worker belum diisi.";
-      } catch (e) {
-        msg.textContent = "Gagal terhubung: " + e.message;
-      }
-    }
-
-    // =========================================================================
-    // 9. REGISTRASI PWA SERVICE WORKER
-    // =========================================================================
-    let deferredPrompt;
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      const btn = document.getElementById("installBtn");
-      btn.style.display = "inline-flex";
-      btn.onclick = async () => {
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-        btn.style.display = "none";
-      };
-    });
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
-
-    loadSettingsUI();
-    runMaktabahSearch();
-  </script>
+  }
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+</script>
 </body>
 </html>
