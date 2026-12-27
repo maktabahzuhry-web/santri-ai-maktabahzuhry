@@ -339,3 +339,221 @@
     }
   };
 })();
+
+
+/* =========================================================
+   EKSTENSI TAHAP 2 — EDITOR TOOLS SANTRI AI
+   - Pratinjau Foto Asli & Perapian Teks OCR (review sebelum simpan)
+   - Toggle Hapus Harakat Arab
+   - Ekspor PDF (Siap Cetak) & Word (.doc) berformat Pesantren RTL
+   - Offline IndexedDB Cache untuk Kitab Favorit (MZOfflineDB)
+   - Integrasi Indeks OCR -> RAG, Catatan Santri, & Draf Kamus
+========================================================= */
+(function () {
+  var T = window.MZEditorTools;
+  if (!T) return;
+
+  // Pratinjau gambar asli untuk dibandingkan langsung dengan teks hasil OCR
+  T.tampilkanPreviewGambar = function (file, imgId) {
+    var img = document.getElementById(imgId);
+    if (!img || !file) return;
+    var url = URL.createObjectURL(file);
+    img.src = url;
+    img.style.display = "block";
+    var wrap = img.closest(".mz-ocr-preview-wrap");
+    if (wrap) wrap.style.display = "block";
+  };
+
+  // Rapikan spasi ganda, baris kosong berlebih, & karakter non-standar OCR
+  T.rapikanTeksOCR = function (targetId, statusEl) {
+    var el = document.getElementById(targetId);
+    var st = typeof statusEl === "string" ? document.getElementById(statusEl) : statusEl;
+    if (!el) return;
+    var teks = String(el.value || "");
+    var bersih = teks
+      .replace(/[|~`^_]+/g, " ")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/ *\n */g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    el.value = bersih;
+    if (st) st.textContent = "Teks OCR dirapikan. Silakan periksa kembali sebelum disimpan.";
+  };
+
+  // Hapus karakter aneh/artefak OCR selain huruf Arab, Latin, angka, tanda baca umum
+  T.bersihkanArtefakOCR = function (targetId, statusEl) {
+    var el = document.getElementById(targetId);
+    var st = typeof statusEl === "string" ? document.getElementById(statusEl) : statusEl;
+    if (!el) return;
+    el.value = String(el.value || "")
+      .replace(/[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FFa-zA-Z0-9\s.,:;!?()"'\-\[\]{}۝۞،؛؟]/g, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+    if (st) st.textContent = "Karakter asing dibersihkan. Silakan verifikasi isi teks.";
+  };
+
+  // Hapus harakat Arab (tasykil) secara instan di browser
+  T.hapusHarakat = function (teks) {
+    return String(teks || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+  };
+
+  // Ekspor PDF siap cetak (HTML -> window.print dengan layout RTL Pesantren)
+  T.eksporCetakPDF = function (judul, isiHtmlAtauTeks, opsi) {
+    var cfg = opsi || {};
+    var isHtml = cfg.isHtml !== false && /<[a-z][\s\S]*>/i.test(isiHtmlAtauTeks);
+    var bodyContent = isHtml
+      ? isiHtmlAtauTeks
+      : "<pre style='white-space:pre-wrap;font-family:inherit;line-height:1.9;'>" +
+        String(isiHtmlAtauTeks || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") +
+        "</pre>";
+    var w = window.open("", "_blank");
+    if (!w) {
+      alert("Izinkan popup browser untuk mencetak/menyimpan PDF.");
+      return;
+    }
+    w.document.write(
+      '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">' +
+      '<title>' + String(judul || "Dokumen Santri AI") + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">' +
+      '<style>' +
+      'body{font-family:Georgia,Calibri,serif;color:#1b1a17;margin:28px 34px;line-height:1.85;font-size:13pt;}' +
+      '.header{border-bottom:2px solid #8a6933;padding-bottom:10px;margin-bottom:18px;text-align:center;}' +
+      '.header h1{margin:0;font-size:18pt;color:#1c3b2f;}' +
+      '.header p{margin:4px 0 0;font-size:10pt;color:#666;}' +
+      '[dir="rtl"],.arab{font-family:"Amiri",serif;font-size:18pt;line-height:2.2;direction:rtl;text-align:justify;}' +
+      '.turn{border:1px solid #d7c7a5;border-radius:8px;padding:12px 16px;margin:14px 0;page-break-inside:avoid;}' +
+      '.turn h3{margin:0 0 8px;color:#1c3b2f;font-size:13pt;}' +
+      '.footer{margin-top:26px;font-size:9pt;color:#777;text-align:center;border-top:1px solid #ddd;padding-top:8px;}' +
+      '@media print{body{margin:16mm;}}' +
+      '</style></head><body>' +
+      '<div class="header"><h1>' + String(judul || "Dokumen Santri AI") + '</h1>' +
+      '<p>Santri AI — Maktabah Zuhry &bull; ' + new Date().toLocaleString("id-ID") + '</p></div>' +
+      bodyContent +
+      '<div class="footer">Dicetak dari Santri AI — Maktabah Zuhry</div>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script>' +
+      '</body></html>'
+    );
+    w.document.close();
+  };
+
+  // Ekspor Word (.doc) kompatibel Microsoft Word & WPS Office
+  T.eksporWordDoc = function (judul, isiHtmlAtauTeks) {
+    var safeTitle = String(judul || "Dokumen_Santri_AI").replace(/[^\w\- ]+/g, "_").slice(0, 60);
+    var isHtml = /<[a-z][\s\S]*>/i.test(isiHtmlAtauTeks);
+    var bodyContent = isHtml
+      ? isiHtmlAtauTeks
+      : "<pre style='white-space:pre-wrap;font-family:Calibri,Amiri,serif;line-height:1.9;'>" +
+        String(isiHtmlAtauTeks || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") +
+        "</pre>";
+    var docHtml =
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head><meta charset="utf-8"><title>' + safeTitle + '</title>' +
+      '<style>body{font-family:Calibri,Amiri,serif;line-height:1.8;}[dir="rtl"]{font-family:Amiri,serif;direction:rtl;text-align:right;font-size:16pt;}</style>' +
+      '</head><body><h2>' + String(judul || "Dokumen Santri AI") + '</h2>' +
+      '<p style="color:#555;font-size:10pt;">Santri AI — Maktabah Zuhry | ' + new Date().toLocaleString("id-ID") + '</p><hr>' +
+      bodyContent + '</body></html>';
+    var blob = new Blob(["\ufeff", docHtml], { type: "application/msword" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = safeTitle + ".doc";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+
+  // Wrapper GAS untuk Indeks RAG, Catatan Santri & Kamus
+  function callGas(fnName, args, statusEl, okMsg) {
+    var st = typeof statusEl === "string" ? document.getElementById(statusEl) : statusEl;
+    return new Promise(function (resolve, reject) {
+      if (!(window.google && google.script && google.script.run)) {
+        if (st) st.textContent = "Koneksi Apps Script belum aktif.";
+        return reject(new Error("GAS bridge belum siap"));
+      }
+      var r = google.script.run
+        .withSuccessHandler(function (res) {
+          if (st && okMsg) st.textContent = okMsg;
+          resolve(res);
+        })
+        .withFailureHandler(function (err) {
+          if (st) st.textContent = "Gagal: " + (err.message || err);
+          reject(err);
+        });
+      r[fnName].apply(r, args || []);
+    });
+  }
+
+  T.indeksOcrKeRAG = function (judul, halaman, teks, kategori, statusEl) {
+    var st = typeof statusEl === "string" ? document.getElementById(statusEl) : statusEl;
+    if (st) st.textContent = "Mengindeks teks ke database HALAMAN KITAB / Pencarian Ibarat...";
+    return callGas("indeksOcrKeKoleksiKitab", [judul, halaman, teks, kategori || "Umum"], statusEl);
+  };
+  T.simpanCatatanSantri = function (idKitab, data, statusEl) {
+    return callGas("simpanCatatanSantriKeDrive", [idKitab, data], statusEl, "Catatan & bookmark tersimpan di Google Drive.");
+  };
+  T.ambilCatatanSantri = function (idKitab, statusEl) {
+    return callGas("ambilCatatanSantriDariDrive", [idKitab], statusEl);
+  };
+  T.simpanEntriKamus = function (entri, statusEl) {
+    return callGas("simpanEntriKamusKeDrive", [entri], statusEl, "Kata berhasil ditambahkan ke Draf Kamus (Google Drive).");
+  };
+  T.ambilDaftarKamus = function (statusEl) {
+    return callGas("ambilDaftarKamusDariDrive", [], statusEl);
+  };
+
+  // Offline IndexedDB store ringan untuk pin kitab favorit
+  window.MZOfflineDB = {
+    _open: function () {
+      return new Promise(function (resolve, reject) {
+        if (!window.indexedDB) return reject(new Error("IndexedDB tidak didukung"));
+        var req = indexedDB.open("SantriAI_OfflineKitab_v1", 1);
+        req.onupgradeneeded = function (e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains("halaman")) {
+            db.createObjectStore("halaman", { keyPath: "key" });
+          }
+        };
+        req.onsuccess = function (e) { resolve(e.target.result); };
+        req.onerror = function (e) { reject(e.target.error); };
+      });
+    },
+    simpanHalaman: function (idKitab, nomor, html) {
+      return this._open().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction("halaman", "readwrite");
+          tx.objectStore("halaman").put({
+            key: String(idKitab) + "|" + String(nomor),
+            idKitab: String(idKitab),
+            nomor: nomor,
+            html: html,
+            savedAt: new Date().toISOString()
+          });
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function (e) { reject(e.target.error); };
+        });
+      });
+    },
+    ambilHalaman: function (idKitab, nomor) {
+      return this._open().then(function (db) {
+        return new Promise(function (resolve) {
+          var tx = db.transaction("halaman", "readonly");
+          var req = tx.objectStore("halaman").get(String(idKitab) + "|" + String(nomor));
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { resolve(null); };
+        });
+      });
+    },
+    daftarKitabOffline: function () {
+      return this._open().then(function (db) {
+        return new Promise(function (resolve) {
+          var tx = db.transaction("halaman", "readonly");
+          var req = tx.objectStore("halaman").getAll();
+          req.onsuccess = function () { resolve(req.result || []); };
+          req.onerror = function () { resolve([]); };
+        });
+      });
+    }
+  };
+})();

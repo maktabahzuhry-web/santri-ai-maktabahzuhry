@@ -36,7 +36,9 @@ window.MZAI_MODULES.bahtsul = function(content) {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="putarSemuaAudioBahtsul()">▶ Putar Semua Debat (Multi-Suara)</button>
         <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="stopAudioBahtsul()">⏹ Stop Audio</button>
-        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="simpanHasilBahtsulKeDrive()">☁️ Simpan Transkrip ke Google Drive</button>
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="simpanHasilBahtsulKeDrive()">☁️ Simpan ke Drive</button>
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="eksporPdfBahtsul()">📄 Ekspor PDF</button>
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="eksporWordBahtsul()">📝 Ekspor Word</button>
       </div>
       <div id="statusAudioBahtsul" style="font-size:13px;color:var(--gold);margin-top:8px;">Audio siap.</div>
     </div>
@@ -308,3 +310,26 @@ window.startDebatCepatModerator = startDebatCepatModerator;
 window.putarSemuaAudioBahtsul = putarSemuaAudioBahtsul;
 window.stopAudioBahtsul = stopAudioBahtsul;
 window.simpanHasilBahtsulKeDrive = simpanHasilBahtsulKeDrive;
+
+
+function bangunHtmlTranskripBahtsul() {
+  const masalah = (document.getElementById("masalah")?.value || "Musyawarah Bahtsul Masail").trim();
+  const turns = window.mzBahtsulSesiTerakhir || [];
+  const head = '<div class="turn"><h3>PERSOALAN</h3><p>' + escapeHTML(masalah) + '</p></div>';
+  const body = turns.map(function(t, i) {
+    return '<div class="turn"><h3>[' + (i + 1) + '] ' + escapeHTML(t.nama || t.speaker || "Agen AI") + '</h3><div>' + renderMarkdown(t.isi || t.message || "") + '</div></div>';
+  }).join("");
+  return head + body;
+}
+function eksporPdfBahtsul() {
+  if (!(window.mzBahtsulSesiTerakhir || []).length) { alert("Belum ada hasil musyawarah untuk diekspor."); return; }
+  const masalah = (document.getElementById("masalah")?.value || "Hasil Bahtsul Masail").trim().slice(0, 80);
+  window.MZEditorTools && window.MZEditorTools.eksporCetakPDF("Bahtsul Masail: " + masalah, bangunHtmlTranskripBahtsul(), { isHtml: true });
+}
+function eksporWordBahtsul() {
+  if (!(window.mzBahtsulSesiTerakhir || []).length) { alert("Belum ada hasil musyawarah untuk diekspor."); return; }
+  const masalah = (document.getElementById("masalah")?.value || "Hasil Bahtsul Masail").trim().slice(0, 80);
+  window.MZEditorTools && window.MZEditorTools.eksporWordDoc("Bahtsul Masail: " + masalah, bangunHtmlTranskripBahtsul());
+}
+window.eksporPdfBahtsul = eksporPdfBahtsul;
+window.eksporWordBahtsul = eksporWordBahtsul;

@@ -48,13 +48,17 @@ window.MZAI_MODULES.arsip = function(content) {
           <input type="file" accept="image/*" style="display:none" onchange="jalankanOcrDokumenArsip(this.files[0])">
         </label>
       </div>
+      <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:10px;padding:8px;border-radius:10px;border:1px dashed rgba(228,199,134,.4);background:rgba(0,0,0,.25);text-align:center;"><img id="previewOcrArsip" alt="Pratinjau dokumen" style="max-width:100%;max-height:220px;border-radius:8px;display:none;margin:0 auto;"></div>
       <div id="statusOcrArsip" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap memindai foto dokumen rujukan.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrArsip','statusOcrArsip')">🧹 Rapikan Spasi</button><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrArsip','statusOcrArsip')">✨ Hapus Karakter Aneh</button></div>
       <textarea id="hasilOcrArsip" dir="auto" placeholder="Teks hasil OCR rujukan akan muncul di sini..." style="width:100%;min-height:170px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-size:16px;line-height:1.8;"></textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrArsip','statusOcrArsip')">📋 Salin Teks</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.bacaAudio('hasilOcrArsip',{peran:'moderator',statusEl:'statusOcrArsip'})">🔊 Baca Audio</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanOcrArsipKeDrive()">☁️ Simpan ke Google Drive</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="muatDaftarDriveArsip()">📂 Lihat File Drive</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(document.getElementById('ocrJudulArsip').value||'Arsip Santri AI', document.getElementById('hasilOcrArsip').value, {isHtml:false})">📄 Ekspor PDF</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.eksporWordDoc(document.getElementById('ocrJudulArsip').value||'Arsip Santri AI', document.getElementById('hasilOcrArsip').value)">📝 Ekspor Word</button>
       </div>
       <div id="daftarDriveArsip" style="margin-top:12px;"></div>
     </div>
@@ -90,6 +94,7 @@ window.MZAI_MODULES.arsip = function(content) {
 
 function jalankanOcrDokumenArsip(file) {
   if (!file || !window.MZEditorTools) return;
+  window.MZEditorTools.tampilkanPreviewGambar(file, "previewOcrArsip");
   window.MZEditorTools.ocrKeTarget(file, "hasilOcrArsip", {
     lang: "ara+ind",
     statusEl: "statusOcrArsip"

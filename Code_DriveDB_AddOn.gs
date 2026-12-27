@@ -20,6 +20,13 @@ const MZ_ALLOWED_ACTIONS = {
   simpanJsonKeDrive: true,
   ambilDaftarFileDrive: true,
   bacaFileDrive: true,
+  // === Fitur Baru Tahap 2: Indeks RAG, Catatan Santri & Kamus ===
+  indeksOcrKeKoleksiKitab: true,
+  simpanCatatanSantriKeDrive: true,
+  ambilCatatanSantriDariDrive: true,
+  simpanEntriKamusKeDrive: true,
+  ambilDaftarKamusDariDrive: true,
+
 
   // === Fungsi Santri AI yang Sudah Ada ===
   getKoleksiKitab: true,
@@ -193,4 +200,163 @@ function bacaFileDrive(fileId) {
     isi: f.getBlob().getDataAsString("UTF-8"),
     url: f.getUrl()
   };
+}
+
+
+/**
+ * ============================================================================
+ * FITUR TAHAP 2:
+ * 1. Auto-Indeks hasil OCR kitab ke Sheet KOLEKSI KITAB & HALAMAN KITAB (RAG)
+ * 2. Bookmark & Catatan Pinggir (Ta'liq / Hasyiyah) di Maktabah_Zuhry_DB/Catatan_Santri
+ * 3. Draf Penyusunan Kamus (Mu'jam) di Maktabah_Zuhry_DB/Kamus_Santri
+ * ============================================================================
+ */
+const MZ_SPREADSHEET_ID_FALLBACK = "1c2pR75Jeyh9_N5GfVA1iCJMrpLuvNmEpUM1ouumMJD4";
+
+function mzGetMainSpreadsheet_() {
+  var dbId = (typeof DATABASE_ID !== "undefined" && DATABASE_ID)
+    ? DATABASE_ID
+    : MZ_SPREADSHEET_ID_FALLBACK;
+  return SpreadsheetApp.openById(dbId);
+}
+
+/**
+ * Mengindeks teks hasil OCR kitab yang sudah direview ke sheet HALAMAN KITAB
+ * dan mendaftarkan judul kitab di KOLEKSI KITAB jika belum ada.
+ * Setelah terindeks, teks otomatis dapat dicari lewat Pencarian Ibarat (ibarah.js).
+ */
+function indeksOcrKeKoleksiKitab(judulKitab, nomorHalaman, isiTeks, kategori) {
+  var judul = String(judulKitab || "").trim();
+  var teks = String(isiTeks || "").trim();
+  var hal = Math.max(1, parseInt(nomorHalaman, 10) || 1);
+  if (!judul || !teks) throw new Error("Judul kitab dan isi teks wajib diisi.");
+
+  var ss = mzGetMainSpreadsheet_();
+  var shKoleksi = ss.getSheetByName("KOLEKSI KITAB") || ss.getSheetByName("DAFTAR KITAB");
+  var shHalaman = ss.getSheetByName("HALAMAN KITAB");
+  if (!shKoleksi || !shHalaman) {
+    throw new Error("Sheet KOLEKSI KITAB atau HALAMAN KITAB tidak ditemukan.");
+  }
+
+  // Cari apakah kitab sudah ada berdasarkan judul
+  var idKitab = "";
+  var kRows = shKoleksi.getDataRange().getValues();
+  for (var i = 1; i < kRows.length; i++) {
+    if (String(kRows[i][1] || "").trim().toLowerCase() === judul.toLowerCase()) {
+      idKitab = String(kRows[i][0] || "").trim();
+      break;
+    }
+  }
+  if (!idKitab) {
+    idKitab = "KTB_OCR_" + Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMddHHmm");
+    shKoleksi.appendRow([
+      idKitab,
+      judul,
+      "Input OCR",
+      "Turats",
+      kategori || "Umum",
+      "Santri AI OCR",
+      "-",
+      new Date().getFullYear(),
+      /[\u0600-\u06FF]/.test(teks) ? "Arab" : "Indonesia",
+      1,
+      hal
+    ]);
+  }
+
+  // Masukkan baris-baris paragraf ke HALAMAN KITAB
+  var barisList = teks.split(/\n+/).map(function(b) { return b.trim(); }).filter(Boolean);
+  var nowStr = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMddHHmmss");
+  var jumlahBlok = 0;
+  barisList.forEach(function(baris, idx) {
+    var idBlok = idKitab + "_H" + hal + "_B" + (idx + 1) + "_" + nowStr;
+    shHalaman.appendRow([idKitab, hal, idx + 1, "SYARAH", baris, "#000000", "{}", idBlok]);
+    jumlahBlok++;
+  });
+
+  // Simpan juga salinan cadangan JSON ke Drive
+  simpanJsonKeDrive("Kitab_OCR", judul + "_Hal_" + hal + "_INDEXED", {
+    idKitab: idKitab,
+    judulKitab: judul,
+    halaman: hal,
+    jumlahBlok: jumlahBlok,
+    isiTeks: teks,
+    diindeksPada: new Date().toISOString()
+  });
+
+  return {
+    ok: true,
+    idKitab: idKitab,
+    judulKitab: judul,
+    halaman: hal,
+    jumlahBlok: jumlahBlok,
+    pesan: "Berhasil diindeks ke HALAMAN KITAB (" + jumlahBlok + " blok) & siap dicari di Pencarian Ibarat."
+  };
+}
+
+/**
+ * Simpan bookmark & catatan pinggir (ta'liq / hasyiyah) per kitab ke Google Drive
+ */
+function simpanCatatanSantriKeDrive(idKitab, dataCatatan) {
+  var key = String(idKitab || "UMUM").trim().replace(/[^\w\-]+/g, "_");
+  var folder = mzGetOrCreateSubFolder_("Catatan_Santri");
+  var namaFile = "catatan_" + key + ".json";
+  var str = (typeof dataCatatan === "string") ? dataCatatan : JSON.stringify(dataCatatan, null, 2);
+  var iter = folder.getFilesByName(namaFile);
+  var file;
+  if (iter.hasNext()) {
+    file = iter.next();
+    file.setContent(str);
+  } else {
+    file = folder.createFile(namaFile, str, MimeType.PLAIN_TEXT);
+  }
+  return { ok: true, fileId: file.getId(), namaFile: file.getName(), url: file.getUrl() };
+}
+
+function ambilCatatanSantriDariDrive(idKitab) {
+  var key = String(idKitab || "UMUM").trim().replace(/[^\w\-]+/g, "_");
+  var folder = mzGetOrCreateSubFolder_("Catatan_Santri");
+  var iter = folder.getFilesByName("catatan_" + key + ".json");
+  if (!iter.hasNext()) return { ok: true, data: { bookmark: null, catatan: [] } };
+  var file = iter.next();
+  var parsed = {};
+  try { parsed = JSON.parse(file.getBlob().getDataAsString("UTF-8")); } catch (e) {}
+  return { ok: true, fileId: file.getId(), data: parsed };
+}
+
+/**
+ * Simpan entri kata baru ke draf kamus digital (Maktabah_Zuhry_DB/Kamus_Santri/kamus_santri.json)
+ */
+function simpanEntriKamusKeDrive(entriObj) {
+  var entri = (typeof entriObj === "string") ? JSON.parse(entriObj) : (entriObj || {});
+  if (!entri.kataArab && !entri.kata) throw new Error("Kata Arab wajib diisi.");
+  var folder = mzGetOrCreateSubFolder_("Kamus_Santri");
+  var namaFile = "kamus_santri.json";
+  var iter = folder.getFilesByName(namaFile);
+  var daftar = [];
+  var file = null;
+  if (iter.hasNext()) {
+    file = iter.next();
+    try { daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || []; } catch (e) { daftar = []; }
+  }
+  entri.id = entri.id || ("KMS_" + new Date().getTime());
+  entri.dibuatPada = entri.dibuatPada || new Date().toISOString();
+  daftar.unshift(entri);
+  var out = JSON.stringify(daftar, null, 2);
+  if (file) {
+    file.setContent(out);
+  } else {
+    file = folder.createFile(namaFile, out, MimeType.PLAIN_TEXT);
+  }
+  return { ok: true, fileId: file.getId(), totalEntri: daftar.length, entri: entri };
+}
+
+function ambilDaftarKamusDariDrive() {
+  var folder = mzGetOrCreateSubFolder_("Kamus_Santri");
+  var iter = folder.getFilesByName("kamus_santri.json");
+  if (!iter.hasNext()) return { ok: true, total: 0, entri: [] };
+  var file = iter.next();
+  var daftar = [];
+  try { daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || []; } catch (e) {}
+  return { ok: true, total: daftar.length, entri: daftar };
 }

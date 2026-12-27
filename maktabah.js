@@ -54,6 +54,51 @@ window.MZAI_MODULES.maktabah = function(content) {
     <div id="daftarKitab"></div>
   
     <div id="panelOcrKitabMaktabah" class="question-box" style="margin-top:20px;border:1px solid rgba(228,199,134,.45);border-radius:12px;padding:16px;">
+      <label style="color:var(--gold);font-family:Cinzel,serif;font-weight:bold;">📷 KAMERA / FOTO KITAB (AI OCR → REVIEW/EDIT → DRIVE & RAG)</label>
+      <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
+        Foto halaman kitab dikonversi ke teks editable. Bandingkan langsung dengan pratinjau foto asli, perbaiki jika ada huruf kurang tepat, lalu simpan ke Google Drive atau <strong>Indeks ke Pencarian Ibarat</strong>.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <input id="ocrJudulKitab" type="text" placeholder="Judul kitab (mis. Fathul Qarib)..." style="flex:2;min-width:180px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
+        <input id="ocrHalamanKitab" type="number" min="1" placeholder="Halaman" style="flex:0 0 100px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;">
+          📷 Ambil Foto Kamera
+          <input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
+        </label>
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;">
+          🖼️ Pilih Gambar Halaman
+          <input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
+        </label>
+      </div>
+      <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:10px;padding:8px;border-radius:10px;border:1px dashed rgba(228,199,134,.4);background:rgba(0,0,0,.25);text-align:center;">
+        <div style="font-size:12px;color:var(--gold);margin-bottom:6px;">Pratinjau Foto Asli (untuk mencocokkan hasil OCR)</div>
+        <img id="previewOcrKitab" alt="Pratinjau foto kitab" style="max-width:100%;max-height:240px;border-radius:8px;display:none;margin:0 auto;">
+      </div>
+      <div id="statusOcrKitab" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap menerima foto halaman kitab.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan Spasi</button>
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrKitab','statusOcrKitab')">✨ Hapus Karakter Aneh</button>
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="toggleHarakatTeksOcrKitab()">◌ Hapus Harakat</button>
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanKataTerpilihKeKamus('hasilOcrKitab','statusOcrKitab')">📖 + Draf Kamus</button>
+      </div>
+      <textarea id="hasilOcrKitab" dir="rtl" placeholder="Teks hasil OCR kitab akan muncul di sini dan bebas Anda seleksi/edit sebelum disimpan..." style="width:100%;min-height:190px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-family:Amiri,serif;font-size:20px;line-height:2;text-align:justify;"></textarea>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px;cursor:pointer;">
+        <input id="cekVerifikasiOcrKitab" type="checkbox">
+        <span>Saya sudah memeriksa &amp; mengedit teks OCR ini (siap disimpan / diindeks)</span>
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrKitab','statusOcrKitab')">📋 Salin Teks</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="kirimOcrKeEditorKitab()">✍️ Masukkan ke Editor Kitab</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanOcrKitabKeDrive()">☁️ Simpan ke Drive (TXT + JSON)</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="indeksOcrKitabKeIbarat()">🔍 Indeks ke Pencarian Ibarat</button>
+      </div>
+    </div>
+
+    <div id="daftarKitab"></div>
+  
+    <div id="panelOcrKitabMaktabah" class="question-box" style="margin-top:20px;border:1px solid rgba(228,199,134,.45);border-radius:12px;padding:16px;">
       <label style="color:var(--gold);font-family:Cinzel,serif;font-weight:bold;">📷 KAMERA / FOTO KITAB (AI OCR → TEKS EDITABLE)</label>
       <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
         Percepat input kitab baru dari foto halaman kitab. Hasil OCR bisa langsung diedit, dikirim ke editor kitab, dan disimpan ke Google Drive (<code>Maktabah_Zuhry_DB/Kitab_OCR</code>).
@@ -2518,3 +2563,153 @@ function simpanOcrKitabKeDrive() {
 window.jalankanOcrFotoKitabMaktabah = jalankanOcrFotoKitabMaktabah;
 window.kirimOcrKeEditorKitab = kirimOcrKeEditorKitab;
 window.simpanOcrKitabKeDrive = simpanOcrKitabKeDrive;
+
+
+/* =========================================================
+   FITUR TAHAP 2 DI MAKTABAH:
+   - Pratinjau Foto Asli saat OCR
+   - Indeks Hasil OCR ke HALAMAN KITAB / Pencarian Ibarat
+   - Klik-Kata (Terjemah / I'rab), Toggle Harakat, Draf Kamus
+   - Bookmark, Catatan Pinggir (Ta'liq), & Pin Offline (IndexedDB)
+========================================================= */
+function jalankanOcrFotoKitabMaktabah(file) {
+  if (!file || !window.MZEditorTools) return;
+  window.MZEditorTools.tampilkanPreviewGambar(file, "previewOcrKitab");
+  const cek = document.getElementById("cekVerifikasiOcrKitab");
+  if (cek) cek.checked = false;
+  window.MZEditorTools.ocrKeTarget(file, "hasilOcrKitab", {
+    lang: "ara+ind",
+    statusEl: "statusOcrKitab"
+  });
+}
+
+function toggleHarakatTeksOcrKitab() {
+  const ta = document.getElementById("hasilOcrKitab");
+  const st = document.getElementById("statusOcrKitab");
+  if (!ta || !window.MZEditorTools) return;
+  ta.value = window.MZEditorTools.hapusHarakat(ta.value);
+  if (st) st.textContent = "Harakat dihapus dari teks OCR.";
+}
+
+function indeksOcrKitabKeIbarat() {
+  const judul = (document.getElementById("ocrJudulKitab")?.value || "").trim();
+  const halaman = (document.getElementById("ocrHalamanKitab")?.value || "1").trim();
+  const teks = (document.getElementById("hasilOcrKitab")?.value || "").trim();
+  const st = document.getElementById("statusOcrKitab");
+  const cek = document.getElementById("cekVerifikasiOcrKitab");
+  if (!judul || !teks) {
+    if (st) st.textContent = "Isi judul kitab dan teks OCR terlebih dahulu.";
+    return;
+  }
+  if (cek && !cek.checked) {
+    if (!confirm("Anda belum mencentang konfirmasi pengecekan teks OCR. Tetap indeks sekarang?")) return;
+  }
+  window.MZEditorTools.indeksOcrKeRAG(judul, halaman, teks, "Umum", st)
+    .then(function(res) {
+      if (st) st.textContent = (res && res.pesan) || "Berhasil diindeks ke Pencarian Ibarat!";
+    });
+}
+
+function simpanKataTerpilihKeKamus(sourceElId, statusElId) {
+  const st = document.getElementById(statusElId || "statusOcrKitab");
+  let kata = "";
+  const el = sourceElId ? document.getElementById(sourceElId) : null;
+  if (el && typeof el.selectionStart === "number" && el.selectionEnd > el.selectionStart) {
+    kata = el.value.substring(el.selectionStart, el.selectionEnd).trim();
+  } else if (window.getSelection) {
+    kata = String(window.getSelection().toString() || "").trim();
+  }
+  if (!kata) kata = prompt("Ketik kata Arab yang ingin dimasukkan ke Draf Kamus:", "") || "";
+  if (!kata.trim()) return;
+  const arti = prompt("Masukkan arti / makna untuk \"" + kata + "\":", "") || "";
+  const akar = prompt("Akar kata / shighat (opsional):", "") || "";
+  const entri = {
+    kataArab: kata.trim(),
+    kataGundul: window.MZEditorTools ? window.MZEditorTools.hapusHarakat(kata.trim()) : kata.trim(),
+    arti: arti.trim(),
+    akarKata: akar.trim(),
+    sumberKitab: window.judulKitabAktif || (document.getElementById("ocrJudulKitab")?.value || "Umum")
+  };
+  window.MZEditorTools.simpanEntriKamus(entri, st);
+}
+
+window.mzHarakatDisembunyikan = false;
+window.mzBackupTeksBerharakat = "";
+
+function toggleHarakatReaderKitab() {
+  const kanvas = document.getElementById("isiHalamanArab");
+  if (!kanvas || !window.MZEditorTools) return;
+  if (!window.mzHarakatDisembunyikan) {
+    window.mzBackupTeksBerharakat = kanvas.innerHTML;
+    kanvas.innerHTML = window.MZEditorTools.hapusHarakat(kanvas.innerHTML);
+    window.mzHarakatDisembunyikan = true;
+  } else if (window.mzBackupTeksBerharakat) {
+    kanvas.innerHTML = window.mzBackupTeksBerharakat;
+    window.mzHarakatDisembunyikan = false;
+  }
+}
+
+function pinHalamanKitabOffline() {
+  const idKitab = window.idKitabAktif || "KTB001";
+  const daftar = Array.isArray(window.daftarHalamanAktif) ? window.daftarHalamanAktif : [];
+  const nomor = daftar[window.indexHalamanAktif || 0] || 1;
+  const kanvas = document.getElementById("isiHalamanArab");
+  if (!kanvas || !window.MZOfflineDB) {
+    alert("Buka salah satu halaman kitab terlebih dahulu.");
+    return;
+  }
+  window.MZOfflineDB.simpanHalaman(idKitab, nomor, kanvas.innerHTML)
+    .then(function() { alert("Halaman " + nomor + " disimpan offline (IndexedDB)."); })
+    .catch(function(e) { alert("Gagal simpan offline: " + (e.message || e)); });
+}
+
+function simpanBookmarkCatatanKitab() {
+  const idKitab = window.idKitabAktif || "KTB001";
+  const daftar = Array.isArray(window.daftarHalamanAktif) ? window.daftarHalamanAktif : [];
+  const nomor = daftar[window.indexHalamanAktif || 0] || 1;
+  const catatan = prompt("Tulis catatan pinggir (ta'liq / hasyiyah) untuk halaman " + nomor + ":", "");
+  if (catatan === null) return;
+  window.MZEditorTools.ambilCatatanSantri(idKitab)
+    .then(function(res) {
+      const data = (res && res.data) || { bookmark: nomor, catatan: [] };
+      data.bookmark = nomor;
+      data.catatan = Array.isArray(data.catatan) ? data.catatan : [];
+      if (catatan.trim()) {
+        data.catatan.unshift({
+          halaman: nomor,
+          teks: catatan.trim(),
+          waktu: new Date().toISOString()
+        });
+      }
+      return window.MZEditorTools.simpanCatatanSantri(idKitab, data);
+    })
+    .then(function() { alert("Bookmark & catatan pinggir halaman " + nomor + " tersimpan di Google Drive."); })
+    .catch(function(e) { alert("Gagal menyimpan catatan: " + (e.message || e)); });
+}
+
+window.jalankanOcrFotoKitabMaktabah = jalankanOcrFotoKitabMaktabah;
+window.toggleHarakatTeksOcrKitab = toggleHarakatTeksOcrKitab;
+window.indeksOcrKitabKeIbarat = indeksOcrKitabKeIbarat;
+window.simpanKataTerpilihKeKamus = simpanKataTerpilihKeKamus;
+window.toggleHarakatReaderKitab = toggleHarakatReaderKitab;
+window.pinHalamanKitabOffline = pinHalamanKitabOffline;
+window.simpanBookmarkCatatanKitab = simpanBookmarkCatatanKitab;
+
+(function observeReaderToolbar() {
+  if (window.__mzReaderToolbarObserver) return;
+  window.__mzReaderToolbarObserver = new MutationObserver(function() {
+    const isi = document.getElementById("isiHalamanArab");
+    if (!isi || document.getElementById("mzReaderSantriBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "mzReaderSantriBar";
+    bar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px;padding:8px;border-radius:10px;border:1px solid rgba(228,199,134,.4);background:rgba(10,45,34,.85);";
+    bar.innerHTML =
+      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="toggleHarakatReaderKitab()">◌ Toggle Harakat</button>' +
+      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanKataTerpilihKeKamus(null,null)">📖 + Draf Kamus</button>' +
+      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanBookmarkCatatanKitab()">🔖 Bookmark & Ta\'liq</button>' +
+      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="pinHalamanKitabOffline()">📌 Pin Offline</button>' +
+      '<button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||\'Halaman Kitab\', document.getElementById(\'isiHalamanArab\').innerHTML)">📄 PDF</button>';
+    isi.parentNode.insertBefore(bar, isi);
+  });
+  window.__mzReaderToolbarObserver.observe(document.body, { childList: true, subtree: true });
+})();
