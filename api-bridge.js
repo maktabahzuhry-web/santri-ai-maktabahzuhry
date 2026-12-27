@@ -10,8 +10,8 @@
 
   // Jika nanti sudah siap memakai Cloudflare Worker untuk endpoint AI,
   // ubah USE_WORKER menjadi true dan sesuaikan WORKER_URL / daftar fungsinya.
-  const USE_WORKER = false;
-  const WORKER_URL = "https://brankaz-mz.maktabahzuhry.workers.dev";
+  const USE_WORKER = true;
+  const WORKER_URL = "https://<url-worker-santri-ai-anda>.workers.dev";
   const WORKER_FUNCTIONS = [
     "jalankanSatuSesiBahtsul",
     "prosesKomparasiPendapatAI",
