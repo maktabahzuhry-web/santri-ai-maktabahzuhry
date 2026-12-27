@@ -953,6 +953,60 @@ body[data-theme="arab"] .question-box textarea,
 body[data-theme="arab"] .question-box input[type="text"],
 body[data-theme="arab"] #pageView select,
 body[data-theme="arab"] #pageView input { background: #ffffff !important; color: #261306 !important; border: 1.5px solid #b56c1b !important; }
+/* TEMA 4: KREATOR / STUDIO (body[data-theme="kreator"]) */
+body[data-theme="kreator"] {
+  --gold: #38bdf8;
+  --green: #0f172a;
+  --theme-name: "kreator";
+  --theme-primary: #0f172a;
+  --theme-secondary: #020617;
+  --theme-accent: #38bdf8;
+  --theme-text: #f8fafc;
+  --theme-muted: #94a3b8;
+  --theme-panel: rgba(15, 23, 42, .85);
+  --theme-panel-border: rgba(56, 189, 248, .35);
+  --theme-button: #0284c7;
+  --theme-button-text: #f8fafc;
+  background-color: #020617;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.12), transparent 40%),
+    linear-gradient(160deg, #020617 0%, #0f172a 100%) !important;
+}
+body[data-theme="kreator"]::before { background: none !important; }
+body[data-theme="kreator"] .topbar {
+  background: rgba(2, 6, 23, 0.9);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+  color: #38bdf8;
+}
+body[data-theme="kreator"] .card,
+body[data-theme="kreator"] .agent-card,
+body[data-theme="kreator"] .pengaturan-menu-card,
+body[data-theme="kreator"] .page-view,
+body[data-theme="kreator"] .question-box {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  outline: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+body[data-theme="kreator"] .card::before,
+body[data-theme="kreator"] .card::after,
+body[data-theme="kreator"] .agent-card::before,
+body[data-theme="kreator"] .agent-card::after { display: none !important; }
+body[data-theme="kreator"] .start-button,
+body[data-theme="kreator"] .auth-button,
+body[data-theme="kreator"] .mzb-btn-apply {
+  background: linear-gradient(135deg, #0284c7, #4f46e5) !important;
+  color: #f8fafc !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35) !important;
+}
+body[data-theme="kreator"] .mzt-theme-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mzt-preview-kreator {
+  background: radial-gradient(circle at 70% 20%, #38bdf8, transparent 40%), linear-gradient(145deg, #020617, #0f172a 60%, #312e81);
+}
 </style>
 </head>
 <body data-theme="digital">
@@ -1350,6 +1404,7 @@ function renderMarkdown(teks) {
   }
 })();
 </script>
+<script src="./editor-tools.js"></script>
 <script src="./api-bridge.js"></script>
 <script src="./maktabah.js"></script>
 <script src="./ibarah.js"></script>
