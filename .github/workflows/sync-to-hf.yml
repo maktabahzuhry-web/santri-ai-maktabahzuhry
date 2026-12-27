@@ -18,4 +18,4 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          git push --force https://maktabahzuhryai:$HF_TOKEN@huggingface.co/spaces/maktabahzuhryai/santri-ai-maktabahzuhry main
+          git push --force https://maktabahzuhryai:$HF_TOKEN@huggingface.co/spaces/maktabahzuhryai/santri-ai-maktabah main
