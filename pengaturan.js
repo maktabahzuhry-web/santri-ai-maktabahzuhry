@@ -325,17 +325,40 @@ function isiTabPengaturan(menu) {
     isiHalaman = `
       <div class="mzai-control">
         <div class="mzai-panel">
-          <h3 class="mzai-section-title">01 · TENTANG APLIKASI</h3>
-          <p class="mzai-section-desc"><strong>Santri AI — Maktabah Zuhry</strong> adalah ruang riset digital turats dan forum Bahtsul Masail berbasis PWA yang memadukan khazanah pesantren klasik dengan asisten kecerdasan buatan.</p>
-          <p class="mzai-section-desc" style="margin-bottom:0;">Versi Cache: <strong>v27</strong> · 4 Tema × 2 Mode (Gelap &amp; Terang) murni CSS/SVG dengan animasi 3D ringan.</p>
+          <h3 class="mzai-section-title">01 · TENTANG SANTRI AI</h3>
+          <p class="mzai-section-desc"><strong>Santri AI — Maktabah Zuhry</strong> adalah ruang riset digital turats dan forum Bahtsul Masail berbasis aplikasi web modern (PWA) yang memadukan khazanah keilmuan pesantren klasik dengan asisten kecerdasan buatan.</p>
+          <p class="mzai-section-desc">Dirancang ringan, cepat, dan nyaman dipakai di ponsel maupun tablet (mode potrait &amp; lanskap) untuk membantu santri, ustadz, dan peneliti menelusuri referensi kitab secara sistematis.</p>
+          <p class="mzai-section-desc" style="margin-bottom:0;"><strong>Versi Aplikasi:</strong> v28 · <strong>Arsitektur:</strong> PWA Offline-Ready · <strong>Visual:</strong> 4 Tema × 2 Mode (Gelap &amp; Terang) murni CSS/SVG 3D tanpa gambar latar berat.</p>
         </div>
         <div class="mzai-panel">
-          <h3 class="mzai-section-title">02 · FITUR UTAMA</h3>
-          <p class="mzai-section-desc" style="margin-bottom:0;">
-            • <strong>Maktabah Digital:</strong> Koleksi kitab turats terstruktur.<br>
-            • <strong>Pencarian Ibarat:</strong> Telusur teks Arab &amp; referensi kitab.<br>
-            • <strong>Bahtsul Masail:</strong> Diskusi multi-agen bersama 6 karakter kiai AI.<br>
-            • <strong>Asisten Penelitian &amp; Arsip:</strong> Analisis dalil dan penyimpanan hasil musyawarah.
+          <h3 class="mzai-section-title">02 · ENAM FITUR UTAMA</h3>
+          <p class="mzai-section-desc" style="margin-bottom:0;line-height:1.75;">
+            • <strong>Maktabah Digital:</strong> Perpustakaan kitab turats terstruktur untuk membaca, menandai, dan menelaah naskah klasik.<br>
+            • <strong>Pencarian Ibarat:</strong> Mesin telusur teks Arab dan sumber rujukan kitab untuk menemukan ibarah dengan cepat.<br>
+            • <strong>Bahtsul Masail:</strong> Forum diskusi ilmiah interaktif bersama enam agen AI lintas disiplin keilmuan.<br>
+            • <strong>Asisten Penelitian:</strong> Bantu menyusun analisis masalah, komparasi mazhab, dalil, dan argumentasi ilmiah.<br>
+            • <strong>Arsip Musyawarah:</strong> Menyimpan hasil pembahasan, catatan riset, dan keputusan bahtsul masail.<br>
+            • <strong>Pusat Kendali Pengaturan:</strong> Atur profil, tema &amp; tipografi, mesin multi-AI, serta preferensi keilmuan.
+          </p>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">03 · ENAM KARAKTER KIAI AI</h3>
+          <p class="mzai-section-desc" style="margin-bottom:0;line-height:1.75;">
+            • <strong>AHMAD (Moderator):</strong> Asisten utama yang hangat, bijaksana, dan memandu alur diskusi.<br>
+            • <strong>ROJIH (Ahli Fikih):</strong> Fokus pada fikih empat mazhab, ushul fikih, dan qawaid fiqhiyyah.<br>
+            • <strong>DHIYA' (Peneliti Turats):</strong> Mendalami kitab, ibarah, nahwu, sharaf, syarah, dan hasyiyah.<br>
+            • <strong>ZAIN (Analis Dalil):</strong> Menganalisis Al-Qur'an, hadis, tafsir, sanad, matan, dan istidlal.<br>
+            • <strong>UMAR (Ahli Nalar):</strong> Menguasai mantiq, ilmu kalam, balaghah, dan teknik munazharah.<br>
+            • <strong>ALI (Ahli Tarjih):</strong> Mengintegrasikan berbagai disiplin ilmu sebagai pentarjih dan mushohih.
+          </p>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">04 · TEMA, TIPOGRAFI &amp; MULTI-AI</h3>
+          <p class="mzai-section-desc" style="margin-bottom:0;line-height:1.75;">
+            • <strong>4 Tema × 2 Mode:</strong> <em>Jarvis</em> (portal digital), <em>Jawa</em> (gapura Menara Kudus &amp; dedaunan), <em>Arab</em> (gerbang masjid &amp; partikel pasir), serta <em>Jepang</em> (torii, Gunung Fuji &amp; sakura).<br>
+            • <strong>Tipografi Fleksibel:</strong> Atur jenis font, ukuran huruf, jarak baris, dan warna khusus untuk <em>Naskah Kitab</em> dan <em>Hasil AI</em>.<br>
+            • <strong>Dukungan Multi-Provider AI:</strong> Hubungkan Gemini, OpenRouter, Groq, Cohere, Cloudflare AI, NVIDIA NIM, dan lainnya sekaligus.<br>
+            • <strong>Keamanan Gateway:</strong> Mendukung token akses opsional (<code>MZ_API_TOKEN</code>) pada tab Profil untuk melindungi endpoint server.
           </p>
         </div>
       </div>

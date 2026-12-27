@@ -2354,3 +2354,34 @@ body.in-settings #pageView {
     padding: 8px 4px !important;
   }
 }
+
+/* =====================================================================
+   18. FOOTER PERMANEN DI BAWAH (v28)
+       - Pada subhalaman (termasuk Pengaturan), body memakai flex column
+         min-height: 100dvh agar footer selalu menempel di tepi bawah.
+   ===================================================================== */
+html {
+  min-height: 100dvh;
+}
+body.in-subpage {
+  position: relative !important;
+  min-height: 100dvh !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-x: hidden !important;
+}
+body.in-subpage main {
+  flex: 1 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+}
+body.in-subpage footer,
+footer {
+  margin-top: auto !important;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  position: relative !important;
+  z-index: 2 !important;
+}

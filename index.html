@@ -1671,7 +1671,10 @@ function openPage(pageName) {
   var content = document.getElementById("pageContent");
   if (!page || !content) return;
   document.body.classList.add("in-subpage");
-  if (pageName !== "pengaturan") document.body.classList.remove("in-settings");
+  if (pageName !== "pengaturan") {
+    document.body.classList.remove("in-settings");
+    window.__mzBackHandler = null;
+  }
   if (home) home.style.display = "none";
   page.hidden = false;
   page.style.display = "block";
@@ -1683,9 +1686,18 @@ function openPage(pageName) {
   }
 }
 
+function handlePageBack() {
+  if (typeof window.__mzBackHandler === "function" && window.__mzBackHandler()) {
+    return;
+  }
+  goHome();
+}
+window.handlePageBack = handlePageBack;
+
 function goHome() {
   var home = document.getElementById("homeView");
   var page = document.getElementById("pageView");
+  window.__mzBackHandler = null;
   document.body.classList.remove("in-subpage");
   document.body.classList.remove("in-settings");
   if (home) home.style.display = "";
