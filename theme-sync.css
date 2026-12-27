@@ -2134,3 +2134,223 @@ body[data-theme][data-submode="light"] #pageView h2 {
   font-weight: 800 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16) !important;
 }
+
+
+/* =====================================================================
+   16. TABBED PENGATURAN PRESISI v25
+       - 1 layar bertab (Profil | AI | Tampilan | Keilmuan | Tentang)
+       - Tablet Landscape & Portrait (>= 640px): 2 kolom presisi rata kanan-kiri
+       - HP (< 640px): 1 kolom penuh rapi
+   ===================================================================== */
+.pk-set-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin: 0 0 14px !important;
+  padding: 6px !important;
+  border-radius: 14px !important;
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border) !important;
+  box-sizing: border-box !important;
+}
+.pk-set-tab {
+  padding: 10px 6px !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--pk-ink-2) !important;
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.14s ease !important;
+}
+.pk-set-tab:hover {
+  background: var(--pk-badge-bg) !important;
+  color: var(--pk-ink) !important;
+}
+.pk-set-tab.active {
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  border-color: var(--pk-border-strong) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
+}
+@media (max-width: 520px) {
+  .pk-set-tab {
+    font-size: 11px !important;
+    padding: 8px 3px !important;
+  }
+}
+
+.pk-set-body {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+/* 2 kolom seragam di Tablet Landscape & Portrait */
+.pk-set-body .mzai-control,
+.pk-set-body #preferensiKeilmuanMZAI,
+.pk-set-body .mzt-size-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.pk-set-body .mzai-control > .mzai-panel,
+.pk-set-body .mzai-control > div,
+.pk-set-body #preferensiKeilmuanMZAI > .mzki-group {
+  height: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+/* Baris tombol simpan / aksi membentang penuh 2 kolom */
+.pk-set-body #preferensiKeilmuanMZAI > .mzt-actions,
+.pk-set-body .mzai-control > div:last-child:has(.mzai-save) {
+  grid-column: 1 / -1 !important;
+}
+
+/* 1 kolom penuh di HP (< 640px) */
+@media (max-width: 639px) {
+  .pk-set-body .mzai-control,
+  .pk-set-body #preferensiKeilmuanMZAI,
+  .pk-set-body .mzt-size-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+}
+
+
+/* =====================================================================
+   17. DAL-STYLE PENGATURAN CONTROL CENTER v26
+       - Header satu baris ramping: badge PENGATURAN + judul + tombol ← Kembali
+       - Bar tab kapsul rata penuh di bawah header
+       - Kartu 2 kolom seragam (tablet portrait & landscape) / 1 kolom (HP)
+       - 100% mengikuti 4 tema x 2 mode (dark & light)
+   ===================================================================== */
+body.in-settings #btnPageBack {
+  display: none !important;
+}
+body.in-settings #pageView {
+  padding: 14px 16px 18px !important;
+  width: calc(100% - 20px) !important;
+  max-width: 1360px !important;
+  margin: 10px auto 16px !important;
+}
+
+.pk-set-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 10px 14px !important;
+  margin-bottom: 12px !important;
+  border-radius: 14px !important;
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22) !important;
+}
+.pk-set-topbar-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+.pk-set-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  background: var(--pk-badge-bg) !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  color: var(--pk-accent) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.6px !important;
+  white-space: nowrap !important;
+}
+.pk-set-title {
+  color: var(--pk-title-color) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.pk-set-back-pill {
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24) !important;
+  transition: transform 0.14s ease !important;
+}
+.pk-set-back-pill:hover { transform: translateY(-1px) !important; }
+.pk-set-back-pill:active { transform: translateY(1px) !important; }
+
+/* Bar Tab Kapsul Penuh Rata Kanan-Kiri */
+.pk-set-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 0 14px !important;
+  background: transparent !important;
+  border: none !important;
+}
+.pk-set-tab {
+  padding: 11px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink-2) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16) !important;
+}
+.pk-set-tab.active {
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  border-color: var(--pk-border-strong) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--pk-accent) 45%, transparent), 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Panel dalam 2 kolom presisi rata kanan-kiri (tablet portrait & landscape) */
+.pk-set-body .mzai-panel {
+  border-radius: 18px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  padding: 18px !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+.pk-set-body .mzai-section-title {
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.4px !important;
+  margin: 0 0 12px !important;
+  color: var(--pk-accent) !important;
+}
+
+@media (max-width: 639px) {
+  .pk-set-title { font-size: 13px !important; }
+  .pk-set-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .pk-set-tab {
+    font-size: 11px !important;
+    padding: 8px 4px !important;
+  }
+}

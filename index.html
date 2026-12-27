@@ -1650,7 +1650,7 @@ body[data-theme="arab"] #homeView .heading .line {
   </div>
 
   <section id="pageView" class="page-view" hidden>
-    <button class="back-button" onclick="goHome()">← Kembali ke Dashboard</button>
+    <button class="back-button" id="btnPageBack" onclick="handlePageBack()">← Kembali</button>
     <div id="pageContent"></div>
   </section>
   </main>
@@ -1671,6 +1671,7 @@ function openPage(pageName) {
   var content = document.getElementById("pageContent");
   if (!page || !content) return;
   document.body.classList.add("in-subpage");
+  if (pageName !== "pengaturan") document.body.classList.remove("in-settings");
   if (home) home.style.display = "none";
   page.hidden = false;
   page.style.display = "block";
@@ -1686,6 +1687,7 @@ function goHome() {
   var home = document.getElementById("homeView");
   var page = document.getElementById("pageView");
   document.body.classList.remove("in-subpage");
+  document.body.classList.remove("in-settings");
   if (home) home.style.display = "";
   if (page) {
     page.hidden = true;
