@@ -2004,3 +2004,133 @@ body[data-theme][data-submode="dark"] #homeView .heading small {
     animation: none !important;
   }
 }
+
+
+/* =====================================================================
+   15. POLISH v24:
+       - Ukuran kartu menu PAS & PRESISI (di tengah antara v22 dan v23)
+       - Mode Gelap: efek bersinar HANYA pada judul & subjudul (bukan isi kartu)
+       - Mode Terang: font gelap tegas + bayangan tipis pada judul & subjudul
+   ===================================================================== */
+
+/* Portrait tablet & HP: 2×3 proporsional & presisi */
+@media (orientation: portrait) {
+  body:not(.in-subpage) #homeView .grid {
+    width: min(94vw, 680px) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card {
+    height: clamp(152px, 18.8vh, 198px) !important;
+    padding: 16px 15px !important;
+    border-radius: 8px 16px 16px 8px !important;
+    border-left: 5px solid var(--pk-accent) !important;
+    gap: 7px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card .icon {
+    width: 44px !important;
+    height: 44px !important;
+    margin-bottom: 4px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card .icon svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card h3 {
+    font-size: clamp(14px, 2vw, 17px) !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card p {
+    font-size: clamp(11.5px, 1.5vw, 13px) !important;
+    -webkit-line-clamp: 3 !important;
+  }
+}
+
+/* Landscape tablet & desktop: 3×2 proporsional & presisi */
+@media (orientation: landscape) {
+  body:not(.in-subpage) #homeView .grid {
+    width: min(92vw, 960px) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    gap: 15px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card {
+    height: clamp(148px, 22.5vh, 192px) !important;
+    padding: 16px 16px !important;
+    border-radius: 15px !important;
+    gap: 7px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card .icon {
+    width: 44px !important;
+    height: 44px !important;
+    margin-bottom: 4px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card .icon svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card h3 {
+    font-size: 15.5px !important;
+  }
+  body:not(.in-subpage) #homeView .grid .card p {
+    font-size: 12.5px !important;
+    -webkit-line-clamp: 2 !important;
+  }
+}
+
+/* Mode Gelap: Hapus glow dari teks kartu, tombol, isi halaman, dan footer */
+body[data-theme][data-submode="dark"] #homeView .grid .card h3,
+body[data-theme][data-submode="dark"] #homeView .grid .card p,
+body[data-theme][data-submode="dark"] #pageContent p,
+body[data-theme][data-submode="dark"] #pageContent label,
+body[data-theme][data-submode="dark"] .agent-card strong,
+body[data-theme][data-submode="dark"] .agent-card p,
+body[data-theme][data-submode="dark"] .pengaturan-menu-card strong,
+body[data-theme][data-submode="dark"] .pengaturan-menu-card p,
+body[data-theme][data-submode="dark"] footer,
+body[data-theme][data-submode="dark"] footer strong,
+body[data-theme][data-submode="dark"] .topbar {
+  text-shadow: none !important;
+}
+
+/* Mode Gelap: Efek bersinar HANYA pada Judul & Subjudul */
+body[data-theme][data-submode="dark"] .hero svg {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 18px color-mix(in srgb, var(--pk-accent) 65%, transparent)) !important;
+}
+body[data-theme][data-submode="dark"] .hero .subtitle,
+body[data-theme][data-submode="dark"] #homeView .heading small,
+body[data-theme][data-submode="dark"] #homeView .heading h2,
+body[data-theme][data-submode="dark"] .bahtsul-header h2,
+body[data-theme][data-submode="dark"] #pageView h1,
+body[data-theme][data-submode="dark"] #pageView h2 {
+  text-shadow: 0 0 16px color-mix(in srgb, var(--pk-accent) 62%, transparent), 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Mode Terang: Font gelap & tegas, bayangan tipis HANYA pada Judul & Subjudul */
+body[data-theme][data-submode="light"] #homeView .grid .card h3,
+body[data-theme][data-submode="light"] #homeView .grid .card p,
+body[data-theme][data-submode="light"] #pageContent p,
+body[data-theme][data-submode="light"] #pageContent label,
+body[data-theme][data-submode="light"] footer,
+body[data-theme][data-submode="light"] footer strong,
+body[data-theme][data-submode="light"] .topbar {
+  text-shadow: none !important;
+  color: var(--pk-ink) !important;
+  font-weight: 700 !important;
+}
+body[data-theme][data-submode="light"] #homeView .grid .card p {
+  font-weight: 600 !important;
+}
+body[data-theme][data-submode="light"] .hero svg {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16)) !important;
+}
+body[data-theme][data-submode="light"] .hero .subtitle,
+body[data-theme][data-submode="light"] #homeView .heading small,
+body[data-theme][data-submode="light"] #homeView .heading h2,
+body[data-theme][data-submode="light"] .bahtsul-header h2,
+body[data-theme][data-submode="light"] #pageView h1,
+body[data-theme][data-submode="light"] #pageView h2 {
+  color: var(--pk-title-color) !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16) !important;
+}

@@ -1,14 +1,7 @@
 /* =====================================================================
-   SANTRI AI — 4-THEME 3D GATEWAY ENGINE & AMBIENT CANVAS (v23)
-   - Tema valid: jarvis, jawa, arab, jepang
-   - Mode valid: dark, light
-   - Adegan 3D SVG dinamis di dalam .atmosphere:
-     * jarvis : Pintu portal cincin berputar berlawanan (terang di dark, gelap di light)
-                + jaringan aliran listrik memenuhi layar
-     * jawa   : Gapura candi bergaya Menara Kudus 3D + sinar hangat di balik pintu
-                + dedaunan jatuh memenuhi latar
-     * arab   : Gerbang pintu masjid 3D + butiran pasir emas melayang jatuh
-     * jepang : Gapura Torii 3D + sakura berguguran + bulan sabit syahdu di mode malam
+   SANTRI AI — 4-THEME 3D GATEWAY + MOUNTAIN ENGINE (v24)
+   - Semua 4 tema memiliki pegunungan 3D berlapis + gerbang/portal 3D
+   - Tanpa sinar/gelap di lubang portal/pintu & tanpa bulan di tema Jepang
    ===================================================================== */
 (function () {
   var THEMES = ["jarvis", "jawa", "arab", "jepang"];
@@ -63,49 +56,48 @@
   function buildSceneSvg(theme, mode) {
     var isLight = mode === "light";
 
+    /* A. JARVIS: Pegunungan Digital 3D + Cincin Portal Berputar Berlawanan (tanpa sinar/gelap di tengah) */
     if (theme === "jarvis") {
       var ringStroke = isLight ? "#0284c7" : "#38bdf8";
       var ringStroke2 = isLight ? "#0369a1" : "#22d3ee";
-      var coreInner = isLight
-        ? '<stop offset="0%" stop-color="#020b1a" stop-opacity="0.92"/><stop offset="48%" stop-color="#07213d" stop-opacity="0.78"/><stop offset="82%" stop-color="#0ea5e9" stop-opacity="0.22"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>'
-        : '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="28%" stop-color="#7dd3fc" stop-opacity="0.72"/><stop offset="62%" stop-color="#0284c7" stop-opacity="0.26"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>';
+      var mBack = isLight ? "#93c5fd" : "#0b2545";
+      var mMid = isLight ? "#60a5fa" : "#071b36";
+      var mFront = isLight ? "#3b82f6" : "#031024";
+      var ridge = isLight ? "#0284c7" : "#38bdf8";
       return '' +
-        '<svg class="pk-scene-svg" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' +
-          '<defs>' +
-            '<radialGradient id="jvPortalCore" cx="50%" cy="48%" r="40%">' + coreInner + '</radialGradient>' +
-            '<radialGradient id="jvRingGlow" cx="50%" cy="48%" r="50%">' +
-              '<stop offset="0%" stop-color="' + ringStroke + '" stop-opacity="' + (isLight ? "0.18" : "0.35") + '"/>' +
-              '<stop offset="100%" stop-color="' + ringStroke + '" stop-opacity="0"/>' +
-            '</radialGradient>' +
-          '</defs>' +
-          '<circle cx="600" cy="480" r="390" fill="url(#jvRingGlow)"/>' +
-          '<circle cx="600" cy="480" r="195" fill="url(#jvPortalCore)"/>' +
-          '<g class="pk-rot-cw" style="transform-origin:600px 480px">' +
-            '<circle cx="600" cy="480" r="310" fill="none" stroke="' + ringStroke + '" stroke-width="5" stroke-dasharray="90 32 40 24" opacity="0.58"/>' +
-            '<circle cx="600" cy="480" r="285" fill="none" stroke="' + ringStroke2 + '" stroke-width="2" stroke-dasharray="14 14" opacity="0.68"/>' +
+        '<svg class="pk-scene-svg" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">' +
+          '<!-- Pegunungan Digital 3D Berlapis -->' +
+          '<polygon points="0,840 190,560 390,780 600,510 830,770 1020,545 1200,790 1200,1000 0,1000" fill="' + mBack + '" opacity="' + (isLight ? "0.28" : "0.72") + '"/>' +
+          '<polyline points="0,840 190,560 390,780 600,510 830,770 1020,545 1200,790" fill="none" stroke="' + ridge + '" stroke-width="2" opacity="0.42"/>' +
+          '<polygon points="0,900 240,650 480,860 760,620 980,840 1200,680 1200,1000 0,1000" fill="' + mMid + '" opacity="' + (isLight ? "0.32" : "0.84") + '"/>' +
+          '<polyline points="0,900 240,650 480,860 760,620 980,840 1200,680" fill="none" stroke="' + ringStroke2 + '" stroke-width="1.6" opacity="0.38"/>' +
+          '<polygon points="0,960 340,790 640,940 960,770 1200,920 1200,1000 0,1000" fill="' + mFront + '" opacity="' + (isLight ? "0.22" : "0.90") + '"/>' +
+          '<!-- Cincin Portal Berputar Berlawanan (lubang bersih tanpa sinar/gelap) -->' +
+          '<g class="pk-rot-cw" style="transform-origin:600px 470px">' +
+            '<circle cx="600" cy="470" r="310" fill="none" stroke="' + ringStroke + '" stroke-width="4.5" stroke-dasharray="90 32 40 24" opacity="0.54"/>' +
+            '<circle cx="600" cy="470" r="285" fill="none" stroke="' + ringStroke2 + '" stroke-width="1.8" stroke-dasharray="14 14" opacity="0.62"/>' +
           '</g>' +
-          '<g class="pk-rot-ccw" style="transform-origin:600px 480px">' +
-            '<circle cx="600" cy="480" r="245" fill="none" stroke="' + ringStroke2 + '" stroke-width="6" stroke-dasharray="60 40 120 26" opacity="0.66"/>' +
-            '<circle cx="600" cy="480" r="222" fill="none" stroke="' + ringStroke + '" stroke-width="1.8" stroke-dasharray="8 10" opacity="0.62"/>' +
+          '<g class="pk-rot-ccw" style="transform-origin:600px 470px">' +
+            '<circle cx="600" cy="470" r="245" fill="none" stroke="' + ringStroke2 + '" stroke-width="5.5" stroke-dasharray="60 40 120 26" opacity="0.60"/>' +
+            '<circle cx="600" cy="470" r="222" fill="none" stroke="' + ringStroke + '" stroke-width="1.6" stroke-dasharray="8 10" opacity="0.56"/>' +
           '</g>' +
-          '<g class="pk-rot-cw-fast" style="transform-origin:600px 480px">' +
-            '<circle cx="600" cy="480" r="176" fill="none" stroke="' + ringStroke + '" stroke-width="4" stroke-dasharray="28 22" opacity="0.72"/>' +
-            '<circle cx="600" cy="480" r="154" fill="none" stroke="' + ringStroke2 + '" stroke-width="2" opacity="0.45"/>' +
+          '<g class="pk-rot-cw-fast" style="transform-origin:600px 470px">' +
+            '<circle cx="600" cy="470" r="176" fill="none" stroke="' + ringStroke + '" stroke-width="3.8" stroke-dasharray="28 22" opacity="0.66"/>' +
           '</g>' +
         '</svg>';
     }
 
+    /* B. JAWA: Gunung Jawa (Muria/Merapi) 3D + Gapura Candi Menara Kudus (tanpa sinar pintu) */
     if (theme === "jawa") {
       var brickMain = isLight ? "#9a4b26" : "#6b2b12";
       var brickDark = isLight ? "#6e2f12" : "#3a1406";
       var brickEdge = isLight ? "#d88a55" : "#d97706";
-      var lightCore = isLight
-        ? '<stop offset="0%" stop-color="#fffdf2" stop-opacity="0.96"/><stop offset="45%" stop-color="#fde68a" stop-opacity="0.58"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>'
-        : '<stop offset="0%" stop-color="#fff7d1" stop-opacity="0.95"/><stop offset="35%" stop-color="#fbbf24" stop-opacity="0.65"/><stop offset="75%" stop-color="#d97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#78350f" stop-opacity="0"/>';
+      var jMtn1 = isLight ? "#c99768" : "#3d1e0e";
+      var jMtn2 = isLight ? "#b07645" : "#291207";
+      var jMtn3 = isLight ? "#8f562b" : "#1c0b04";
       return '' +
         '<svg class="pk-scene-svg" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">' +
           '<defs>' +
-            '<radialGradient id="jwDoorLight" cx="50%" cy="62%" r="38%">' + lightCore + '</radialGradient>' +
             '<linearGradient id="jwBrickL" x1="0" y1="0" x2="1" y2="0">' +
               '<stop offset="0%" stop-color="' + brickDark + '"/>' +
               '<stop offset="68%" stop-color="' + brickMain + '"/>' +
@@ -117,111 +109,96 @@
               '<stop offset="100%" stop-color="' + brickDark + '"/>' +
             '</linearGradient>' +
           '</defs>' +
-          '<ellipse cx="600" cy="610" rx="340" ry="370" fill="url(#jwDoorLight)"/>' +
-          '<!-- Gapura Candi Menara Kudus 3D Kiri -->' +
-          '<g opacity="' + (isLight ? "0.62" : "0.86") + '">' +
+          '<!-- Pegunungan Jawa 3D Berlapis -->' +
+          '<path d="M0,780 Q210,500 420,690 Q600,455 780,685 Q990,490 1200,760 L1200,1000 L0,1000 Z" fill="' + jMtn1 + '" opacity="' + (isLight ? "0.34" : "0.78") + '"/>' +
+          '<path d="M0,850 Q280,620 560,800 T1200,740 L1200,1000 L0,1000 Z" fill="' + jMtn2 + '" opacity="' + (isLight ? "0.38" : "0.86") + '"/>' +
+          '<path d="M0,920 Q360,780 740,890 T1200,840 L1200,1000 L0,1000 Z" fill="' + jMtn3 + '" opacity="' + (isLight ? "0.30" : "0.92") + '"/>' +
+          '<!-- Gapura Candi Menara Kudus 3D Kiri (tanpa sinar pintu) -->' +
+          '<g opacity="' + (isLight ? "0.58" : "0.84") + '">' +
             '<rect x="260" y="760" width="235" height="240" fill="url(#jwBrickL)"/>' +
             '<rect x="295" y="610" width="200" height="150" fill="url(#jwBrickL)"/>' +
             '<rect x="330" y="485" width="165" height="125" fill="url(#jwBrickL)"/>' +
             '<rect x="362" y="375" width="133" height="110" fill="url(#jwBrickL)"/>' +
             '<rect x="392" y="285" width="103" height="90" fill="url(#jwBrickL)"/>' +
             '<polygon points="420,285 495,285 495,220" fill="url(#jwBrickL)"/>' +
-            '<rect x="248" y="750" width="250" height="14" fill="' + brickEdge + '" opacity="0.6"/>' +
-            '<rect x="283" y="600" width="215" height="12" fill="' + brickEdge + '" opacity="0.6"/>' +
-            '<rect x="318" y="476" width="180" height="11" fill="' + brickEdge + '" opacity="0.6"/>' +
-            '<rect x="350" y="366" width="148" height="10" fill="' + brickEdge + '" opacity="0.6"/>' +
+            '<rect x="248" y="750" width="250" height="14" fill="' + brickEdge + '" opacity="0.58"/>' +
+            '<rect x="283" y="600" width="215" height="12" fill="' + brickEdge + '" opacity="0.58"/>' +
+            '<rect x="318" y="476" width="180" height="11" fill="' + brickEdge + '" opacity="0.58"/>' +
+            '<rect x="350" y="366" width="148" height="10" fill="' + brickEdge + '" opacity="0.58"/>' +
           '</g>' +
           '<!-- Gapura Candi Menara Kudus 3D Kanan -->' +
-          '<g opacity="' + (isLight ? "0.62" : "0.86") + '">' +
+          '<g opacity="' + (isLight ? "0.58" : "0.84") + '">' +
             '<rect x="705" y="760" width="235" height="240" fill="url(#jwBrickR)"/>' +
             '<rect x="705" y="610" width="200" height="150" fill="url(#jwBrickR)"/>' +
             '<rect x="705" y="485" width="165" height="125" fill="url(#jwBrickR)"/>' +
             '<rect x="705" y="375" width="133" height="110" fill="url(#jwBrickR)"/>' +
             '<rect x="705" y="285" width="103" height="90" fill="url(#jwBrickR)"/>' +
             '<polygon points="780,285 705,285 705,220" fill="url(#jwBrickR)"/>' +
-            '<rect x="702" y="750" width="250" height="14" fill="' + brickEdge + '" opacity="0.6"/>' +
-            '<rect x="702" y="600" width="215" height="12" fill="' + brickEdge + '" opacity="0.6"/>' +
-            '<rect x="702" y="476" width="180" height="11" fill="' + brickEdge + '" opacity="0.6"/>' +
-            '<rect x="702" y="366" width="148" height="10" fill="' + brickEdge + '" opacity="0.6"/>' +
+            '<rect x="702" y="750" width="250" height="14" fill="' + brickEdge + '" opacity="0.58"/>' +
+            '<rect x="702" y="600" width="215" height="12" fill="' + brickEdge + '" opacity="0.58"/>' +
+            '<rect x="702" y="476" width="180" height="11" fill="' + brickEdge + '" opacity="0.58"/>' +
+            '<rect x="702" y="366" width="148" height="10" fill="' + brickEdge + '" opacity="0.58"/>' +
           '</g>' +
-          '<!-- Sinar lantai di balik pintu -->' +
-          '<polygon points="495,1000 705,1000 635,660 565,660" fill="url(#jwDoorLight)" opacity="0.55"/>' +
         '</svg>';
     }
 
+    /* C. ARAB: Pegunungan & Bukit Pasir Arab 3D + Gerbang Pintu Masjid 3D (tanpa sinar pintu) */
     if (theme === "arab") {
       var archStroke = isLight ? "#92400e" : "#facc15";
       var wallTone = isLight ? "#d9c398" : "#073425";
-      var innerGlow = isLight
-        ? '<stop offset="0%" stop-color="#fffdf4" stop-opacity="0.95"/><stop offset="55%" stop-color="#fde68a" stop-opacity="0.45"/><stop offset="100%" stop-color="#a16207" stop-opacity="0"/>'
-        : '<stop offset="0%" stop-color="#fef08a" stop-opacity="0.72"/><stop offset="38%" stop-color="#10b981" stop-opacity="0.34"/><stop offset="100%" stop-color="#041711" stop-opacity="0"/>';
+      var aMtn1 = isLight ? "#d4b483" : "#0d3b2b";
+      var aMtn2 = isLight ? "#bfa06c" : "#08291d";
+      var aDune = isLight ? "#a6854f" : "#041c13";
       return '' +
         '<svg class="pk-scene-svg" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">' +
-          '<defs>' +
-            '<radialGradient id="arDoorGlow" cx="50%" cy="56%" r="42%">' + innerGlow + '</radialGradient>' +
-            '<linearGradient id="arWall" x1="0" y1="0" x2="0" y2="1">' +
-              '<stop offset="0%" stop-color="' + wallTone + '" stop-opacity="0.55"/>' +
-              '<stop offset="100%" stop-color="' + wallTone + '" stop-opacity="0.9"/>' +
-            '</linearGradient>' +
-          '</defs>' +
-          '<ellipse cx="600" cy="560" rx="340" ry="380" fill="url(#arDoorGlow)"/>' +
-          '<!-- Gerbang Pintu Masjid Berlapis 3D -->' +
+          '<!-- Pegunungan Batu & Bukit Pasir Arab 3D -->' +
+          '<polygon points="0,780 180,565 360,720 560,515 790,715 1010,540 1200,740 1200,1000 0,1000" fill="' + aMtn1 + '" opacity="' + (isLight ? "0.42" : "0.72") + '"/>' +
+          '<path d="M0,840 Q300,660 640,810 T1200,745 L1200,1000 L0,1000 Z" fill="' + aMtn2 + '" opacity="' + (isLight ? "0.46" : "0.84") + '"/>' +
+          '<path d="M0,910 Q380,800 760,910 T1200,860 L1200,1000 L0,1000 Z" fill="' + aDune + '" opacity="' + (isLight ? "0.38" : "0.92") + '"/>' +
+          '<!-- Gerbang Pintu Masjid Berlapis 3D (tanpa sinar di tengah) -->' +
           '<path d="M235,1000 V440 Q235,155 600,72 Q965,155 965,440 V1000" fill="none" stroke="' + archStroke + '" stroke-width="10" opacity="' + (isLight ? "0.34" : "0.42") + '"/>' +
-          '<path d="M290,1000 V460 Q290,205 600,128 Q910,205 910,460 V1000" fill="url(#arWall)" opacity="0.28"/>' +
+          '<path d="M290,1000 V460 Q290,205 600,128 Q910,205 910,460 V1000" fill="' + wallTone + '" opacity="0.16"/>' +
           '<path d="M290,1000 V460 Q290,205 600,128 Q910,205 910,460 V1000" fill="none" stroke="' + archStroke + '" stroke-width="6" opacity="' + (isLight ? "0.42" : "0.52") + '"/>' +
           '<path d="M358,1000 V495 Q358,265 600,192 Q842,265 842,495 V1000" fill="none" stroke="' + archStroke + '" stroke-width="3.5" opacity="' + (isLight ? "0.34" : "0.44") + '"/>' +
-          '<path d="M430,1000 V530 Q430,330 600,265 Q770,330 770,530 V1000" fill="url(#arDoorGlow)" opacity="0.45"/>' +
-          '<path d="M430,1000 V530 Q430,330 600,265 Q770,330 770,530 V1000" fill="none" stroke="' + archStroke + '" stroke-width="2.5" opacity="0.5"/>' +
-          '<g transform="translate(600,200)" fill="none" stroke="' + archStroke + '" stroke-width="2.5" opacity="0.5">' +
+          '<path d="M430,1000 V530 Q430,330 600,265 Q770,330 770,530 V1000" fill="none" stroke="' + archStroke + '" stroke-width="2.5" opacity="0.48"/>' +
+          '<g transform="translate(600,200)" fill="none" stroke="' + archStroke + '" stroke-width="2.5" opacity="0.48">' +
             '<rect x="-26" y="-26" width="52" height="52"/>' +
             '<rect x="-26" y="-26" width="52" height="52" transform="rotate(45)"/>' +
           '</g>' +
         '</svg>';
     }
 
-    /* jepang: Gapura Torii 3D + Bulan Sabit Syahdu (mode gelap) / Matahari lembut (mode terang) */
+    /* D. JEPANG: Gunung Fuji 3D + Gapura Torii 3D (TANPA bulan / sinar matahari) */
     var toriiMain = isLight ? "#be185d" : "#9d174d";
     var toriiTop = isLight ? "#9d174d" : "#6b0e38";
-    var toriiHi = isLight ? "#f472b6" : "#f472b6";
-    var skyElement = isLight
-      ? '<circle cx="600" cy="240" r="165" fill="url(#jpSunGlow)"/><circle cx="600" cy="240" r="68" fill="#ffffff" opacity="0.82"/>'
-      : '<!-- Bulan Sabit Syahdu (rembulan ditutupi bayangan bulat) -->' +
-        '<circle cx="885" cy="185" r="128" fill="url(#jpMoonGlow)"/>' +
-        '<circle cx="885" cy="185" r="56" fill="#fff6fa" opacity="0.96"/>' +
-        '<circle cx="909" cy="171" r="52" fill="#1e081a"/>';
-
+    var toriiHi = "#f472b6";
     return '' +
       '<svg class="pk-scene-svg" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">' +
         '<defs>' +
-          '<radialGradient id="jpMoonGlow" cx="50%" cy="50%" r="50%">' +
-            '<stop offset="0%" stop-color="#fff0f7" stop-opacity="0.55"/>' +
-            '<stop offset="55%" stop-color="#f472b6" stop-opacity="0.22"/>' +
-            '<stop offset="100%" stop-color="#f472b6" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="jpSunGlow" cx="50%" cy="50%" r="50%">' +
-            '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>' +
-            '<stop offset="60%" stop-color="#f9a8d4" stop-opacity="0.35"/>' +
-            '<stop offset="100%" stop-color="#f9a8d4" stop-opacity="0"/>' +
-          '</radialGradient>' +
+          '<linearGradient id="jpFuji" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="' + (isLight ? "#ffffff" : "#fce7f3") + '"/>' +
+            '<stop offset="28%" stop-color="' + (isLight ? "#ffe4f0" : "#f9a8d4") + '"/>' +
+            '<stop offset="35%" stop-color="' + (isLight ? "#db5b92" : "#831843") + '"/>' +
+            '<stop offset="100%" stop-color="' + (isLight ? "#9d174d" : "#2d071d") + '"/>' +
+          '</linearGradient>' +
           '<linearGradient id="jpPillar" x1="0" y1="0" x2="1" y2="0">' +
             '<stop offset="0%" stop-color="' + toriiTop + '"/>' +
             '<stop offset="45%" stop-color="' + toriiMain + '"/>' +
             '<stop offset="100%" stop-color="' + toriiHi + '"/>' +
           '</linearGradient>' +
         '</defs>' +
-        skyElement +
-        '<!-- Bukit kabut belakang -->' +
-        '<path d="M0,740 Q320,580 620,720 T1200,660 L1200,1000 L0,1000 Z" fill="' + (isLight ? "#f472b6" : "#3a0b28") + '" opacity="' + (isLight ? "0.24" : "0.55") + '"/>' +
+        '<!-- Gunung Fuji 3D -->' +
+        '<polygon points="180,820 520,420 600,432 680,420 1020,820" fill="url(#jpFuji)" opacity="' + (isLight ? "0.72" : "0.86") + '"/>' +
+        '<!-- Bukit kabut berlapis -->' +
+        '<path d="M0,760 Q320,600 620,740 T1200,680 L1200,1000 L0,1000 Z" fill="' + (isLight ? "#f472b6" : "#3a0b28") + '" opacity="' + (isLight ? "0.28" : "0.62") + '"/>' +
+        '<path d="M0,870 Q400,760 800,880 T1200,820 L1200,1000 L0,1000 Z" fill="' + (isLight ? "#ec4899" : "#230619") + '" opacity="' + (isLight ? "0.24" : "0.84") + '"/>' +
         '<!-- Gapura Torii 3D -->' +
         '<g opacity="' + (isLight ? "0.62" : "0.82") + '">' +
           '<rect x="378" y="340" width="46" height="660" fill="url(#jpPillar)" rx="6"/>' +
           '<rect x="776" y="340" width="46" height="660" fill="url(#jpPillar)" rx="6"/>' +
-          '<!-- Nuki (palang tengah) -->' +
           '<rect x="295" y="425" width="610" height="32" fill="url(#jpPillar)" rx="5"/>' +
-          '<!-- Kasagi (atap melengkung atas) -->' +
           '<path d="M225,315 Q600,368 975,315 L955,358 Q600,404 245,358 Z" fill="' + toriiTop + '"/>' +
-          '<path d="M240,315 Q600,362 960,315 L956,332 Q600,378 244,332 Z" fill="' + toriiHi + '" opacity="0.55"/>' +
-          '<!-- Gakuzuka (plakat tengah) -->' +
+          '<path d="M240,315 Q600,362 960,315 L956,332 Q600,378 244,332 Z" fill="' + toriiHi + '" opacity="0.52"/>' +
           '<rect x="576" y="365" width="48" height="70" fill="' + toriiTop + '" rx="4"/>' +
         '</g>' +
       '</svg>';
