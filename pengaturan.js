@@ -170,11 +170,11 @@ function renderPengaturanTabsShell(content, activeTab, pushHistory) {
   if (!content) content = document.getElementById("pageContent");
   if (!content) return;
   const tabs = [
-    ["profil",   "Profil"],
-    ["ai",       "AI"],
-    ["tampilan", "Tampilan"],
-    ["ilmiah",   "Keilmuan"],
-    ["tentang",  "Tentang"]
+    ["profil",   "👤 Profil"],
+    ["tampilan", "🖥️ Tampilan"],
+    ["ai",       "🤖 Mesin AI"],
+    ["ilmiah",   "📚 Keilmuan"],
+    ["tentang",  "ℹ️ Tentang"]
   ];
   if (pushHistory && window.__mzActiveSettingsTab && window.__mzActiveSettingsTab !== activeTab) {
     window.__mzSettingsHistory.push(window.__mzActiveSettingsTab);
@@ -194,17 +194,164 @@ function renderPengaturanTabsShell(content, activeTab, pushHistory) {
     <button type="button" class="pk-set-tab ${id === activeTab ? "active" : ""}" onclick="bukaPengaturan('${id}')">${label}</button>
   `).join("");
 
+  content.innerHTML = `
+    <div class="pk-set-topbar">
+      <div class="pk-set-topbar-left">
+        <span class="pk-set-badge">⚙ PENGATURAN</span>
+        <span class="pk-set-title">Pusat Kendali Santri AI</span>
+      </div>
+      <button type="button" class="pk-set-back-pill" onclick="handlePageBack()">← Kembali</button>
+    </div>
+    <div class="pk-set-tabs" role="tablist">${tabBtns}</div>
+    <div id="pkSettingsBody" class="pk-set-body"></div>
+  `;
+  isiTabPengaturan(activeTab);
+}
+
+function bukaPengaturan(menu) {
+  const body = document.getElementById("pkSettingsBody");
+  if (!body) {
+    renderPengaturanTabsShell(document.getElementById("pageContent"), menu, false);
+    return;
+  }
+  if (window.__mzActiveSettingsTab !== menu) {
+    window.__mzSettingsHistory.push(window.__mzActiveSettingsTab);
+    window.__mzActiveSettingsTab = menu;
+  }
+  document.querySelectorAll(".pk-set-tab").forEach(btn => {
+    const oc = btn.getAttribute("onclick") || "";
+    btn.classList.toggle("active", oc.indexOf("'" + menu + "'") !== -1);
+  });
+  isiTabPengaturan(menu);
+}
+
+function isiTabPengaturan(menu) {
+  const content = document.getElementById("pkSettingsBody");
+  if (!content) return;
+  let isiHalaman = "";
+  if (menu === "ai") {
+    const pilihan = ambilPendampingAI();
+    const provider = [
+      ["gemini", "Gemini AI"],
+      ["openrouter", "OpenRouter"],
+      ["cohere", "Cohere"],
+      ["groq", "Groq"],
+      ["cloudflare", "Cloudflare AI"],
+      ["nvidia", "NVIDIA NIM"],
+      ["pollinations", "Pollinations AI"],
+      ["google_studio", "Google AI Studio"]
+    ];
+
+    const kartuProvider = provider.map(p => `
+      <div class="mzai-provider-card">
+        <div class="mzai-provider-head">
+          <span class="mzai-provider-icon">✦</span>
+          <label class="mzai-switch">
+            <input type="checkbox" id="provider_${p[0]}" data-provider="${p[0]}">
+            <span class="mzai-slider"></span>
+          </label>
+        </div>
+        <strong>${p[1]}</strong>
+        <small>Aktifkan mesin AI</small>
+        <input type="text" class="mzai-model-input" data-provider-model="${p[0]}" placeholder="Nama model AI">
+      </div>
+    `).join("");
+
+    const daftarAgen = [
+      { id: "ahmad", nama: "AHMAD", gelar: "Sang Moderator", tugas: "Asisten utama seluruh aplikasi. Hangat, bijaksana, ramah, komunikatif, dan mampu memimpin diskusi." },
+      { id: "rojih", nama: "ROJIH", gelar: "Kiai Ahli Fikih", tugas: "Menguasai fikih empat mazhab, ushul fikih, qawaid fiqhiyyah, fatwa klasik dan kontemporer." },
+      { id: "dhiya", nama: "DHIYA'", gelar: "Kiai Peneliti Turats", tugas: "Meneliti kitab, ibarah, nahwu, sharaf, syarah, hasyiyah, dan perbedaan edisi." },
+      { id: "zain", nama: "ZAIN", gelar: "Kiai Analis Dalil", tugas: "Menganalisis Al-Qur'an, hadis, tafsir, sanad, matan, nasikh-mansukh, dan kekuatan istidlal." },
+      { id: "umar", nama: "UMAR", gelar: "Kiai Ahli Nalar", tugas: "Menguasai mantiq, filsafat, ilmu kalam, nahwu, sharaf, balaghah, dan munazharah." },
+      { id: "ali", nama: "ALI", gelar: "Kiai Ahli Tarjih", tugas: "Mengintegrasikan berbagai disiplin keilmuan sebagai pentarjih dan mushohih." }
+    ];
+    const kartuAgen = daftarAgen.map(a => `
+      <div class="mzai-agent-card">
+        <div class="mzai-agent-number">AGEN ${a.id.toUpperCase()}</div>
+        <h4>${a.nama}</h4>
+        <strong>${a.gelar}</strong>
+        <p>${a.tugas}</p>
+      </div>
+    `).join("");
+
+    isiHalaman = `
+      <div class="mzai-control">
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">01 · MESIN KECERDASAN AI</h3>
+          <p class="mzai-section-desc">Aktifkan beberapa provider sekaligus. Masukkan nama model untuk setiap provider.</p>
+          <div class="mzai-grid-four">${kartuProvider}</div>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">02 · MANAJEMEN PENDAMPING AI</h3>
+          <p class="mzai-section-desc">Pilih karakter pendamping untuk masing-masing fitur.</p>
+          <div class="mzai-grid-four">
+            <div class="mzai-companion-card"><span>▤</span><strong>Maktabah Digital</strong><select id="pendampingMaktabah" onchange="ubahPendampingAI('maktabah',this.value)">${buatPilihanAgen(pilihan.maktabah)}</select></div>
+            <div class="mzai-companion-card"><span>⌕</span><strong>Pencarian Ibarat</strong><select id="pendampingIbarah" onchange="ubahPendampingAI('ibarah',this.value)">${buatPilihanAgen(pilihan.ibarah)}</select></div>
+            <div class="mzai-companion-card"><span>⌘</span><strong>Asisten Penelitian</strong><select id="pendampingPenelitian" onchange="ubahPendampingAI('penelitian',this.value)">${buatPilihanAgen(pilihan.penelitian)}</select></div>
+            <div class="mzai-companion-card"><span>▣</span><strong>Arsip Musyawarah</strong><select id="pendampingArsip" onchange="ubahPendampingAI('arsip',this.value)">${buatPilihanAgen(pilihan.arsip)}</select></div>
+          </div>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">03 · PENGATURAN MODEL AI</h3>
+          <div class="mzai-model-row">
+            <div class="mzai-model-field"><label>Model Utama</label><select id="modelUtama"></select></div>
+            <div class="mzai-model-field"><label>Analisis Mendalam</label><select id="modelMendalam"></select></div>
+            <div class="mzai-model-field"><label>Respons Cepat</label><select id="modelCepat"></select></div>
+            <div class="mzai-model-field"><label>Model Cadangan</label><select id="modelCadangan"></select></div>
+          </div>
+          <div style="margin-top:14px" class="mzai-model-field">
+            <label>Gaya Analisis</label>
+            <select id="aiStyle"><option value="ringkas">Ringkas</option><option value="moderated" selected>Moderat</option><option value="mendalam">Mendalam</option></select>
+          </div>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">04 · MANAJEMEN ENAM KARAKTER AGEN</h3>
+          <div class="mzai-agent-grid">${kartuAgen}</div>
+        </div>
+        <div>
+          <button class="mzai-save" onclick="simpanKonfigurasiAI()">SIMPAN SELURUH PREFERENSI AI</button>
+          <div id="statusPengaturanAI" class="mzai-status"></div>
+        </div>
+      </div>
+    `;
+  } else if (menu === "tampilan") {
+    const temaAktif = localStorage.getItem("mzai_tema") || "jarvis";
+    isiHalaman = buatHtmlPengaturanTampilan(temaAktif);
+  } else if (menu === "profil") {
+    isiHalaman = buatHtmlProfilPengguna();
+  } else if (menu === "ilmiah") {
+    isiHalaman = buatHtmlPengaturanIlmiah();
+  } else if (menu === "tentang") {
+    isiHalaman = `
+      <div class="mzai-control">
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">01 · TENTANG APLIKASI</h3>
+          <p class="mzai-section-desc"><strong>Santri AI — Maktabah Zuhry</strong> adalah ruang riset digital turats dan forum Bahtsul Masail berbasis PWA yang memadukan khazanah pesantren klasik dengan asisten kecerdasan buatan.</p>
+          <p class="mzai-section-desc" style="margin-bottom:0;">Versi Cache: <strong>v27</strong> · 4 Tema × 2 Mode (Gelap &amp; Terang) murni CSS/SVG dengan animasi 3D ringan.</p>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">02 · FITUR UTAMA</h3>
+          <p class="mzai-section-desc" style="margin-bottom:0;">
+            • <strong>Maktabah Digital:</strong> Koleksi kitab turats terstruktur.<br>
+            • <strong>Pencarian Ibarat:</strong> Telusur teks Arab &amp; referensi kitab.<br>
+            • <strong>Bahtsul Masail:</strong> Diskusi multi-agen bersama 6 karakter kiai AI.<br>
+            • <strong>Asisten Penelitian &amp; Arsip:</strong> Analisis dalil dan penyimpanan hasil musyawarah.
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
   content.innerHTML = isiHalaman;
 
-  if (menu === "ai") muatKonfigurasiAI();
+  if (menu === "ai" && typeof muatKonfigurasiAI === "function") muatKonfigurasiAI();
   if (menu === "tampilan") {
-    muatPilihanTemaMZAI();
-    muatBackgroundMZAI();
-    muatTipografiTambahanMZAI();
+    if (typeof muatPilihanTemaMZAI === "function") muatPilihanTemaMZAI();
+    if (typeof muatTipografiTambahanMZAI === "function") muatTipografiTambahanMZAI();
   }
-  if (menu === "profil") muatProfilPenggunaMZAI();
-  if (menu === "ilmiah") muatPreferensiKeilmuanMZAI();
-  }
+  if (menu === "profil" && typeof muatProfilPenggunaMZAI === "function") muatProfilPenggunaMZAI();
+  if (menu === "ilmiah" && typeof muatPreferensiKeilmuanMZAI === "function") muatPreferensiKeilmuanMZAI();
+}
 
 /* =========================================================
    HTML & LOGIKA TAMPILAN, WARNA, TIPOGRAFI & KEILMUAN
