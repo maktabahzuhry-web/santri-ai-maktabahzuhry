@@ -33,7 +33,7 @@ window.MZAI_MODULES.bahtsul = function(content) {
       <p style="font-size:12px;opacity:.88;margin:4px 0 10px;">
         Moderator AI, AI A, dan AI B membacakan jawabannya bergiliran dengan <em>pitch</em> &amp; <em>rate</em> berbeda agar terdengar seperti debat sungguhan.
       </p>
-      <div class="mz-row-auto">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
         <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="putarSemuaAudioBahtsul()">▶ Putar Semua Debat (Multi-Suara)</button>
         <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="stopAudioBahtsul()">⏹ Stop Audio</button>
         <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="simpanHasilBahtsulKeDrive()">☁️ Simpan ke Drive</button>

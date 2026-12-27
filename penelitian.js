@@ -132,28 +132,28 @@ window.MZAI_MODULES.penelitian = function(content) {
       <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
         Ekstrak teks dari foto halaman kitab/jurnal atau file PDF menjadi teks yang bisa diedit dan disimpan ke Google Drive (<code>Maktabah_Zuhry_DB/Penelitian_Kajian</code>).
       </p>
-      <div class="mz-row-2">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
         <input id="ocrJudulPenelitian" type="text" placeholder="Judul bahan kajian / artikel..." style="flex:1;min-width:200px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
       </div>
-      <div class="mz-row-2">
-        <label class="start-button mz-btn-label">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           📷 Kamera / Foto (OCR)
           <input type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrPenelitian(this.files[0])">
         </label>
-        <label class="start-button mz-btn-label">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           🖼️ Gambar (OCR)
           <input type="file" accept="image/*" style="display:none" onchange="jalankanOcrPenelitian(this.files[0])">
         </label>
-        <label class="start-button mz-btn-label">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           📑 Ekstrak PDF
           <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="jalankanPdfPenelitian(this.files[0])">
         </label>
       </div>
       <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:10px;padding:8px;border-radius:10px;border:1px dashed rgba(228,199,134,.4);background:rgba(0,0,0,.25);text-align:center;"><img id="previewOcrPenelitian" alt="Pratinjau bahan kajian" style="max-width:100%;max-height:220px;border-radius:8px;display:none;margin:0 auto;"></div>
       <div id="statusOcrPenelitian" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap menerima foto atau PDF bahan kajian.</div>
-      <div class="mz-row-4"><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrPenelitian','statusOcrPenelitian')">🧹 Rapikan Spasi</button><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrPenelitian','statusOcrPenelitian')">✨ Hapus Karakter Aneh</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;"><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrPenelitian','statusOcrPenelitian')">🧹 Rapikan Spasi</button><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrPenelitian','statusOcrPenelitian')">✨ Hapus Karakter Aneh</button></div>
       <textarea id="hasilOcrPenelitian" dir="auto" placeholder="Teks bahan kajian dari foto OCR atau PDF akan muncul di sini..." style="width:100%;min-height:170px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-size:15px;line-height:1.8;"></textarea>
-      <div class="mz-row-4">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrPenelitian','statusOcrPenelitian')">📋 Salin Teks</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanBahanKajianKeDrive()">☁️ Simpan ke Google Drive (TXT + JSON)</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(document.getElementById('ocrJudulPenelitian').value||'Bahan Kajian', document.getElementById('hasilOcrPenelitian').value, {isHtml:false})">📄 Ekspor PDF</button>
@@ -162,7 +162,7 @@ window.MZAI_MODULES.penelitian = function(content) {
     </div>
 
     <div id="panelToggleRisetPro" class="question-box" style="margin-top:14px;">
-      <div class="mz-row-2">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
         <button id="btnBukaRisetProPenelitian" type="button" class="start-button" onclick="toggleRisetProDiPenelitian()">⚖️ Riset Pro, Sitasi &amp; Muqaranah 4 Mazhab</button>
         <button type="button" class="start-button" onclick="if(typeof bukaDrawerKamus==='function') bukaDrawerKamus()">📖 Buka Mu'jam / Kamus</button>
       </div>

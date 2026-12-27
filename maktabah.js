@@ -58,16 +58,16 @@ window.MZAI_MODULES.maktabah = function(content) {
       <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
         Foto halaman kitab dikonversi ke teks editable. Bandingkan langsung dengan pratinjau foto asli, perbaiki jika ada huruf kurang tepat, lalu simpan ke Google Drive atau <strong>Indeks ke Pencarian Ibarat</strong>.
       </p>
-      <div class="mz-row-2">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
         <input id="ocrJudulKitab" type="text" placeholder="Judul kitab (mis. Fathul Qarib)..." style="flex:2;min-width:180px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
         <input id="ocrHalamanKitab" type="number" min="1" placeholder="Halaman" style="flex:0 0 100px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
       </div>
-      <div class="mz-row-2">
-        <label class="start-button mz-btn-label">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           📷 Ambil Foto Kamera
           <input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
         </label>
-        <label class="start-button mz-btn-label">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           🖼️ Pilih Gambar Halaman
           <input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
         </label>
@@ -77,7 +77,7 @@ window.MZAI_MODULES.maktabah = function(content) {
         <img id="previewOcrKitab" alt="Pratinjau foto kitab" style="max-width:100%;max-height:240px;border-radius:8px;display:none;margin:0 auto;">
       </div>
       <div id="statusOcrKitab" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap menerima foto halaman kitab.</div>
-      <div class="mz-row-4">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
         <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan Spasi</button>
         <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrKitab','statusOcrKitab')">✨ Hapus Karakter Aneh</button>
         <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="toggleHarakatTeksOcrKitab()">◌ Hapus Harakat</button>
@@ -88,7 +88,7 @@ window.MZAI_MODULES.maktabah = function(content) {
         <input id="cekVerifikasiOcrKitab" type="checkbox">
         <span>Saya sudah memeriksa &amp; mengedit teks OCR ini (siap disimpan / diindeks)</span>
       </label>
-      <div class="mz-row-4">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrKitab','statusOcrKitab')">📋 Salin Teks</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="kirimOcrKeEditorKitab()">✍️ Masukkan ke Editor Kitab</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanOcrKitabKeDrive()">☁️ Simpan ke Drive (TXT + JSON)</button>

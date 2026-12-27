@@ -28,7 +28,7 @@ window.MZAI_MODULES.kamus = function(content) {
     </div>
 
     <div class="question-box">
-      <div class="mz-row-2">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
         <input id="cariKamusInput" type="text" dir="auto" placeholder="Cari kata Arab, arti Indonesia, atau akar kata (mis. ط ه ر)..." style="flex:2;min-width:200px;padding:12px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.28);color:#f5f0e5;" oninput="renderDaftarKamus()">
         <select id="filterFanKamus" style="flex:1;min-width:140px;padding:12px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:#0c2d23;color:#f5f0e5;" onchange="renderDaftarKamus()">
           <option value="">Semua Fan Ilmu</option>
@@ -40,7 +40,7 @@ window.MZAI_MODULES.kamus = function(content) {
           <option value="Aqidah">Aqidah</option>
         </select>
       </div>
-      <div class="mz-row-auto">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
         <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="muatKamusDariDrive()">☁️ Sinkron dari Google Drive</button>
         <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="tampilkanFormTambahKamus()">➕ Tambah Entri Baru</button>
         <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="eksporKamusPDF()">📄 Ekspor PDF Kamus</button>

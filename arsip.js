@@ -29,7 +29,7 @@ window.MZAI_MODULES.arsip = function(content) {
       <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
         Ubah foto catatan musyawarah atau rujukan menjadi teks editable yang bisa disalin, dibacakan, dan disimpan langsung ke Google Drive (<code>Maktabah_Zuhry_DB/Arsip_Musyawarah</code>).
       </p>
-      <div class="mz-row-2">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
         <input id="ocrJudulArsip" type="text" placeholder="Judul rujukan / arsip..." style="flex:2;min-width:180px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
         <select id="ocrKategoriArsip" style="flex:1;min-width:160px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:#0c2d23;color:#f5f0e5;">
           <option value="Musyawarah Riil">Musyawarah Riil</option>
@@ -38,21 +38,21 @@ window.MZAI_MODULES.arsip = function(content) {
           <option value="Nasihat Spiritual">Nasihat Spiritual</option>
         </select>
       </div>
-      <div class="mz-row-2">
-        <label class="start-button mz-btn-label">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           📷 Foto Rujukan
           <input type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrDokumenArsip(this.files[0])">
         </label>
-        <label class="start-button mz-btn-label">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           🖼️ Pilih Gambar Dokumen
           <input type="file" accept="image/*" style="display:none" onchange="jalankanOcrDokumenArsip(this.files[0])">
         </label>
       </div>
       <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:10px;padding:8px;border-radius:10px;border:1px dashed rgba(228,199,134,.4);background:rgba(0,0,0,.25);text-align:center;"><img id="previewOcrArsip" alt="Pratinjau dokumen" style="max-width:100%;max-height:220px;border-radius:8px;display:none;margin:0 auto;"></div>
       <div id="statusOcrArsip" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap memindai foto dokumen rujukan.</div>
-      <div class="mz-row-4"><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrArsip','statusOcrArsip')">🧹 Rapikan Spasi</button><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrArsip','statusOcrArsip')">✨ Hapus Karakter Aneh</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;"><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrArsip','statusOcrArsip')">🧹 Rapikan Spasi</button><button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrArsip','statusOcrArsip')">✨ Hapus Karakter Aneh</button></div>
       <textarea id="hasilOcrArsip" dir="auto" placeholder="Teks hasil OCR rujukan akan muncul di sini..." style="width:100%;min-height:170px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-size:16px;line-height:1.8;"></textarea>
-      <div class="mz-row-4">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrArsip','statusOcrArsip')">📋 Salin Teks</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.bacaAudio('hasilOcrArsip',{peran:'moderator',statusEl:'statusOcrArsip'})">🔊 Baca Audio</button>
         <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanOcrArsipKeDrive()">☁️ Simpan ke Google Drive</button>
