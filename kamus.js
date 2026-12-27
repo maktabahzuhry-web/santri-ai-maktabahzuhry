@@ -1,0 +1,234 @@
+/* =========================================================
+   MODUL 07: KAMUS DIGITAL (MU'JAM ZUHRY) & KNOWLEDGE GRAPH
+   - Pencarian Arab (gundul/berharakat), Indonesia, Akar Kata & Fan Ilmu
+   - Kurasi Status: Draf Santri -> Terverifikasi Ustadz/Admin
+   - Peta Keterkaitan Konsep (Knowledge Graph antar istilah/akar/kitab)
+   - Sinkron penuh ke Google Drive: Maktabah_Zuhry_DB/Kamus_Santri
+========================================================= */
+window.MZAI_MODULES = window.MZAI_MODULES || {};
+
+const MZ_KAMUS_STARTER = [
+  { id: "KMS_01", kataArab: "طَهَارَةٌ", kataGundul: "طهارة", akarKata: "ط ه ر", fanIlmu: "Fikih", arti: "Bersuci dari hadas dan najis", relasi: "وُضُوءٌ, نَجَاسَةٌ, مَاءٌ مُطْلَقٌ", sumberKitab: "Fathul Qarib", status: "Terverifikasi" },
+  { id: "KMS_02", kataArab: "مَاءٌ مُطْلَقٌ", kataGundul: "ماء مطلق", akarKata: "م و ه / ط ل ق", fanIlmu: "Fikih", arti: "Air suci yang menyucikan tanpa ikatan sifat tertentu", relasi: "طَهَارَةٌ, قُلَّتَانِ", sumberKitab: "Fathul Qarib", status: "Terverifikasi" },
+  { id: "KMS_03", kataArab: "قُلَّتَانِ", kataGundul: "قلتان", akarKata: "ق ل ل", fanIlmu: "Fikih", arti: "Ukuran dua kullah air (±500 rithl Baghdadi / ±216 liter)", relasi: "نَجَاسَةٌ, مَاءٌ مُطْلَقٌ", sumberKitab: "Fathul Qarib", status: "Terverifikasi" },
+  { id: "KMS_04", kataArab: "دِبَاغٌ", kataGundul: "دباغ", akarKata: "د ب غ", fanIlmu: "Fikih", arti: "Penyamakan kulit bangkai agar menjadi suci", relasi: "نَجَاسَةٌ, جِلْدٌ, طَهَارَةٌ", sumberKitab: "Fathul Qarib", status: "Terverifikasi" },
+  { id: "KMS_05", kataArab: "اجْتِهَادٌ", kataGundul: "اجتهاد", akarKata: "ج ه د", fanIlmu: "Ushul Fiqh", arti: "Mengerahkan segenap kemampuan pakar fikih untuk menggali hukum syara'", relasi: "قِيَاسٌ, فَتْوَى, تَرْجِيحٌ", sumberKitab: "Ushul Fiqh", status: "Terverifikasi" },
+  { id: "KMS_06", kataArab: "تَرْجِيحٌ", kataGundul: "ترجيح", akarKata: "ر ج ح", fanIlmu: "Ushul Fiqh", arti: "Menguatkan salah satu dalil atau pendapat yang lebih kuat", relasi: "اجْتِهَادٌ, مُقَارَنَةٌ", sumberKitab: "Bahtsul Masail", status: "Terverifikasi" }
+];
+
+window.mzKamusCache = MZ_KAMUS_STARTER.slice();
+
+window.MZAI_MODULES.kamus = function(content) {
+  content.innerHTML = `
+    <div class="bahtsul-header">
+      <h2>MU'JAM ZUHRY (KAMUS DIGITAL)</h2>
+      <p>Kamus Turats, Akar Kata &amp; Peta Keterkaitan Konsep</p>
+      <div class="line"></div>
+      <p>Pencarian lintas Arab–Indonesia–Akar Kata beserta kurasi Draf Santri hingga Verifikasi Ustadz.</p>
+    </div>
+
+    <div class="question-box">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <input id="cariKamusInput" type="text" dir="auto" placeholder="Cari kata Arab, arti Indonesia, atau akar kata (mis. ط ه ر)..." style="flex:2;min-width:200px;padding:12px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.28);color:#f5f0e5;" oninput="renderDaftarKamus()">
+        <select id="filterFanKamus" style="flex:1;min-width:140px;padding:12px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:#0c2d23;color:#f5f0e5;" onchange="renderDaftarKamus()">
+          <option value="">Semua Fan Ilmu</option>
+          <option value="Fikih">Fikih</option>
+          <option value="Ushul Fiqh">Ushul Fiqh</option>
+          <option value="Nahwu">Nahwu / Sharaf</option>
+          <option value="Hadis">Hadis</option>
+          <option value="Tafsir">Tafsir</option>
+          <option value="Aqidah">Aqidah</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="muatKamusDariDrive()">☁️ Sinkron dari Google Drive</button>
+        <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="tampilkanFormTambahKamus()">➕ Tambah Entri Baru</button>
+        <button type="button" class="start-button" style="padding:9px 14px;font-size:13px;" onclick="eksporKamusPDF()">📄 Ekspor PDF Kamus</button>
+      </div>
+      <div id="statusKamus" style="font-size:13px;color:var(--gold);margin-top:8px;">Menampilkan data kamus bawaan + siap sinkron Google Drive.</div>
+    </div>
+
+    <div id="formTambahKamusWrap" class="question-box" style="display:none;margin-top:14px;border:1px solid rgba(228,199,134,.45);border-radius:12px;padding:14px;">
+      <strong style="color:var(--gold);font-family:Cinzel,serif;">TAMBAH ENTRI KAMUS BARU</strong>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px;">
+        <input id="kmsArab" type="text" dir="rtl" placeholder="Kata Arab berharakat..." style="padding:10px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.35);font-family:Amiri,serif;font-size:18px;">
+        <input id="kmsAkar" type="text" dir="rtl" placeholder="Akar kata (mis. ط ه ر)..." style="padding:10px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.35);">
+        <input id="kmsArti" type="text" placeholder="Arti / definisi Indonesia..." style="padding:10px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.35);">
+        <input id="kmsRelasi" type="text" dir="auto" placeholder="Relasi konsep (pisah koma)..." style="padding:10px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.35);">
+        <input id="kmsSumber" type="text" placeholder="Sumber kitab (mis. Fathul Qarib)..." style="padding:10px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.35);">
+        <select id="kmsFan" style="padding:10px;border-radius:8px;background:#0c2d23;color:#f5f0e5;border:1px solid rgba(228,199,134,.35);">
+          <option value="Fikih">Fikih</option>
+          <option value="Ushul Fiqh">Ushul Fiqh</option>
+          <option value="Nahwu">Nahwu</option>
+          <option value="Hadis">Hadis</option>
+          <option value="Tafsir">Tafsir</option>
+          <option value="Aqidah">Aqidah</option>
+        </select>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="simpanEntriKamusBaru()">💾 Simpan ke Drive (Draf)</button>
+        <button type="button" class="start-button" style="padding:8px 14px;font-size:13px;" onclick="document.getElementById('formTambahKamusWrap').style.display='none'">Tutup</button>
+      </div>
+    </div>
+
+    <div id="daftarKamusContainer" style="margin-top:14px;"></div>
+    <div id="knowledgeGraphKamus" class="question-box" style="margin-top:18px;border:1px solid rgba(228,199,134,.4);border-radius:12px;padding:14px;">
+      <strong style="color:var(--gold);font-family:Cinzel,serif;">🕸️ PETA KETERKAITAN KONSEP (KNOWLEDGE GRAPH)</strong>
+      <div id="isiKnowledgeGraphKamus" style="margin-top:10px;font-size:13px;opacity:.92;">Klik tombol <strong>Lihat Relasi</strong> pada salah satu entri kamus untuk melihat jejaring istilah terkait.</div>
+    </div>
+  `;
+  renderDaftarKamus();
+};
+
+function normAkarKamus(t) {
+  const s = String(t || "").toLowerCase();
+  return window.MZEditorTools ? window.MZEditorTools.hapusHarakat(s) : s;
+}
+
+function tampilkanFormTambahKamus() {
+  const el = document.getElementById("formTambahKamusWrap");
+  if (el) el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function renderDaftarKamus() {
+  const wadah = document.getElementById("daftarKamusContainer");
+  if (!wadah) return;
+  const q = normAkarKamus((document.getElementById("cariKamusInput")?.value || "").trim());
+  const fan = (document.getElementById("filterFanKamus")?.value || "").trim();
+
+  const hasil = (window.mzKamusCache || []).filter(function(item) {
+    if (fan && String(item.fanIlmu || "") !== fan) return false;
+    if (!q) return true;
+    const blob = normAkarKamus([item.kataArab, item.kataGundul, item.akarKata, item.arti, item.relasi, item.sumberKitab].join(" "));
+    return blob.includes(q);
+  });
+
+  if (!hasil.length) {
+    wadah.innerHTML = '<div class="agent-card"><p>Tidak ada entri kamus yang cocok dengan pencarian.</p></div>';
+    return;
+  }
+
+  wadah.innerHTML = hasil.map(function(it) {
+    const badge = it.status === "Terverifikasi"
+      ? '<span style="background:#1c6b4d;color:#fff;padding:2px 8px;border-radius:99px;font-size:11px;">✓ Terverifikasi</span>'
+      : '<span style="background:#8a6933;color:#fff;padding:2px 8px;border-radius:99px;font-size:11px;">Draf Santri</span>';
+    return `
+      <div class="agent-card" style="margin-top:10px;text-align:left;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong dir="rtl" style="font-family:Amiri,serif;font-size:24px;color:var(--gold);">${escapeHTML(it.kataArab || it.kata || "")}</strong>
+          ${badge}
+        </div>
+        <p style="margin:4px 0;font-size:14px;"><strong>Arti:</strong> ${escapeHTML(it.arti || "-")}</p>
+        <p style="margin:2px 0;font-size:12px;opacity:.88;">
+          <strong>Akar:</strong> ${escapeHTML(it.akarKata || "-")} &bull;
+          <strong>Fan:</strong> ${escapeHTML(it.fanIlmu || "Umum")} &bull;
+          <strong>Sumber:</strong> ${escapeHTML(it.sumberKitab || "-")}
+        </p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="start-button" style="padding:5px 10px;font-size:12px;" onclick="tampilkanRelasiKamus('${escapeHTML(it.id || "")}')">🕸️ Lihat Relasi</button>
+          <button type="button" class="start-button" style="padding:5px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bacaAudio('${escapeHTML(it.kataArab || "")} — ${escapeHTML(it.arti || "")}', {peran:'moderator'})">🔊 Audio</button>
+          ${it.status !== "Terverifikasi" ? `<button type="button" class="start-button" style="padding:5px 10px;font-size:12px;" onclick="verifikasiEntriKamusUI('${escapeHTML(it.id || "")}')">✓ Verifikasi (Ustadz)</button>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function tampilkanRelasiKamus(id) {
+  const target = (window.mzKamusCache || []).find(function(x) { return x.id === id; });
+  const box = document.getElementById("isiKnowledgeGraphKamus");
+  if (!target || !box) return;
+  const rels = String(target.relasi || "").split(/[,،]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+  const chips = rels.length
+    ? rels.map(function(r) {
+        return '<span style="display:inline-block;padding:6px 12px;margin:4px;border-radius:99px;border:1px solid var(--gold);background:rgba(20,91,67,.45);cursor:pointer;font-family:Amiri,serif;font-size:17px;" onclick="document.getElementById(\'cariKamusInput\').value=\'' + escapeHTML(r) + '\';renderDaftarKamus();">' + escapeHTML(r) + '</span>';
+      }).join('<span style="opacity:.7;">↔</span>')
+    : '<span style="opacity:.75;">Belum ada relasi tercatat.</span>';
+  box.innerHTML =
+    '<div style="text-align:center;">' +
+    '<div style="display:inline-block;padding:10px 18px;border-radius:12px;border:2px solid var(--gold);background:rgba(228,199,134,.15);font-family:Amiri,serif;font-size:24px;color:var(--gold);">' + escapeHTML(target.kataArab) + '</div>' +
+    '<div style="margin:6px 0;font-size:12px;opacity:.85;">Akar Kata: ' + escapeHTML(target.akarKata || "-") + ' &bull; Sumber: ' + escapeHTML(target.sumberKitab || "-") + '</div>' +
+    '<div style="margin:8px 0;">⬇️ terhubung dengan ⬇️</div>' +
+    '<div>' + chips + '</div></div>';
+}
+
+function muatKamusDariDrive() {
+  const st = document.getElementById("statusKamus");
+  if (!window.MZEditorTools) return;
+  window.MZEditorTools.ambilDaftarKamus(st)
+    .then(function(res) {
+      const dariDrive = (res && res.entri) || [];
+      const merged = dariDrive.concat(MZ_KAMUS_STARTER);
+      const seen = new Set();
+      window.mzKamusCache = merged.filter(function(item) {
+        const k = item.id || item.kataArab;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      if (st) st.textContent = "Tersinkron! Total " + window.mzKamusCache.length + " entri kamus (" + dariDrive.length + " dari Google Drive).";
+      renderDaftarKamus();
+    })
+    .catch(function(e) {
+      if (st) st.textContent = "Belum bisa memuat dari Drive (" + (e.message || e) + "). Menampilkan kamus bawaan.";
+    });
+}
+
+function simpanEntriKamusBaru() {
+  const arab = (document.getElementById("kmsArab")?.value || "").trim();
+  const arti = (document.getElementById("kmsArti")?.value || "").trim();
+  const st = document.getElementById("statusKamus");
+  if (!arab || !arti) {
+    if (st) st.textContent = "Kata Arab dan arti Indonesia wajib diisi.";
+    return;
+  }
+  const entri = {
+    id: "KMS_" + Date.now(),
+    kataArab: arab,
+    kataGundul: window.MZEditorTools ? window.MZEditorTools.hapusHarakat(arab) : arab,
+    akarKata: (document.getElementById("kmsAkar")?.value || "").trim(),
+    arti: arti,
+    relasi: (document.getElementById("kmsRelasi")?.value || "").trim(),
+    sumberKitab: (document.getElementById("kmsSumber")?.value || "Umum").trim(),
+    fanIlmu: (document.getElementById("kmsFan")?.value || "Fikih").trim(),
+    status: "Draf"
+  };
+  window.mzKamusCache.unshift(entri);
+  renderDaftarKamus();
+  document.getElementById("formTambahKamusWrap").style.display = "none";
+  if (window.MZEditorTools) {
+    window.MZEditorTools.simpanEntriKamus(entri, st);
+  }
+}
+
+function verifikasiEntriKamusUI(id) {
+  const target = (window.mzKamusCache || []).find(function(x) { return x.id === id; });
+  if (!target) return;
+  target.status = "Terverifikasi";
+  renderDaftarKamus();
+  const st = document.getElementById("statusKamus");
+  if (window.google && google.script && google.script.run && typeof google.script.run.verifikasiEntriKamusDrive === "function") {
+    google.script.run
+      .withSuccessHandler(function() { if (st) st.textContent = "Entri kamus diverifikasi & tersimpan di Google Drive."; })
+      .withFailureHandler(function(e) { if (st) st.textContent = "Gagal simpan status verifikasi: " + (e.message || e); })
+      .verifikasiEntriKamusDrive(id);
+  } else if (st) {
+    st.textContent = "Status diubah menjadi Terverifikasi (lokal sesi ini).";
+  }
+}
+
+function eksporKamusPDF() {
+  const html = (window.mzKamusCache || []).map(function(it) {
+    return '<div class="turn"><h3 dir="rtl" class="arab">' + escapeHTML(it.kataArab) + '</h3>' +
+      '<p><strong>Arti:</strong> ' + escapeHTML(it.arti) + '<br>' +
+      '<strong>Akar Kata:</strong> ' + escapeHTML(it.akarKata || "-") + ' | <strong>Fan:</strong> ' + escapeHTML(it.fanIlmu || "-") + ' | <strong>Sumber:</strong> ' + escapeHTML(it.sumberKitab || "-") + '</p></div>';
+  }).join("");
+  window.MZEditorTools && window.MZEditorTools.eksporCetakPDF("Mu'jam Zuhry — Kamus Digital Santri AI", html, { isHtml: true });
+}
+
+window.tampilkanFormTambahKamus = tampilkanFormTambahKamus;
+window.renderDaftarKamus = renderDaftarKamus;
+window.tampilkanRelasiKamus = tampilkanRelasiKamus;
+window.muatKamusDariDrive = muatKamusDariDrive;
+window.simpanEntriKamusBaru = simpanEntriKamusBaru;
+window.verifikasiEntriKamusUI = verifikasiEntriKamusUI;
+window.eksporKamusPDF = eksporKamusPDF;

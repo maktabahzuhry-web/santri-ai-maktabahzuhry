@@ -26,6 +26,7 @@ const MZ_ALLOWED_ACTIONS = {
   ambilCatatanSantriDariDrive: true,
   simpanEntriKamusKeDrive: true,
   ambilDaftarKamusDariDrive: true,
+  verifikasiEntriKamusDrive: true,
 
 
   // === Fungsi Santri AI yang Sudah Ada ===
@@ -359,4 +360,22 @@ function ambilDaftarKamusDariDrive() {
   var daftar = [];
   try { daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || []; } catch (e) {}
   return { ok: true, total: daftar.length, entri: daftar };
+}
+
+function verifikasiEntriKamusDrive(idEntri) {
+  var folder = mzGetOrCreateSubFolder_("Kamus_Santri");
+  var iter = folder.getFilesByName("kamus_santri.json");
+  if (!iter.hasNext()) throw new Error("kamus_santri.json belum tersedia.");
+  var file = iter.next();
+  var daftar = JSON.parse(file.getBlob().getDataAsString("UTF-8")) || [];
+  var updated = false;
+  daftar.forEach(function(item) {
+    if (item.id === idEntri) {
+      item.status = "Terverifikasi";
+      item.diverifikasiPada = new Date().toISOString();
+      updated = true;
+    }
+  });
+  file.setContent(JSON.stringify(daftar, null, 2));
+  return { ok: true, updated: updated, idEntri: idEntri };
 }

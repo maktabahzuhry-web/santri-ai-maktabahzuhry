@@ -35,6 +35,7 @@
     "ambilCatatanSantriDariDrive",
     "simpanEntriKamusKeDrive",
     "ambilDaftarKamusDariDrive",
+    "verifikasiEntriKamusDrive",
     "simpanDokumenEditingKitab",
     "getKoleksiKitab",
     "getDaftarHalamanKitab",
