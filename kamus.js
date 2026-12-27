@@ -232,3 +232,97 @@ window.muatKamusDariDrive = muatKamusDariDrive;
 window.simpanEntriKamusBaru = simpanEntriKamusBaru;
 window.verifikasiEntriKamusUI = verifikasiEntriKamusUI;
 window.eksporKamusPDF = eksporKamusPDF;
+
+
+/* =========================================================
+   DRAWER KAMUS (MU'JAM) — BUKA LANGSUNG DI HALAMAN BACA
+   (Baca Kitab, Pencarian Ibarat, & Baca Arsip tanpa pindah halaman)
+========================================================= */
+function pastikanModalKamus() {
+  if (document.getElementById("mzKamusDrawerBackdrop")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "mzKamusDrawerBackdrop";
+  wrap.innerHTML =
+    '<div id="mzKamusDrawerPanel">' +
+    '  <div id="mzKamusDrawerHeader">' +
+    '    <h3>📖 MU\'JAM ZUHRY (KAMUS CEPAT)</h3>' +
+    '    <button type="button" class="start-button" style="width:auto!important;min-width:74px!important;height:34px!important;padding:0 12px!important;" onclick="tutupDrawerKamus()">Tutup ✕</button>' +
+    '  </div>' +
+    '  <div id="mzKamusDrawerBody"></div>' +
+    '</div>';
+  wrap.addEventListener("click", function(e) {
+    if (e.target === wrap) tutupDrawerKamus();
+  });
+  document.body.appendChild(wrap);
+}
+
+function bukaDrawerKamus(kataAwal) {
+  pastikanModalKamus();
+  const body = document.getElementById("mzKamusDrawerBody");
+  if (body && typeof window.MZAI_MODULES.kamus === "function") {
+    window.MZAI_MODULES.kamus(body);
+  }
+  let terpilih = String(kataAwal || "").trim();
+  if (!terpilih && window.getSelection) {
+    terpilih = String(window.getSelection().toString() || "").trim();
+  }
+  if (terpilih) {
+    const inp = document.getElementById("cariKamusInput");
+    if (inp) {
+      inp.value = terpilih;
+      if (typeof renderDaftarKamus === "function") renderDaftarKamus();
+    }
+  }
+  const modal = document.getElementById("mzKamusDrawerBackdrop");
+  if (modal) modal.classList.add("open");
+}
+
+function tutupDrawerKamus() {
+  const modal = document.getElementById("mzKamusDrawerBackdrop");
+  if (modal) modal.classList.remove("open");
+}
+
+window.bukaDrawerKamus = bukaDrawerKamus;
+window.tutupDrawerKamus = tutupDrawerKamus;
+
+// Otomatis pasang tombol "📖 Kamus / Mu'jam" di tampilan Baca Kitab, Ibarat, dan Arsip
+(function observeKamusButtons() {
+  if (window.__mzKamusBtnObserver) return;
+  function pasang() {
+    // 1. Di Ruang Baca Kitab (#mzReaderSantriBar)
+    const readerBar = document.getElementById("mzReaderSantriBar");
+    if (readerBar && !readerBar.querySelector(".mz-btn-kamus-inline")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "start-button mz-btn-kamus-inline";
+      btn.textContent = "🔎 Cari di Kamus";
+      btn.onclick = function() { bukaDrawerKamus(); };
+      readerBar.insertBefore(btn, readerBar.firstChild);
+    }
+    // 2. Di Pencarian Ibarat (#hasilIbarah / #hasilCariIbarat / #statusIbarah)
+    const ibarahArea = document.getElementById("hasilIbarah") || document.getElementById("statusIbarah") || document.getElementById("hasilPencarianIbarat");
+    if (ibarahArea && ibarahArea.parentNode && !document.getElementById("mzBtnKamusIbarah")) {
+      const b = document.createElement("button");
+      b.id = "mzBtnKamusIbarah";
+      b.type = "button";
+      b.className = "start-button mz-btn-kamus-inline";
+      b.style.cssText = "margin:8px 0!important;max-width:220px!important;";
+      b.textContent = "📖 Buka Mu'jam / Kamus";
+      b.onclick = function() { bukaDrawerKamus(); };
+      ibarahArea.parentNode.insertBefore(b, ibarahArea);
+    }
+    // 3. Di Baca Arsip (#bacaArsip)
+    const arsipBaca = document.getElementById("bacaArsip");
+    if (arsipBaca && arsipBaca.children.length > 0 && !arsipBaca.querySelector(".mz-btn-kamus-inline")) {
+      const ba = document.createElement("button");
+      ba.type = "button";
+      ba.className = "start-button mz-btn-kamus-inline";
+      ba.style.cssText = "margin:8px 0 8px 8px!important;max-width:220px!important;";
+      ba.textContent = "📖 Buka Mu'jam / Kamus";
+      ba.onclick = function() { bukaDrawerKamus(); };
+      arsipBaca.insertBefore(ba, arsipBaca.firstChild);
+    }
+  }
+  window.__mzKamusBtnObserver = new MutationObserver(pasang);
+  window.__mzKamusBtnObserver.observe(document.body, { childList: true, subtree: true });
+})();

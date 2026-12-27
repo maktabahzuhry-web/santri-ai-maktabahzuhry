@@ -161,6 +161,14 @@ window.MZAI_MODULES.penelitian = function(content) {
       </div>
     </div>
 
+    <div id="panelToggleRisetPro" class="question-box" style="margin-top:14px;">
+      <div class="mz-row-2">
+        <button id="btnBukaRisetProPenelitian" type="button" class="start-button" onclick="toggleRisetProDiPenelitian()">⚖️ Riset Pro, Sitasi &amp; Muqaranah 4 Mazhab</button>
+        <button type="button" class="start-button" onclick="if(typeof bukaDrawerKamus==='function') bukaDrawerKamus()">📖 Buka Mu'jam / Kamus</button>
+      </div>
+      <div id="wadahRisetProPenelitian" style="display:none;margin-top:12px;"></div>
+    </div>
+
   `;
 };
 
@@ -810,3 +818,17 @@ function simpanBahanKajianKeDrive() {
 window.jalankanOcrPenelitian = jalankanOcrPenelitian;
 window.jalankanPdfPenelitian = jalankanPdfPenelitian;
 window.simpanBahanKajianKeDrive = simpanBahanKajianKeDrive;
+
+function toggleRisetProDiPenelitian() {
+  const w = document.getElementById("wadahRisetProPenelitian");
+  if (!w) return;
+  if (w.style.display === "none") {
+    w.style.display = "block";
+    if (!w.innerHTML.trim() && window.MZAI_MODULES && typeof window.MZAI_MODULES.risetpro === "function") {
+      window.MZAI_MODULES.risetpro(w);
+    }
+  } else {
+    w.style.display = "none";
+  }
+}
+window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;

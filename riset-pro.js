@@ -256,27 +256,3 @@ window.ekstrakBentukDasarArab = ekstrakBentukDasarArab;
 window.jalankanNormalisasiAkar = jalankanNormalisasiAkar;
 window.simpanPanelisKustomUI = simpanPanelisKustomUI;
 
-// Pasang kartu pintasan otomatis ke Home Grid agar Mu'jam & Riset Pro langsung bisa dibuka
-(function pasangPintasanSuperApp() {
-  if (window.__mzSuperAppObserver) return;
-  function sisipkan() {
-    const grid = document.querySelector("#homeView .menu-grid, #homeView .agent-grid, .home-grid, #homeCards");
-    if (!grid || document.getElementById("mzCardKamusShortcut")) return;
-    const buatKartu = function(id, pageKey, judul, desc) {
-      const c = document.createElement("div");
-      c.id = id;
-      c.className = grid.firstElementChild ? grid.firstElementChild.className : "menu-card";
-      c.style.cursor = "pointer";
-      c.innerHTML = '<strong>' + judul + '</strong><p style="font-size:12px;margin-top:6px;opacity:.9;">' + desc + '</p>';
-      c.onclick = function() {
-        if (typeof openPage === "function") openPage(pageKey);
-      };
-      return c;
-    };
-    grid.appendChild(buatKartu("mzCardKamusShortcut", "kamus", "MU'JAM ZUHRY", "Kamus Digital, Akar Kata & Knowledge Graph"));
-    grid.appendChild(buatKartu("mzCardRisetProShortcut", "risetpro", "RISET PRO & MUQARANAH", "Sitasi, 4 Mazhab, Batch OCR & Panelis Kustom"));
-  }
-  window.__mzSuperAppObserver = new MutationObserver(sisipkan);
-  window.__mzSuperAppObserver.observe(document.body, { childList: true, subtree: true });
-  setTimeout(sisipkan, 500);
-})();
