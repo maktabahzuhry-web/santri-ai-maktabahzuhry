@@ -1,0 +1,144 @@
+/* =====================================================================
+   SANTRI AI — SINKRONISASI 4 TEMA (Jawa, Arab, Digital, Kreator)
+   Ringan (murni CSS), modern, dan otomatis menyesuaikan seluruh panel
+   baru: OCR Maktabah/Arsip/Penelitian, Bahtsul Audio Bar, Mu'jam Zuhry,
+   Riset Pro, Muqaranah, & Reader Santri Bar.
+===================================================================== */
+
+/* Variabel dasar yang mengikuti 4 tema */
+:root,
+body[data-theme="jawa"] {
+  --mz-surface: linear-gradient(180deg, rgba(94, 56, 23, 0.90), rgba(55, 29, 10, 0.94));
+  --mz-surface-soft: rgba(231, 210, 174, 0.14);
+  --mz-border: rgba(212, 168, 96, 0.55);
+  --mz-text: #f7ebd4;
+  --mz-accent: #e8c47a;
+  --mz-input-bg: rgba(34, 17, 5, 0.72);
+  --mz-input-text: #f9eed9;
+  --mz-btn-bg: linear-gradient(135deg, #c69244, #8b5c22);
+  --mz-btn-text: #fff9ee;
+  --mz-shadow: 0 8px 24px rgba(24, 11, 2, 0.35);
+}
+
+body[data-theme="arab"] {
+  --mz-surface: linear-gradient(180deg, rgba(255, 246, 228, 0.94), rgba(241, 216, 174, 0.96));
+  --mz-surface-soft: rgba(196, 136, 52, 0.10);
+  --mz-border: rgba(186, 124, 42, 0.65);
+  --mz-text: #2a1406;
+  --mz-accent: #8c5218;
+  --mz-input-bg: #fffaf0;
+  --mz-input-text: #241205;
+  --mz-btn-bg: linear-gradient(135deg, #c89139, #8d5c18);
+  --mz-btn-text: #fffaf0;
+  --mz-shadow: 0 8px 22px rgba(120, 72, 16, 0.18);
+}
+
+body[data-theme="digital"] {
+  --mz-surface: linear-gradient(180deg, rgba(10, 32, 48, 0.92), rgba(6, 20, 34, 0.96));
+  --mz-surface-soft: rgba(56, 189, 248, 0.08);
+  --mz-border: rgba(56, 189, 248, 0.48);
+  --mz-text: #e6f4ff;
+  --mz-accent: #56ccf2;
+  --mz-input-bg: rgba(4, 14, 24, 0.78);
+  --mz-input-text: #e6f4ff;
+  --mz-btn-bg: linear-gradient(135deg, #0ea5e9, #0369a1);
+  --mz-btn-text: #ffffff;
+  --mz-shadow: 0 8px 26px rgba(2, 132, 199, 0.22);
+}
+
+body[data-theme="kreator"] {
+  --mz-surface: linear-gradient(180deg, rgba(13, 56, 44, 0.92), rgba(6, 32, 25, 0.96));
+  --mz-surface-soft: rgba(228, 199, 134, 0.08);
+  --mz-border: rgba(228, 199, 134, 0.52);
+  --mz-text: #f5f0e5;
+  --mz-accent: #e4c786;
+  --mz-input-bg: rgba(4, 22, 17, 0.74);
+  --mz-input-text: #f5f0e5;
+  --mz-btn-bg: linear-gradient(135deg, #c9a453, #8f6d29);
+  --mz-btn-text: #0f261e;
+  --mz-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+/* Terapkan ke seluruh panel modern & baru agar seragam di 4 tema */
+#panelOcrKitabMaktabah,
+#panelBahanKajianOCR,
+#panelKontrolAudioBahtsul,
+#mzReaderSantriBar,
+#knowledgeGraphKamus,
+#formTambahKamusWrap,
+#pageContent .question-box {
+  background: var(--mz-surface) !important;
+  border: 1px solid var(--mz-border) !important;
+  color: var(--mz-text) !important;
+  box-shadow: var(--mz-shadow) !important;
+  border-radius: 14px !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+#panelOcrKitabMaktabah label,
+#panelBahanKajianOCR label,
+#panelKontrolAudioBahtsul strong,
+#knowledgeGraphKamus strong,
+#formTambahKamusWrap strong {
+  color: var(--mz-accent) !important;
+}
+
+#panelOcrKitabMaktabah input:not([type="file"]):not([type="checkbox"]),
+#panelOcrKitabMaktabah textarea,
+#panelOcrKitabMaktabah select,
+#panelBahanKajianOCR input:not([type="file"]),
+#panelBahanKajianOCR textarea,
+#panelBahanKajianOCR select,
+#pageContent #hasilOcrArsip,
+#pageContent #ocrJudulArsip,
+#pageContent #ocrKategoriArsip,
+#pageContent #cariKamusInput,
+#pageContent #filterFanKamus,
+#pageContent #formTambahKamusWrap input,
+#pageContent #formTambahKamusWrap select,
+#pageContent #mzPeranPengguna,
+#pageContent #citJudul, #pageContent #citPengarang, #pageContent #citKota,
+#pageContent #citPenerbit, #pageContent #citTahun, #pageContent #citJuzHal,
+#pageContent #hasilSitasi,
+#pageContent #muqTopik, #pageContent #muqSyafii, #pageContent #muqHanafi,
+#pageContent #muqMaliki, #pageContent #muqHanbali,
+#pageContent #batchJudulKitab, #pageContent #inputCekAkar,
+#pageContent #pnlNama, #pageContent #pnlFokus, #pageContent #pnlPitch {
+  background: var(--mz-input-bg) !important;
+  color: var(--mz-input-text) !important;
+  border: 1px solid var(--mz-border) !important;
+  border-radius: 10px !important;
+}
+
+#panelOcrKitabMaktabah .start-button,
+#panelBahanKajianOCR .start-button,
+#panelKontrolAudioBahtsul .start-button,
+#mzReaderSantriBar .start-button {
+  background: var(--mz-btn-bg) !important;
+  color: var(--mz-btn-text) !important;
+  border: 1px solid var(--mz-border) !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+
+#panelOcrKitabMaktabah .start-button:active,
+#panelBahanKajianOCR .start-button:active,
+#panelKontrolAudioBahtsul .start-button:active,
+#mzReaderSantriBar .start-button:active {
+  transform: scale(0.97);
+}
+
+/* Status text mengikuti aksen tema */
+#statusOcrKitab,
+#statusOcrArsip,
+#statusOcrPenelitian,
+#statusAudioBahtsul,
+#statusKamus,
+#statusSitasi,
+#statusMuqaranah,
+#statusBatchOcr,
+#hasilCekAkar,
+#statusPanelisKustom {
+  color: var(--mz-accent) !important;
+}
