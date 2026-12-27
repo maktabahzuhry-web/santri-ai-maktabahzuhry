@@ -1,103 +1,99 @@
 /* =====================================================================
-   SANTRI AI — PREMIUM 5-STAR DESIGN SYSTEM (v7)
+   SANTRI AI — PRECISION GRID & 4-THEME SYNC (v8)
+   - Zero ragged buttons: semua baris tombol presisi rata kanan-kiri (CSS Grid)
+   - Seluruh panel baru 100% mengikuti 4 tema: Jawa, Arab, Digital, Kreator
    - Font modern: Plus Jakarta Sans (UI), Cinzel (Judul), Amiri (Arab)
-   - Sistem tombol presisi, seragam, tidak kepanjangan, rata kanan-kiri
-   - Tersinkron otomatis di 4 tema: Jawa, Arab, Digital, Kreator
-   - Ringan (murni CSS), responsif HP & Desktop
 ===================================================================== */
 
+/* ===== TEMA 1: JAWA (Kayu Jati Cokelat Hangat & Emas Keraton) ===== */
 :root,
 body[data-theme="jawa"] {
-  --mz-surface: linear-gradient(165deg, rgba(96, 57, 24, 0.93), rgba(49, 25, 8, 0.96));
-  --mz-card-bg: linear-gradient(165deg, rgba(84, 48, 19, 0.88), rgba(44, 22, 7, 0.92));
-  --mz-border: rgba(218, 174, 102, 0.45);
-  --mz-border-strong: rgba(235, 196, 122, 0.72);
-  --mz-text: #f8edd8;
-  --mz-muted: rgba(248, 237, 216, 0.78);
+  --mz-surface: linear-gradient(165deg, rgba(92, 52, 20, 0.94), rgba(46, 24, 7, 0.97));
+  --mz-card-bg: linear-gradient(165deg, rgba(80, 44, 16, 0.90), rgba(42, 20, 6, 0.94));
+  --mz-border: rgba(218, 174, 102, 0.50);
+  --mz-border-strong: #e8c47a;
+  --mz-text: #f9eed9;
   --mz-accent: #f0cf88;
-  --mz-input-bg: rgba(28, 14, 4, 0.72);
-  --mz-input-text: #faf0de;
-  --mz-btn-bg: linear-gradient(135deg, #d39f4e, #986626);
-  --mz-btn-hover: linear-gradient(135deg, #e0af60, #ab742e);
-  --mz-btn-text: #fffaf0;
-  --mz-focus-ring: rgba(240, 207, 136, 0.28);
-  --mz-shadow: 0 10px 28px rgba(18, 8, 1, 0.36), inset 0 1px 0 rgba(255, 240, 200, 0.12);
+  --mz-input-bg: rgba(26, 12, 3, 0.78);
+  --mz-input-text: #fbf2e1;
+  --mz-btn-bg: linear-gradient(135deg, #c99242, #8c5a1e);
+  --mz-btn-hover: linear-gradient(135deg, #dca452, #a16a26);
+  --mz-btn-text: #fff9ee;
+  --mz-focus-ring: rgba(240, 207, 136, 0.30);
+  --mz-shadow: 0 8px 24px rgba(18, 8, 1, 0.38), inset 0 1px 0 rgba(255, 240, 200, 0.14);
 }
 
+/* ===== TEMA 2: ARAB (Krem Parchment Terang & Emas Klasik) ===== */
 body[data-theme="arab"] {
-  --mz-surface: linear-gradient(165deg, rgba(255, 248, 234, 0.96), rgba(242, 220, 180, 0.97));
-  --mz-card-bg: linear-gradient(165deg, rgba(255, 251, 242, 0.94), rgba(244, 225, 190, 0.96));
-  --mz-border: rgba(186, 128, 48, 0.48);
-  --mz-border-strong: rgba(164, 104, 28, 0.78);
+  --mz-surface: linear-gradient(165deg, rgba(255, 248, 232, 0.97), rgba(241, 217, 174, 0.98));
+  --mz-card-bg: linear-gradient(165deg, rgba(255, 251, 242, 0.95), rgba(244, 224, 188, 0.97));
+  --mz-border: rgba(182, 120, 42, 0.55);
+  --mz-border-strong: #9c5b16;
   --mz-text: #2a1406;
-  --mz-muted: rgba(42, 20, 6, 0.72);
-  --mz-accent: #8f5014;
+  --mz-accent: #8a4b12;
   --mz-input-bg: #fffdf7;
   --mz-input-text: #241205;
-  --mz-btn-bg: linear-gradient(135deg, #cf963c, #946018);
-  --mz-btn-hover: linear-gradient(135deg, #dda448, #a66d1f);
+  --mz-btn-bg: linear-gradient(135deg, #cb9138, #8e5a16);
+  --mz-btn-hover: linear-gradient(135deg, #daa148, #a4691c);
   --mz-btn-text: #fffaf0;
-  --mz-focus-ring: rgba(186, 124, 42, 0.22);
-  --mz-shadow: 0 10px 26px rgba(120, 72, 16, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --mz-focus-ring: rgba(186, 124, 42, 0.24);
+  --mz-shadow: 0 8px 22px rgba(120, 72, 16, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.80);
 }
 
+/* ===== TEMA 3: DIGITAL (Emerald-Gold Maktabah atau Cyber Slate Selaras) ===== */
 body[data-theme="digital"] {
-  --mz-surface: linear-gradient(165deg, rgba(11, 35, 54, 0.94), rgba(6, 20, 34, 0.97));
-  --mz-card-bg: linear-gradient(165deg, rgba(14, 42, 64, 0.90), rgba(7, 24, 40, 0.94));
-  --mz-border: rgba(56, 189, 248, 0.36);
-  --mz-border-strong: rgba(103, 214, 255, 0.68);
-  --mz-text: #eaf6ff;
-  --mz-muted: rgba(230, 244, 255, 0.74);
-  --mz-accent: #5ed0fa;
-  --mz-input-bg: rgba(4, 15, 26, 0.80);
-  --mz-input-text: #eaf6ff;
-  --mz-btn-bg: linear-gradient(135deg, #0ea5e9, #0369a1);
-  --mz-btn-hover: linear-gradient(135deg, #38bdf8, #0284c7);
-  --mz-btn-text: #ffffff;
-  --mz-focus-ring: rgba(56, 189, 248, 0.26);
-  --mz-shadow: 0 10px 30px rgba(2, 12, 24, 0.45), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+  --mz-surface: linear-gradient(165deg, rgba(8, 38, 36, 0.94), rgba(5, 22, 26, 0.97));
+  --mz-card-bg: linear-gradient(165deg, rgba(11, 46, 42, 0.90), rgba(6, 28, 30, 0.94));
+  --mz-border: rgba(56, 224, 164, 0.36);
+  --mz-border-strong: rgba(228, 199, 134, 0.72);
+  --mz-text: #eaf6f2;
+  --mz-accent: #e8cb88;
+  --mz-input-bg: rgba(3, 18, 16, 0.82);
+  --mz-input-text: #eef9f5;
+  --mz-btn-bg: linear-gradient(135deg, #167a5c, #0d4d3a);
+  --mz-btn-hover: linear-gradient(135deg, #1f9470, #116249);
+  --mz-btn-text: #f8f1df;
+  --mz-focus-ring: rgba(56, 224, 164, 0.24);
+  --mz-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(228, 199, 134, 0.12);
 }
 
+/* ===== TEMA 4: KREATOR (Hijau Zamrud Mewah & Emas Royal) ===== */
 body[data-theme="kreator"] {
   --mz-surface: linear-gradient(165deg, rgba(14, 58, 45, 0.94), rgba(6, 31, 24, 0.97));
   --mz-card-bg: linear-gradient(165deg, rgba(17, 66, 51, 0.90), rgba(8, 36, 28, 0.94));
-  --mz-border: rgba(228, 199, 134, 0.38);
-  --mz-border-strong: rgba(238, 212, 148, 0.72);
+  --mz-border: rgba(228, 199, 134, 0.44);
+  --mz-border-strong: #f0d48c;
   --mz-text: #f6f1e6;
-  --mz-muted: rgba(246, 241, 230, 0.76);
   --mz-accent: #e8cb88;
-  --mz-input-bg: rgba(4, 21, 16, 0.76);
+  --mz-input-bg: rgba(4, 21, 16, 0.80);
   --mz-input-text: #f6f1e6;
   --mz-btn-bg: linear-gradient(135deg, #d1aa56, #96722a);
-  --mz-btn-hover: linear-gradient(135deg, #dfb968, #a98132);
+  --mz-btn-hover: linear-gradient(135deg, #e0ba69, #aa8232);
   --mz-btn-text: #10281f;
-  --mz-focus-ring: rgba(228, 199, 134, 0.26);
-  --mz-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(245, 224, 170, 0.12);
+  --mz-focus-ring: rgba(228, 199, 134, 0.28);
+  --mz-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(245, 224, 170, 0.14);
 }
 
 /* ===== TIPOGRAFI PREMIUM ===== */
 body {
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
-
 .bahtsul-header h2,
 #pageContent h2,
 #pageContent h3 {
   font-family: "Cinzel", Georgia, serif !important;
   letter-spacing: 0.6px;
 }
-
 [dir="rtl"],
 .arab,
 #isiHalamanArab,
 #hasilOcrKitab {
   font-family: "Amiri", "Traditional Arabic", serif !important;
-  line-height: 2.15 !important;
+  line-height: 2.1 !important;
 }
 
-/* ===== KARTU & PANEL MODERN ===== */
+/* ===== KARTU & PANEL SERAGAM ===== */
 #panelOcrKitabMaktabah,
 #panelBahanKajianOCR,
 #panelKontrolAudioBahtsul,
@@ -109,153 +105,24 @@ body {
   border: 1px solid var(--mz-border) !important;
   color: var(--mz-text) !important;
   box-shadow: var(--mz-shadow) !important;
-  border-radius: 16px !important;
+  border-radius: 14px !important;
   padding: 18px !important;
   box-sizing: border-box !important;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  width: 100% !important;
 }
 
 #pageContent .agent-card {
   background: var(--mz-card-bg);
   border: 1px solid var(--mz-border);
-  border-radius: 14px !important;
+  border-radius: 12px !important;
   box-shadow: var(--mz-shadow);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-#pageContent .agent-card:hover {
-  border-color: var(--mz-border-strong);
-  transform: translateY(-2px);
-}
-
-#panelOcrKitabMaktabah label,
-#panelBahanKajianOCR label,
+#panelOcrKitabMaktabah label:not(.start-button),
+#panelBahanKajianOCR label:not(.start-button),
 #panelKontrolAudioBahtsul strong,
 #knowledgeGraphKamus strong,
-#formTambahKamusWrap strong {
-  color: var(--mz-accent) !important;
-}
-
-/* ===== INPUT & TEXTAREA PRESISI ===== */
-#pageContent input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-#pageContent textarea,
-#pageContent select {
-  font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-  background: var(--mz-input-bg) !important;
-  color: var(--mz-input-text) !important;
-  border: 1px solid var(--mz-border) !important;
-  border-radius: 10px !important;
-  padding: 10px 13px;
-  box-sizing: border-box !important;
-  outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-#pageContent input:focus,
-#pageContent textarea:focus,
-#pageContent select:focus {
-  border-color: var(--mz-border-strong) !important;
-  box-shadow: 0 0 0 3px var(--mz-focus-ring) !important;
-}
-
-/* ===== SISTEM TOMBOL PRESISI, SERAGAM & TIDAK KEPANJANGAN ===== */
-#pageContent .start-button,
-#panelOcrKitabMaktabah .start-button,
-#panelBahanKajianOCR .start-button,
-#panelKontrolAudioBahtsul .start-button,
-#mzReaderSantriBar .start-button,
-#pageContent .agent-card .start-button {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  width: auto !important;
-  max-width: 280px !important;
-  min-width: 112px !important;
-  min-height: 38px !important;
-  padding: 8px 16px !important;
-  margin: 0 !important;
-  border-radius: 10px !important;
-  border: 1px solid var(--mz-border-strong) !important;
-  background: var(--mz-btn-bg) !important;
-  color: var(--mz-btn-text) !important;
-  font-family: "Plus Jakarta Sans", sans-serif !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.25px !important;
-  line-height: 1.25 !important;
-  text-align: center !important;
-  white-space: nowrap !important;
-  cursor: pointer !important;
-  box-sizing: border-box !important;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
-  transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.16s ease !important;
-}
-
-#pageContent .start-button:hover,
-#panelOcrKitabMaktabah .start-button:hover,
-#panelBahanKajianOCR .start-button:hover,
-#panelKontrolAudioBahtsul .start-button:hover,
-#mzReaderSantriBar .start-button:hover {
-  background: var(--mz-btn-hover) !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-}
-
-#pageContent .start-button:active,
-#panelOcrKitabMaktabah .start-button:active,
-#panelBahanKajianOCR .start-button:active,
-#panelKontrolAudioBahtsul .start-button:active,
-#mzReaderSantriBar .start-button:active {
-  transform: scale(0.97) !important;
-}
-
-#pageContent .start-button:disabled {
-  opacity: 0.62 !important;
-  cursor: not-allowed !important;
-  transform: none !important;
-}
-
-/* Tombol aksi tunggal di bawah input pencarian tetap rapi & centered, bukan full 100% */
-#pageContent .question-box > .start-button {
-  margin-top: 12px !important;
-  min-width: 156px !important;
-}
-
-/* Grid tombol aksi multi-tombol: rata kanan-kiri, rapi, tinggi seragam */
-#panelOcrKitabMaktabah div[style*="display:flex"],
-#panelBahanKajianOCR div[style*="display:flex"],
-#panelKontrolAudioBahtsul div[style*="display:flex"],
-#mzReaderSantriBar {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 8px !important;
-}
-
-/* Pada layar HP: 2 kolom presisi rata kanan-kiri */
-@media (max-width: 600px) {
-  #panelOcrKitabMaktabah .start-button,
-  #panelBahanKajianOCR .start-button,
-  #panelKontrolAudioBahtsul .start-button,
-  #mzReaderSantriBar .start-button {
-    flex: 1 1 calc(50% - 8px) !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    font-size: 12px !important;
-    padding: 9px 10px !important;
-    white-space: normal !important;
-  }
-  #pageContent .question-box > .start-button {
-    width: auto !important;
-    min-width: 148px !important;
-  }
-}
-
-/* ===== STATUS TEXT ===== */
+#formTambahKamusWrap strong,
 #statusOcrKitab,
 #statusOcrArsip,
 #statusOcrPenelitian,
@@ -267,6 +134,137 @@ body {
 #hasilCekAkar,
 #statusPanelisKustom {
   color: var(--mz-accent) !important;
+}
+
+/* ===== INPUT & TEXTAREA ===== */
+#pageContent input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+#pageContent textarea,
+#pageContent select {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  background: var(--mz-input-bg) !important;
+  color: var(--mz-input-text) !important;
+  border: 1px solid var(--mz-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 13px !important;
+  box-sizing: border-box !important;
+  outline: none;
+  margin: 0 !important;
+}
+#pageContent input:focus,
+#pageContent textarea:focus,
+#pageContent select:focus {
+  border-color: var(--mz-border-strong) !important;
+  box-shadow: 0 0 0 3px var(--mz-focus-ring) !important;
+}
+
+/* ===== BARIS TOMBOL PRESISI RATA KANAN-KIRI (CSS GRID) ===== */
+.mz-row-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 8px 0 10px !important;
+  box-sizing: border-box !important;
+}
+/* Input judul + halaman di dalam .mz-row-2 */
+#panelOcrKitabMaktabah > .mz-row-2:first-of-type {
+  grid-template-columns: 1fr 120px !important;
+}
+.mz-row-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 8px 0 10px !important;
+  box-sizing: border-box !important;
+}
+.mz-row-auto {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 8px 0 10px !important;
+  box-sizing: border-box !important;
+}
+
+/* ===== SEMUA TOMBOL DI DALAM GRID: RATA, SAMA TINGGI, PRESISI ===== */
+.mz-row-2 .start-button,
+.mz-row-4 .start-button,
+.mz-row-auto .start-button,
+#mzReaderSantriBar .start-button,
+#panelOcrKitabMaktabah .start-button,
+#panelBahanKajianOCR .start-button,
+#panelKontrolAudioBahtsul .start-button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--mz-border-strong) !important;
+  background: var(--mz-btn-bg) !important;
+  color: var(--mz-btn-text) !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
   font-size: 12.5px !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  transition: transform 0.14s ease, filter 0.15s ease !important;
+}
+
+#mzReaderSantriBar {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
+  gap: 8px !important;
+  padding: 10px !important;
+}
+
+.mz-row-2 .start-button:hover,
+.mz-row-4 .start-button:hover,
+.mz-row-auto .start-button:hover,
+#mzReaderSantriBar .start-button:hover,
+#panelOcrKitabMaktabah .start-button:hover,
+#panelBahanKajianOCR .start-button:hover,
+#panelKontrolAudioBahtsul .start-button:hover {
+  background: var(--mz-btn-hover) !important;
+  transform: translateY(-1px) !important;
+}
+
+.mz-row-2 .start-button:active,
+.mz-row-4 .start-button:active,
+.mz-row-auto .start-button:active {
+  transform: scale(0.98) !important;
+}
+
+/* Responsif Tablet & HP: 4 tombol otomatis jadi 2x2 presisi rata kanan-kiri */
+@media (max-width: 780px) {
+  .mz-row-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .mz-row-2 .start-button,
+  .mz-row-4 .start-button,
+  .mz-row-auto .start-button {
+    font-size: 12px !important;
+    height: 42px !important;
+    white-space: normal !important;
+    padding: 4px 8px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  #panelOcrKitabMaktabah > .mz-row-2:first-of-type {
+    grid-template-columns: 1fr 90px !important;
+  }
 }

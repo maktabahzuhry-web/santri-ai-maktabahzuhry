@@ -43,7 +43,7 @@ window.MZAI_MODULES.risetpro = function(content) {
         <input id="citTahun" placeholder="Tahun Terbit" style="padding:9px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.35);">
         <input id="citJuzHal" placeholder="Juz &amp; Halaman (mis. 1 / 45)" style="padding:9px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.35);">
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <div class="mz-row-4">
         <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="buatSitasiFormat('pesantren')">Footnote Pesantren</button>
         <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="buatSitasiFormat('apa')">APA 7th</button>
         <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="buatSitasiFormat('chicago')">Chicago / Turabian</button>
@@ -63,7 +63,7 @@ window.MZAI_MODULES.risetpro = function(content) {
         <div><label style="font-size:12px;color:var(--gold);">Mazhab Maliki</label><textarea id="muqMaliki" placeholder="Ibarat & pendapat Maliki..." style="width:100%;min-height:110px;padding:8px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.3);"></textarea></div>
         <div><label style="font-size:12px;color:var(--gold);">Mazhab Hanbali</label><textarea id="muqHanbali" placeholder="Ibarat & pendapat Hanbali..." style="width:100%;min-height:110px;padding:8px;border-radius:8px;background:rgba(0,0,0,.3);color:#f5f0e5;border:1px solid rgba(228,199,134,.3);"></textarea></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <div class="mz-row-4">
         <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="simpanMuqaranahKeDriveUI()">☁️ Simpan ke Drive (JSON)</button>
         <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="eksporMuqaranahPDF()">📄 Cetak / PDF Perbandingan</button>
       </div>
