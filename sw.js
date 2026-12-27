@@ -1,7 +1,8 @@
-const CACHE_NAME = "santri-ai-v1";
+const CACHE_NAME = "santri-ai-v2";
 const ASSETS = [
   "./",
   "./index.html",
+  "./editor-tools.js",
   "./api-bridge.js",
   "./maktabah.js",
   "./ibarah.js",
@@ -28,12 +29,9 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  // Lewatkan request API (POST / eksternal) langsung ke jaringan
   if (event.request.method !== "GET" || !event.request.url.startsWith(self.location.origin)) {
     return;
   }
-
-  // Network-First: selalu ambil versi terbaru dari server, fallback ke cache jika offline
   event.respondWith(
     fetch(event.request)
       .then((response) => {
