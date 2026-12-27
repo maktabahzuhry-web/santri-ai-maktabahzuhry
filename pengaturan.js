@@ -1,0 +1,809 @@
+/* =========================================================
+   MODUL 06: PENGATURAN SISTEM, AI, TAMPILAN & KEILMUAN
+========================================================= */
+(function injectStylePengaturan() {
+  if (document.getElementById("mzai-style-pengaturan")) return;
+  const style = document.createElement("style");
+  style.id = "mzai-style-pengaturan";
+  style.textContent = `
+    .auth-page {
+      width: min(460px, 92%);
+      margin: 25px auto 55px;
+      padding: 28px 25px;
+      border: 1px solid rgba(228,199,134,.45);
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(229,239,221,.15), rgba(4,49,35,.78), rgba(2,20,16,.86));
+      backdrop-filter: blur(18px);
+      box-shadow: 0 20px 45px rgba(0,0,0,.45), inset 0 1px 2px rgba(255,255,255,.2);
+    }
+    .auth-title { color: var(--gold); font-family: 'Cinzel', serif; text-align: center; font-size: 21px; margin: 0 0 8px; }
+    .auth-description { color: #d4ded4; font-size: 12px; text-align: center; line-height: 1.8; margin-bottom: 24px; }
+    .auth-page label { display: block; color: var(--gold); font-size: 12px; margin: 15px 0 7px; }
+    .auth-page input {
+      width: 100%; padding: 13px; border: 1px solid rgba(228,199,134,.35); border-radius: 10px;
+      background: rgba(0,15,11,.55); color: white; font-family: inherit; font-size: 14px; outline: none;
+    }
+    .auth-page input:focus { border-color: var(--gold); box-shadow: 0 0 12px rgba(228,199,134,.15); }
+    .auth-switch { margin-top: 20px; text-align: center; color: #e5d8b9; font-size: 12px; }
+    .auth-switch button { border: none; background: none; color: var(--gold); font-weight: 700; cursor: pointer; }
+    .auth-brand { text-align: center; padding: 30px 15px 10px; }
+    .auth-brand img { width: 85px; height: 85px; object-fit: contain; }
+    .auth-brand p { max-width: 600px; margin: 15px auto; color: #e1e8df; font-size: 12px; line-height: 1.9; }
+
+    .mzai-control { display: flex; flex-direction: column; gap: 17px; width: 100%; }
+    .mzai-panel {
+      width: 100%; box-sizing: border-box; padding: 17px;
+      border: 1px solid rgba(228,199,134,.32); border-radius: 15px;
+      background: rgba(5,32,25,.66); backdrop-filter: blur(12px);
+      box-shadow: 0 5px 18px rgba(0,0,0,.12);
+    }
+    .mzai-section-title { color: var(--gold); font-family: 'Cinzel',serif; font-size: 15px; font-weight: 700; margin: 0 0 5px; letter-spacing: .7px; }
+    .mzai-section-desc { font-size: 11px; line-height: 1.6; opacity: .75; margin: 0 0 14px; }
+    .mzai-grid-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; width: 100%; }
+    .mzai-provider-card {
+      min-width: 0; box-sizing: border-box; padding: 10px 7px;
+      border: 1px solid rgba(228,199,134,.24); border-radius: 11px;
+      background: rgba(255,255,255,.045); display: flex; flex-direction: column; gap: 7px;
+    }
+    .mzai-provider-head { display: flex; justify-content: space-between; align-items: center; gap: 3px; }
+    .mzai-provider-icon { color: var(--gold); font-size: 19px; }
+    .mzai-provider-card strong { font-size: 11px; line-height: 1.4; min-height: 30px; overflow-wrap: anywhere; }
+    .mzai-provider-card small { font-size: 9px; opacity: .65; }
+    .mzai-provider-card input[type="text"] {
+      width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 5px;
+      border-radius: 6px; border: 1px solid rgba(228,199,134,.25); background: rgba(0,0,0,.2); color: inherit; font-size: 9px;
+    }
+    .mzai-switch { position: relative; display: inline-block; width: 29px; height: 16px; flex-shrink: 0; }
+    .mzai-switch input { opacity: 0; width: 0; height: 0; }
+    .mzai-slider { position: absolute; cursor: pointer; inset: 0; background: #555; border-radius: 20px; transition: .25s; }
+    .mzai-slider:before { content: ""; position: absolute; width: 10px; height: 10px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: .25s; }
+    .mzai-switch input:checked + .mzai-slider { background: #b99a61; }
+    .mzai-switch input:checked + .mzai-slider:before { transform: translateX(13px); }
+    .mzai-companion-card {
+      min-width: 0; text-align: center; padding: 12px 4px;
+      border: 1px solid rgba(228,199,134,.25); border-radius: 10px; background: rgba(255,255,255,.045);
+    }
+    .mzai-companion-card span { display: block; color: var(--gold); font-size: 19px; margin-bottom: 5px; }
+    .mzai-companion-card strong { display: block; font-size: 10px; line-height: 1.4; }
+    .mzai-companion-card select {
+      width: 100%; box-sizing: border-box; margin-top: 8px; padding: 7px 2px; font-size: 9px;
+      border-radius: 6px; color: inherit; background: #12382d; border: 1px solid rgba(228,199,134,.3);
+    }
+    .mzai-model-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mzai-model-field { display: flex; flex-direction: column; gap: 6px; }
+    .mzai-model-field label { font-size: 11px; font-weight: 600; }
+    .mzai-model-field select {
+      width: 100%; box-sizing: border-box; padding: 10px; border-radius: 7px;
+      color: inherit; background: #12382d; border: 1px solid rgba(228,199,134,.3); font-size: 11px;
+    }
+    .mzai-agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .mzai-agent-card {
+      min-width: 0; box-sizing: border-box; padding: 13px;
+      border: 1px solid rgba(228,199,134,.25); border-radius: 11px; background: rgba(255,255,255,.045);
+    }
+    .mzai-agent-number { color: var(--gold); font-size: 9px; letter-spacing: 1px; margin-bottom: 5px; }
+    .mzai-agent-card h4 { margin: 0 0 4px; font-family: 'Cinzel',serif; font-size: 16px; color: var(--gold); }
+    .mzai-agent-card strong { font-size: 10px; }
+    .mzai-agent-card p { font-size: 10px; line-height: 1.6; opacity: .8; margin: 7px 0 0; }
+    .mzai-save {
+      width: 100%; padding: 13px; border: 1px solid var(--gold); border-radius: 9px;
+      background: linear-gradient(135deg,#b99a61,#e4c786); color: #10251d; font-weight: 800; letter-spacing: 1px; font-size: 12px; cursor: pointer;
+    }
+    .mzai-status { font-size: 11px; text-align: center; margin-top: 9px; color: var(--gold); }
+
+    .mzt-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .mzt-theme-card {
+      min-width: 0; overflow: hidden; border: 1px solid rgba(228,199,134,.3);
+      border-radius: 13px; background: rgba(5,32,25,.65); padding: 8px; text-align: center;
+    }
+    .mzt-theme-preview { height: 105px; border-radius: 9px; margin-bottom: 9px; position: relative; overflow: hidden; }
+    .mzt-preview-digital { background: radial-gradient(circle at 75% 20%, #527b55, transparent 40%), linear-gradient(135deg,#061c16,#0a3429 65%,#b99a61); }
+    .mzt-preview-jawa { background: radial-gradient(ellipse at 50% 15%,#f7e9c7,transparent 55%), linear-gradient(145deg,#d9d0ad,#83966b 55%,#425b3d); }
+    .mzt-preview-arab { background: radial-gradient(circle at 70% 20%,#d5a66c,transparent 35%), linear-gradient(145deg,#211912,#493326 60%,#98704b); }
+    .mzt-preview-panel {
+      position: absolute; left: 12%; right: 12%; bottom: 12px; height: 32px;
+      border-radius: 6px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.16); backdrop-filter: blur(5px);
+    }
+    .mzt-theme-card h4 { font-size: 10px; line-height: 1.5; min-height: 30px; margin: 5px 0; color: var(--gold); }
+    .mzt-theme-card p { font-size: 9px; line-height: 1.5; min-height: 40px; opacity: .75; margin: 4px 0 9px; }
+    .mzt-theme-button {
+      width: 100%; padding: 9px 3px; border: 1px solid var(--gold); border-radius: 7px;
+      background: transparent; color: var(--gold); font-size: 9px; font-weight: 700; cursor: pointer;
+    }
+    .mzt-theme-card.active { border: 2px solid var(--gold); background: rgba(228,199,134,.09); }
+    .mzt-theme-card.active .mzt-theme-button { background: var(--gold); color: #10251d; }
+    .mzt-theme-status { padding: 12px; border: 1px solid rgba(228,199,134,.25); border-radius: 9px; color: var(--gold); font-size: 11px; text-align: center; }
+
+    .mzb-background-preview {
+      width: 100%; min-height: 150px; border: 1px dashed rgba(228,199,134,.5);
+      border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.04);
+      display: flex; align-items: center; justify-content: center; text-align: center;
+    }
+    .mzb-background-actions, .mzc-color-actions, .mzai-panel .mzt-actions {
+      display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; width: 100% !important; margin-top: 15px !important;
+    }
+    .mzb-btn-reset {
+      width: 100%; height: 42px; border-radius: 7px; font-size: 10px; font-weight: 700;
+      color: #d8c9a9 !important; background: rgba(255,255,255,.035) !important; border: 1px solid rgba(228,199,134,.35) !important; cursor: pointer;
+    }
+    .mzc-color-grid, .mzt-size-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+    .mzc-setting-item, .mzt-size-card {
+      min-width: 0; padding: 11px; border: 1px solid rgba(228,199,134,.28); border-radius: 12px; background: rgba(5,32,25,.55);
+    }
+    .mzc-setting-item label, .mzt-size-card > label { display: block; font-size: 10px; font-weight: 700; margin-bottom: 8px; color: var(--gold); }
+    .mzc-color-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mzc-color-pair input[type="color"], .mzt-size-card input[type="color"] { width: 100%; height: 34px; padding: 2px; border-radius: 7px; border: 1px solid rgba(228,199,134,.28); background: transparent; }
+    .mzt-size-card select { width: 100%; padding: 7px 4px; border-radius: 7px; border: 1px solid rgba(228,199,134,.28); background: #061c16; color: #f5f0e5; font-size: 10px; }
+    .mzt-size-card input[type="range"], .mzc-transparency input[type="range"] { width: 100%; accent-color: var(--gold); }
+    .mzt-preview {
+      min-height: 72px; display: flex; justify-content: center; align-items: center; padding: 8px 4px; margin: 7px 0;
+      overflow-wrap: anywhere; text-align: center; border-radius: 8px; background: rgba(0,0,0,.25); color: #f5f0e5;
+    }
+    .mzki-group { background: rgba(5,32,25,.55); border: 1px solid rgba(228,199,134,.25); border-radius: 14px; padding: 16px; margin-bottom: 15px; }
+    .mzki-group h3 { color: #e4c786; font-family: 'Cormorant Garamond', serif; font-size: 21px; margin: 0 0 12px; }
+    .mzki-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .mzki-option {
+      display: flex; align-items: flex-start; gap: 9px; padding: 10px; border-radius: 9px;
+      background: rgba(255,255,255,.035); border: 1px solid rgba(228,199,134,.12); font-size: 12px; line-height: 1.5; cursor: pointer;
+    }
+    .mzki-option input { accent-color: #d6b66e; margin-top: 3px; flex-shrink: 0; }
+    @media(max-width:480px) {
+      .mzai-grid-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mzki-options { grid-template-columns: 1fr; }
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
+window.MZAI_MODULES = window.MZAI_MODULES || {};
+window.MZAI_MODULES.pengaturan = function(content) {
+  content.innerHTML = `
+    <div class="bahtsul-header">
+      <h2>PENGATURAN</h2>
+      <p>Pusat Kendali Maktabah Zuhry AI</p>
+      <div class="line"></div>
+      <p>Kelola preferensi dan konfigurasi aplikasi.</p>
+    </div>
+    <div class="agent-grid">
+      <div class="agent-card pengaturan-menu-card" onclick="bukaPengaturan('profil')">
+        <strong>01. PROFIL PENGGUNA</strong>
+        <p>Identitas dan informasi pengguna.</p>
+      </div>
+      <div class="agent-card pengaturan-menu-card" onclick="bukaPengaturan('ai')">
+        <strong>02. PENGATURAN AI</strong>
+        <p>Penyedia AI, model, API, dan gaya jawaban.</p>
+      </div>
+      <div class="agent-card pengaturan-menu-card" onclick="bukaPengaturan('tampilan')">
+        <strong>03. TAMPILAN</strong>
+        <p>Tema, ukuran tulisan, dan bahasa.</p>
+      </div>
+      <div class="agent-card pengaturan-menu-card" onclick="bukaPengaturan('ilmiah')">
+        <strong>04. PREFERENSI KEILMUAN</strong>
+        <p>Mazhab, referensi, kutipan, dan analisis.</p>
+      </div>
+      <div class="agent-card pengaturan-menu-card" onclick="bukaPengaturan('tentang')">
+        <strong>05. TENTANG APLIKASI</strong>
+        <p>Informasi dan versi Maktabah Zuhry AI.</p>
+      </div>
+    </div>
+  `;
+};
+
+function bukaPengaturan(menu) {
+  const content = document.getElementById("pageContent");
+  const pengaturan = {
+    profil: { judul: "PROFIL PENGGUNA", deskripsi: "Identitas dan informasi pengguna." },
+    ai: { judul: "AI CONTROL CENTER", deskripsi: "Pusat kendali mesin AI, model, dan karakter agen." },
+    tampilan: { judul: "TAMPILAN", deskripsi: "Pengaturan tema dan kenyamanan membaca." },
+    ilmiah: { judul: "PREFERENSI KEILMUAN", deskripsi: "Pengaturan preferensi kajian dan referensi ilmiah." },
+    tentang: { judul: "TENTANG APLIKASI", deskripsi: "Informasi Maktabah Zuhry AI." }
+  };
+  const data = pengaturan[menu];
+  if (!data) return;
+  let isiHalaman = "";
+
+  if (menu === "ai") {
+    const pilihan = ambilPendampingAI();
+    const provider = [
+      ["gemini", "Gemini AI"],
+      ["openrouter", "OpenRouter"],
+      ["cohere", "Cohere"],
+      ["groq", "Groq"],
+      ["cloudflare", "Cloudflare AI"],
+      ["nvidia", "NVIDIA NIM"],
+      ["pollinations", "Pollinations AI"],
+      ["google_studio", "Google AI Studio"]
+    ];
+
+    const kartuProvider = provider.map(p => `
+      <div class="mzai-provider-card">
+        <div class="mzai-provider-head">
+          <span class="mzai-provider-icon">✦</span>
+          <label class="mzai-switch">
+            <input type="checkbox" id="provider_${p[0]}" data-provider="${p[0]}">
+            <span class="mzai-slider"></span>
+          </label>
+        </div>
+        <strong>${p[1]}</strong>
+        <small>Aktifkan mesin AI</small>
+        <input type="text" class="mzai-model-input" data-provider-model="${p[0]}" placeholder="Nama model AI">
+      </div>
+    `).join("");
+
+    const daftarAgen = [
+      { id: "ahmad", nama: "AHMAD", gelar: "Sang Moderator", tugas: "Asisten utama seluruh aplikasi. Hangat, bijaksana, ramah, komunikatif, dan mampu memimpin diskusi." },
+      { id: "rojih", nama: "ROJIH", gelar: "Kiai Ahli Fikih", tugas: "Menguasai fikih empat mazhab, ushul fikih, qawaid fiqhiyyah, fatwa klasik dan kontemporer." },
+      { id: "dhiya", nama: "DHIYA'", gelar: "Kiai Peneliti Turats", tugas: "Meneliti kitab, ibarah, nahwu, sharaf, syarah, hasyiyah, dan perbedaan edisi." },
+      { id: "zain", nama: "ZAIN", gelar: "Kiai Analis Dalil", tugas: "Menganalisis Al-Qur'an, hadis, tafsir, sanad, matan, nasikh-mansukh, dan kekuatan istidlal." },
+      { id: "umar", nama: "UMAR", gelar: "Kiai Ahli Nalar", tugas: "Menguasai mantiq, filsafat, ilmu kalam, nahwu, sharaf, balaghah, dan munazharah." },
+      { id: "ali", nama: "ALI", gelar: "Kiai Ahli Tarjih", tugas: "Mengintegrasikan berbagai disiplin keilmuan sebagai pentarjih dan mushohih." }
+    ];
+    const kartuAgen = daftarAgen.map(a => `
+      <div class="mzai-agent-card">
+        <div class="mzai-agent-number">AGEN ${a.id.toUpperCase()}</div>
+        <h4>${a.nama}</h4>
+        <strong>${a.gelar}</strong>
+        <p>${a.tugas}</p>
+      </div>
+    `).join("");
+
+    isiHalaman = `
+      <div class="mzai-control">
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">01 · MESIN KECERDASAN AI</h3>
+          <p class="mzai-section-desc">Aktifkan beberapa provider sekaligus. Masukkan nama model untuk setiap provider.</p>
+          <div class="mzai-grid-four">${kartuProvider}</div>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">02 · MANAJEMEN PENDAMPING AI</h3>
+          <p class="mzai-section-desc">Pilih karakter pendamping untuk masing-masing fitur.</p>
+          <div class="mzai-grid-four">
+            <div class="mzai-companion-card"><span>▤</span><strong>Maktabah Digital</strong><select id="pendampingMaktabah" onchange="ubahPendampingAI('maktabah',this.value)">${buatPilihanAgen(pilihan.maktabah)}</select></div>
+            <div class="mzai-companion-card"><span>⌕</span><strong>Pencarian Ibarat</strong><select id="pendampingIbarah" onchange="ubahPendampingAI('ibarah',this.value)">${buatPilihanAgen(pilihan.ibarah)}</select></div>
+            <div class="mzai-companion-card"><span>⌘</span><strong>Asisten Penelitian</strong><select id="pendampingPenelitian" onchange="ubahPendampingAI('penelitian',this.value)">${buatPilihanAgen(pilihan.penelitian)}</select></div>
+            <div class="mzai-companion-card"><span>▣</span><strong>Arsip Musyawarah</strong><select id="pendampingArsip" onchange="ubahPendampingAI('arsip',this.value)">${buatPilihanAgen(pilihan.arsip)}</select></div>
+          </div>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">03 · PENGATURAN MODEL AI</h3>
+          <div class="mzai-model-row">
+            <div class="mzai-model-field"><label>Model Utama</label><select id="modelUtama"></select></div>
+            <div class="mzai-model-field"><label>Analisis Mendalam</label><select id="modelMendalam"></select></div>
+            <div class="mzai-model-field"><label>Respons Cepat</label><select id="modelCepat"></select></div>
+            <div class="mzai-model-field"><label>Model Cadangan</label><select id="modelCadangan"></select></div>
+          </div>
+          <div style="margin-top:14px" class="mzai-model-field">
+            <label>Gaya Analisis</label>
+            <select id="aiStyle"><option value="ringkas">Ringkas</option><option value="moderated" selected>Moderat</option><option value="mendalam">Mendalam</option></select>
+          </div>
+        </div>
+        <div class="mzai-panel">
+          <h3 class="mzai-section-title">04 · MANAJEMEN ENAM KARAKTER AGEN</h3>
+          <div class="mzai-agent-grid">${kartuAgen}</div>
+        </div>
+        <div>
+          <button class="mzai-save" onclick="simpanKonfigurasiAI()">SIMPAN SELURUH PREFERENSI AI</button>
+          <div id="statusPengaturanAI" class="mzai-status"></div>
+        </div>
+      </div>
+    `;
+  } else if (menu === "tampilan") {
+    const temaAktif = localStorage.getItem("mzai_tema") || "digital";
+    isiHalaman = buatHtmlPengaturanTampilan(temaAktif);
+  } else if (menu === "ilmiah") {
+    isiHalaman = buatHtmlPengaturanIlmiah();
+  } else {
+    isiHalaman = `
+      <div class="agent-card">
+        <p>Halaman ${data.judul} berhasil dibuka.</p>
+        <p>Maktabah Zuhry AI — Digital Turats Research &amp; Bahtsul Masail (Est. 2026).</p>
+      </div>
+    `;
+  }
+
+  content.innerHTML = `
+    <div class="bahtsul-header">
+      <h2>${data.judul}</h2>
+      <p>${data.deskripsi}</p>
+      <div class="line"></div>
+    </div>
+    ${isiHalaman}
+    <button class="back-button" style="margin-top:20px;" onclick="openPage('pengaturan')">
+      ← KEMBALI KE PENGATURAN
+    </button>
+  `;
+
+  if (menu === "ai") muatKonfigurasiAI();
+  if (menu === "tampilan") {
+    muatPilihanTemaMZAI();
+    muatBackgroundMZAI();
+    muatPengaturanWarnaMZAI();
+    muatTipografiTambahanMZAI();
+  }
+  if (menu === "ilmiah") muatPreferensiKeilmuanMZAI();
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   HTML & LOGIKA TAMPILAN, WARNA, TIPOGRAFI & KEILMUAN
+========================================================= */
+function buatHtmlPengaturanTampilan(temaAktif) {
+  const opsiFont = `
+    <option value="'Cinzel', serif">1. Cinzel</option>
+    <option value="'Cormorant Garamond', serif">2. Cormorant Garamond</option>
+    <option value="'Playfair Display', serif">3. Playfair Display</option>
+    <option value="'Bodoni Moda', serif">4. Bodoni Moda</option>
+    <option value="'Amiri', serif">5. Amiri</option>
+    <option value="'Scheherazade New', serif">6. Scheherazade New</option>
+    <option value="'Aref Ruqaa', serif">7. Aref Ruqaa</option>
+    <option value="'Reem Kufi', sans-serif">8. Reem Kufi</option>
+    <option value="'El Messiri', sans-serif">9. El Messiri</option>
+    <option value="'Lora', serif">10. Lora</option>
+    <option value="'Merriweather', serif">11. Merriweather</option>
+    <option value="'Source Sans 3', sans-serif">12. Source Sans 3</option>
+    <option value="'Plus Jakarta Sans', sans-serif">13. Plus Jakarta Sans</option>
+    <option value="Calibri, 'Segoe UI', Arial, sans-serif">14. Calibri</option>
+  `;
+  return `
+    <div class="mzai-control">
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">01 · PILIH TEMA APLIKASI</h3>
+        <div class="mzt-theme-grid">
+          <div class="mzt-theme-card" data-theme-card="digital">
+            <div class="mzt-theme-preview mzt-preview-digital"><div class="mzt-preview-panel"></div></div>
+            <h4>DIGITAL ISLAMIC STUDY</h4>
+            <p>Hijau zamrud, emas, dan desain perpustakaan digital modern.</p>
+            <button class="mzt-theme-button" onclick="pilihTemaMZAI('digital')">PILIH TEMA</button>
+          </div>
+          <div class="mzt-theme-card" data-theme-card="jawa">
+            <div class="mzt-theme-preview mzt-preview-jawa"><div class="mzt-preview-panel"></div></div>
+            <h4>JAWA ISLAMIC STUDY</h4>
+            <p>Krem, hijau alami, dan desain klasik bernuansa Jawa.</p>
+            <button class="mzt-theme-button" onclick="pilihTemaMZAI('jawa')">PILIH TEMA</button>
+          </div>
+          <div class="mzt-theme-card" data-theme-card="arab">
+            <div class="mzt-theme-preview mzt-preview-arab"><div class="mzt-preview-panel"></div></div>
+            <h4>ARAB ISLAMIC STUDY</h4>
+            <p>Cokelat pasir, arsitektur Arab, dan nuansa Timur Tengah.</p>
+            <button class="mzt-theme-button" onclick="pilihTemaMZAI('arab')">PILIH TEMA</button>
+          </div>
+        </div>
+        <div class="mzt-theme-status" id="statusTemaMZAI" style="margin-top:12px;">
+          Tema yang sedang digunakan: <strong>${temaAktif.toUpperCase()}</strong>
+        </div>
+      </div>
+
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">02 · BACKGROUND APLIKASI</h3>
+        <div class="mzb-background-preview">
+          <img id="mzaiBackgroundPreview" alt="Pratinjau background" style="display:none;width:100%;height:170px;object-fit:cover;border-radius:9px;">
+          <div id="mzaiBackgroundPlaceholder" style="padding:20px;">
+            <span style="font-size:30px">▧</span><p>Pratinjau Background</p>
+          </div>
+        </div>
+        <label for="mzaiBackgroundFile" style="display:block;margin:13px 0 7px;font-size:11px;font-weight:700;">PILIH FOTO DARI GALERI</label>
+        <input type="file" id="mzaiBackgroundFile" accept="image/*" onchange="pratinjauBackgroundMZAI(this)" style="width:100%;font-size:11px;">
+        <div style="margin-top:15px;">
+          <label for="mzaiBackgroundGelap" style="font-size:11px;font-weight:700;">TINGKAT KEGELAPAN BACKGROUND</label>
+          <input type="range" id="mzaiBackgroundGelap" min="0" max="85" value="35" step="5" oninput="ubahKegelapanBackgroundMZAI(this.value)" style="width:100%;margin-top:8px;">
+          <p id="mzaiNilaiGelap" style="font-size:10px;opacity:.8;">Kegelapan: 35%</p>
+        </div>
+        <div class="mzb-background-actions">
+          <button class="mzb-btn-apply" style="margin:0;height:42px;" onclick="terapkanBackgroundMZAI()">✦ TERAPKAN</button>
+          <button class="mzb-btn-reset" onclick="resetBackgroundMZAI()">RESET</button>
+        </div>
+        <p id="mzaiBackgroundStatus" style="font-size:10px;margin-top:10px;text-align:center;"></p>
+      </div>
+
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">03 · WARNA DAN AKSEN</h3>
+        <div class="mzc-color-grid">
+          <div class="mzc-setting-item">
+            <label>GRADASI AKSEN UTAMA</label>
+            <div class="mzc-color-pair">
+              <div><small>WARNA 1</small><input type="color" id="mzaiWarnaAksen" value="#e4c786"></div>
+              <div><small>WARNA 2</small><input type="color" id="mzaiWarnaAksen2" value="#b18a53"></div>
+            </div>
+          </div>
+          <div class="mzc-setting-item">
+            <label>GRADASI TOMBOL &amp; IKON</label>
+            <div class="mzc-color-pair">
+              <div><small>WARNA 1</small><input type="color" id="mzaiWarnaTombol" value="#c6a568"></div>
+              <div><small>WARNA 2</small><input type="color" id="mzaiWarnaTombol2" value="#947044"></div>
+            </div>
+          </div>
+        </div>
+        <div class="mzc-setting-item mzc-transparency" style="margin-top:12px;">
+          <label for="mzaiTransparansi">TRANSPARANSI PANEL</label>
+          <input type="range" id="mzaiTransparansi" min="40" max="100" value="85" step="5" oninput="ubahTransparansiMZAI(this.value)">
+          <span id="mzaiLabelTransparansi" style="font-size:10px;">Transparansi: 85%</span>
+        </div>
+        <div class="mzc-color-actions">
+          <button class="mzb-btn-apply" style="margin:0;height:42px;" onclick="terapkanWarnaMZAI()">✦ TERAPKAN WARNA</button>
+          <button class="mzb-btn-reset" onclick="pulihkanWarnaBawaanMZAI()">PULIHKAN BAWAAN</button>
+        </div>
+      </div>
+
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">04 · TIPOGRAFI NASKAH &amp; HASIL AI</h3>
+        <div class="mzt-size-grid">
+          <div class="mzt-size-card" data-typo="naskah">
+            <label>TIPOGRAFI NASKAH KITAB</label>
+            <div class="mzt-preview">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
+            <small>JENIS FONT</small>
+            <select data-prop="font" onchange="ubahPratinjauTipografiTambahanMZAI(this)">${opsiFont}</select>
+            <small>UKURAN HURUF</small>
+            <input type="range" data-prop="size" min="14" max="36" value="22" oninput="ubahPratinjauTipografiTambahanMZAI(this)">
+            <small>JARAK BARIS</small>
+            <input type="range" data-prop="line" min="1.2" max="2.5" step=".1" value="1.9" oninput="ubahPratinjauTipografiTambahanMZAI(this)">
+            <small>WARNA HURUF</small>
+            <input type="color" data-prop="color" value="#262118" oninput="ubahPratinjauTipografiTambahanMZAI(this)">
+          </div>
+          <div class="mzt-size-card" data-typo="hasilAI">
+            <label>TIPOGRAFI HASIL AI</label>
+            <div class="mzt-preview">Segala puji bagi Allah, Tuhan semesta alam.</div>
+            <small>JENIS FONT</small>
+            <select data-prop="font" onchange="ubahPratinjauTipografiTambahanMZAI(this)">${opsiFont}</select>
+            <small>UKURAN HURUF</small>
+            <input type="range" data-prop="size" min="12" max="26" value="15" oninput="ubahPratinjauTipografiTambahanMZAI(this)">
+            <small>JARAK BARIS</small>
+            <input type="range" data-prop="line" min="1.2" max="2.5" step=".1" value="1.8" oninput="ubahPratinjauTipografiTambahanMZAI(this)">
+            <small>WARNA HURUF</small>
+            <input type="color" data-prop="color" value="#f5f0e5" oninput="ubahPratinjauTipografiTambahanMZAI(this)">
+          </div>
+        </div>
+        <div class="mzt-actions">
+          <button class="mzb-btn-apply" style="margin:0;height:42px;" onclick="terapkanTipografiTambahanMZAI()">✦ TERAPKAN</button>
+          <button class="mzb-btn-reset" onclick="pulihkanTipografiTambahanMZAI()">PULIHKAN BAWAAN</button>
+        </div>
+        <p id="statusTipografiTambahanMZAI" style="font-size:11px;color:var(--gold);text-align:center;margin-top:8px;"></p>
+      </div>
+    </div>
+  `;
+}
+
+function buatHtmlPengaturanIlmiah() {
+  const buatGrup = (judul, grup, daftar) => `
+    <div class="mzki-group">
+      <h3>${judul}</h3>
+      <div class="mzki-options">
+        ${daftar.map(v => `
+          <label class="mzki-option">
+            <input type="checkbox" data-mzki-group="${grup}" value="${v}" checked>
+            <span>${v}</span>
+          </label>
+        `).join("")}
+      </div>
+    </div>
+  `;
+  return `
+    <div id="preferensiKeilmuanMZAI" style="margin:20px 0;">
+      ${buatGrup("01. Bidang Keilmuan", "bidang", ["Fikih dan perbandingan empat mazhab", "Ushul Fikih dan Qawaid Fiqhiyyah", "Al-Qur'an dan Tafsir", "Hadis dan Ilmu Hadis", "Akidah dan Ilmu Kalam", "Tasawuf dan Akhlak", "Nahwu, Sharaf, dan Balaghah", "Tarikh dan Sirah"])}
+      ${buatGrup("02. Mazhab dan Manhaj", "mazhab", ["Mazhab Syafi'i", "Mazhab Hanafi", "Mazhab Maliki", "Mazhab Hanbali", "Asy'ariyah", "Maturidiyah", "Pendekatan komparatif"])}
+      ${buatGrup("03. Prioritas Referensi", "referensi", ["Kitab turats klasik", "Syarah dan hasyiyah", "Kitab mu'tabar empat mazhab", "Kitab tafsir dan hadis", "Jurnal dan penelitian akademik"])}
+      <div class="mzt-actions">
+        <button class="mzb-btn-reset" onclick="pilihSemuaPreferensiKeilmuanMZAI()">PILIH SEMUA</button>
+        <button class="mzb-btn-apply" style="margin:0;height:42px;" onclick="simpanPreferensiKeilmuanMZAI()">SIMPAN PREFERENSI</button>
+      </div>
+      <p id="statusPreferensiMZAI" style="color:var(--gold);font-size:12px;margin-top:10px;text-align:center;"></p>
+    </div>
+  `;
+}
+
+/* --- FUNGSI PREFERENSI KEILMUAN --- */
+const KUNCI_PREFERENSI_MZAI = "mzai_preferensi_keilmuan_v1";
+function pilihSemuaPreferensiKeilmuanMZAI() {
+  document.querySelectorAll("#preferensiKeilmuanMZAI input[type='checkbox']").forEach(el => el.checked = true);
+  const st = document.getElementById("statusPreferensiMZAI");
+  if (st) st.textContent = "Semua pilihan telah diaktifkan.";
+}
+function simpanPreferensiKeilmuanMZAI() {
+  const hasil = {};
+  document.querySelectorAll("#preferensiKeilmuanMZAI input[type='checkbox']").forEach(el => {
+    const g = el.dataset.mzkiGroup;
+    if (!hasil[g]) hasil[g] = [];
+    if (el.checked) hasil[g].push(el.value);
+  });
+  localStorage.setItem(KUNCI_PREFERENSI_MZAI, JSON.stringify(hasil));
+  const st = document.getElementById("statusPreferensiMZAI");
+  if (st) st.textContent = "Preferensi keilmuan berhasil disimpan.";
+}
+function muatPreferensiKeilmuanMZAI() {
+  let tersimpan = null;
+  try { tersimpan = JSON.parse(localStorage.getItem(KUNCI_PREFERENSI_MZAI)); } catch (e) {}
+  document.querySelectorAll("#preferensiKeilmuanMZAI input[type='checkbox']").forEach(el => {
+    const g = el.dataset.mzkiGroup;
+    el.checked = (tersimpan && Array.isArray(tersimpan[g])) ? tersimpan[g].includes(el.value) : true;
+  });
+}
+
+/* --- FUNGSI TEMA, BACKGROUND & WARNA --- */
+function terapkanTema(namaTema) {
+  const valid = ["digital", "jawa", "arab"];
+  if (!valid.includes(namaTema)) namaTema = "digital";
+  document.body.setAttribute("data-theme", namaTema);
+  localStorage.setItem("mzai_tema", namaTema);
+}
+terapkanTema(localStorage.getItem("mzai_tema") || "digital");
+
+function pilihTemaMZAI(namaTema) {
+  terapkanTema(namaTema);
+  muatPilihanTemaMZAI();
+}
+function muatPilihanTemaMZAI() {
+  const tema = localStorage.getItem("mzai_tema") || "digital";
+  document.querySelectorAll("[data-theme-card]").forEach(kartu => {
+    const aktif = kartu.getAttribute("data-theme-card") === tema;
+    kartu.classList.toggle("active", aktif);
+    const btn = kartu.querySelector("button");
+    if (btn) btn.textContent = aktif ? "TEMA AKTIF" : "PILIH TEMA";
+  });
+  const st = document.getElementById("statusTemaMZAI");
+  if (st) st.innerHTML = "Tema yang sedang digunakan: <strong>" + tema.toUpperCase() + "</strong>";
+}
+
+let mzaiBackgroundSementara = null;
+function pratinjauBackgroundMZAI(input) {
+  const file = input.files && input.files[0];
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    mzaiBackgroundSementara = e.target.result;
+    const prev = document.getElementById("mzaiBackgroundPreview");
+    const ph = document.getElementById("mzaiBackgroundPlaceholder");
+    if (prev) { prev.src = mzaiBackgroundSementara; prev.style.display = "block"; }
+    if (ph) ph.style.display = "none";
+  };
+  reader.readAsDataURL(file);
+}
+function ubahKegelapanBackgroundMZAI(nilai) {
+  const angka = Number(nilai);
+  const lbl = document.getElementById("mzaiNilaiGelap");
+  if (lbl) lbl.textContent = "Kegelapan: " + angka + "%";
+  const tersimpan = localStorage.getItem("mzai_background");
+  if (tersimpan) {
+    terapkanBackgroundKeHalamanMZAI(tersimpan, angka);
+    localStorage.setItem("mzai_background_gelap", angka);
+  }
+}
+function terapkanBackgroundKeHalamanMZAI(gambar, gelap) {
+  const t = Number(gelap) / 100;
+  document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${t}),rgba(0,0,0,${t})),url('${gambar}')`;
+}
+function terapkanBackgroundMZAI() {
+  if (!mzaiBackgroundSementara) { alert("Silakan pilih foto terlebih dahulu."); return; }
+  const st = document.getElementById("mzaiBackgroundStatus");
+  if (st) st.textContent = "Sedang mengunggah foto ke Google Drive...";
+  const gelap = document.getElementById("mzaiBackgroundGelap")?.value || 35;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.berhasil) { if (st) st.textContent = "Gagal menyimpan background."; return; }
+      localStorage.setItem("mzai_background", res.url);
+      localStorage.setItem("mzai_background_gelap", gelap);
+      terapkanBackgroundKeHalamanMZAI(res.url, gelap);
+      if (st) st.textContent = "Background berhasil diterapkan!";
+    })
+    .withFailureHandler(function(err) { if (st) st.textContent = "Gagal: " + err.message; })
+    .simpanBackgroundKeDrive(mzaiBackgroundSementara, "bg-maktabah-" + Date.now());
+}
+function muatBackgroundMZAI() {
+  const img = localStorage.getItem("mzai_background");
+  const gelap = localStorage.getItem("mzai_background_gelap") || "35";
+  if (img) terapkanBackgroundKeHalamanMZAI(img, gelap);
+}
+muatBackgroundMZAI();
+
+function resetBackgroundMZAI() {
+  localStorage.removeItem("mzai_background");
+  localStorage.removeItem("mzai_background_gelap");
+  document.body.style.removeProperty("background-image");
+  const st = document.getElementById("mzaiBackgroundStatus");
+  if (st) st.textContent = "Background bawaan dipulihkan.";
+}
+function ubahTransparansiMZAI(val) {
+  const lbl = document.getElementById("mzaiLabelTransparansi");
+  if (lbl) lbl.textContent = "Transparansi: " + val + "%";
+}
+function terapkanWarnaMZAI() {
+  const a1 = document.getElementById("mzaiWarnaAksen").value;
+  const a2 = document.getElementById("mzaiWarnaAksen2").value;
+  const t1 = document.getElementById("mzaiWarnaTombol").value;
+  const t2 = document.getElementById("mzaiWarnaTombol2").value;
+  const op = document.getElementById("mzaiTransparansi").value;
+  document.body.style.setProperty("--mzai-user-accent", a1);
+  document.body.style.setProperty("--mzai-user-accent-2", a2);
+  document.body.style.setProperty("--mzai-user-button", t1);
+  document.body.style.setProperty("--mzai-user-button-2", t2);
+  document.body.style.setProperty("--mzai-user-opacity", op / 100);
+  localStorage.setItem("mzai_user_accent", a1);
+  localStorage.setItem("mzai_user_accent_2", a2);
+  localStorage.setItem("mzai_user_button", t1);
+  localStorage.setItem("mzai_user_button_2", t2);
+  localStorage.setItem("mzai_user_opacity", op);
+  alert("Pengaturan warna berhasil diterapkan.");
+}
+function muatPengaturanWarnaMZAI() {
+  const a1 = localStorage.getItem("mzai_user_accent") || "#e4c786";
+  const a2 = localStorage.getItem("mzai_user_accent_2") || "#b18a53";
+  const t1 = localStorage.getItem("mzai_user_button") || "#c6a568";
+  const t2 = localStorage.getItem("mzai_user_button_2") || "#947044";
+  const op = localStorage.getItem("mzai_user_opacity") || "85";
+  document.body.style.setProperty("--mzai-user-accent", a1);
+  document.body.style.setProperty("--mzai-user-accent-2", a2);
+  document.body.style.setProperty("--mzai-user-button", t1);
+  document.body.style.setProperty("--mzai-user-button-2", t2);
+  document.body.style.setProperty("--mzai-user-opacity", Number(op) / 100);
+}
+muatPengaturanWarnaMZAI();
+
+function pulihkanWarnaBawaanMZAI() {
+  ["mzai_user_accent", "mzai_user_accent_2", "mzai_user_button", "mzai_user_button_2", "mzai_user_opacity"].forEach(k => localStorage.removeItem(k));
+  muatPengaturanWarnaMZAI();
+  alert("Warna bawaan dipulihkan.");
+}
+
+/* --- FUNGSI TIPOGRAFI --- */
+const mzaiTipografiTambahanDefault = {
+  naskah: { font: "'Amiri', serif", size: 22, line: 1.9, color: "#262118" },
+  hasilAI: { font: "'Plus Jakarta Sans', sans-serif", size: 15, line: 1.8, color: "#f5f0e5" }
+};
+function ubahPratinjauTipografiTambahanMZAI(input) {
+  const kartu = input.closest(".mzt-size-card");
+  if (!kartu) return;
+  const key = kartu.dataset.typo;
+  const preview = kartu.querySelector(".mzt-preview");
+  kartu.querySelectorAll("[data-prop]").forEach(el => {
+    const p = el.dataset.prop;
+    if (p === "font") { preview.style.fontFamily = el.value; document.documentElement.style.setProperty(`--mzai-${key}-font`, el.value); }
+    if (p === "size") { preview.style.fontSize = el.value + "px"; document.documentElement.style.setProperty(`--mzai-${key}-size`, el.value + "px"); }
+    if (p === "line") { preview.style.lineHeight = el.value; document.documentElement.style.setProperty(`--mzai-${key}-line`, el.value); }
+    if (p === "color") { preview.style.color = el.value; document.documentElement.style.setProperty(`--mzai-${key}-color`, el.value); }
+  });
+}
+function terapkanTipografiTambahanMZAI() {
+  ["naskah", "hasilAI"].forEach(key => {
+    const kartu = document.querySelector(`.mzt-size-card[data-typo="${key}"]`);
+    if (!kartu) return;
+    const data = {};
+    kartu.querySelectorAll("[data-prop]").forEach(el => data[el.dataset.prop] = el.value);
+    localStorage.setItem("mzai_typo_tambahan_" + key, JSON.stringify(data));
+  });
+  const st = document.getElementById("statusTipografiTambahanMZAI");
+  if (st) st.textContent = "Pengaturan tipografi berhasil disimpan.";
+}
+function muatTipografiTambahanMZAI() {
+  ["naskah", "hasilAI"].forEach(key => {
+    let data = { ...mzaiTipografiTambahanDefault[key] };
+    try { const s = localStorage.getItem("mzai_typo_tambahan_" + key); if (s) data = { ...data, ...JSON.parse(s) }; } catch (e) {}
+    document.documentElement.style.setProperty(`--mzai-${key}-font`, data.font);
+    document.documentElement.style.setProperty(`--mzai-${key}-size`, data.size + "px");
+    document.documentElement.style.setProperty(`--mzai-${key}-line`, data.line);
+    document.documentElement.style.setProperty(`--mzai-${key}-color`, data.color);
+  });
+}
+muatTipografiTambahanMZAI();
+function pulihkanTipografiTambahanMZAI() {
+  ["naskah", "hasilAI"].forEach(k => localStorage.removeItem("mzai_typo_tambahan_" + k));
+  muatTipografiTambahanMZAI();
+  const st = document.getElementById("statusTipografiTambahanMZAI");
+  if (st) st.textContent = "Tipografi bawaan dipulihkan.";
+}
+
+/* --- FUNGSI KONFIGURASI AI & PENDAMPING --- */
+const DAFTAR_PROVIDER_MZAI = [
+  ["gemini", "Gemini AI"],
+  ["openrouter", "OpenRouter"],
+  ["cohere", "Cohere"],
+  ["groq", "Groq"],
+  ["cloudflare", "Cloudflare AI"],
+  ["nvidia", "NVIDIA NIM"],
+  ["pollinations", "Pollinations AI"],
+  ["google_studio", "Google AI Studio"]
+];
+
+function ambilPendampingAI() {
+  const awal = { maktabah: "ahmad", ibarah: "dhiya", penelitian: "umar", arsip: "ahmad" };
+  try { const s = localStorage.getItem("mzai_pendamping"); return s ? { ...awal, ...JSON.parse(s) } : awal; } catch (e) { return awal; }
+}
+function buatPilihanAgen(terpilih) {
+  return [["ahmad", "Ahmad"], ["rojih", "Rojih"], ["dhiya", "Dhiya'"], ["zain", "Zain"], ["umar", "Umar"], ["ali", "Ali"]]
+    .map(a => `<option value="${a[0]}" ${a[0] === terpilih ? "selected" : ""}>${a[1]}</option>`).join("");
+}
+function ubahPendampingAI(fitur, agen) {
+  const p = ambilPendampingAI();
+  p[fitur] = agen;
+  localStorage.setItem("mzai_pendamping", JSON.stringify(p));
+}
+function ambilKonfigurasiAI() {
+  try { return JSON.parse(localStorage.getItem("mzai_multi_ai") || "{}"); } catch (e) { return {}; }
+}
+function perbaruiPilihanProvider() {
+  const aktif = DAFTAR_PROVIDER_MZAI.filter(p => document.getElementById("provider_" + p[0])?.checked);
+  const opsi = aktif.map(p => `<option value="${p[0]}">${p[1]}</option>`).join("");
+  ["modelUtama", "modelMendalam", "modelCepat", "modelCadangan"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const lama = el.value;
+    el.innerHTML = `<option value="">-- Pilih Provider --</option>` + opsi;
+    if (aktif.some(p => p[0] === lama)) el.value = lama;
+  });
+}
+function simpanKonfigurasiAI() {
+  const cfg = {
+    providers: {},
+    modelUtama: document.getElementById("modelUtama")?.value || "",
+    modelMendalam: document.getElementById("modelMendalam")?.value || "",
+    modelCepat: document.getElementById("modelCepat")?.value || "",
+    modelCadangan: document.getElementById("modelCadangan")?.value || "",
+    style: document.getElementById("aiStyle")?.value || "moderated"
+  };
+  DAFTAR_PROVIDER_MZAI.forEach(p => {
+    cfg.providers[p[0]] = {
+      aktif: !!document.getElementById("provider_" + p[0])?.checked,
+      model: document.querySelector(`[data-provider-model="${p[0]}"]`)?.value.trim() || ""
+    };
+  });
+  localStorage.setItem("mzai_multi_ai", JSON.stringify(cfg));
+  const st = document.getElementById("statusPengaturanAI");
+  if (st) st.textContent = "Preferensi AI berhasil disimpan.";
+}
+function muatKonfigurasiAI() {
+  const cfg = ambilKonfigurasiAI();
+  DAFTAR_PROVIDER_MZAI.forEach(p => {
+    const item = (cfg.providers && cfg.providers[p[0]]) || {};
+    const cb = document.getElementById("provider_" + p[0]);
+    const inp = document.querySelector(`[data-provider-model="${p[0]}"]`);
+    if (cb) { cb.checked = !!item.aktif; cb.addEventListener("change", perbaruiPilihanProvider); }
+    if (inp) inp.value = item.model || "";
+  });
+  perbaruiPilihanProvider();
+  ["modelUtama", "modelMendalam", "modelCepat", "modelCadangan"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = cfg[id] || "";
+  });
+}
+
+function simpanIdBgJawaDariInput() {
+  const input = document.getElementById("inputBgJawaDriveId");
+  if (!input || !input.value.trim()) {
+    alert("Masukkan ID File atau Link Google Drive terlebih dahulu.");
+    return;
+  }
+  if (typeof window.setBackgroundJawaDrive === "function") {
+    window.setBackgroundJawaDrive(input.value.trim());
+    if (typeof terapkanTema === "function") terapkanTema("jawa");
+    alert("Background tema Jawa dari Google Drive berhasil diterapkan.");
+  }
+}
+
+window.bukaPengaturan = bukaPengaturan;
+window.buatHtmlPengaturanTampilan = buatHtmlPengaturanTampilan;
+window.buatHtmlPengaturanIlmiah = buatHtmlPengaturanIlmiah;
+window.pilihSemuaPreferensiKeilmuanMZAI = pilihSemuaPreferensiKeilmuanMZAI;
+window.simpanPreferensiKeilmuanMZAI = simpanPreferensiKeilmuanMZAI;
+window.muatPreferensiKeilmuanMZAI = muatPreferensiKeilmuanMZAI;
+window.terapkanTema = terapkanTema;
+window.pilihTemaMZAI = pilihTemaMZAI;
+window.muatPilihanTemaMZAI = muatPilihanTemaMZAI;
+window.pratinjauBackgroundMZAI = pratinjauBackgroundMZAI;
+window.ubahKegelapanBackgroundMZAI = ubahKegelapanBackgroundMZAI;
+window.terapkanBackgroundKeHalamanMZAI = terapkanBackgroundKeHalamanMZAI;
+window.terapkanBackgroundMZAI = terapkanBackgroundMZAI;
+window.muatBackgroundMZAI = muatBackgroundMZAI;
+window.resetBackgroundMZAI = resetBackgroundMZAI;
+window.ubahTransparansiMZAI = ubahTransparansiMZAI;
+window.terapkanWarnaMZAI = terapkanWarnaMZAI;
+window.muatPengaturanWarnaMZAI = muatPengaturanWarnaMZAI;
+window.pulihkanWarnaBawaanMZAI = pulihkanWarnaBawaanMZAI;
+window.ubahPratinjauTipografiTambahanMZAI = ubahPratinjauTipografiTambahanMZAI;
+window.terapkanTipografiTambahanMZAI = terapkanTipografiTambahanMZAI;
+window.muatTipografiTambahanMZAI = muatTipografiTambahanMZAI;
+window.pulihkanTipografiTambahanMZAI = pulihkanTipografiTambahanMZAI;
+window.ambilPendampingAI = ambilPendampingAI;
+window.buatPilihanAgen = buatPilihanAgen;
+window.ubahPendampingAI = ubahPendampingAI;
+window.ambilKonfigurasiAI = ambilKonfigurasiAI;
+window.perbaruiPilihanProvider = perbaruiPilihanProvider;
+window.simpanKonfigurasiAI = simpanKonfigurasiAI;
+window.muatKonfigurasiAI = muatKonfigurasiAI;
+window.simpanIdBgJawaDariInput = simpanIdBgJawaDariInput;
