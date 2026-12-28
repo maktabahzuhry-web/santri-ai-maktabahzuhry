@@ -1,12 +1,12 @@
 /* =====================================================================
-   SANTRI AI — ASISTEN AI & FLOATING BROWSER HUB (v33)
-   Terintegrasi penuh dengan API native Jarvis Launcher v4.0:
-   - window.AndroidLauncher.getAiLoginStatus() / triggerAiLoginSync()
-   - window.AndroidLauncher.showEmbeddedAiForKey(key, url, l, t, w, h, vw, vh)
-   - window.AndroidLauncher.hideEmbeddedAi() / reloadEmbeddedAi() / embeddedAiGoBack()
-   - window.AndroidLauncher.openOwnBrowser(url) / openInAppBrowser(url)
-   Mode PWA/Web (tanpa APK): menggunakan iframe in-app (Google Search igu=1)
-   di dalam kolom browser mengambang tinggi vertikal.
+   SANTRI AI — ASISTEN AI & FLOATING BROWSER HUB (v37)
+   - Header bersih: ASISTEN AI (tanpa label APK NATIVE / WEB/PWA)
+   - Mode FULL: Split kanan layar penuh (25% lebar tablet, min 310px)
+   - Tab GOOGLE: Login penuh di APK (https://www.google.com + accounts.google.com)
+   - Tab APLIKASI AI: 24 Web AI Chat + WebView native Jarvis + deteksi login otomatis
+   - Tab MESIN AI: Chat lengkap persisten (tidak hilang saat ditutup) dengan
+     Edit / Salin / Hapus pesan, Hapus Chat manual, Upload File, Voice Input (🎙),
+     & TTS Baca Balasan (🔊), terhubung langsung ke API Key pribadi di tab Profil.
    ===================================================================== */
 (function () {
   "use strict";
@@ -39,15 +39,25 @@
   ];
 
   const STORAGE_KEY_APPS = "mzai_aihub_apps_v1";
+  const STORAGE_KEY_CHATS = "mzai_aihub_chats_v1";
+
   let hubMode = "app"; // "google" | "app" | "engine"
   let selectedAppId = "gemini";
   let selectedEngineId = "gemini";
-  let googleUrl = "https://www.google.com/webhp?igu=1";
+  let googleUrl = "";
   let isFull = false;
   let ddOpen = false;
+  let editingMsgId = null;
+  let pendingAttachment = null; // { name, type, textContent }
+  let activeRecognition = null;
+  let isSending = false;
 
   function hasNativeEmbedded() {
     return !!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function");
+  }
+
+  function defaultGoogleHome() {
+    return hasNativeEmbedded() ? "https://www.google.com" : "https://www.google.com/webhp?igu=1";
   }
 
   function hideNativeEmbedded() {
@@ -68,9 +78,7 @@
         const raw = window.AndroidLauncher.getAiLoginStatus();
         const statusMap = typeof raw === "string" ? JSON.parse(raw || "{}") : (raw || {});
         if (statusMap && typeof statusMap === "object") {
-          list.forEach(app => {
-            if (statusMap[app.id] === true) app.loggedIn = true;
-          });
+          list.forEach(app => { if (statusMap[app.id] === true) app.loggedIn = true; });
         }
       }
     } catch (e) {}
@@ -109,10 +117,29 @@
     if (target && !target.loggedIn) {
       target.loggedIn = true;
       try { localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(list)); } catch (e) {}
-      if (typeof window.renderDaftarAiHubConfigMZAI === "function") {
-        window.renderDaftarAiHubConfigMZAI();
-      }
+      if (typeof window.renderDaftarAiHubConfigMZAI === "function") window.renderDaftarAiHubConfigMZAI();
     }
+  }
+
+  function loadChats() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_KEY_CHATS) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveChats(list) {
+    try { localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function getActiveEngines() {
@@ -124,12 +151,12 @@
     let slot5 = "cloudflare";
     try { slot5 = localStorage.getItem("mzai_slot5_provider_v1") || "cloudflare"; } catch (e) {}
     return [
-      { id: "gemini",       label: "Gemini AI" },
-      { id: "openrouter",   label: "OpenRouter" },
-      { id: "cohere",       label: "Cohere" },
-      { id: "groq",         label: "Groq" },
-      { id: "cloudflare",   label: slot5Map[slot5] || "Cloudflare AI" },
-      { id: "pollinations", label: "Pollinations AI" }
+      { id: "gemini",       label: "Gemini AI",     keyId: "gemini" },
+      { id: "openrouter",   label: "OpenRouter",    keyId: "openrouter" },
+      { id: "cohere",       label: "Cohere",        keyId: "cohere" },
+      { id: "groq",         label: "Groq",          keyId: "groq" },
+      { id: "cloudflare",   label: slot5Map[slot5] || "Cloudflare AI", keyId: slot5 },
+      { id: "pollinations", label: "Pollinations AI", keyId: "pollinations" }
     ];
   }
 
@@ -154,7 +181,7 @@
   function syncNativeRect(key, url) {
     const bodyEl = document.getElementById("pkJrvBody");
     const panel = document.getElementById("pkAiHubPanel");
-    if (!bodyEl || !panel || panel.hidden || !hasNativeEmbedded()) return;
+    if (!bodyEl || !panel || panel.hidden || !hasNativeEmbedded() || ddOpen) return;
     const r = bodyEl.getBoundingClientRect();
     if (r.width < 20 || r.height < 20) return;
     try {
@@ -193,6 +220,33 @@
     `;
   }
 
+  function renderChatMessagesHtml() {
+    const msgs = loadChats();
+    if (!msgs.length) {
+      return `<div class="pk-chat-empty">
+        <strong>Obrolan Mesin AI</strong>
+        <p>Tulis pertanyaan, ibarah, atau lampirkan file &amp; suara. Riwayat obrolan tersimpan otomatis hingga Anda hapus manual.</p>
+      </div>`;
+    }
+    return msgs.map(m => {
+      const isUser = m.role === "user";
+      const fileTag = m.fileName ? `<div class="pk-chat-file">📎 ${escapeHtml(m.fileName)}</div>` : "";
+      return `<div class="pk-chat-msg ${isUser ? "is-user" : "is-ai"}" data-msg-id="${escapeHtml(m.id)}">
+        <div class="pk-chat-meta">
+          <span>${isUser ? "Anda" : escapeHtml(m.engine || "AI")}</span>
+          <div class="pk-chat-acts">
+            <button type="button" title="Salin" onclick="pkAiChatCopy('${m.id}')">Salin</button>
+            ${!isUser ? `<button type="button" title="Dengarkan" onclick="pkAiChatSpeak('${m.id}')">🔊</button>` : ""}
+            <button type="button" title="Edit" onclick="pkAiChatEdit('${m.id}')">Edit</button>
+            <button type="button" title="Hapus" onclick="pkAiChatDelete('${m.id}')">Hapus</button>
+          </div>
+        </div>
+        ${fileTag}
+        <div class="pk-chat-text">${escapeHtml(m.text).replace(/\n/g, "<br>")}</div>
+      </div>`;
+    }).join("");
+  }
+
   function renderHubContent() {
     document.querySelectorAll(".pk-jrv-tab").forEach(btn => {
       btn.classList.toggle("active", btn.getAttribute("data-jrv-tab") === hubMode);
@@ -205,6 +259,7 @@
     const apps = loadAiHubApps().filter(a => a.active !== false);
     const currentApp = apps.find(a => a.id === selectedAppId) || apps[0] || DEFAULT_AI_APPS[0];
     if (currentApp) selectedAppId = currentApp.id;
+    if (!googleUrl) googleUrl = defaultGoogleHome();
 
     if (hubMode === "google") {
       ddOpen = false;
@@ -215,17 +270,17 @@
       const nativeActive = hasNativeEmbedded();
       shell.innerHTML = `
         <div class="pk-jrv-toolbar">
-          <span class="pk-jrv-badge">🌐 GOOGLE BROWSER</span>
+          <span class="pk-jrv-badge">🌐 GOOGLE</span>
           <div class="pk-jrv-tools">
             <button type="button" class="pk-jrv-tool" title="Kembali" onclick="pkAiHubNav('back')">&lt;</button>
             <button type="button" class="pk-jrv-tool" title="Muat Ulang" onclick="pkAiHubNav('reload')">⟳</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">${isFull ? "KECIL" : "SPLIT"}</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubOpen('${googleUrl}', '')">TAB BARU ↗</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubGoogleLogin()">LOGIN</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">${isFull ? "KECIL" : "FULL"}</button>
           </div>
         </div>
         <div class="pk-jrv-body" id="pkJrvBody">
           ${nativeActive
-            ? `<div class="pk-jrv-placeholder"><p>Memuat Browser Mengambang Jarvis...</p></div>`
+            ? `<div class="pk-jrv-placeholder"><p>Memuat Browser Google...</p></div>`
             : `<iframe id="pkJrvFrame" class="pk-jrv-frame" src="${googleUrl}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer-when-downgrade" title="Google Browser"></iframe>`
           }
         </div>
@@ -255,18 +310,18 @@
           <div class="pk-jrv-tools">
             <button type="button" class="pk-jrv-tool" title="Kembali" onclick="pkAiHubNav('back')">&lt;</button>
             <button type="button" class="pk-jrv-tool" title="Muat Ulang" onclick="pkAiHubNav('reload')">⟳</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">${isFull ? "KECIL" : "SPLIT"}</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubOpen('${currentApp.url}', '${currentApp.id}')">LOGIN ↗</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">${isFull ? "KECIL" : "FULL"}</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubOpen('${currentApp.url}', '${currentApp.id}')">TAB ↗</button>
           </div>
         </div>
         <div class="pk-jrv-body" id="pkJrvBody">
           ${nativeActive
-            ? `<div class="pk-jrv-placeholder"><p>Membuka <b>${currentApp.name}</b> di Browser Mengambang Jarvis...</p></div>`
+            ? `<div class="pk-jrv-placeholder"><p>Membuka <b>${currentApp.name}</b>...</p></div>`
             : `<div class="pk-jrv-iframe-wrap">
                  <iframe id="pkJrvFrame" class="pk-jrv-frame" src="${currentApp.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" title="${currentApp.name}"></iframe>
                  <div class="pk-jrv-overlay-bar">
-                   <span>Mode web/PWA membatasi embed situs AI (X-Frame-Options). Untuk chat langsung di dalam kotak seperti Jarvis, bungkus Santri AI ke <b>APK Android</b> dengan <code>MainActivity.java</code> Jarvis.</span>
-                   <button type="button" onclick="pkAiHubOpen('${currentApp.url}', '${currentApp.id}')">Buka &amp; Login ↗</button>
+                   <span>Di web biasa situs AI dibatasi; gunakan <b>APK Santri AI</b> untuk chat langsung di kotak ini.</span>
+                   <button type="button" onclick="pkAiHubOpen('${currentApp.url}', '${currentApp.id}')">Buka ↗</button>
                  </div>
                </div>`
           }
@@ -280,39 +335,97 @@
       return;
     }
 
-    // hubMode === "engine"
+    // hubMode === "engine" — Full Persistent Chat UI
     hideNativeEmbedded();
     const engines = getActiveEngines();
     let userKeys = {};
     try { userKeys = JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) {}
     const curEng = engines.find(e => e.id === selectedEngineId) || engines[0];
-    const hasKey = !!userKeys[curEng.id];
+    const hasKey = !!(userKeys[curEng.keyId] || userKeys[curEng.id]);
     const engItems = engines.map(e => ({
-      id: e.id, icon: "⚡", label: e.label, loggedIn: !!userKeys[e.id], selected: e.id === curEng.id
+      id: e.id, icon: "⚡", label: e.label, loggedIn: !!(userKeys[e.keyId] || userKeys[e.id]), selected: e.id === curEng.id
     }));
     selectWrap.innerHTML = buildCustomDropdown(
       "⚡", curEng.label, hasKey ? "KEY OK" : "DEFAULT", hasKey, engItems, "pkAiHubPickEngine"
     );
+
+    const attachBar = pendingAttachment
+      ? `<div class="pk-chat-attach-pill">📎 ${escapeHtml(pendingAttachment.name)} <button type="button" onclick="pkAiChatClearAttach()">×</button></div>`
+      : "";
+    const editBar = editingMsgId
+      ? `<div class="pk-chat-attach-pill">✎ Sedang mengedit pesan <button type="button" onclick="pkAiChatCancelEdit()">Batal</button></div>`
+      : "";
+
     shell.innerHTML = `
       <div class="pk-jrv-toolbar">
         <span class="pk-jrv-badge">⚡ ${curEng.label.toUpperCase()}</span>
         <div class="pk-jrv-tools">
+          <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" title="Hapus semua obrolan" onclick="pkAiChatClearAll()">HAPUS</button>
           <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggle(false);openPage('pengaturan');setTimeout(()=>bukaPengaturan('ai'),60);">ATUR ⚙</button>
         </div>
       </div>
-      <div class="pk-jrv-body" id="pkJrvBody">
-        <div class="pk-jrv-placeholder">
-          <strong>Mesin AI Terhubung</strong>
-          <p>${hasKey
-            ? "Menggunakan <b>API Key pribadi</b> dari tab Profil sebagai cadangan kuota."
-            : "Menggunakan kuota bawaan Santri AI. Tambahkan API Key pribadi di <b>Pengaturan → Profil</b> bila kuota habis."}</p>
-          <div class="pk-jrv-quick">
-            <button type="button" class="pk-jrv-primary" onclick="pkAiHubToggle(false);openPage('bahtsul');">Bahtsul Masail</button>
-            <button type="button" onclick="pkAiHubToggle(false);openPage('penelitian');">Asisten Riset</button>
-          </div>
-        </div>
+      <div class="pk-chat-list" id="pkChatList">${renderChatMessagesHtml()}</div>
+      ${attachBar}${editBar}
+      <div class="pk-chat-composer">
+        <input type="file" id="pkChatFileInput" style="display:none;" onchange="pkAiChatOnFile(this)">
+        <button type="button" class="pk-chat-icon-btn" title="Lampiran file" onclick="document.getElementById('pkChatFileInput').click()">📎</button>
+        <button type="button" class="pk-chat-icon-btn ${activeRecognition ? "is-live" : ""}" id="pkChatMicBtn" title="Audio Chat / Dikte Suara" onclick="pkAiChatToggleVoice()">🎙</button>
+        <textarea id="pkChatInput" rows="1" placeholder="Tulis pesan / ibarah..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();pkAiChatSend();}"></textarea>
+        <button type="button" class="pk-chat-send-btn" id="pkChatSendBtn" onclick="pkAiChatSend()">${isSending ? "…" : (editingMsgId ? "Simpan" : "Kirim")}</button>
       </div>
     `;
+    const listEl = document.getElementById("pkChatList");
+    if (listEl) listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  async function callEngineApi(engineObj, promptText) {
+    let userKeys = {};
+    try { userKeys = JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) {}
+    const apiKey = userKeys[engineObj.keyId] || userKeys[engineObj.id] || "";
+    if (!apiKey) {
+      return "API Key pribadi untuk " + engineObj.label + " belum diisi. Silakan isi di Pengaturan → Profil → 02 · API Key Mesin AI Pribadi agar bisa membalas langsung di sini.";
+    }
+    try {
+      if (engineObj.keyId === "gemini" || engineObj.id === "gemini") {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+        });
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.error?.message || "Tidak ada respons dari Gemini.";
+      }
+      if (engineObj.keyId === "groq" || engineObj.id === "groq") {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
+          body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: promptText }] })
+        });
+        const data = await res.json();
+        return data?.choices?.[0]?.message?.content || data?.error?.message || "Tidak ada respons dari Groq.";
+      }
+      if (engineObj.keyId === "openrouter" || engineObj.id === "openrouter") {
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
+          body: JSON.stringify({ model: "google/gemini-2.0-flash-001", messages: [{ role: "user", content: promptText }] })
+        });
+        const data = await res.json();
+        return data?.choices?.[0]?.message?.content || data?.error?.message || "Tidak ada respons dari OpenRouter.";
+      }
+      if (engineObj.keyId === "deepseek") {
+        const res = await fetch("https://api.deepseek.com/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
+          body: JSON.stringify({ model: "deepseek-chat", messages: [{ role: "user", content: promptText }] })
+        });
+        const data = await res.json();
+        return data?.choices?.[0]?.message?.content || data?.error?.message || "Tidak ada respons dari DeepSeek.";
+      }
+      return "Pesan tersimpan. Untuk provider " + engineObj.label + ", silakan gunakan tab APLIKASI AI atau pilih Gemini / Groq / OpenRouter / DeepSeek di tab Profil.";
+    } catch (err) {
+      return "Gagal terhubung ke " + engineObj.label + ": " + (err?.message || err);
+    }
   }
 
   function mount() {
@@ -322,7 +435,7 @@
     fab.type = "button";
     fab.id = "pkAiHubFab";
     fab.className = "pk-aihub-fab";
-    fab.title = "Asisten AI & Browser Mengambang";
+    fab.title = "Asisten AI";
     fab.innerHTML = "✦ <span>AI Hub</span>";
     fab.onclick = () => togglePanel();
 
@@ -332,7 +445,7 @@
     panel.hidden = true;
     panel.innerHTML = `
       <div class="pk-jrv-head">
-        <strong>ASISTEN AI <small style="font-size:9px;font-weight:700;opacity:0.8;letter-spacing:0.04em;">${hasNativeEmbedded() ? "· APK NATIVE" : "· WEB/PWA"}</small></strong>
+        <strong>ASISTEN AI</strong>
         <div class="pk-jrv-head-actions">
           <button type="button" class="pk-jrv-full-btn" id="pkJrvFullBtn" onclick="pkAiHubToggleFull()">⤢ FULL</button>
           <button type="button" class="pk-aihub-close" onclick="pkAiHubToggle(false)">×</button>
@@ -366,6 +479,7 @@
     }
   }
 
+  // Exported Hub API
   window.pkAiHubDefaultApps = cloneDefaults;
   window.pkAiHubLoadApps = loadAiHubApps;
   window.pkAiHubSaveApps = saveAiHubApps;
@@ -418,7 +532,7 @@
     if (hasNativeEmbedded() && hubMode !== "engine") {
       const apps = loadAiHubApps();
       const cur = apps.find(a => a.id === selectedAppId);
-      setTimeout(() => syncNativeRect(hubMode === "google" ? "google" : selectedAppId, hubMode === "google" ? googleUrl : (cur?.url || "")), 60);
+      setTimeout(() => syncNativeRect(hubMode === "google" ? "google" : selectedAppId, hubMode === "google" ? googleUrl : (cur?.url || "")), 80);
     }
   };
   window.pkAiHubNav = function (action) {
@@ -437,20 +551,162 @@
     const fr = document.getElementById("pkJrvFrame");
     if (fr && action === "reload") fr.src = fr.src;
   };
+  window.pkAiHubGoogleLogin = function () {
+    googleUrl = "https://accounts.google.com/ServiceLogin";
+    if (hasNativeEmbedded()) syncNativeRect("google", googleUrl);
+    else openInAppBrowser(googleUrl, "");
+  };
   window.pkAiHubGoogleGo = function () {
     const inp = document.getElementById("pkJrvGoogleInput");
     const q = inp ? inp.value.trim() : "";
     if (!q) {
-      googleUrl = "https://www.google.com/webhp?igu=1";
+      googleUrl = defaultGoogleHome();
     } else if (/^https?:\/\//i.test(q)) {
       googleUrl = q;
     } else {
-      googleUrl = "https://www.google.com/search?igu=1&q=" + encodeURIComponent(q);
+      googleUrl = hasNativeEmbedded()
+        ? ("https://www.google.com/search?q=" + encodeURIComponent(q))
+        : ("https://www.google.com/search?igu=1&q=" + encodeURIComponent(q));
     }
     const fr = document.getElementById("pkJrvFrame");
     if (fr) fr.src = googleUrl;
     else if (hasNativeEmbedded()) syncNativeRect("google", googleUrl);
     else openInAppBrowser(googleUrl, "");
+  };
+
+  // Persistent Chat CRUD + File + Voice
+  window.pkAiChatSend = async function () {
+    if (isSending) return;
+    const inp = document.getElementById("pkChatInput");
+    const text = (inp ? inp.value : "").trim();
+    if (!text && !pendingAttachment) return;
+
+    const chats = loadChats();
+    if (editingMsgId) {
+      const target = chats.find(m => m.id === editingMsgId);
+      if (target) target.text = text;
+      editingMsgId = null;
+      saveChats(chats);
+      renderHubContent();
+      return;
+    }
+
+    const engines = getActiveEngines();
+    const curEng = engines.find(e => e.id === selectedEngineId) || engines[0];
+    const userMsg = {
+      id: "m_" + Date.now() + "_u",
+      role: "user",
+      text: text || ("(Lampiran: " + pendingAttachment.name + ")"),
+      fileName: pendingAttachment ? pendingAttachment.name : ""
+    };
+    const promptForApi = pendingAttachment && pendingAttachment.textContent
+      ? (text + "\n\n[Lampiran " + pendingAttachment.name + "]:\n" + pendingAttachment.textContent.slice(0, 8000))
+      : text;
+
+    chats.push(userMsg);
+    saveChats(chats);
+    pendingAttachment = null;
+    isSending = true;
+    renderHubContent();
+
+    const replyText = await callEngineApi(curEng, promptForApi);
+    const updated = loadChats();
+    updated.push({
+      id: "m_" + Date.now() + "_a",
+      role: "assistant",
+      engine: curEng.label,
+      text: replyText
+    });
+    saveChats(updated);
+    isSending = false;
+    renderHubContent();
+  };
+  window.pkAiChatCopy = function (id) {
+    const m = loadChats().find(x => x.id === id);
+    if (!m) return;
+    try { navigator.clipboard && navigator.clipboard.writeText(m.text); } catch (e) {}
+  };
+  window.pkAiChatSpeak = function (id) {
+    const m = loadChats().find(x => x.id === id);
+    if (!m || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(m.text);
+      u.lang = "id-ID";
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  window.pkAiChatEdit = function (id) {
+    const m = loadChats().find(x => x.id === id);
+    if (!m) return;
+    editingMsgId = id;
+    renderHubContent();
+    const inp = document.getElementById("pkChatInput");
+    if (inp) { inp.value = m.text; inp.focus(); }
+  };
+  window.pkAiChatCancelEdit = function () {
+    editingMsgId = null;
+    renderHubContent();
+  };
+  window.pkAiChatDelete = function (id) {
+    saveChats(loadChats().filter(x => x.id !== id));
+    renderHubContent();
+  };
+  window.pkAiChatClearAll = function () {
+    if (typeof confirm === "function" && !confirm("Hapus seluruh riwayat obrolan Mesin AI?")) return;
+    saveChats([]);
+    renderHubContent();
+  };
+  window.pkAiChatOnFile = function (input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const isText = /^text\/|\.(txt|md|json|csv|html)$/i.test(file.type + " " + file.name);
+    if (isText) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        pendingAttachment = { name: file.name, type: file.type, textContent: String(e.target.result || "") };
+        renderHubContent();
+      };
+      reader.readAsText(file);
+    } else {
+      pendingAttachment = { name: file.name, type: file.type, textContent: "" };
+      renderHubContent();
+    }
+  };
+  window.pkAiChatClearAttach = function () {
+    pendingAttachment = null;
+    renderHubContent();
+  };
+  window.pkAiChatToggleVoice = function () {
+    try {
+      if (activeRecognition) {
+        activeRecognition.stop();
+        activeRecognition = null;
+        renderHubContent();
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (window.AndroidLauncher && typeof window.AndroidLauncher.triggerEmbeddedAiLiveVoice === "function") {
+          window.AndroidLauncher.triggerEmbeddedAiLiveVoice();
+        }
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "id-ID";
+      rec.interimResults = false;
+      rec.onresult = function (ev) {
+        const txt = ev?.results?.[0]?.[0]?.transcript || "";
+        const inp = document.getElementById("pkChatInput");
+        if (inp && txt) inp.value = (inp.value ? inp.value + " " : "") + txt;
+      };
+      rec.onend = function () { activeRecognition = null; renderHubContent(); };
+      activeRecognition = rec;
+      rec.start();
+      renderHubContent();
+    } catch (e) {
+      activeRecognition = null;
+    }
   };
 
   if (document.readyState === "loading") {
