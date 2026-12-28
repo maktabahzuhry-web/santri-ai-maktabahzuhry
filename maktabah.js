@@ -3759,25 +3759,7 @@ function daftarkanKitabBaruJikaPerlu(tampilkanNotif) {
   if (status) status.textContent = "Judul kitab disimpan: " + judul;
 }
 
-function tambahHalamanBaruKitab() {
-  const idKitab = window.idKitabAktif || window.idKitabHalamanAktif;
-  if (!idKitab) { alert("Data kitab aktif tidak ditemukan."); return; }
-  if (window.dokumenKitabBelumTersimpan || window.modeEditorKitabAktif) {
-    if (typeof simpanDokumenKitabSekarang === "function") simpanDokumenKitabSekarang(false);
-  }
-  const daftar = Array.isArray(window.daftarHalamanAktif) ? window.daftarHalamanAktif.slice() : [];
-  const nomorBaru = daftar.reduce(function(m, i) {
-    const n = parseInt(i, 10);
-    return !isNaN(n) && n > m ? n : m;
-  }, daftar.length) + 1;
-  daftar.push(nomorBaru);
-  window.daftarHalamanAktif = daftar;
-  window.indexHalamanAktif = daftar.length - 1;
-  const htmlKosongBaru = `<p class="mz-paragraf-kitab" dir="rtl" style="direction:rtl;text-align:justify;line-height:2.2;margin-bottom:10px;"><br></p>`;
-  window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
-  window.cacheHalamanKitab[String(idKitab) + "|" + String(nomorBaru)] = htmlKosongBaru;
-  if (typeof renderHalamanKitab === "function") renderHalamanKitab(false);
-}
+// (Duplikat lama dihapus pada v58 — gunakan tambahHalamanBaruKitab() di atas yang menyimpan ke localStorage + cloud)
 
 
 /* =========================================================
