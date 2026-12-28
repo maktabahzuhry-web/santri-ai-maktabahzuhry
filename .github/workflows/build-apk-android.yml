@@ -1,16 +1,19 @@
 name: Build Santri AI Android APK
 
 on:
-  workflow_dispatch: # Jalankan manual dari tab Actions di GitHub
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -21,27 +24,88 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Cache Gradle & npm
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.npm
+          key: santri-gradle-npm-${{ runner.os }}-${{ hashFiles('package.json', 'patch_manifest.py', '.github/workflows/build-apk-android.yml') }}
+          restore-keys: |
+            santri-gradle-npm-${{ runner.os }}-
+
+      - name: Accept preinstalled Android SDK licenses
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
       - name: Copy web assets to www/
         run: |
           mkdir -p www
           cp index.html *.js *.css manifest.json www/ 2>/dev/null || true
 
-      - name: Init Capacitor & Inject Native Jarvis Bridge
+      - name: Install Capacitor 6 dependencies
+        run: npm install --prefer-offline --no-audit --no-fund
+
+      - name: Add Android platform & sync web assets
         run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Santri AI" "com.maktabahzuhry.santriai" --web-dir=www
-          npx cap add android
-          mkdir -p android/app/src/main/java/com/maktabahzuhry/santriai
-          cp native/MainActivity.java android/app/src/main/java/com/maktabahzuhry/santriai/MainActivity.java
-          cp native/FloatingBrowserOverlay.java android/app/src/main/java/com/maktabahzuhry/santriai/FloatingBrowserOverlay.java
-          cp native/PkDownloadEngine.java android/app/src/main/java/com/maktabahzuhry/santriai/PkDownloadEngine.java
-          python3 patch_manifest.py
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Install integrated native Java classes (Jarvis Bridge)
+        run: |
+          DEST="android/app/src/main/java/com/maktabahzuhry/santriai"
+          mkdir -p "$DEST"
+          cp native/MainActivity.java "$DEST/MainActivity.java"
+          cp native/FloatingBrowserOverlay.java "$DEST/FloatingBrowserOverlay.java"
+          cp native/PkDownloadEngine.java "$DEST/PkDownloadEngine.java"
+
+      - name: Patch AndroidManifest.xml & Gradle
+        run: python3 patch_manifest.py
+
+      - name: Switch Maven Central refs to Google mirror (avoid 429)
+        run: |
+          MIRROR='maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }'
+          find android node_modules/@capacitor -name "*.gradle" -type f 2>/dev/null | while read -r f; do
+            sed -i "s|mavenCentral()|$MIRROR|g" "$f"
+          done
+          mkdir -p ~/.gradle/init.d
+          cat << 'GRADLE_EOF' > ~/.gradle/init.d/01-maven-mirror.gradle
+          allprojects {
+            buildscript {
+              repositories {
+                all { repo ->
+                  if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                    repo.setUrl('https://maven-central.storage-download.googleapis.com/maven2/')
+                  }
+                }
+              }
+            }
+            repositories {
+              all { repo ->
+                if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                  repo.setUrl('https://maven-central.storage-download.googleapis.com/maven2/')
+                }
+              }
+            }
+          }
+          GRADLE_EOF
+
+      - name: Build Debug APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon || (echo "Retry Gradle after 20s..." && sleep 20 && ./gradlew assembleDebug --no-daemon)
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Santri-AI-Debug-APK
+          name: Santri-AI-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
