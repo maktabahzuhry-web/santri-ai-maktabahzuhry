@@ -1,0 +1,17 @@
+{
+  "name": "santri-ai-maktabah-zuhry",
+  "version": "3.6.0",
+  "private": true,
+  "description": "Santri AI \u2014 Maktabah Zuhry APK dengan Browser Mengambang & ASISTEN AI Native Jarvis",
+  "scripts": {
+    "cap:sync": "cap sync android",
+    "cap:add:android": "cap add android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
