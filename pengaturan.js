@@ -1121,7 +1121,7 @@ function renderDaftarAiHubConfigMZAI() {
   wrap.innerHTML = `
     <div class="pk-aihub-single-row">
       <select id="pkAiHubCfgSelect" class="pk-jrv-select" onchange="pilihAppAiHubConfigMZAI(this.value)">${opts}</select>
-      <button type="button" class="pk-jrv-login-btn ${cur.loggedIn ? "is-logged" : ""}" onclick="toggleLoginAppAiHubConfigMZAI()">${cur.loggedIn ? "✓ SUDAH LOGIN" : "○ BELUM LOGIN"}</button>
+      <span class="pk-jrv-auto-badge ${cur.loggedIn ? "is-ok" : ""}">${cur.loggedIn ? "✓ LOGIN" : "AUTO"}</span>
       <button type="button" class="pk-aihub-open-btn" onclick="bukaLinkAiHubDariForm()">Buka &amp; Login ↗</button>
     </div>
     <div class="pk-aihub-single-fields">
@@ -1178,7 +1178,7 @@ function toggleLoginAppAiHubConfigMZAI() {
 function bukaLinkAiHubDariForm() {
   const url = (document.getElementById("aihubCfgUrl")?.value || "").trim();
   if (!url) return;
-  if (typeof window.pkAiHubOpen === "function") window.pkAiHubOpen(url);
+  if (typeof window.pkAiHubOpen === "function") window.pkAiHubOpen(url, window.__mzAiHubSelectedCfgId);
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 

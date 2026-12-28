@@ -1,10 +1,12 @@
 /* =====================================================================
-   SANTRI AI — ASISTEN AI HUB (adopsi Jarvis Launcher v4.0)
-   - Header: ASISTEN AI + tombol ⤢ FULL
-   - 3 Tab sejajar: GOOGLE | APLIKASI AI | MESIN AI
-   - Tab Aplikasi AI: 1 dropdown pilihan (dengan tanda ✓ jika sudah login)
-     + tombol ✓ LOGIN / LOGIN? + mini toolbar (<, ⟳, SPLIT, TAB BARU ↗)
-   - Terhubung otomatis ke window.AndroidLauncher bila berjalan di APK Jarvis.
+   SANTRI AI — ASISTEN AI & FLOATING BROWSER HUB (v33)
+   Terintegrasi penuh dengan API native Jarvis Launcher v4.0:
+   - window.AndroidLauncher.getAiLoginStatus() / triggerAiLoginSync()
+   - window.AndroidLauncher.showEmbeddedAiForKey(key, url, l, t, w, h, vw, vh)
+   - window.AndroidLauncher.hideEmbeddedAi() / reloadEmbeddedAi() / embeddedAiGoBack()
+   - window.AndroidLauncher.openOwnBrowser(url) / openInAppBrowser(url)
+   Mode PWA/Web (tanpa APK): menggunakan iframe in-app (Google Search igu=1)
+   di dalam kolom browser mengambang tinggi vertikal.
    ===================================================================== */
 (function () {
   "use strict";
@@ -40,17 +42,47 @@
   let hubMode = "app"; // "google" | "app" | "engine"
   let selectedAppId = "gemini";
   let selectedEngineId = "gemini";
+  let googleUrl = "https://www.google.com/webhp?igu=1";
   let isFull = false;
+  let ddOpen = false;
+
+  function hasNativeEmbedded() {
+    return !!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function");
+  }
+
+  function hideNativeEmbedded() {
+    try {
+      if (window.AndroidLauncher && typeof window.AndroidLauncher.hideEmbeddedAi === "function") {
+        window.AndroidLauncher.hideEmbeddedAi();
+      }
+    } catch (e) {}
+  }
 
   function cloneDefaults() {
     return DEFAULT_AI_APPS.map(item => ({ ...item }));
   }
 
+  function syncNativeLoginStatus(list) {
+    try {
+      if (window.AndroidLauncher && typeof window.AndroidLauncher.getAiLoginStatus === "function") {
+        const raw = window.AndroidLauncher.getAiLoginStatus();
+        const statusMap = typeof raw === "string" ? JSON.parse(raw || "{}") : (raw || {});
+        if (statusMap && typeof statusMap === "object") {
+          list.forEach(app => {
+            if (statusMap[app.id] === true) app.loggedIn = true;
+          });
+        }
+      }
+    } catch (e) {}
+    return list;
+  }
+
   function loadAiHubApps() {
+    let list;
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_APPS) || "null");
       if (Array.isArray(saved) && saved.length > 0) {
-        return saved.map((s, idx) => ({
+        list = saved.map((s, idx) => ({
           id: s.id || ("ai_" + idx),
           name: String(s.name || ("AI " + (idx + 1))),
           url: String(s.url || ""),
@@ -61,7 +93,8 @@
         }));
       }
     } catch (e) {}
-    return cloneDefaults();
+    if (!list) list = cloneDefaults();
+    return syncNativeLoginStatus(list);
   }
 
   function saveAiHubApps(list) {
@@ -69,16 +102,24 @@
     renderHubContent();
   }
 
+  function autoMarkLoggedIn(id) {
+    if (!id) return;
+    const list = loadAiHubApps();
+    const target = list.find(a => a.id === id);
+    if (target && !target.loggedIn) {
+      target.loggedIn = true;
+      try { localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(list)); } catch (e) {}
+      if (typeof window.renderDaftarAiHubConfigMZAI === "function") {
+        window.renderDaftarAiHubConfigMZAI();
+      }
+    }
+  }
+
   function getActiveEngines() {
     const slot5Map = {
-      cloudflare: "Cloudflare AI",
-      deepseek: "DeepSeek",
-      mistral: "Mistral AI",
-      together: "Together AI",
-      fireworks: "Fireworks AI",
-      perplexity: "Perplexity AI",
-      xai: "xAI (Grok)",
-      huggingface: "Hugging Face"
+      cloudflare: "Cloudflare AI", deepseek: "DeepSeek", mistral: "Mistral AI",
+      together: "Together AI", fireworks: "Fireworks AI", perplexity: "Perplexity AI",
+      xai: "xAI (Grok)", huggingface: "Hugging Face"
     };
     let slot5 = "cloudflare";
     try { slot5 = localStorage.getItem("mzai_slot5_provider_v1") || "cloudflare"; } catch (e) {}
@@ -92,16 +133,17 @@
     ];
   }
 
-  function openExternal(url) {
+  function openInAppBrowser(url, aiKey) {
     if (!url) return;
+    if (aiKey) autoMarkLoggedIn(aiKey);
     try {
       if (window.AndroidLauncher) {
-        if (typeof window.AndroidLauncher.openFloatingBrowser === "function") {
-          window.AndroidLauncher.openFloatingBrowser(url);
+        if (typeof window.AndroidLauncher.openOwnBrowser === "function") {
+          window.AndroidLauncher.openOwnBrowser(url);
           return;
         }
-        if (typeof window.AndroidLauncher.openUrl === "function") {
-          window.AndroidLauncher.openUrl(url);
+        if (typeof window.AndroidLauncher.openInAppBrowser === "function") {
+          window.AndroidLauncher.openInAppBrowser(url);
           return;
         }
       }
@@ -109,9 +151,50 @@
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
+  function syncNativeRect(key, url) {
+    const bodyEl = document.getElementById("pkJrvBody");
+    const panel = document.getElementById("pkAiHubPanel");
+    if (!bodyEl || !panel || panel.hidden || !hasNativeEmbedded()) return;
+    const r = bodyEl.getBoundingClientRect();
+    if (r.width < 20 || r.height < 20) return;
+    try {
+      window.AndroidLauncher.showEmbeddedAiForKey(
+        String(key || "google"),
+        String(url || ""),
+        r.left, r.top, r.width, r.height,
+        window.innerWidth || 1024,
+        window.innerHeight || 768
+      );
+    } catch (e) {}
+  }
+
+  function buildCustomDropdown(triggerIcon, triggerLabel, badgeText, badgeOk, items, onPickFn) {
+    const menuItems = items.map(it => {
+      const activeCls = it.selected ? "is-selected" : "";
+      const mark = it.loggedIn ? `<span class="pk-dd-ok">✓</span>` : `<span class="pk-dd-dot">•</span>`;
+      return `<button type="button" class="pk-dd-item ${activeCls}" onclick="${onPickFn}('${it.id}')">
+        <span class="pk-dd-item-left">${mark}<span class="pk-dd-ico">${it.icon}</span><span>${it.label}</span></span>
+        ${it.loggedIn ? `<span class="pk-dd-tag">Login</span>` : ""}
+      </button>`;
+    }).join("");
+    return `
+      <div class="pk-dd-wrap">
+        <button type="button" class="pk-dd-trigger" onclick="pkAiHubToggleDropdown()">
+          <span class="pk-dd-trig-left">
+            ${badgeOk ? `<span class="pk-dd-ok">✓</span>` : ""}
+            <span class="pk-dd-ico">${triggerIcon}</span>
+            <span class="pk-dd-trig-lbl">${triggerLabel}</span>
+          </span>
+          <span class="pk-dd-chev">${ddOpen ? "▲" : "▾"}</span>
+        </button>
+        <div class="pk-dd-menu" ${ddOpen ? "" : "hidden"}>${menuItems}</div>
+      </div>
+      ${badgeText ? `<span class="pk-jrv-auto-badge ${badgeOk ? "is-ok" : ""}">${badgeText}</span>` : ""}
+    `;
+  }
+
   function renderHubContent() {
-    const tabs = document.querySelectorAll(".pk-jrv-tab");
-    tabs.forEach(btn => {
+    document.querySelectorAll(".pk-jrv-tab").forEach(btn => {
       btn.classList.toggle("active", btn.getAttribute("data-jrv-tab") === hubMode);
     });
 
@@ -124,100 +207,106 @@
     if (currentApp) selectedAppId = currentApp.id;
 
     if (hubMode === "google") {
+      ddOpen = false;
       selectWrap.innerHTML = `
-        <input type="text" id="pkJrvGoogleInput" class="pk-jrv-select" placeholder="Cari Google atau tempel URL...">
-        <button type="button" class="pk-jrv-login-btn" onclick="pkAiHubGoogleGo()">GO</button>
+        <input type="text" id="pkJrvGoogleInput" class="pk-jrv-input" placeholder="Cari di Google atau tempel URL..." onkeydown="if(event.key==='Enter'){pkAiHubGoogleGo();}">
+        <button type="button" class="pk-jrv-go-btn" onclick="pkAiHubGoogleGo()">GO</button>
       `;
+      const nativeActive = hasNativeEmbedded();
       shell.innerHTML = `
         <div class="pk-jrv-toolbar">
-          <span class="pk-jrv-badge">🌐 GOOGLE</span>
+          <span class="pk-jrv-badge">🌐 GOOGLE BROWSER</span>
           <div class="pk-jrv-tools">
-            <button type="button" class="pk-jrv-tool" title="Kembali" onclick="pkAiHubOpen('https://www.google.com')">&lt;</button>
-            <button type="button" class="pk-jrv-tool" title="Muat Ulang" onclick="pkAiHubGoogleGo()">⟳</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">SPLIT</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubOpen('https://www.google.com')">TAB BARU ↗</button>
+            <button type="button" class="pk-jrv-tool" title="Kembali" onclick="pkAiHubNav('back')">&lt;</button>
+            <button type="button" class="pk-jrv-tool" title="Muat Ulang" onclick="pkAiHubNav('reload')">⟳</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">${isFull ? "KECIL" : "SPLIT"}</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubOpen('${googleUrl}', '')">TAB BARU ↗</button>
           </div>
         </div>
-        <div class="pk-jrv-body">
-          <div class="pk-jrv-placeholder">
-            <strong>Browser Google</strong>
-            <p>${window.AndroidLauncher ? "Terhubung langsung ke WebView Browser Native Jarvis." : "Ketik kata kunci pencarian atau URL di kolom atas lalu tekan <b>GO</b> untuk membuka di tab baru."}</p>
-            <div class="pk-jrv-quick">
-              <button type="button" onclick="pkAiHubOpen('https://www.google.com')">Google</button>
-              <button type="button" onclick="pkAiHubOpen('https://scholar.google.com')">Scholar</button>
-              <button type="button" onclick="pkAiHubOpen('https://translate.google.com')">Translate</button>
-              <button type="button" onclick="pkAiHubOpen('https://www.youtube.com')">YouTube</button>
-            </div>
-          </div>
+        <div class="pk-jrv-body" id="pkJrvBody">
+          ${nativeActive
+            ? `<div class="pk-jrv-placeholder"><p>Memuat Browser Mengambang Jarvis...</p></div>`
+            : `<iframe id="pkJrvFrame" class="pk-jrv-frame" src="${googleUrl}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer-when-downgrade" title="Google Browser"></iframe>`
+          }
         </div>
       `;
+      if (nativeActive) setTimeout(() => syncNativeRect("google", googleUrl), 40);
       return;
     }
 
     if (hubMode === "app") {
-      const opts = apps.map(a => {
-        const mark = a.loggedIn ? "✓ " : "○ ";
-        return `<option value="${a.id}" ${a.id === selectedAppId ? "selected" : ""}>${mark}${a.icon} ${a.name}</option>`;
-      }).join("");
-      const loginCls = currentApp.loggedIn ? "pk-jrv-login-btn is-logged" : "pk-jrv-login-btn";
-      const loginTxt = currentApp.loggedIn ? "✓ LOGIN" : "LOGIN?";
-      selectWrap.innerHTML = `
-        <select id="pkJrvAppSelect" class="pk-jrv-select" onchange="pkAiHubPickApp(this.value)">${opts}</select>
-        <button type="button" class="${loginCls}" title="Tandai status login tersimpan" onclick="pkAiHubToggleAppLogin('${currentApp.id}')">${loginTxt}</button>
-      `;
+      const ddItems = apps.map(a => ({
+        id: a.id, icon: a.icon || "✦", label: a.name, loggedIn: !!a.loggedIn, selected: a.id === selectedAppId
+      }));
+      const badgeTxt = currentApp.loggedIn ? "✓ LOGIN" : "AUTO";
+      selectWrap.innerHTML = buildCustomDropdown(
+        currentApp.icon || "✦",
+        currentApp.name,
+        badgeTxt,
+        !!currentApp.loggedIn,
+        ddItems,
+        "pkAiHubPickApp"
+      );
+
+      const nativeActive = hasNativeEmbedded();
       shell.innerHTML = `
         <div class="pk-jrv-toolbar">
-          <span class="pk-jrv-badge">${currentApp.icon} ${currentApp.name.toUpperCase()}</span>
+          <span class="pk-jrv-badge">${currentApp.icon || "✦"} ${currentApp.name.toUpperCase()}</span>
           <div class="pk-jrv-tools">
-            <button type="button" class="pk-jrv-tool" title="Kembali" onclick="pkAiHubOpen('${currentApp.url}')">&lt;</button>
-            <button type="button" class="pk-jrv-tool" title="Muat Ulang" onclick="pkAiHubOpen('${currentApp.url}')">⟳</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">SPLIT</button>
-            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubOpen('${currentApp.url}')">TAB BARU ↗</button>
+            <button type="button" class="pk-jrv-tool" title="Kembali" onclick="pkAiHubNav('back')">&lt;</button>
+            <button type="button" class="pk-jrv-tool" title="Muat Ulang" onclick="pkAiHubNav('reload')">⟳</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggleFull()">${isFull ? "KECIL" : "SPLIT"}</button>
+            <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubOpen('${currentApp.url}', '${currentApp.id}')">LOGIN ↗</button>
           </div>
         </div>
-        <div class="pk-jrv-body">
-          <div class="pk-jrv-placeholder">
-            <strong>${currentApp.name}</strong>
-            <p>${currentApp.loggedIn
-              ? "Status: <b>✓ Sudah Login</b>" + (currentApp.note ? " (" + currentApp.note + ")" : "")
-              : "Status: <b>○ Belum ditandai login</b>. Buka tautan untuk masuk; sesi tersimpan otomatis di browser/WebView Jarvis."}</p>
-            <div class="pk-jrv-quick">
-              <button type="button" class="pk-jrv-primary" onclick="pkAiHubOpen('${currentApp.url}')">Buka ${currentApp.name} ↗</button>
-              <button type="button" onclick="pkAiHubToggleAppLogin('${currentApp.id}')">${currentApp.loggedIn ? "Ubah Belum Login" : "Tandai Sudah Login"}</button>
-            </div>
-          </div>
+        <div class="pk-jrv-body" id="pkJrvBody">
+          ${nativeActive
+            ? `<div class="pk-jrv-placeholder"><p>Membuka <b>${currentApp.name}</b> di Browser Mengambang Jarvis...</p></div>`
+            : `<div class="pk-jrv-iframe-wrap">
+                 <iframe id="pkJrvFrame" class="pk-jrv-frame" src="${currentApp.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" title="${currentApp.name}"></iframe>
+                 <div class="pk-jrv-overlay-bar">
+                   <span>Jika halaman menolak dimuat di web biasa, buka lewat <b>Browser Jarvis / Tab Baru</b>.</span>
+                   <button type="button" onclick="pkAiHubOpen('${currentApp.url}', '${currentApp.id}')">Buka &amp; Login ↗</button>
+                 </div>
+               </div>`
+          }
         </div>
       `;
+      if (nativeActive) {
+        autoMarkLoggedIn(currentApp.id);
+        setTimeout(() => syncNativeRect(currentApp.id, currentApp.url), 40);
+      }
       return;
     }
 
     // hubMode === "engine"
+    hideNativeEmbedded();
     const engines = getActiveEngines();
-    const engOpts = engines.map(e =>
-      `<option value="${e.id}" ${e.id === selectedEngineId ? "selected" : ""}>⚡ ${e.label}</option>`
-    ).join("");
     let userKeys = {};
     try { userKeys = JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) {}
-    const hasKey = !!userKeys[selectedEngineId];
-    selectWrap.innerHTML = `
-      <select id="pkJrvEngineSelect" class="pk-jrv-select" onchange="pkAiHubPickEngine(this.value)">${engOpts}</select>
-      <span class="pk-jrv-login-btn ${hasKey ? "is-logged" : ""}">${hasKey ? "KEY OK" : "DEFAULT"}</span>
-    `;
+    const curEng = engines.find(e => e.id === selectedEngineId) || engines[0];
+    const hasKey = !!userKeys[curEng.id];
+    const engItems = engines.map(e => ({
+      id: e.id, icon: "⚡", label: e.label, loggedIn: !!userKeys[e.id], selected: e.id === curEng.id
+    }));
+    selectWrap.innerHTML = buildCustomDropdown(
+      "⚡", curEng.label, hasKey ? "KEY OK" : "DEFAULT", hasKey, engItems, "pkAiHubPickEngine"
+    );
     shell.innerHTML = `
       <div class="pk-jrv-toolbar">
-        <span class="pk-jrv-badge">⚡ ${engines.find(e => e.id === selectedEngineId)?.label.toUpperCase() || "MESIN AI"}</span>
+        <span class="pk-jrv-badge">⚡ ${curEng.label.toUpperCase()}</span>
         <div class="pk-jrv-tools">
-          <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="openPage('pengaturan');setTimeout(()=>bukaPengaturan('ai'),60);">ATUR ⚙</button>
+          <button type="button" class="pk-jrv-tool pk-jrv-tool-txt" onclick="pkAiHubToggle(false);openPage('pengaturan');setTimeout(()=>bukaPengaturan('ai'),60);">ATUR ⚙</button>
         </div>
       </div>
-      <div class="pk-jrv-body">
+      <div class="pk-jrv-body" id="pkJrvBody">
         <div class="pk-jrv-placeholder">
           <strong>Mesin AI Terhubung</strong>
           <p>${hasKey
-            ? "Menggunakan <b>API Key pribadi</b> yang tersimpan di tab Profil sebagai cadangan kuota."
-            : "Menggunakan kuota bawaan Santri AI. Anda bisa menambahkan API Key pribadi di <b>Pengaturan → Profil</b>."}</p>
+            ? "Menggunakan <b>API Key pribadi</b> dari tab Profil sebagai cadangan kuota."
+            : "Menggunakan kuota bawaan Santri AI. Tambahkan API Key pribadi di <b>Pengaturan → Profil</b> bila kuota habis."}</p>
           <div class="pk-jrv-quick">
-            <button type="button" class="pk-jrv-primary" onclick="pkAiHubToggle(false);openPage('bahtsul');">Buka Bahtsul Masail</button>
+            <button type="button" class="pk-jrv-primary" onclick="pkAiHubToggle(false);openPage('bahtsul');">Bahtsul Masail</button>
             <button type="button" onclick="pkAiHubToggle(false);openPage('penelitian');">Asisten Riset</button>
           </div>
         </div>
@@ -232,7 +321,7 @@
     fab.type = "button";
     fab.id = "pkAiHubFab";
     fab.className = "pk-aihub-fab";
-    fab.title = "Asisten AI (Google / Aplikasi AI / Mesin AI)";
+    fab.title = "Asisten AI & Browser Mengambang";
     fab.innerHTML = "✦ <span>AI Hub</span>";
     fab.onclick = () => togglePanel();
 
@@ -267,7 +356,13 @@
     if (!panel) return;
     const show = typeof force === "boolean" ? force : panel.hidden;
     panel.hidden = !show;
-    if (show) renderHubContent();
+    ddOpen = false;
+    if (show) {
+      try { window.AndroidLauncher?.triggerAiLoginSync?.(); } catch (e) {}
+      renderHubContent();
+    } else {
+      hideNativeEmbedded();
+    }
   }
 
   window.pkAiHubDefaultApps = cloneDefaults;
@@ -275,17 +370,24 @@
   window.pkAiHubSaveApps = saveAiHubApps;
   window.pkAiHubRefresh = renderHubContent;
   window.pkAiHubToggle = togglePanel;
-  window.pkAiHubOpen = openExternal;
+  window.pkAiHubOpen = openInAppBrowser;
   window.pkAiHubSetMode = function (mode) {
     hubMode = mode;
+    ddOpen = false;
+    renderHubContent();
+  };
+  window.pkAiHubToggleDropdown = function () {
+    ddOpen = !ddOpen;
     renderHubContent();
   };
   window.pkAiHubPickApp = function (id) {
     selectedAppId = id;
+    ddOpen = false;
     renderHubContent();
   };
   window.pkAiHubPickEngine = function (id) {
     selectedEngineId = id;
+    ddOpen = false;
     renderHubContent();
   };
   window.pkAiHubToggleFull = function () {
@@ -294,24 +396,42 @@
     const btn = document.getElementById("pkJrvFullBtn");
     if (panel) panel.classList.toggle("is-full", isFull);
     if (btn) btn.textContent = isFull ? "⤡ KECIL" : "⤢ FULL";
-  };
-  window.pkAiHubToggleAppLogin = function (id) {
-    const list = loadAiHubApps();
-    const target = list.find(a => a.id === id);
-    if (!target) return;
-    target.loggedIn = !target.loggedIn;
-    saveAiHubApps(list);
-    if (typeof window.renderDaftarAiHubConfigMZAI === "function") {
-      window.renderDaftarAiHubConfigMZAI();
+    if (hasNativeEmbedded() && hubMode !== "engine") {
+      const apps = loadAiHubApps();
+      const cur = apps.find(a => a.id === selectedAppId);
+      setTimeout(() => syncNativeRect(hubMode === "google" ? "google" : selectedAppId, hubMode === "google" ? googleUrl : (cur?.url || "")), 60);
     }
+  };
+  window.pkAiHubNav = function (action) {
+    try {
+      if (window.AndroidLauncher) {
+        if (action === "back" && typeof window.AndroidLauncher.embeddedAiGoBack === "function") {
+          window.AndroidLauncher.embeddedAiGoBack();
+          return;
+        }
+        if (action === "reload" && typeof window.AndroidLauncher.reloadEmbeddedAi === "function") {
+          window.AndroidLauncher.reloadEmbeddedAi();
+          return;
+        }
+      }
+    } catch (e) {}
+    const fr = document.getElementById("pkJrvFrame");
+    if (fr && action === "reload") fr.src = fr.src;
   };
   window.pkAiHubGoogleGo = function () {
     const inp = document.getElementById("pkJrvGoogleInput");
     const q = inp ? inp.value.trim() : "";
-    if (!q) { openExternal("https://www.google.com"); return; }
-    if (/^https?:\/\//i.test(q)) { openExternal(q); return; }
-    try { navigator.clipboard && navigator.clipboard.writeText(q); } catch (e) {}
-    openExternal("https://www.google.com/search?q=" + encodeURIComponent(q));
+    if (!q) {
+      googleUrl = "https://www.google.com/webhp?igu=1";
+    } else if (/^https?:\/\//i.test(q)) {
+      googleUrl = q;
+    } else {
+      googleUrl = "https://www.google.com/search?igu=1&q=" + encodeURIComponent(q);
+    }
+    const fr = document.getElementById("pkJrvFrame");
+    if (fr) fr.src = googleUrl;
+    else if (hasNativeEmbedded()) syncNativeRect("google", googleUrl);
+    else openInAppBrowser(googleUrl, "");
   };
 
   if (document.readyState === "loading") {

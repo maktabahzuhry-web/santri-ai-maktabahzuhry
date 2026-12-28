@@ -2984,3 +2984,221 @@ footer {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* =====================================================================
+   23. BROWSER MENGAMBANG TINGGI VERTIKAL & DROPDOWN ESTETIK (v33)
+   ===================================================================== */
+.pk-jrv-panel {
+  width: min(92vw, 390px) !important;
+  height: min(86dvh, 740px) !important;
+  max-height: 86dvh !important;
+  right: 14px !important;
+  bottom: 58px !important;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--pk-accent) 25%, transparent) !important;
+}
+.pk-jrv-panel.is-full {
+  width: min(96vw, 820px) !important;
+  height: min(90dvh, 880px) !important;
+  max-height: 90dvh !important;
+  right: 2vw !important;
+  bottom: 52px !important;
+}
+.pk-jrv-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 8px 11px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.pk-jrv-go-btn {
+  padding: 8px 13px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+.pk-jrv-auto-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink-2) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.pk-jrv-auto-badge.is-ok {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(16, 185, 129, 0.65) !important;
+  color: #10b981 !important;
+}
+
+/* Custom Aesthetic Dropdown Menu */
+.pk-dd-wrap {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.pk-dd-trigger {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 8px 12px !important;
+  border-radius: 11px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 10%, var(--pk-surface)), var(--pk-surface)) !important;
+  color: var(--pk-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.18) !important;
+  transition: transform 0.12s ease, border-color 0.14s ease !important;
+}
+.pk-dd-trigger:hover {
+  border-color: var(--pk-accent) !important;
+}
+.pk-dd-trig-left,
+.pk-dd-item-left {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+.pk-dd-trig-lbl {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.pk-dd-ico {
+  color: var(--pk-accent) !important;
+  font-size: 13px !important;
+}
+.pk-dd-ok {
+  color: #10b981 !important;
+  font-weight: 900 !important;
+  font-size: 12px !important;
+}
+.pk-dd-dot {
+  color: var(--pk-ink-2) !important;
+  opacity: 0.45 !important;
+}
+.pk-dd-chev {
+  color: var(--pk-accent) !important;
+  font-size: 11px !important;
+  flex-shrink: 0 !important;
+}
+.pk-dd-menu {
+  position: absolute !important;
+  top: calc(100% + 6px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  max-height: 280px !important;
+  overflow-y: auto !important;
+  z-index: 120 !important;
+  padding: 6px !important;
+  border-radius: 13px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+.pk-dd-menu[hidden] { display: none !important; }
+.pk-dd-item {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--pk-ink) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  transition: background 0.12s ease, border-color 0.12s ease !important;
+}
+.pk-dd-item:hover {
+  background: color-mix(in srgb, var(--pk-accent) 14%, transparent) !important;
+  border-color: var(--pk-border) !important;
+}
+.pk-dd-item.is-selected {
+  background: color-mix(in srgb, var(--pk-accent) 22%, transparent) !important;
+  border-color: var(--pk-border-strong) !important;
+  font-weight: 800 !important;
+}
+.pk-dd-tag {
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  padding: 2px 6px !important;
+  border-radius: 999px !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #10b981 !important;
+}
+
+/* Area iframe browser mengambang */
+.pk-jrv-body {
+  padding: 0 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.pk-jrv-iframe-wrap {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+}
+.pk-jrv-frame {
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 auto !important;
+  border: 0 !important;
+  background: #ffffff !important;
+}
+.pk-jrv-overlay-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 7px 10px !important;
+  border-top: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface-2) !important;
+  font-size: 10.5px !important;
+  color: var(--pk-ink-2) !important;
+}
+.pk-jrv-overlay-bar button {
+  padding: 5px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
