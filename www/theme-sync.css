@@ -5149,3 +5149,109 @@ body.aihub-split-full #ruangBacaKitabFullscreen .mz-rail-btn {
   font-size: 11px !important;
   padding: 0 8px !important;
 }
+
+
+/* 32. v48: READER LANDSCAPE ULTRA-RAPI 2-KOLOM RAIL, ZERO TOPBAR, & AI HUB DI ATAS */
+
+/* Pastikan AI Hub Panel & tombol selalu di atas ruang baca fullscreen */
+#pkAiHubFab { z-index: 100004 !important; }
+#pkAiHubPanel { z-index: 100005 !important; }
+
+/* Grid 2 tombol per baris di dalam Rail Kiri & Kanan */
+#ruangBacaKitabFullscreen .mz-rail-grid2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  width: 100% !important;
+}
+#ruangBacaKitabFullscreen .mz-rail-page-pill {
+  width: 100% !important;
+  padding: 5px 8px !important;
+  border-radius: 9px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-accent) !important;
+  font-family: "Cinzel", serif !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  letter-spacing: 0.04em !important;
+  box-sizing: border-box !important;
+}
+
+@media (min-width: 960px) and (orientation: landscape) {
+  /* Hapus total bar atas & bar tombol bawah (hanya panel ribbon terbuka jika Beranda/Sisipkan diklik) */
+  #ruangBacaKitabFullscreen .mz-reader-topbar {
+    display: none !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-bottomdock {
+    padding: 0 !important;
+    border-top: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-bottomdock .mz-page-nav-bar,
+  #ruangBacaKitabFullscreen .mz-reader-bottomdock .mz-menu-bar {
+    display: none !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-bottomdock .mz-ribbon-box {
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-bottomdock .mz-menu-content {
+    margin: 4px 10px 8px !important;
+    border: 1.5px solid var(--pk-border-strong) !important;
+    background: var(--pk-surface) !important;
+    border-radius: 12px !important;
+  }
+
+  /* Rapikan jarak kitab & rail agar penuh, rapat, dan nyaman dibaca */
+  #ruangBacaKitabFullscreen .mz-reader-rail {
+    flex: 0 0 212px !important;
+    padding: 8px 7px !important;
+    gap: 6px !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn {
+    height: 36px !important;
+    padding: 0 7px !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+    border-radius: 9px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn.is-full {
+    height: 38px !important;
+    font-size: 12px !important;
+    gap: 7px !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn span:first-child {
+    width: auto !important;
+    font-size: 13px !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-stage {
+    padding: 6px 8px !important;
+  }
+  #ruangBacaKitabFullscreen #halamanKitab {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  /* Sembunyikan FAB melayang di reader landscape karena tombol AI Hub sudah di atas rail kanan */
+  body:has(#ruangBacaKitabFullscreen) #pkAiHubFab {
+    display: none !important;
+  }
+}
+
+/* Saat split screen AI Hub aktif (75/25) di reader landscape */
+body.aihub-split-full #ruangBacaKitabFullscreen .mz-reader-rail {
+  flex: 0 0 162px !important;
+  padding: 6px 5px !important;
+}
+body.aihub-split-full #ruangBacaKitabFullscreen .mz-rail-btn {
+  font-size: 10px !important;
+  padding: 0 4px !important;
+  height: 33px !important;
+}
