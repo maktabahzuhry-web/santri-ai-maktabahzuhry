@@ -54,6 +54,7 @@ const MZ_CUSTOM_FOLDERS_KEY = "mzai_custom_folders_v1";
 const MZ_BOOK_COVERS_KEY = "mzai_book_covers_v1";
 const MZ_BOOK_MOVES_KEY = "mzai_book_moves_v1";
 const MZ_BOOK_RENAMES_KEY = "mzai_book_renames_v1";
+const MZ_CUSTOM_BOOKS_KEY = "mzai_custom_books_v1";
 
 const MZ_BASE_FOLDER_LIST = [
   { group: "turats", label: "Fikih", kategori: "Fikih", jenis: "Turats" },
@@ -109,6 +110,8 @@ function mzGetBookKey(kitab) {
 }
 
 function mzApplyLocalOverrides(list) {
+  const customBooks = mzLoadJson(MZ_CUSTOM_BOOKS_KEY, []);
+  list = (list || []).concat(customBooks);
   const moves = mzLoadJson(MZ_BOOK_MOVES_KEY, {});
   const renames = mzLoadJson(MZ_BOOK_RENAMES_KEY, {});
   return (list || []).map(function(k) {
@@ -398,6 +401,65 @@ function mzAksiHapusFolderAktif() {
 }
 window.mzAksiHapusFolderAktif = mzAksiHapusFolderAktif;
 
+function mzAksiTambahFileKitab() {
+  const folders = mzGetFolderList().filter(function(f) { return !f.isAll; });
+  const optionsHtml = folders.map(function(f) {
+    const sel = mzNormalisasiKategori(f.label) === mzNormalisasiKategori(window.kategoriAktifMaktabah) ? " selected" : "";
+    return `<option value="${escapeHTML(f.kategori)}|${escapeHTML(f.jenis)}"${sel}>${escapeHTML(f.label)} (${escapeHTML(f.jenis)})</option>`;
+  }).join("");
+  mzShowModal({
+    title: "Tambah File Kitab Baru",
+    bodyHtml: `
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <input type="text" id="mzNewBookJudul" class="mz-exp-modal-input" placeholder="Judul Kitab (wajib)...">
+        <input type="text" id="mzNewBookPengarang" class="mz-exp-modal-input" placeholder="Nama Pengarang...">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input type="text" id="mzNewBookPenerbit" class="mz-exp-modal-input" placeholder="Penerbit...">
+          <input type="text" id="mzNewBookTahun" class="mz-exp-modal-input" placeholder="Tahun Terbit...">
+        </div>
+        <div style="display:grid;grid-template-columns:95px 1fr;gap:8px;">
+          <input type="number" min="1" id="mzNewBookJilid" class="mz-exp-modal-input" placeholder="Jilid" value="1">
+          <select id="mzNewBookFolder" class="mz-exp-modal-input">${optionsHtml}</select>
+        </div>
+      </div>
+    `,
+    okText: "Simpan Kitab",
+    onOk: function() {
+      const judul = (document.getElementById("mzNewBookJudul")?.value || "").trim();
+      if (!judul) { mzShowToast("Judul kitab wajib diisi."); return; }
+      const rawF = (document.getElementById("mzNewBookFolder")?.value || "Fikih|Turats").split("|");
+      const newBook = {
+        ID_KITAB: "LOCAL_" + Date.now(),
+        JUDUL_KITAB: judul,
+        PENGARANG: (document.getElementById("mzNewBookPengarang")?.value || "").trim() || "-",
+        PENERBIT: (document.getElementById("mzNewBookPenerbit")?.value || "").trim() || "-",
+        TAHUN_TERBIT: (document.getElementById("mzNewBookTahun")?.value || "").trim() || "-",
+        BAHASA: "Arab",
+        JUMLAH_JILID: Number(document.getElementById("mzNewBookJilid")?.value || 1) || 1,
+        KATEGORI: rawF[0] || "Fikih",
+        JENIS_KOLEKSI: rawF[1] || "Turats",
+        IS_LOCAL: true
+      };
+      const customBooks = mzLoadJson(MZ_CUSTOM_BOOKS_KEY, []);
+      customBooks.push(newBook);
+      mzSaveJson(MZ_CUSTOM_BOOKS_KEY, customBooks);
+      mzCloseModal();
+      mzUpdateFolderCounts();
+      const targetKat = window.kategoriAktifMaktabah === "SEMUA" ? "Semua Kitab" : newBook.KATEGORI;
+      if (window.kategoriAktifMaktabah === "SEMUA") {
+        tampilkanKatalogKitab(mzApplyLocalOverrides(window.dataKoleksiKitab || []), "Semua Kitab");
+      } else {
+        window.kategoriAktifMaktabah = newBook.KATEGORI;
+        filterKategori(newBook.KATEGORI, newBook.JENIS_KOLEKSI);
+      }
+      pilihKitabByKey(newBook.ID_KITAB);
+      mzShowToast("File kitab '" + judul + "' ditambahkan.");
+    }
+  });
+}
+window.mzAksiTambahFileKitab = mzAksiTambahFileKitab;
+
+
 /* Unggah & Reset Sampul Kitab (SVG / PNG) */
 function mzUnggahSampulKitab(inputEl) {
   if (!kitabTerpilih || !inputEl || !inputEl.files || !inputEl.files[0]) return;
@@ -467,9 +529,13 @@ window.MZAI_MODULES.maktabah = function(content) {
             <span class="mz-exp-cmd-ico" aria-hidden="true">🔎</span>
             <span>Cari</span>
           </button>
-          <button type="button" class="mz-exp-cmd" id="mzExpCmdTambah" onclick="bukaFiturKitab('tambah')" title="Tambah / Edit Kitab (AI OCR)">
-            <span class="mz-exp-cmd-ico" aria-hidden="true">➕</span>
-            <span>Tambah</span>
+          <button type="button" class="mz-exp-cmd" id="mzExpCmdKitabBaru" onclick="mzAksiTambahFileKitab()" title="Tambah File Kitab Baru">
+            <span class="mz-exp-cmd-ico" aria-hidden="true">📄</span>
+            <span>Kitab Baru</span>
+          </button>
+          <button type="button" class="mz-exp-cmd" id="mzExpCmdTambah" onclick="bukaFiturKitab('tambah')" title="Tambah / Edit Teks (AI OCR Kamera)">
+            <span class="mz-exp-cmd-ico" aria-hidden="true">📷</span>
+            <span>OCR</span>
           </button>
           <span class="mz-exp-cmd-sep" aria-hidden="true"></span>
           <button type="button" class="mz-exp-cmd is-muted" id="mzExpCmdSalin" onclick="mzAksiSalinKitab()" title="Salin Info Kitab">
@@ -938,21 +1004,38 @@ function bukaFiturKitab(jenis) {
       </style>
 
       <div class="mz-reader-topbar">
-        <button type="button" class="mz-reader-back-btn" onclick="tutupRuangBacaKitab()">← Kembali</button>
-        <div class="mz-reader-toptools" id="mzReaderSantriBar">
-          <button type="button" class="mz-reader-top-btn" onclick="toggleHarakatReaderKitab()">◌ Harakat</button>
-          <button type="button" class="mz-reader-top-btn" onclick="simpanKataTerpilihKeKamus(null,null)">📖 + Draf</button>
-          <button type="button" class="mz-reader-top-btn" onclick="simpanBookmarkCatatanKitab()">🔖 Ta'liq</button>
-          <button type="button" class="mz-reader-top-btn" onclick="pinHalamanKitabOffline()">📌 Pin</button>
-          <button type="button" class="mz-reader-top-btn" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||'Halaman Kitab', (document.getElementById('isiHalamanArab')||{}).innerHTML||'')">📄 PDF</button>
+        <button type="button" class="mz-reader-back-btn" onclick="tutupRuangBacaKitab()" title="Kembali">
+          <span>←</span><span class="mz-rt-txt">Kembali</span>
+        </button>
+        <div id="mzReaderSantriBar" style="display:contents;">
+          <button type="button" class="mz-reader-top-btn" onclick="toggleHarakatReaderKitab()" title="Toggle Harakat">
+            <span>◌</span><span class="mz-rt-txt">Harakat</span>
+          </button>
+          <button type="button" class="mz-reader-top-btn" onclick="simpanKataTerpilihKeKamus(null,null)" title="+ Draf Kamus">
+            <span>📖</span><span class="mz-rt-txt">+ Draf</span>
+          </button>
+          <button type="button" class="mz-reader-top-btn" onclick="simpanBookmarkCatatanKitab()" title="Bookmark & Ta'liq">
+            <span>🔖</span><span class="mz-rt-txt">Ta'liq</span>
+          </button>
+          <button type="button" class="mz-reader-top-btn" onclick="pinHalamanKitabOffline()" title="Pin Offline">
+            <span>📌</span><span class="mz-rt-txt">Pin</span>
+          </button>
+          <button type="button" class="mz-reader-top-btn" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||'Halaman Kitab', (document.getElementById('isiHalamanArab')||{}).innerHTML||'')" title="Ekspor PDF">
+            <span>📄</span><span class="mz-rt-txt">PDF</span>
+          </button>
         </div>
-        <div class="mz-reader-title-wrap">
-          <strong>${judul}</strong>
-        </div>
-        <button type="button" class="mz-reader-top-btn" id="tombolEditorKitabTop" onclick="aktifkanEditorKitab()">✎ Edit</button>
-        <button type="button" class="mz-reader-top-btn" id="tombolSimpanManualKitabTop" style="display:none;" onclick="simpanDokumenKitabSekarang(true)">💾 Simpan</button>
-        <button type="button" class="mz-reader-top-btn" id="tombolResetAsliKitabTop" style="display:none;" onclick="pulihkanNaskahAsliKitab()">↺ Asli</button>
-        <button type="button" class="mz-reader-ai-toggle" onclick="toggleDrawerAnalisisReader()">✦ Analisis AI</button>
+        <button type="button" class="mz-reader-top-btn" id="tombolEditorKitabTop" onclick="aktifkanEditorKitab()" title="Edit Kitab">
+          <span>✎</span><span class="mz-rt-txt">Edit</span>
+        </button>
+        <button type="button" class="mz-reader-top-btn" id="tombolSimpanManualKitabTop" style="display:none;" onclick="simpanDokumenKitabSekarang(true)" title="Simpan">
+          <span>💾</span><span class="mz-rt-txt">Simpan</span>
+        </button>
+        <button type="button" class="mz-reader-top-btn" id="tombolResetAsliKitabTop" style="display:none;" onclick="pulihkanNaskahAsliKitab()" title="Naskah Asli">
+          <span>↺</span><span class="mz-rt-txt">Asli</span>
+        </button>
+        <button type="button" class="mz-reader-ai-toggle" onclick="toggleDrawerAnalisisReader()" title="Analisis AI">
+          <span>✦</span><span class="mz-rt-txt">Analisis AI</span>
+        </button>
       </div>
 
 
