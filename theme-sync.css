@@ -4995,3 +4995,157 @@ body[data-theme].in-maktabah #pageContent .mz-search-4btn {
   background: var(--pk-btn-bg) !important;
   color: var(--pk-btn-text) !important;
 }
+
+
+/* 31. v47: BACA KITAB LANDSCAPE 3 KOLOM (RAIL KIRI EDITING + RAIL KANAN AI) & TOPBAR PRESISI */
+
+/* Perbaiki topbar agar TIDAK ada tombol yang melebar sendiri (seperti Cari di Kamus) */
+#ruangBacaKitabFullscreen .mz-reader-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  padding: 7px 10px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+}
+#ruangBacaKitabFullscreen .mz-reader-topbar::-webkit-scrollbar { display: none !important; }
+#ruangBacaKitabFullscreen .mz-reader-topbar button,
+#ruangBacaKitabFullscreen .mz-reader-topbar .start-button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    0 3px 0 color-mix(in srgb, var(--pk-border-strong) 48%, #000),
+    0 6px 12px rgba(0, 0, 0, 0.14) !important;
+  transition: transform 0.12s ease !important;
+}
+#ruangBacaKitabFullscreen .mz-reader-topbar button:active,
+#ruangBacaKitabFullscreen .mz-reader-topbar .start-button:active {
+  transform: translateY(1px) !important;
+}
+#ruangBacaKitabFullscreen .mz-reader-topbar .mz-reader-back-btn {
+  margin-right: auto !important;
+}
+#ruangBacaKitabFullscreen .mz-reader-topbar .mz-reader-ai-toggle {
+  margin-left: auto !important;
+}
+
+/* Struktur body ruang baca */
+#ruangBacaKitabFullscreen .mz-reader-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  width: 100% !important;
+}
+#ruangBacaKitabFullscreen .mz-reader-rail {
+  display: none !important;
+}
+
+/* Mode LANDSCAPE lebar (>= 960px & landscape): aktifkan Rail Kiri (Editing) & Rail Kanan (AI & Kamus) */
+@media (min-width: 960px) and (orientation: landscape) {
+  #ruangBacaKitabFullscreen .mz-reader-rail {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 198px !important;
+    gap: 8px !important;
+    padding: 12px 10px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    background: color-mix(in srgb, var(--pk-surface) 92%, transparent) !important;
+    border-color: var(--pk-border-strong) !important;
+    box-sizing: border-box !important;
+    scrollbar-width: thin !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-rail-left {
+    border-right: 1.5px solid var(--pk-border-strong) !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-rail-right {
+    border-left: 1.5px solid var(--pk-border-strong) !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-label {
+    font-family: "Cinzel", serif !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.1em !important;
+    color: var(--pk-accent) !important;
+    padding: 2px 6px 0 !important;
+    opacity: 0.9 !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-divider {
+    height: 1px !important;
+    background: var(--pk-border) !important;
+    margin: 4px 2px !important;
+    opacity: 0.7 !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn {
+    width: 100% !important;
+    height: 40px !important;
+    padding: 0 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 9px !important;
+    border-radius: 11px !important;
+    border: 1.5px solid var(--pk-border-strong) !important;
+    background: var(--pk-surface-2) !important;
+    color: var(--pk-ink) !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    text-align: left !important;
+    cursor: pointer !important;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+      0 3px 0 color-mix(in srgb, var(--pk-border-strong) 42%, #000),
+      0 6px 14px rgba(0, 0, 0, 0.12) !important;
+    transition: transform 0.12s ease, border-color 0.12s ease !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn span:first-child {
+    width: 18px !important;
+    text-align: center !important;
+    font-size: 15px !important;
+    flex-shrink: 0 !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn:hover {
+    transform: translateY(-1px) !important;
+    border-color: var(--pk-accent) !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn:active {
+    transform: translateY(1px) !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-btn.is-primary {
+    background: var(--pk-btn-bg) !important;
+    color: var(--pk-btn-text) !important;
+    border-color: color-mix(in srgb, #fff 24%, var(--pk-border-strong)) !important;
+  }
+
+  /* Rapikan topbar di mode landscape: hanya Kembali di kiri & Analisis AI di kanan */
+  #ruangBacaKitabFullscreen .mz-reader-topbar #mzReaderSantriBar button,
+  #ruangBacaKitabFullscreen .mz-reader-topbar #tombolEditorKitabTop,
+  #ruangBacaKitabFullscreen .mz-reader-topbar #tombolSimpanManualKitabTop,
+  #ruangBacaKitabFullscreen .mz-reader-topbar #tombolResetAsliKitabTop {
+    display: none !important;
+  }
+}
+
+/* Saat mode split AI Hub (75/25), perkecil rail agar ruang baca tetap lega */
+body.aihub-split-full #ruangBacaKitabFullscreen .mz-reader-rail {
+  flex: 0 0 148px !important;
+  padding: 8px 6px !important;
+}
+body.aihub-split-full #ruangBacaKitabFullscreen .mz-rail-btn {
+  height: 36px !important;
+  font-size: 11px !important;
+  padding: 0 8px !important;
+}
