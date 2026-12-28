@@ -44,9 +44,10 @@
   let hubMode = "app"; // "google" | "app" | "engine"
   let selectedAppId = "gemini";
   let selectedEngineId = "gemini";
-  let googleUrl = "";
+  let googleUrl = (function(){ try { return localStorage.getItem("mzai_aihub_google_url") || ""; } catch(e){ return ""; } })();
   let isFull = false;
   let ddOpen = false;
+  const lastNativeUrlByMode = {};
   let editingMsgId = null;
   let pendingAttachment = null; // { name, type, textContent }
   let activeRecognition = null;
@@ -285,7 +286,7 @@
           }
         </div>
       `;
-      if (nativeActive) setTimeout(() => syncNativeRect("google", googleUrl), 40);
+      if (nativeActive) { lastNativeUrlByMode.google = googleUrl; setTimeout(() => syncNativeRect("google", googleUrl), 40); }
       return;
     }
 
@@ -383,7 +384,29 @@
     try { userKeys = JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) {}
     const apiKey = userKeys[engineObj.keyId] || userKeys[engineObj.id] || "";
     if (!apiKey) {
-      return "API Key pribadi untuk " + engineObj.label + " belum diisi. Silakan isi di Pengaturan → Profil → 02 · API Key Mesin AI Pribadi agar bisa membalas langsung di sini.";
+      // Fallback otomatis ke Cloudflare Worker (mz-brankas)
+      try {
+        const workerBase = (window.APP_CONFIG && window.APP_CONFIG.WORKER_API_URL) || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+        const wRes = await fetch(workerBase, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "tanyaAI",
+            fungsi: "tanyaAI",
+            prompt: promptText,
+            pesan: promptText,
+            pertanyaan: promptText,
+            provider: engineObj.keyId || engineObj.id || "gemini"
+          })
+        });
+        const wData = await wRes.json().catch(() => null);
+        const jawaban = wData && (wData.jawaban || wData.hasil || wData.response || wData.text || (wData.data && (wData.data.jawaban || wData.data.hasil)));
+        if (jawaban) return String(jawaban);
+        if (wData && wData.error) return "Worker mz-brankas: " + wData.error;
+      } catch (wErr) {
+        return "Gagal terhubung ke Cloudflare Worker (mz-brankas): " + (wErr?.message || wErr) + ". Anda juga bisa mengisi API Key pribadi di Pengaturan → Profil.";
+      }
+      return "Cloudflare Worker (mz-brankas) tidak mengembalikan jawaban. Pastikan endpoint / Worker aktif, atau isi API Key pribadi di Pengaturan → Profil.";
     }
     try {
       if (engineObj.keyId === "gemini" || engineObj.id === "gemini") {
@@ -604,6 +627,7 @@
   };
   window.pkAiHubGoogleLogin = function () {
     googleUrl = "https://accounts.google.com/ServiceLogin";
+    try { localStorage.setItem("mzai_aihub_google_url", googleUrl); } catch(e){}
     if (hasNativeEmbedded()) syncNativeRect("google", googleUrl);
     else openInAppBrowser(googleUrl, "");
   };
@@ -620,6 +644,7 @@
         : ("https://www.google.com/search?igu=1&q=" + encodeURIComponent(q));
     }
     const fr = document.getElementById("pkJrvFrame");
+    try { localStorage.setItem("mzai_aihub_google_url", googleUrl); } catch(e){}
     if (fr) fr.src = googleUrl;
     else if (hasNativeEmbedded()) syncNativeRect("google", googleUrl);
     else openInAppBrowser(googleUrl, "");
