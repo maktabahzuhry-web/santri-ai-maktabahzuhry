@@ -403,6 +403,88 @@ function hapusHalamanKitabAktif() {
 }
 window.hapusHalamanKitabAktif = hapusHalamanKitabAktif;
 
+
+function mzStripSearchHighlights(root) {
+  if (!root) return;
+  root.querySelectorAll("mark.mz-reader-search-hit").forEach(function(m) {
+    const parent = m.parentNode;
+    if (!parent) return;
+    while (m.firstChild) parent.insertBefore(m.firstChild, m);
+    parent.removeChild(m);
+    parent.normalize();
+  });
+}
+
+function mzApplySearchHighlightsInReader() {
+  const normWord = String(window.__mzActiveSearchHighlight || "").trim();
+  const isi = document.getElementById("isiHalamanArab");
+  if (!isi) return;
+  mzStripSearchHighlights(isi);
+  if (!normWord || window.modeEditorKitabAktif) return;
+
+  // Bangun peta indeks karakter ternormalisasi -> posisi asli pada setiap text node
+  const walker = document.createTreeWalker(isi, NodeFilter.SHOW_TEXT, null);
+  const textNodes = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!node.nodeValue || !node.nodeValue.trim()) continue;
+    if (node.parentNode && node.parentNode.closest && node.parentNode.closest(".mz-garis-pemisah-matan")) continue;
+    textNodes.push(node);
+  }
+
+  let firstMark = null;
+  textNodes.forEach(function(tn) {
+    const orig = tn.nodeValue;
+    const chars = Array.from(orig);
+    let normStr = "";
+    const normToOrigStart = [];
+    const normToOrigEnd = [];
+    for (let i = 0; i < chars.length; i++) {
+      const n = normalisasiArab(chars[i]);
+      if (!n) continue;
+      for (let j = 0; j < n.length; j++) {
+        normToOrigStart.push(i);
+        normToOrigEnd.push(i + 1);
+        normStr += n[j];
+      }
+    }
+    if (!normStr.includes(normWord)) return;
+
+    const ranges = [];
+    let pos = 0;
+    while ((pos = normStr.indexOf(normWord, pos)) !== -1) {
+      const oStart = normToOrigStart[pos];
+      let oEnd = normToOrigEnd[pos + normWord.length - 1];
+      // Sertakan harakat tepat setelah huruf terakhir agar tidak terpotong
+      while (oEnd < chars.length && /[\u064B-\u065F\u0670\u0640]/.test(chars[oEnd])) oEnd++;
+      ranges.push([oStart, oEnd]);
+      pos += normWord.length;
+    }
+    if (!ranges.length) return;
+
+    const frag = document.createDocumentFragment();
+    let cursor = 0;
+    ranges.forEach(function(r) {
+      if (r[0] > cursor) frag.appendChild(document.createTextNode(chars.slice(cursor, r[0]).join("")));
+      const mk = document.createElement("mark");
+      mk.className = "mz-reader-search-hit";
+      mk.textContent = chars.slice(r[0], r[1]).join("");
+      frag.appendChild(mk);
+      if (!firstMark) firstMark = mk;
+      cursor = r[1];
+    });
+    if (cursor < chars.length) frag.appendChild(document.createTextNode(chars.slice(cursor).join("")));
+    tn.parentNode.replaceChild(frag, tn);
+  });
+
+  if (firstMark) {
+    setTimeout(function() {
+      try { firstMark.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    }, 120);
+  }
+}
+window.mzApplySearchHighlightsInReader = mzApplySearchHighlightsInReader;
+
 function mzRefreshKotakMatan() {
   const isi = document.getElementById("isiHalamanArab");
   const kotak = document.querySelector(".mz-blok-matan-atas, .mz-kotak-matan, [data-mz-kotak-matan]");
@@ -471,6 +553,7 @@ function mzSyncTopEditorBtns() {
   if (typeof mzDockAiHubToReaderRail === "function") mzDockAiHubToReaderRail();
   if (typeof mzUpdateNuskhahBadge === "function") mzUpdateNuskhahBadge();
   if (typeof mzRefreshKotakMatan === "function") mzRefreshKotakMatan();
+  if (typeof mzApplySearchHighlightsInReader === "function") mzApplySearchHighlightsInReader();
   if (sSrc && sTop) sTop.style.display = sSrc.style.display;
   if (rSrc && rTop) rTop.style.display = rSrc.style.display;
 }
@@ -1784,7 +1867,13 @@ function tutupRuangBacaKitab() {
       document.body.classList.remove("aihub-split-full");
     }
   }
-  pilihKitabKembali();
+  window.__mzActiveSearchHighlight = "";
+  if (window.__mzReturnToSearchResults) {
+    window.__mzReturnToSearchResults = false;
+    // Biarkan daftar hasil Pencarian Kata tetap utuh agar pengguna bisa membuka hasil lainnya
+  } else {
+    pilihKitabKembali();
+  }
   if (pAi && !pAi.hidden && typeof window.pkAiHubSyncNative === "function") {
     requestAnimationFrame(function() {
       requestAnimationFrame(function() {
@@ -1931,7 +2020,9 @@ function mzBukaHalamanDariCari(index) {
   const normSnippet = normalisasiArab(rawSnippet).replace(/\s+/g, " ").trim();
   const normWord = normalisasiArab(kata).replace(/\s+/g, " ").trim();
   const infoEl = document.getElementById("mzInlineHasil_" + index);
-  if (infoEl) infoEl.innerHTML = "<div style='font-size:12px;opacity:.85;margin-top:6px;text-align:center;'>⏳ Membuka halaman kitab yang memuat teks ini...</div>";
+  if (infoEl) infoEl.innerHTML = "";
+  window.__mzReturnToSearchResults = true;
+  window.__mzActiveSearchHighlight = normWord;
   window.__mzPendingSearchJump = {
     normSnippet: normSnippet,
     normWord: normWord,
@@ -3708,6 +3799,7 @@ function simpanDokumenKitabSekarang(tampilkanNotif) {
   const idKitab = window.idKitabAktif || window.idKitabHalamanAktif;
   const nomorHalaman = window.nomorHalamanAktif || (window.daftarHalamanAktif && window.daftarHalamanAktif[window.indexHalamanAktif]);
   if (!isi || !idKitab || !nomorHalaman) return;
+  if (typeof mzStripSearchHighlights === "function") mzStripSearchHighlights(isi);
   const kontenHTML = isi.innerHTML;
   // Simpan instan ke perangkat agar halaman baru & tanpa batas selalu aman (offline/online)
   try {
