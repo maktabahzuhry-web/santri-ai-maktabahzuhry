@@ -1707,6 +1707,9 @@ function bukaFiturKitab(jenis) {
         window.daftarHalamanAktif = merged;
         window.indexHalamanAktif = 0;
         renderHalamanKitab();
+        if (window.__mzPendingSearchJump && typeof mzJalankanJumpHasilCari === "function") {
+          setTimeout(mzJalankanJumpHasilCari, 60);
+        }
       })
       .withFailureHandler(function(error) {
         const local = mzGetLocalPages(window.idKitabHalamanAktif);
@@ -1890,11 +1893,10 @@ function cariKataKitab() {
         <div dir="rtl" class="mz-search-res-text">
           ${sebelum}<mark class="mz-search-mark">${cocok}</mark>${sesudah}
         </div>
-        <div class="mz-search-4btns">
-          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'terjemah')">Terjemah</button>
-          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'nahwu')">Nahwu / Shorof</button>
-          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'kamus')">Mu'jam / Kamus</button>
-          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'syarah')">Syarah / Penjelas</button>
+        <div class="mz-search-4btns" style="justify-content:center;">
+          <button type="button" class="mz-search-4btn" style="min-width:190px;padding:9px 18px;" onclick="mzBukaHalamanDariCari(${index})">
+            📖 Buka Halaman Kitab
+          </button>
         </div>
         <div class="mz-search-inline-res" id="mzInlineHasil_${index}"></div>
       </div>
@@ -1903,6 +1905,8 @@ function cariKataKitab() {
 
 
   window.hasilCariKitab = hasilTemuan;
+  window.__mzLastSearchQuery = kata;
+  window.__mzLastSearchRawChars = teksAsli;
   if (status) status.textContent = "";
   hasil.innerHTML = `
     <div class="discussion-status" style="margin-top:20px">
@@ -1915,6 +1919,108 @@ function cariKataKitab() {
 }
 
 
+
+
+function mzBukaHalamanDariCari(index) {
+  const daftarHasil = window.hasilCariKitab || [];
+  const item = daftarHasil[index];
+  const teksAsli = window.__mzLastSearchRawChars || [];
+  const kata = window.__mzLastSearchQuery || "";
+  if (!item) return;
+  const rawSnippet = teksAsli.slice(Math.max(0, item.awal - 45), Math.min(teksAsli.length, item.akhir + 45)).join("");
+  const normSnippet = normalisasiArab(rawSnippet).replace(/\s+/g, " ").trim();
+  const normWord = normalisasiArab(kata).replace(/\s+/g, " ").trim();
+  const infoEl = document.getElementById("mzInlineHasil_" + index);
+  if (infoEl) infoEl.innerHTML = "<div style='font-size:12px;opacity:.85;margin-top:6px;text-align:center;'>⏳ Membuka halaman kitab yang memuat teks ini...</div>";
+  window.__mzPendingSearchJump = {
+    normSnippet: normSnippet,
+    normWord: normWord,
+    snippetKey: normSnippet.length > 24 ? normSnippet.slice(0, 24) : normSnippet
+  };
+  bukaFiturKitab("baca");
+}
+window.mzBukaHalamanDariCari = mzBukaHalamanDariCari;
+
+function mzJalankanJumpHasilCari() {
+  const job = window.__mzPendingSearchJump;
+  if (!job) return;
+  window.__mzPendingSearchJump = null;
+  const daftar = window.daftarHalamanAktif || [];
+  const idKitab = window.idKitabHalamanAktif || window.idKitabAktif;
+  if (!daftar.length || !idKitab) return;
+
+  const cekCocok = function(html) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html || "";
+    const normPage = normalisasiArab(tmp.textContent || "").replace(/\s+/g, " ").trim();
+    if (job.normSnippet && normPage.includes(job.normSnippet)) return 2;
+    if (job.snippetKey && job.snippetKey.length >= 10 && normPage.includes(job.snippetKey)) return 1;
+    if (job.normWord && normPage.includes(job.normWord)) return 0.5;
+    return 0;
+  };
+
+  const lompatKe = function(idx) {
+    if (idx < 0 || idx >= daftar.length) return;
+    window.indexHalamanAktif = idx;
+    renderHalamanKitab();
+  };
+
+  // Cari di cache lokal/memory terlebih dahulu
+  window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
+  let bestIdx = -1;
+  let bestScore = 0;
+  const perluFetch = [];
+
+  daftar.forEach(function(nomor, idx) {
+    const kunci = String(idKitab) + "|" + String(nomor);
+    const cached = window.cacheHalamanKitab[kunci];
+    if (cached) {
+      const sc = cekCocok(cached);
+      if (sc > bestScore) { bestScore = sc; bestIdx = idx; }
+    } else {
+      perluFetch.push({ nomor: nomor, idx: idx, kunci: kunci });
+    }
+  });
+
+  if (bestScore >= 1) {
+    lompatKe(bestIdx);
+    return;
+  }
+
+  if (!perluFetch.length) {
+    if (bestIdx !== -1) lompatKe(bestIdx);
+    return;
+  }
+
+  // Ambil halaman yang belum ter-cache secara berurutan sampai menemukan kecocokan tepat
+  let cursor = 0;
+  const nextBatch = function() {
+    if (bestScore >= 1 || cursor >= perluFetch.length) {
+      if (bestIdx !== -1) lompatKe(bestIdx);
+      return;
+    }
+    const target = perluFetch[cursor++];
+    google.script.run
+      .withSuccessHandler(function(paket) {
+        if (paket) {
+          const htmlSiap = (paket.dariEdit && paket.kontenEdit)
+            ? paket.kontenEdit
+            : bangunHTMLParagrafKitab(paket.blok || [], paket.catatan || []);
+          window.cacheHalamanKitab[target.kunci] = htmlSiap;
+          const sc = cekCocok(htmlSiap);
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestIdx = target.idx;
+          }
+        }
+        nextBatch();
+      })
+      .withFailureHandler(function() { nextBatch(); })
+      .getPaketHalamanKitab(idKitab, target.nomor);
+  };
+  nextBatch();
+}
+window.mzJalankanJumpHasilCari = mzJalankanJumpHasilCari;
 
 function mzJalankanAnalisisInline(index, jenis) {
   const hasil = window.hasilCariKitab || [];
