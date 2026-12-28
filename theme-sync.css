@@ -2518,3 +2518,165 @@ footer {
     font-size: 11px !important;
   }
 }
+
+/* =====================================================================
+   20. SLOT-5 DROPDOWN & JARVIS AI WEB HUB (v30)
+   ===================================================================== */
+.mzai-slot5-select {
+  width: 100% !important;
+  margin: 4px 0 2px !important;
+  padding: 5px 8px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+
+.pk-aihub-fab {
+  position: fixed !important;
+  right: 16px !important;
+  bottom: 62px !important;
+  z-index: 90 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 9px 14px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32), 0 0 14px color-mix(in srgb, var(--pk-accent) 42%, transparent) !important;
+  transition: transform 0.14s ease !important;
+}
+.pk-aihub-fab:hover { transform: translateY(-2px) !important; }
+.pk-aihub-fab:active { transform: translateY(1px) !important; }
+
+.pk-aihub-panel {
+  position: fixed !important;
+  right: 16px !important;
+  bottom: 112px !important;
+  z-index: 95 !important;
+  width: min(92vw, 340px) !important;
+  padding: 14px !important;
+  border-radius: 18px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
+}
+.pk-aihub-panel[hidden] { display: none !important; }
+
+.pk-aihub-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 10px !important;
+}
+.pk-aihub-head strong {
+  display: block !important;
+  font-size: 13px !important;
+  color: var(--pk-accent) !important;
+}
+.pk-aihub-head small {
+  display: block !important;
+  font-size: 10.5px !important;
+  color: var(--pk-ink-2) !important;
+  margin-top: 2px !important;
+}
+.pk-aihub-close {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+
+.pk-aihub-search {
+  display: flex !important;
+  gap: 6px !important;
+  margin-bottom: 10px !important;
+}
+.pk-aihub-search input,
+.pk-aihub-add input {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-size: 12px !important;
+}
+.pk-aihub-search button,
+.pk-aihub-add button {
+  padding: 7px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+
+.pk-aihub-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  margin-bottom: 10px !important;
+}
+.pk-aihub-item {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 9px 4px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  cursor: pointer !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+}
+.pk-aihub-item:hover {
+  border-color: var(--pk-border-strong) !important;
+  transform: translateY(-1px) !important;
+}
+.pk-aihub-ico {
+  font-size: 15px !important;
+  color: var(--pk-accent) !important;
+}
+.pk-aihub-lbl {
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.pk-aihub-del {
+  position: absolute !important;
+  top: 2px !important;
+  right: 4px !important;
+  font-size: 11px !important;
+  opacity: 0.7 !important;
+}
+.pk-aihub-add {
+  display: flex !important;
+  gap: 5px !important;
+}

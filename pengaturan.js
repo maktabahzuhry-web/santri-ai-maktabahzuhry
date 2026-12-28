@@ -250,31 +250,61 @@ function isiTabPengaturan(menu) {
   let isiHalaman = "";
   if (menu === "ai") {
     const pilihan = ambilPendampingAI();
+    const slot5Pilih = localStorage.getItem("mzai_slot5_provider_v1") || "cloudflare";
+    const daftarSlot5 = [
+      ["cloudflare", "Cloudflare AI"],
+      ["deepseek", "DeepSeek"],
+      ["mistral", "Mistral AI"],
+      ["together", "Together AI"],
+      ["fireworks", "Fireworks AI"],
+      ["perplexity", "Perplexity AI"],
+      ["xai", "xAI (Grok)"],
+      ["huggingface", "Hugging Face"]
+    ];
     const provider = [
       ["gemini", "Gemini AI"],
       ["openrouter", "OpenRouter"],
       ["cohere", "Cohere"],
       ["groq", "Groq"],
-      ["cloudflare", "Cloudflare AI"],
-      ["nvidia", "NVIDIA NIM"],
-      ["pollinations", "Pollinations AI"],
-      ["google_studio", "Google AI Studio"]
+      ["cloudflare", "Cloudflare AI", true],
+      ["pollinations", "Pollinations AI"]
     ];
 
-    const kartuProvider = provider.map(p => `
-      <div class="mzai-provider-card">
-        <div class="mzai-provider-head">
-          <span class="mzai-provider-icon">✦</span>
-          <label class="mzai-switch">
-            <input type="checkbox" id="provider_${p[0]}" data-provider="${p[0]}">
-            <span class="mzai-slider"></span>
-          </label>
+    const kartuProvider = provider.map(p => {
+      if (p[2]) {
+        const opsiSlot5 = daftarSlot5.map(([id, lbl]) =>
+          `<option value="${id}" ${id === slot5Pilih ? "selected" : ""}>${lbl}</option>`
+        ).join("");
+        return `
+          <div class="mzai-provider-card">
+            <div class="mzai-provider-head">
+              <span class="mzai-provider-icon">✦</span>
+              <label class="mzai-switch">
+                <input type="checkbox" id="provider_cloudflare" data-provider="cloudflare">
+                <span class="mzai-slider"></span>
+              </label>
+            </div>
+            <select id="slot5ProviderSelect" class="mzai-slot5-select" onchange="ubahSlot5ProviderMZAI(this.value)" title="Pilih mesin AI">${opsiSlot5}</select>
+            <small>Pilih mesin AI fleksibel</small>
+            <input type="text" class="mzai-model-input" data-provider-model="cloudflare" placeholder="Nama model AI">
+          </div>
+        `;
+      }
+      return `
+        <div class="mzai-provider-card">
+          <div class="mzai-provider-head">
+            <span class="mzai-provider-icon">✦</span>
+            <label class="mzai-switch">
+              <input type="checkbox" id="provider_${p[0]}" data-provider="${p[0]}">
+              <span class="mzai-slider"></span>
+            </label>
+          </div>
+          <strong>${p[1]}</strong>
+          <small>Aktifkan mesin AI</small>
+          <input type="text" class="mzai-model-input" data-provider-model="${p[0]}" placeholder="Nama model AI">
         </div>
-        <strong>${p[1]}</strong>
-        <small>Aktifkan mesin AI</small>
-        <input type="text" class="mzai-model-input" data-provider-model="${p[0]}" placeholder="Nama model AI">
-      </div>
-    `).join("");
+      `;
+    }).join("");
 
     const daftarAgen = [
       { id: "ahmad", nama: "AHMAD", gelar: "Sang Moderator", tugas: "Asisten utama seluruh aplikasi. Hangat, bijaksana, ramah, komunikatif, dan mampu memimpin diskusi." },
@@ -759,16 +789,29 @@ function pulihkanTipografiTambahanMZAI() {
 }
 
 /* --- FUNGSI KONFIGURASI AI & PENDAMPING --- */
+const DAFTAR_SLOT5_LABEL_MZAI = {
+  cloudflare: "Cloudflare AI",
+  deepseek: "DeepSeek",
+  mistral: "Mistral AI",
+  together: "Together AI",
+  fireworks: "Fireworks AI",
+  perplexity: "Perplexity AI",
+  xai: "xAI (Grok)",
+  huggingface: "Hugging Face"
+};
 const DAFTAR_PROVIDER_MZAI = [
   ["gemini", "Gemini AI"],
   ["openrouter", "OpenRouter"],
   ["cohere", "Cohere"],
   ["groq", "Groq"],
   ["cloudflare", "Cloudflare AI"],
-  ["nvidia", "NVIDIA NIM"],
-  ["pollinations", "Pollinations AI"],
-  ["google_studio", "Google AI Studio"]
+  ["pollinations", "Pollinations AI"]
 ];
+function ubahSlot5ProviderMZAI(val) {
+  try { localStorage.setItem("mzai_slot5_provider_v1", val); } catch (e) {}
+  perbaruiPilihanProvider();
+}
+window.ubahSlot5ProviderMZAI = ubahSlot5ProviderMZAI;
 
 function ambilPendampingAI() {
   const awal = { maktabah: "ahmad", ibarah: "dhiya", penelitian: "umar", arsip: "ahmad" };
@@ -788,7 +831,11 @@ function ambilKonfigurasiAI() {
 }
 function perbaruiPilihanProvider() {
   const aktif = DAFTAR_PROVIDER_MZAI.filter(p => document.getElementById("provider_" + p[0])?.checked);
-  const opsi = aktif.map(p => `<option value="${p[0]}">${p[1]}</option>`).join("");
+  const slot5Val = localStorage.getItem("mzai_slot5_provider_v1") || "cloudflare";
+  const opsi = aktif.map(p => {
+    const lbl = p[0] === "cloudflare" ? (DAFTAR_SLOT5_LABEL_MZAI[slot5Val] || p[1]) : p[1];
+    return `<option value="${p[0]}">${lbl}</option>`;
+  }).join("");
   ["modelUtama", "modelMendalam", "modelCepat", "modelCadangan"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -882,22 +929,29 @@ window.simpanIdBgJawaDariInput = simpanIdBgJawaDariInput;
 
 /* --- FUNGSI PROFIL PENGGUNA & TOKEN KEAMANAN --- */
 const DAFTAR_USER_API_KEY_MZAI = [
-  ["gemini", "Gemini AI API Key", "AIza..."],
-  ["openrouter", "OpenRouter API Key", "sk-or-..."],
-  ["groq", "Groq API Key", "gsk_..."],
-  ["cohere", "Cohere API Key", "Masukkan Cohere key"],
-  ["cloudflare", "Cloudflare AI Token", "Masukkan CF API token"],
-  ["nvidia", "NVIDIA NIM API Key", "nvapi-..."],
-  ["google_studio", "Google AI Studio Key", "AIza..."]
+  ["gemini", "Gemini AI"],
+  ["openrouter", "OpenRouter"],
+  ["groq", "Groq"],
+  ["cohere", "Cohere"],
+  ["cloudflare", "Cloudflare AI"],
+  ["deepseek", "DeepSeek"],
+  ["mistral", "Mistral AI"],
+  ["together", "Together AI"],
+  ["fireworks", "Fireworks AI"],
+  ["perplexity", "Perplexity AI"],
+  ["xai", "xAI (Grok)"],
+  ["huggingface", "Hugging Face"],
+  ["pollinations", "Pollinations AI"]
 ];
 
+function ambilUserApiKeysMZAI() {
+  try { return JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) { return {}; }
+}
+
 function buatHtmlProfilPengguna() {
-  const fieldsApiKey = DAFTAR_USER_API_KEY_MZAI.map(([id, label, ph]) => `
-    <div class="mzai-model-field">
-      <label for="userApiKey_${id}">${label}</label>
-      <input type="password" id="userApiKey_${id}" data-user-apikey="${id}" placeholder="${ph}" autocomplete="off">
-    </div>
-  `).join("");
+  const opsiMesin = DAFTAR_USER_API_KEY_MZAI.map(([id, label]) =>
+    `<option value="${id}">${label}</option>`
+  ).join("");
 
   return `
     <div class="mzai-control">
@@ -918,45 +972,58 @@ function buatHtmlProfilPengguna() {
             <input type="email" id="profilEmail" placeholder="nama@domain.com">
           </div>
         </div>
-        <div class="pk-panel-divider"></div>
-        <h3 class="mzai-section-title">02 · KEAMANAN GATEWAY API (OPSIONAL)</h3>
-        <p class="mzai-section-desc">Jika admin mengaktifkan <code>MZ_API_TOKEN</code> di Apps Script Properties, masukkan token tersebut di sini.</p>
-        <div class="mzai-model-field">
-          <label for="profilApiToken">Token Akses API</label>
-          <input type="password" id="profilApiToken" placeholder="Kosongkan jika belum diaktifkan di server">
-        </div>
         <div id="statusProfilMZAI" class="mzai-status"></div>
       </div>
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">03 · API KEY MESIN AI PRIBADI (CADANGAN)</h3>
-        <p class="mzai-section-desc">Masukkan API key milik Anda sendiri sebagai cadangan otomatis jika batas kuota API Santri AI habis. Kunci hanya tersimpan lokal di perangkat Anda.</p>
-        <div class="mzai-model-row" style="grid-template-columns:1fr;">
-          ${fieldsApiKey}
+        <h3 class="mzai-section-title">02 · API KEY MESIN AI PRIBADI</h3>
+        <p class="mzai-section-desc">Pilih mesin AI lalu masukkan API key pribadi Anda sebagai cadangan jika kuota Santri AI habis. Kunci tersimpan lokal di perangkat Anda.</p>
+        <div class="mzai-model-row" style="grid-template-columns:1fr;gap:12px;">
+          <div class="mzai-model-field">
+            <label for="userApiKeyProvider">Pilih Mesin AI</label>
+            <select id="userApiKeyProvider" onchange="gantiPilihanApiKeyProfilMZAI(this.value)">
+              ${opsiMesin}
+            </select>
+          </div>
+          <div class="mzai-model-field">
+            <label for="userApiKeyInput">API Key</label>
+            <input type="password" id="userApiKeyInput" placeholder="Tempel API key mesin AI yang dipilih..." autocomplete="off">
+          </div>
         </div>
+        <p id="statusApiKeyTersimpanMZAI" class="mzai-section-desc" style="margin:10px 0 0;font-size:11.5px;opacity:0.85;"></p>
       </div>
     </div>
   `;
 }
 
+function perbaruiRingkasanApiKeyMZAI() {
+  const info = document.getElementById("statusApiKeyTersimpanMZAI");
+  if (!info) return;
+  const keys = ambilUserApiKeysMZAI();
+  const aktif = DAFTAR_USER_API_KEY_MZAI.filter(([id]) => keys[id]).map(([, lbl]) => lbl);
+  info.textContent = aktif.length
+    ? "API key tersimpan: " + aktif.join(", ")
+    : "Belum ada API key pribadi yang tersimpan.";
+}
+
+function gantiPilihanApiKeyProfilMZAI(providerId) {
+  const keys = ambilUserApiKeysMZAI();
+  const inp = document.getElementById("userApiKeyInput");
+  if (inp) inp.value = keys[providerId] || "";
+}
+
 function muatProfilPenggunaMZAI() {
   let p = {};
-  let keys = {};
   try { p = JSON.parse(localStorage.getItem("mzai_profil_pengguna_v1") || "{}"); } catch (e) {}
-  try { keys = JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) {}
   const n = document.getElementById("profilNama");
   const l = document.getElementById("profilLembaga");
   const e = document.getElementById("profilEmail");
-  const t = document.getElementById("profilApiToken");
   if (n) n.value = p.nama || "";
   if (l) l.value = p.lembaga || "";
   if (e) e.value = p.email || "";
-  if (t) {
-    try { t.value = localStorage.getItem("mz_api_token") || ""; } catch (err) {}
-  }
-  DAFTAR_USER_API_KEY_MZAI.forEach(([id]) => {
-    const inp = document.getElementById("userApiKey_" + id);
-    if (inp) inp.value = keys[id] || "";
-  });
+  const sel = document.getElementById("userApiKeyProvider");
+  const cur = (sel && sel.value) || "gemini";
+  gantiPilihanApiKeyProfilMZAI(cur);
+  perbaruiRingkasanApiKeyMZAI();
 }
 
 function simpanProfilPenggunaMZAI() {
@@ -966,22 +1033,24 @@ function simpanProfilPenggunaMZAI() {
     email: (document.getElementById("profilEmail")?.value || "").trim(),
     diperbaruiPada: new Date().toISOString()
   };
-  const token = (document.getElementById("profilApiToken")?.value || "").trim();
-  const keys = {};
-  DAFTAR_USER_API_KEY_MZAI.forEach(([id]) => {
-    const v = (document.getElementById("userApiKey_" + id)?.value || "").trim();
-    if (v) keys[id] = v;
-  });
+  const keys = ambilUserApiKeysMZAI();
+  const sel = document.getElementById("userApiKeyProvider");
+  const inp = document.getElementById("userApiKeyInput");
+  if (sel && inp) {
+    const val = inp.value.trim();
+    if (val) keys[sel.value] = val;
+    else delete keys[sel.value];
+  }
   try {
     localStorage.setItem("mzai_profil_pengguna_v1", JSON.stringify(data));
     localStorage.setItem("mzai_user_api_keys_v1", JSON.stringify(keys));
-    if (token) localStorage.setItem("mz_api_token", token);
-    else localStorage.removeItem("mz_api_token");
   } catch (err) {}
+  perbaruiRingkasanApiKeyMZAI();
   const st = document.getElementById("statusProfilMZAI");
   if (st) st.textContent = "Profil & API key pribadi berhasil disimpan.";
 }
 
+window.gantiPilihanApiKeyProfilMZAI = gantiPilihanApiKeyProfilMZAI;
 window.buatHtmlProfilPengguna = buatHtmlProfilPengguna;
 window.muatProfilPenggunaMZAI = muatProfilPenggunaMZAI;
 window.simpanProfilPenggunaMZAI = simpanProfilPenggunaMZAI;
