@@ -511,6 +511,7 @@
     if (show) {
       try { window.AndroidLauncher?.triggerAiLoginSync?.(); } catch (e) {}
       renderHubContent();
+      setTimeout(function() { if (typeof window.mzDockAiHubToReaderRail === "function") window.mzDockAiHubToReaderRail(); }, 40);
     } else {
       document.body.classList.remove("aihub-split-full");
       hideNativeEmbedded();
@@ -575,6 +576,9 @@
       }
     }
     document.body.classList.toggle("aihub-split-full", isFull);
+    if (!isFull && typeof window.mzDockAiHubToReaderRail === "function") {
+      setTimeout(window.mzDockAiHubToReaderRail, 40);
+    }
     if (btn) btn.textContent = isFull ? "⤡ KECIL" : "⤢ FULL";
     if (hasNativeEmbedded() && hubMode !== "engine") {
       const apps = loadAiHubApps();
