@@ -384,26 +384,58 @@
     try { userKeys = JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); } catch (e) {}
     const apiKey = userKeys[engineObj.keyId] || userKeys[engineObj.id] || "";
     if (!apiKey) {
-      // Fallback otomatis ke Cloudflare Worker (mz-brankas)
+      // Fallback otomatis ke Cloudflare Worker (mz-brankas) memakai format payload resmi diskusiLanjutanIlmiah
       try {
-        const workerBase = (window.APP_CONFIG && window.APP_CONFIG.WORKER_API_URL) || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+        const cfg = window.MZ_CONFIG || {};
+        const workerBase = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+        const mzToken = (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim();
+        const recent = [];
+        try {
+          const allChats = loadChats();
+          let lastQ = "";
+          for (let i = Math.max(0, allChats.length - 8); i < allChats.length; i++) {
+            const m = allChats[i];
+            if (m.role === "user") lastQ = m.text || "";
+            else if (m.role === "assistant" && lastQ) {
+              recent.push({ pertanyaan: lastQ, jawaban: m.text || "" });
+              lastQ = "";
+            }
+          }
+        } catch (e) {}
+        const payloadObj = {
+          action: "diskusiLanjutanIlmiah",
+          args: [{
+            pertanyaanAwal: promptText,
+            jawabanAwal: "",
+            referensi: [],
+            riwayat: recent,
+            pertanyaanDiskusi: promptText
+          }]
+        };
+        if (mzToken) payloadObj.token = mzToken;
         const wRes = await fetch(workerBase, {
           method: "POST",
+          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "diskusiLanjutanIlmiah",
-            args: [promptText, [], "umum", engineObj.keyId || engineObj.id || "gemini"]
-          })
+          body: JSON.stringify(payloadObj)
         });
-        const wData = await wRes.json().catch(() => null);
+        const wRaw = await wRes.text();
+        let wData = null;
+        try { wData = JSON.parse(wRaw); } catch (e) {}
+        if (!wRes.ok) {
+          return "Worker mz-brankas HTTP " + wRes.status + (wData?.error ? (": " + wData.error) : "");
+        }
+        if (wData && wData.ok === false && wData.error) {
+          return "Worker mz-brankas: " + wData.error;
+        }
         const resObj = (wData && "result" in wData) ? wData.result : wData;
         const jawaban = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text || resObj.pesan));
-        if (jawaban) return String(jawaban);
+        if (jawaban && String(jawaban).trim()) return String(jawaban);
         if (wData && wData.error) return "Worker mz-brankas: " + wData.error;
       } catch (wErr) {
         return "Gagal terhubung ke Cloudflare Worker (mz-brankas): " + (wErr?.message || wErr) + ". Anda juga bisa mengisi API Key pribadi di Pengaturan → Profil.";
       }
-      return "Cloudflare Worker (mz-brankas) tidak mengembalikan jawaban. Pastikan endpoint / Worker aktif, atau isi API Key pribadi di Pengaturan → Profil.";
+      return "Cloudflare Worker (mz-brankas) tidak mengembalikan jawaban. Pastikan Worker aktif & secret brankas terpasang, atau isi API Key pribadi di Pengaturan → Profil.";
     }
     try {
       if (engineObj.keyId === "gemini" || engineObj.id === "gemini") {
