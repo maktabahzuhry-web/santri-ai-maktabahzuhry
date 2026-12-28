@@ -357,12 +357,12 @@ function isiTabPengaturan(menu) {
         <div class="mzai-panel pk-span-full">
           <div class="pk-aihub-cfg-head">
             <div>
-              <h3 class="mzai-section-title" style="margin-bottom:4px;">05 · PENGATURAN APLIKASI AI HUB (24 WEB AI CHAT)</h3>
-              <p class="mzai-section-desc" style="margin-bottom:0;">Pilih aplikasi AI web yang muncul di tombol <strong>✦ AI Hub</strong> beserta link-nya. Klik <strong>Buka</strong> untuk login; sesi login tersimpan otomatis oleh browser Anda (atau WebView Jarvis di APK) — tanpa menyimpan kata sandi di aplikasi ini.</p>
+              <h3 class="mzai-section-title" style="margin-bottom:4px;">05 · STATUS LOGIN APLIKASI AI HUB</h3>
+              <p class="mzai-section-desc" style="margin-bottom:0;">Pilih satu aplikasi AI untuk mengatur status <strong>Login Tersimpan</strong>, tampilan di <strong>AI Hub</strong>, dan tautan web-nya. Sesi login tersimpan aman di browser Anda (atau WebView Jarvis).</p>
             </div>
             <button type="button" class="pk-aihub-reset-btn" onclick="resetDaftarAiHubMZAI()">Reset 24 Default</button>
           </div>
-          <div id="pkAiHubConfigGrid" class="pk-aihub-cfg-grid"></div>
+          <div id="pkAiHubConfigGrid" class="pk-aihub-single-cfg"></div>
         </div>
       </div>
     `;
@@ -1102,67 +1102,107 @@ function ambilDaftarAiHubMZAI() {
   return DEFAULT_AI_HUB_FALLBACK_MZAI.map(x => ({ ...x }));
 }
 
+window.__mzAiHubSelectedCfgId = window.__mzAiHubSelectedCfgId || "gemini";
+
 function renderDaftarAiHubConfigMZAI() {
   const wrap = document.getElementById("pkAiHubConfigGrid");
   if (!wrap) return;
   const list = ambilDaftarAiHubMZAI();
-  wrap.innerHTML = list.map((app, idx) => `
-    <div class="pk-aihub-cfg-card" data-aihub-idx="${idx}" data-aihub-id="${app.id || ("ai_" + idx)}" data-aihub-icon="${app.icon || "✦"}">
-      <div class="pk-aihub-cfg-top">
-        <span class="pk-aihub-cfg-num">${String(idx + 1).padStart(2, "0")}</span>
-        <label class="mzai-switch" title="Tampilkan di AI Hub">
-          <input type="checkbox" class="aihub-cfg-active" ${app.active !== false ? "checked" : ""}>
-          <span class="mzai-slider"></span>
-        </label>
-        <input type="text" class="aihub-cfg-name" value="${String(app.name || "").replace(/"/g, "&quot;")}" placeholder="Nama AI">
-        <button type="button" class="pk-aihub-open-btn" onclick="bukaLinkAiHubDariForm(${idx})">Buka</button>
-      </div>
-      <input type="url" class="aihub-cfg-url" value="${String(app.url || "").replace(/"/g, "&quot;")}" placeholder="https://...">
-      <input type="text" class="aihub-cfg-note" value="${String(app.note || "").replace(/"/g, "&quot;")}" placeholder="Catatan akun (email/username, opsional)">
+  const selId = list.some(a => a.id === window.__mzAiHubSelectedCfgId) ? window.__mzAiHubSelectedCfgId : (list[0]?.id || "gemini");
+  window.__mzAiHubSelectedCfgId = selId;
+  const cur = list.find(a => a.id === selId) || list[0];
+  const loggedList = list.filter(a => a.loggedIn);
+
+  const opts = list.map(a => {
+    const mark = a.loggedIn ? "✓ " : "○ ";
+    return `<option value="${a.id}" ${a.id === selId ? "selected" : ""}>${mark}${a.icon || "✦"} ${a.name}</option>`;
+  }).join("");
+
+  wrap.innerHTML = `
+    <div class="pk-aihub-single-row">
+      <select id="pkAiHubCfgSelect" class="pk-jrv-select" onchange="pilihAppAiHubConfigMZAI(this.value)">${opts}</select>
+      <button type="button" class="pk-jrv-login-btn ${cur.loggedIn ? "is-logged" : ""}" onclick="toggleLoginAppAiHubConfigMZAI()">${cur.loggedIn ? "✓ SUDAH LOGIN" : "○ BELUM LOGIN"}</button>
+      <button type="button" class="pk-aihub-open-btn" onclick="bukaLinkAiHubDariForm()">Buka &amp; Login ↗</button>
     </div>
-  `).join("");
+    <div class="pk-aihub-single-fields">
+      <label class="mzki-option" style="margin:0;">
+        <input type="checkbox" id="aihubCfgActive" ${cur.active !== false ? "checked" : ""}>
+        <span>Tampilkan di tombol AI Hub</span>
+      </label>
+      <div class="mzai-model-field">
+        <label for="aihubCfgUrl">Link Web AI</label>
+        <input type="url" id="aihubCfgUrl" value="${String(cur.url || "").replace(/"/g, "&quot;")}" placeholder="https://...">
+      </div>
+      <div class="mzai-model-field">
+        <label for="aihubCfgNote">Catatan Akun (email/username, opsional)</label>
+        <input type="text" id="aihubCfgNote" value="${String(cur.note || "").replace(/"/g, "&quot;")}" placeholder="Contoh: akun@gmail.com">
+      </div>
+    </div>
+    <p class="mzai-section-desc" style="margin:10px 0 0;font-size:11.5px;">
+      Tanda login tersimpan: <strong>${loggedList.length}/${list.length} aplikasi</strong>${loggedList.length ? " (" + loggedList.map(a => a.name).join(", ") + ")" : ""}.
+    </p>
+  `;
 }
 
-function bukaLinkAiHubDariForm(idx) {
-  const card = document.querySelector(`.pk-aihub-cfg-card[data-aihub-idx="${idx}"]`);
-  const url = card?.querySelector(".aihub-cfg-url")?.value.trim() || "";
+function simpanDraftAiHubSaatIniMZAI() {
+  const list = ambilDaftarAiHubMZAI();
+  const cur = list.find(a => a.id === window.__mzAiHubSelectedCfgId);
+  if (!cur) return list;
+  const activeEl = document.getElementById("aihubCfgActive");
+  const urlEl = document.getElementById("aihubCfgUrl");
+  const noteEl = document.getElementById("aihubCfgNote");
+  if (activeEl) cur.active = !!activeEl.checked;
+  if (urlEl) cur.url = urlEl.value.trim();
+  if (noteEl) cur.note = noteEl.value.trim();
+  return list;
+}
+
+function pilihAppAiHubConfigMZAI(id) {
+  const list = simpanDraftAiHubSaatIniMZAI();
+  if (typeof window.pkAiHubSaveApps === "function") window.pkAiHubSaveApps(list);
+  else try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(list)); } catch (e) {}
+  window.__mzAiHubSelectedCfgId = id;
+  renderDaftarAiHubConfigMZAI();
+}
+
+function toggleLoginAppAiHubConfigMZAI() {
+  const list = simpanDraftAiHubSaatIniMZAI();
+  const cur = list.find(a => a.id === window.__mzAiHubSelectedCfgId);
+  if (!cur) return;
+  cur.loggedIn = !cur.loggedIn;
+  if (typeof window.pkAiHubSaveApps === "function") window.pkAiHubSaveApps(list);
+  else try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(list)); } catch (e) {}
+  renderDaftarAiHubConfigMZAI();
+}
+
+function bukaLinkAiHubDariForm() {
+  const url = (document.getElementById("aihubCfgUrl")?.value || "").trim();
   if (!url) return;
   if (typeof window.pkAiHubOpen === "function") window.pkAiHubOpen(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function simpanDaftarAiHubMZAI() {
-  const cards = document.querySelectorAll(".pk-aihub-cfg-card");
-  if (!cards || !cards.length) return;
-  const list = [];
-  cards.forEach((card, idx) => {
-    const id = card.getAttribute("data-aihub-id") || ("ai_" + idx);
-    const icon = card.getAttribute("data-aihub-icon") || "✦";
-    const active = !!card.querySelector(".aihub-cfg-active")?.checked;
-    const name = (card.querySelector(".aihub-cfg-name")?.value || "").trim() || ("AI " + (idx + 1));
-    const url = (card.querySelector(".aihub-cfg-url")?.value || "").trim();
-    const note = (card.querySelector(".aihub-cfg-note")?.value || "").trim();
-    list.push({ id, icon, active, name, url, note });
-  });
+  const list = simpanDraftAiHubSaatIniMZAI();
   if (typeof window.pkAiHubSaveApps === "function") window.pkAiHubSaveApps(list);
-  else {
-    try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(list)); } catch (e) {}
-  }
+  else try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(list)); } catch (e) {}
+  renderDaftarAiHubConfigMZAI();
 }
 
 function resetDaftarAiHubMZAI() {
   const defs = typeof window.pkAiHubDefaultApps === "function"
     ? window.pkAiHubDefaultApps()
-    : DEFAULT_AI_HUB_FALLBACK_MZAI.map(x => ({ ...x }));
+    : DEFAULT_AI_HUB_FALLBACK_MZAI.map(x => ({ ...x, loggedIn: false }));
   if (typeof window.pkAiHubSaveApps === "function") window.pkAiHubSaveApps(defs);
-  else {
-    try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(defs)); } catch (e) {}
-  }
+  else try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(defs)); } catch (e) {}
+  window.__mzAiHubSelectedCfgId = "gemini";
   renderDaftarAiHubConfigMZAI();
   const st = document.getElementById("statusPengaturanAI");
   if (st) st.textContent = "Daftar 24 Web AI Chat dikembalikan ke bawaan.";
 }
 
+window.pilihAppAiHubConfigMZAI = pilihAppAiHubConfigMZAI;
+window.toggleLoginAppAiHubConfigMZAI = toggleLoginAppAiHubConfigMZAI;
 window.renderDaftarAiHubConfigMZAI = renderDaftarAiHubConfigMZAI;
 window.bukaLinkAiHubDariForm = bukaLinkAiHubDariForm;
 window.simpanDaftarAiHubMZAI = simpanDaftarAiHubMZAI;
