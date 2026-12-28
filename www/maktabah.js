@@ -313,6 +313,96 @@ function mzIsColorRed(colorStr) {
   return false;
 }
 
+
+/* =========================================================
+   HALAMAN OTOMATIS & TANPA BATAS UNTUK KITAB BARU (v57)
+========================================================= */
+function mzCustomPagesKey(idKitab) {
+  return "mz_custom_pages_v1_" + String(idKitab || "default");
+}
+function mzGetLocalPages(idKitab) {
+  try {
+    const raw = localStorage.getItem(mzCustomPagesKey(idKitab));
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && Array.isArray(parsed.pages)) {
+      return { pages: parsed.pages.map(Number).filter(Boolean), contents: parsed.contents || {} };
+    }
+  } catch (e) {}
+  return { pages: [], contents: {} };
+}
+function mzSaveLocalPages(idKitab, data) {
+  try {
+    localStorage.setItem(mzCustomPagesKey(idKitab), JSON.stringify({
+      pages: (data.pages || []).map(Number).filter(Boolean).sort(function(a, b) { return a - b; }),
+      contents: data.contents || {}
+    }));
+  } catch (e) {}
+}
+function mzDefaultBlankPageHtml(nomor) {
+  return '<p class="mz-paragraf-kitab" dir="rtl" style="text-align:justify;margin-bottom:12px;">' +
+    (Number(nomor) === 1 ? 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ' : '<br>') +
+    '</p>';
+}
+function mzMergePageLists(serverList, localList) {
+  const set = new Set();
+  (serverList || []).forEach(function(n) { const v = Number(n); if (v > 0) set.add(v); });
+  (localList || []).forEach(function(n) { const v = Number(n); if (v > 0) set.add(v); });
+  return Array.from(set).sort(function(a, b) { return a - b; });
+}
+function tambahHalamanBaruKitab() {
+  const idKitab = window.idKitabHalamanAktif || window.idKitabAktif;
+  if (!idKitab) return;
+  if (typeof simpanDokumenKitabSekarang === "function" && (window.dokumenKitabBelumTersimpan || window.modeEditorKitabAktif)) {
+    simpanDokumenKitabSekarang(false);
+  }
+  const local = mzGetLocalPages(idKitab);
+  const current = mzMergePageLists(window.daftarHalamanAktif || [], local.pages);
+  const nextNum = current.length ? (Math.max.apply(null, current) + 1) : 1;
+  current.push(nextNum);
+  local.pages = current;
+  if (!local.contents[String(nextNum)]) {
+    local.contents[String(nextNum)] = mzDefaultBlankPageHtml(nextNum);
+  }
+  mzSaveLocalPages(idKitab, local);
+  window.daftarHalamanAktif = current;
+  window.indexHalamanAktif = current.indexOf(nextNum);
+  window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
+  window.cacheHalamanKitab[String(idKitab) + "|" + String(nextNum)] = local.contents[String(nextNum)];
+  renderHalamanKitab();
+  // Simpan langsung ke cloud bila online & aktifkan mode Edit agar langsung bisa mengetik
+  setTimeout(function() {
+    if (typeof toggleEditorKitab === "function" && !window.modeEditorKitabAktif) {
+      toggleEditorKitab();
+    }
+    if (typeof simpanDokumenKitabSekarang === "function") {
+      simpanDokumenKitabSekarang(false);
+    }
+  }, 120);
+}
+window.tambahHalamanBaruKitab = tambahHalamanBaruKitab;
+
+function hapusHalamanKitabAktif() {
+  const idKitab = window.idKitabHalamanAktif || window.idKitabAktif;
+  const daftar = window.daftarHalamanAktif || [];
+  if (!idKitab || daftar.length <= 1) {
+    alert("Minimal harus ada 1 halaman dalam kitab.");
+    return;
+  }
+  const idx = Number(window.indexHalamanAktif) || 0;
+  const nomor = Number(daftar[idx]);
+  if (!confirm("Hapus halaman " + nomor + " dari kitab ini?")) return;
+  const baru = daftar.filter(function(n) { return Number(n) !== nomor; });
+  const local = mzGetLocalPages(idKitab);
+  local.pages = baru;
+  delete local.contents[String(nomor)];
+  mzSaveLocalPages(idKitab, local);
+  if (window.cacheHalamanKitab) delete window.cacheHalamanKitab[String(idKitab) + "|" + String(nomor)];
+  window.daftarHalamanAktif = baru;
+  window.indexHalamanAktif = Math.max(0, Math.min(idx, baru.length - 1));
+  renderHalamanKitab();
+}
+window.hapusHalamanKitabAktif = hapusHalamanKitabAktif;
+
 function mzRefreshKotakMatan() {
   const isi = document.getElementById("isiHalamanArab");
   const kotak = document.querySelector(".mz-blok-matan-atas, .mz-kotak-matan, [data-mz-kotak-matan]");
@@ -1442,6 +1532,12 @@ function bukaFiturKitab(jenis) {
             <button type="button" class="mz-rail-btn" onclick="redoEditorKitab()">
               <span>↷</span><span>Redo</span>
             </button>
+            <button type="button" class="mz-rail-btn is-primary" onclick="tambahHalamanBaruKitab()" title="Tambah halaman baru tanpa batas">
+              <span>＋</span><span>Halaman</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="hapusHalamanKitabAktif()" title="Hapus halaman aktif">
+              <span>🗑</span><span>Hapus Hal</span>
+            </button>
           </div>
 
           <div class="mz-rail-divider"></div>
@@ -1550,20 +1646,28 @@ function bukaFiturKitab(jenis) {
     window.idKitabHalamanAktif = String(kitabTerpilih.ID_KITAB);
     google.script.run
       .withSuccessHandler(function(halaman) {
-        window.daftarHalamanAktif = halaman || [];
-        window.indexHalamanAktif = 0;
-        if (!halaman || !halaman.length) {
-          const hk = document.getElementById("halamanKitab");
-          if (hk) {
-            hk.innerHTML = "<p style='text-align:center;color:#e4c786;padding:40px;'>Belum ada data halaman untuk kitab ini.</p>";
-          }
-          return;
+        const local = mzGetLocalPages(window.idKitabHalamanAktif);
+        let merged = mzMergePageLists(halaman || [], local.pages);
+        if (!merged.length) {
+          // Kitab baru: buat halaman 1 otomatis dengan tema naskah turats yang sama
+          merged = [1];
+          local.pages = [1];
+          if (!local.contents["1"]) local.contents["1"] = mzDefaultBlankPageHtml(1);
+          mzSaveLocalPages(window.idKitabHalamanAktif, local);
         }
+        window.daftarHalamanAktif = merged;
+        window.indexHalamanAktif = 0;
         renderHalamanKitab();
       })
       .withFailureHandler(function(error) {
-        const hk = document.getElementById("halamanKitab");
-        if (hk) hk.textContent = "Gagal memuat halaman: " + error.message;
+        const local = mzGetLocalPages(window.idKitabHalamanAktif);
+        let merged = local.pages.length ? local.pages : [1];
+        local.pages = merged;
+        if (!local.contents[String(merged[0])]) local.contents[String(merged[0])] = mzDefaultBlankPageHtml(merged[0]);
+        mzSaveLocalPages(window.idKitabHalamanAktif, local);
+        window.daftarHalamanAktif = merged;
+        window.indexHalamanAktif = 0;
+        renderHalamanKitab();
       })
       .getDaftarHalamanKitab(window.idKitabHalamanAktif);
     return;
@@ -2359,8 +2463,12 @@ function renderHalamanKitab(paksaNaskahAsli) {
   }
 
 
-  if (!paksaNaskahAsli && window.cacheHalamanKitab[kunci]) {
-    tampilkanDokumenKitab(window.cacheHalamanKitab[kunci]);
+  const localKitabData = mzGetLocalPages(idKitab);
+  const localPageHtml = localKitabData.contents && localKitabData.contents[String(nomor)];
+  if (!paksaNaskahAsli && (window.cacheHalamanKitab[kunci] || localPageHtml)) {
+    const htmlReady = window.cacheHalamanKitab[kunci] || localPageHtml;
+    window.cacheHalamanKitab[kunci] = htmlReady;
+    tampilkanDokumenKitab(htmlReady);
     preloadHalamanBerikutnyaKitab(idKitab, daftar, index);
     return;
   }
@@ -2384,8 +2492,9 @@ function renderHalamanKitab(paksaNaskahAsli) {
     })
     .withFailureHandler(function(err) {
       if (token !== window.permintaanHalamanKitab) return;
-      const isi = document.getElementById("isiHalamanArab");
-      if (isi) isi.textContent = "Gagal memuat kitab: " + err.message;
+      const fallbackHtml = localPageHtml || mzDefaultBlankPageHtml(nomor);
+      window.cacheHalamanKitab[kunci] = fallbackHtml;
+      tampilkanDokumenKitab(fallbackHtml);
     })
     .getPaketHalamanKitab(idKitab, nomor);
 }
@@ -3430,6 +3539,17 @@ function simpanDokumenKitabSekarang(tampilkanNotif) {
   const nomorHalaman = window.nomorHalamanAktif || (window.daftarHalamanAktif && window.daftarHalamanAktif[window.indexHalamanAktif]);
   if (!isi || !idKitab || !nomorHalaman) return;
   const kontenHTML = isi.innerHTML;
+  // Simpan instan ke perangkat agar halaman baru & tanpa batas selalu aman (offline/online)
+  try {
+    const localData = mzGetLocalPages(idKitab);
+    if (!localData.pages.includes(Number(nomorHalaman))) {
+      localData.pages.push(Number(nomorHalaman));
+    }
+    localData.contents[String(nomorHalaman)] = kontenHTML;
+    mzSaveLocalPages(idKitab, localData);
+    window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
+    window.cacheHalamanKitab[String(idKitab) + "|" + String(nomorHalaman)] = kontenHTML;
+  } catch (e) {}
   const status = document.getElementById("statusSimpanKitab");
   if (status) status.textContent = "Menyimpan perubahan halaman...";
   window.dokumenKitabBelumTersimpan = false;
