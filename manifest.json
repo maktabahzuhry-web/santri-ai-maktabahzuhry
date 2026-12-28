@@ -9,14 +9,16 @@
   "theme_color": "#0a3429",
   "icons": [
     {
-      "src": "https://lh3.googleusercontent.com/d/1f_0w9fR2G0m2P-e_8D28w4J0l_R72w9F=w192",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "https://lh3.googleusercontent.com/d/1f_0w9fR2G0m2P-e_8D28w4J0l_R72w9F=w512",
+      "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
