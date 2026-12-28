@@ -5983,3 +5983,15 @@ body.aihub-split-full #pkAiHubPanel.is-full,
   border-radius: 16px 0 0 16px !important;
   z-index: 100005 !important;
 }
+
+/* =========================================================
+   43. BLOK HIGHLIGHT KATA HASIL PENCARIAN DI BACA KITAB (v65)
+========================================================= */
+#ruangBacaKitabFullscreen mark.mz-reader-search-hit {
+  background: rgba(217, 119, 6, 0.34) !important;
+  color: inherit !important;
+  padding: 1px 4px !important;
+  border-radius: 5px !important;
+  border: 1px solid rgba(180, 83, 9, 0.55) !important;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.22) !important;
+}
