@@ -189,9 +189,28 @@
     const bodyEl = document.getElementById("pkJrvBody");
     const panel = document.getElementById("pkAiHubPanel");
     if (!bodyEl || !panel || panel.hidden || !hasNativeEmbedded() || ddOpen) return;
-    if (hubMode !== "google" && hubMode !== "apps") return;
+    if (hubMode !== "google" && hubMode !== "app") return;
     const r = bodyEl.getBoundingClientRect();
-    if (r.width < 20 || r.height < 20) return;
+    if (r.width < 20 || r.height < 20) {
+      setTimeout(function() {
+        const b2 = document.getElementById("pkJrvBody");
+        if (b2 && !panel.hidden && (hubMode === "google" || hubMode === "app")) {
+          const r2 = b2.getBoundingClientRect();
+          if (r2.width >= 20 && r2.height >= 20) {
+            try {
+              window.AndroidLauncher.showEmbeddedAiForKey(
+                String(key || lastNativeKey || "google"),
+                String(url || lastNativeUrl || ""),
+                r2.left, r2.top, r2.width, r2.height,
+                window.innerWidth || 1024,
+                window.innerHeight || 768
+              );
+            } catch (e) {}
+          }
+        }
+      }, 180);
+      return;
+    }
     try {
       window.AndroidLauncher.showEmbeddedAiForKey(
         String(key || lastNativeKey || "google"),

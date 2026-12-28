@@ -5741,14 +5741,14 @@ body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) select {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 2px 6px rgba(0, 0, 0, 0.06) !important;
 }
 
-html.mode-dark .mz-garis-pemisah-matan > .mz-syarah-badge {
+body[data-submode="dark"] .mz-garis-pemisah-matan > .mz-syarah-badge {
   color: var(--pk-accent, #e4c786) !important;
   background: color-mix(in srgb, var(--pk-accent, #e4c786) 14%, transparent) !important;
 }
 
-html.mode-dark .mz-garis-pemisah-matan > .mz-syarah-line,
-html.mode-dark .mz-garis-pemisah-matan > span:first-child,
-html.mode-dark .mz-garis-pemisah-matan > span:last-child {
+body[data-submode="dark"] .mz-garis-pemisah-matan > .mz-syarah-line,
+body[data-submode="dark"] .mz-garis-pemisah-matan > span:first-child,
+body[data-submode="dark"] .mz-garis-pemisah-matan > span:last-child {
   border-top-color: color-mix(in srgb, #e05a5a 78%, var(--pk-accent, #e4c786)) !important;
 }
 
@@ -5758,9 +5758,9 @@ html.mode-dark .mz-garis-pemisah-matan > span:last-child {
    dan artikel jurnal / hasil penelitian — tidak ikut 4 tema & 2 mode.
 ========================================================= */
 html body.in-subpage .mz-kitab-frame,
-html.mode-dark body.in-subpage .mz-kitab-frame,
+body[data-submode="dark"].in-subpage .mz-kitab-frame,
 html body #ruangBacaKitabFullscreen .mz-kitab-frame,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-frame {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-kitab-frame {
   background: radial-gradient(circle at 50% 50%, #fbf6ea 0%, #f4ead5 75%, #ecdfc4 100%) !important;
   color: #29251e !important;
   border: 1.5px solid rgba(154, 120, 62, 0.58) !important;
@@ -5771,80 +5771,80 @@ html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-frame {
 }
 
 html body #ruangBacaKitabFullscreen .mz-kitab-inner-border,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-inner-border {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-kitab-inner-border {
   border-color: rgba(154, 120, 62, 0.55) !important;
   background: transparent !important;
 }
 
 html body #ruangBacaKitabFullscreen .mz-kitab-content-box,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-content-box {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-kitab-content-box {
   border-color: rgba(154, 120, 62, 0.35) !important;
   background: transparent !important;
   color: #29251e !important;
 }
 
 html body #ruangBacaKitabFullscreen .mz-corner,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-corner {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-corner {
   border-color: #9a783e !important;
 }
 
 html body #ruangBacaKitabFullscreen .mz-kitab-header-ornament,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-header-ornament,
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-kitab-header-ornament,
 html body #ruangBacaKitabFullscreen .mz-kitab-header-ornament span,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-header-ornament span {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-kitab-header-ornament span {
   color: #795b32 !important;
   border-bottom-color: rgba(154, 120, 62, 0.28) !important;
 }
 
 /* Jangan pakai !important pada span/font agar warna merah matan & editan pengguna tetap tampil */
 html body #ruangBacaKitabFullscreen #isiHalamanArab,
-html.mode-dark body #ruangBacaKitabFullscreen #isiHalamanArab {
+body[data-submode="dark"] #ruangBacaKitabFullscreen #isiHalamanArab {
   color: #29251e !important;
   background: transparent !important;
 }
 
 html body #ruangBacaKitabFullscreen .mz-blok-matan-atas,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-blok-matan-atas {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-blok-matan-atas {
   background: rgba(160, 0, 0, 0.05) !important;
   border-color: rgba(160, 0, 0, 0.26) !important;
   color: #a00000 !important;
 }
 
 html body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-badge,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-badge {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-badge {
   color: #6f4e25 !important;
   border-color: rgba(138, 105, 51, 0.55) !important;
   background: rgba(138, 105, 51, 0.1) !important;
 }
 
 html body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-ornament,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-ornament {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-ornament {
   color: #8a6933 !important;
 }
 
 html body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-line,
-html.mode-dark body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-line {
+body[data-submode="dark"] #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-line {
   border-top-color: #a00000 !important;
   border-bottom-color: rgba(138, 105, 51, 0.78) !important;
 }
 
 /* Arsip hasil Bahtsul Masail & ruang baca artikel jurnal Penelitian */
 html body.in-subpage #bacaArsip:not(:empty),
-html.mode-dark body.in-subpage #bacaArsip:not(:empty),
+body[data-submode="dark"].in-subpage #bacaArsip:not(:empty),
 html body.in-subpage #bacaArsip .agent-card,
-html.mode-dark body.in-subpage #bacaArsip .agent-card,
+body[data-submode="dark"].in-subpage #bacaArsip .agent-card,
 html body.in-subpage #bacaArsip .question-box,
-html.mode-dark body.in-subpage #bacaArsip .question-box,
+body[data-submode="dark"].in-subpage #bacaArsip .question-box,
 html body.in-subpage #discussionResult .agent-card,
-html.mode-dark body.in-subpage #discussionResult .agent-card,
+body[data-submode="dark"].in-subpage #discussionResult .agent-card,
 html body.in-subpage #discussionResult .question-box,
-html.mode-dark body.in-subpage #discussionResult .question-box,
+body[data-submode="dark"].in-subpage #discussionResult .question-box,
 html body.in-subpage #isiPembacaArtikel,
-html.mode-dark body.in-subpage #isiPembacaArtikel,
+body[data-submode="dark"].in-subpage #isiPembacaArtikel,
 html body.in-subpage #hasilPenelitianIlmiah .agent-card,
-html.mode-dark body.in-subpage #hasilPenelitianIlmiah .agent-card,
+body[data-submode="dark"].in-subpage #hasilPenelitianIlmiah .agent-card,
 html body.in-subpage #hasilPenelitianIlmiah .question-box,
-html.mode-dark body.in-subpage #hasilPenelitianIlmiah .question-box {
+body[data-submode="dark"].in-subpage #hasilPenelitianIlmiah .question-box {
   background: radial-gradient(circle at 50% 50%, #fbf6ea 0%, #f4ead5 75%, #ecdfc4 100%) !important;
   color: #29251e !important;
   border: 1.5px solid rgba(154, 120, 62, 0.55) !important;
@@ -5927,41 +5927,41 @@ html body.in-subpage #hasilPenelitianIlmiah .agent-card strong {
   background: color-mix(in srgb, var(--pk-accent, #9a783e) 12%, transparent) !important;
 }
 
-html.mode-dark #drawerAnalisisReader,
-html.mode-dark #hasilAnalisisKitab,
-html.mode-dark #drawerAnalisisReader .markdown-output,
-html.mode-dark #hasilAnalisisKitab .markdown-output,
-html.mode-dark #hasilAnalisisKitab p,
-html.mode-dark #hasilAnalisisKitab li,
-html.mode-dark #hasilAnalisisKitab div,
-html.mode-dark #hasilAnalisisKitab span,
-html.mode-dark #hasilAnalisisKitab em,
-html.mode-dark #hasilAnalisisKitab blockquote,
-html.mode-dark #hasilAnalisisKitab td,
-html.mode-dark #hasilAnalisisKitab th {
+body[data-submode="dark"] #drawerAnalisisReader,
+body[data-submode="dark"] #hasilAnalisisKitab,
+body[data-submode="dark"] #drawerAnalisisReader .markdown-output,
+body[data-submode="dark"] #hasilAnalisisKitab .markdown-output,
+body[data-submode="dark"] #hasilAnalisisKitab p,
+body[data-submode="dark"] #hasilAnalisisKitab li,
+body[data-submode="dark"] #hasilAnalisisKitab div,
+body[data-submode="dark"] #hasilAnalisisKitab span,
+body[data-submode="dark"] #hasilAnalisisKitab em,
+body[data-submode="dark"] #hasilAnalisisKitab blockquote,
+body[data-submode="dark"] #hasilAnalisisKitab td,
+body[data-submode="dark"] #hasilAnalisisKitab th {
   color: #f3ede0 !important;
 }
 
-html.mode-dark #hasilAnalisisKitab strong,
-html.mode-dark #hasilAnalisisKitab b,
-html.mode-dark #hasilAnalisisKitab h1,
-html.mode-dark #hasilAnalisisKitab h2,
-html.mode-dark #hasilAnalisisKitab h3,
-html.mode-dark #hasilAnalisisKitab h4 {
+body[data-submode="dark"] #hasilAnalisisKitab strong,
+body[data-submode="dark"] #hasilAnalisisKitab b,
+body[data-submode="dark"] #hasilAnalisisKitab h1,
+body[data-submode="dark"] #hasilAnalisisKitab h2,
+body[data-submode="dark"] #hasilAnalisisKitab h3,
+body[data-submode="dark"] #hasilAnalisisKitab h4 {
   color: var(--pk-accent, #e4c786) !important;
 }
 
-html.mode-light #drawerAnalisisReader,
-html.mode-light #hasilAnalisisKitab,
-html.mode-light #drawerAnalisisReader .markdown-output,
-html.mode-light #hasilAnalisisKitab .markdown-output,
-html.mode-light #hasilAnalisisKitab p,
-html.mode-light #hasilAnalisisKitab li,
-html.mode-light #hasilAnalisisKitab div,
-html.mode-light #hasilAnalisisKitab span,
-html.mode-light #hasilAnalisisKitab em,
-html.mode-light #hasilAnalisisKitab blockquote,
-html.mode-light #hasilAnalisisKitab td,
-html.mode-light #hasilAnalisisKitab th {
+body[data-submode="light"] #drawerAnalisisReader,
+body[data-submode="light"] #hasilAnalisisKitab,
+body[data-submode="light"] #drawerAnalisisReader .markdown-output,
+body[data-submode="light"] #hasilAnalisisKitab .markdown-output,
+body[data-submode="light"] #hasilAnalisisKitab p,
+body[data-submode="light"] #hasilAnalisisKitab li,
+body[data-submode="light"] #hasilAnalisisKitab div,
+body[data-submode="light"] #hasilAnalisisKitab span,
+body[data-submode="light"] #hasilAnalisisKitab em,
+body[data-submode="light"] #hasilAnalisisKitab blockquote,
+body[data-submode="light"] #hasilAnalisisKitab td,
+body[data-submode="light"] #hasilAnalisisKitab th {
   color: #29251e !important;
 }
