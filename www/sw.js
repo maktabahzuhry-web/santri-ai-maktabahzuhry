@@ -1,4 +1,4 @@
-const CACHE_NAME = "santri-ai-v63";
+const CACHE_NAME = "santri-ai-v64";
 const ASSETS = [
   "./",
   "./index.html",
