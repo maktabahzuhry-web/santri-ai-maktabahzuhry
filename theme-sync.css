@@ -5577,3 +5577,49 @@ body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) select {
   font-size: 12.5px !important;
   color: var(--pk-ink-2) !important;
 }
+
+
+/* 36. v52: SIMETRIS PRESISI — RAIL KIRI SAMA LEBAR DENGAN AI HUB & SEMUA ALAT DI KIRI */
+@media (min-width: 960px) and (orientation: landscape) {
+  #ruangBacaKitabFullscreen .mz-reader-rail-left {
+    flex: 0 0 max(25vw, 300px) !important;
+    width: max(25vw, 300px) !important;
+    max-width: max(25vw, 300px) !important;
+    padding: 10px 10px !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-rail-right.is-aihub-only {
+    flex: 0 0 max(25vw, 300px) !important;
+    width: max(25vw, 300px) !important;
+    max-width: max(25vw, 300px) !important;
+    padding: 0 !important;
+    border-left: 1.5px solid var(--pk-border-strong) !important;
+    background: var(--pk-surface) !important;
+  }
+  #ruangBacaKitabFullscreen .mz-rail-aihub-slot.is-fullheight {
+    margin: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+  }
+  /* Sembunyikan rail kanan saat AI Hub sedang ditutup agar kitab lebih lebar */
+  body:not(.mz-aihub-rail-docked) #ruangBacaKitabFullscreen .mz-reader-rail-right.is-aihub-only,
+  body:has(#pkAiHubPanel[hidden]) #ruangBacaKitabFullscreen .mz-reader-rail-right.is-aihub-only {
+    display: none !important;
+  }
+  /* Saat AI Hub terbuka, tampilkan persis memenuhi seluruh tinggi rail kanan dengan lebar sama seperti kiri */
+  body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) {
+    width: max(25vw, 300px) !important;
+    max-width: max(25vw, 300px) !important;
+    min-width: max(25vw, 300px) !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: auto !important;
+    bottom: 0 !important;
+    border-radius: 0 !important;
+    border-top: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+  }
+}
