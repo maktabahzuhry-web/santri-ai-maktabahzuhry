@@ -838,13 +838,62 @@ function mzAksiUbahNamaKitab() {
 window.mzAksiUbahNamaKitab = mzAksiUbahNamaKitab;
 
 function mzAksiHapusFolderAktif() {
+  // 1. Jika ada kitab buatan sendiri (Kitab Baru) yang sedang dipilih, hapus kitab tersebut
+  if (kitabTerpilih && kitabTerpilih.ID_KITAB) {
+    const customBooks = mzLoadJson(MZ_CUSTOM_BOOKS_KEY, []);
+    const bookIdx = customBooks.findIndex(function(b) {
+      return String(b.ID_KITAB) === String(kitabTerpilih.ID_KITAB);
+    });
+    if (bookIdx !== -1) {
+      const judulHapus = kitabTerpilih.JUDUL_KITAB || "Kitab";
+      const idHapus = String(kitabTerpilih.ID_KITAB);
+      mzShowModal({
+        title: "Hapus Kitab",
+        bodyHtml: `<p class="mz-exp-modal-desc">Yakin ingin menghapus file kitab <strong>${escapeHTML(judulHapus)}</strong> beserta seluruh halaman yang telah dibuat di dalamnya?</p>`,
+        okText: "Hapus",
+        onOk: function() {
+          customBooks.splice(bookIdx, 1);
+          mzSaveJson(MZ_CUSTOM_BOOKS_KEY, customBooks);
+          try { localStorage.removeItem(mzCustomPagesKey(idHapus)); } catch (e) {}
+          const moves = mzLoadJson(MZ_BOOK_MOVES_KEY, {});
+          delete moves[idHapus];
+          mzSaveJson(MZ_BOOK_MOVES_KEY, moves);
+          const renames = mzLoadJson(MZ_BOOK_RENAMES_KEY, {});
+          delete renames[idHapus];
+          mzSaveJson(MZ_BOOK_RENAMES_KEY, renames);
+          const covers = mzLoadJson(MZ_BOOK_COVERS_KEY, {});
+          delete covers[idHapus];
+          mzSaveJson(MZ_BOOK_COVERS_KEY, covers);
+          kitabTerpilih = null;
+          mzCloseModal();
+          const koleksi = mzApplyLocalOverrides(window.dataKoleksiKitab || []);
+          if (typeof mzUpdateSidebarCounts === "function") mzUpdateSidebarCounts(koleksi);
+          if (window.kategoriAktifMaktabah === "SEMUA") {
+            tampilkanKatalogKitab(koleksi, "Semua Kitab");
+          } else if (window.kategoriAktifMaktabah) {
+            filterKategori(window.kategoriAktifMaktabah, window.jenisKoleksiAktifMaktabah || "Turats");
+          } else {
+            tampilkanKatalogKitab(koleksi, "Semua Kitab");
+          }
+          const detail = document.getElementById("detailKitab");
+          if (detail) {
+            detail.innerHTML = `<div class="mz-exp-empty-preview">Pilih kitab untuk melihat pratinjau sampul dan detailnya.</div>`;
+          }
+          mzShowToast("Kitab '" + judulHapus + "' berhasil dihapus.");
+        }
+      });
+      return;
+    }
+  }
+
+  // 2. Jika bukan kitab buatan sendiri, cek apakah folder aktif adalah folder tambahan manual
   const kat = window.kategoriAktifMaktabah;
   const custom = mzLoadJson(MZ_CUSTOM_FOLDERS_KEY, []);
   const idx = custom.findIndex(function(f) {
     return mzNormalisasiKategori(f.label) === mzNormalisasiKategori(kat);
   });
   if (idx === -1) {
-    mzShowToast("Hanya folder tambahan manual yang dapat dihapus.");
+    mzShowToast("Pilih kitab buatan sendiri atau folder manual untuk dihapus.");
     return;
   }
   const nama = custom[idx].label;
