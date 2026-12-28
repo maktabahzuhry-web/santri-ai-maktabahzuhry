@@ -30,8 +30,11 @@ function mzSyncTopEditorBtns() {
   const bRail = document.getElementById("tombolEditorKitabRail");
   if (bSrc && bRail) {
     const aktif = /Selesai/i.test(bSrc.textContent || "");
-    bRail.innerHTML = aktif ? "<span>✓</span><span>Selesai Edit</span>" : "<span>✎</span><span>Edit Kitab</span>";
+    bRail.innerHTML = aktif ? "<span>✓</span><span>Selesai</span>" : "<span>✎</span><span>Edit</span>";
   }
+  const indSrc = document.querySelector("#navigasiHalaman .mz-page-indicator");
+  const indRail = document.getElementById("mzRailPageIndicator");
+  if (indSrc && indRail) indRail.textContent = indSrc.textContent.trim();
   if (sSrc && sTop) sTop.style.display = sSrc.style.display;
   if (rSrc && rTop) rTop.style.display = rSrc.style.display;
 }
@@ -1065,35 +1068,56 @@ function bukaFiturKitab(jenis) {
 
 
       <div class="mz-reader-body">
-        <aside class="mz-reader-rail mz-reader-rail-left" aria-label="Alat Editing Kitab">
-          <div class="mz-rail-label">EDITOR</div>
-          <button type="button" class="mz-rail-btn is-primary" id="tombolEditorKitabRail" onclick="aktifkanEditorKitab()">
-            <span>✎</span><span>Edit Kitab</span>
+        <aside class="mz-reader-rail mz-reader-rail-left" aria-label="Navigasi dan Editor Kitab">
+          <button type="button" class="mz-rail-btn is-primary is-full" onclick="tutupRuangBacaKitab()">
+            <span>←</span><span>Kembali</span>
           </button>
-          <button type="button" class="mz-rail-btn" id="tombolSimpanManualKitabRail" onclick="simpanDokumenKitabSekarang(true)">
-            <span>💾</span><span>Simpan</span>
-          </button>
-          <button type="button" class="mz-rail-btn" id="tombolResetAsliKitabRail" onclick="pulihkanNaskahAsliKitab()">
-            <span>↺</span><span>Naskah Asli</span>
-          </button>
-          <div class="mz-rail-divider"></div>
+
           <div class="mz-rail-label">HALAMAN</div>
-          <button type="button" class="mz-rail-btn" onclick="toggleHarakatReaderKitab()">
-            <span>◌</span><span>Toggle Harakat</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="pinHalamanKitabOffline()">
-            <span>📌</span><span>Pin Offline</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||'Halaman Kitab', (document.getElementById('isiHalamanArab')||{}).innerHTML||'')">
-            <span>📄</span><span>Ekspor PDF</span>
-          </button>
+          <div class="mz-rail-page-pill" id="mzRailPageIndicator">HAL. 1 / —</div>
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn" onclick="pindahHalamanKitab(-1)">
+              <span>←</span><span>Sblm</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="pindahHalamanKitab(1)">
+              <span>→</span><span>Brkt</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="undoEditorKitab()">
+              <span>↶</span><span>Undo</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="redoEditorKitab()">
+              <span>↷</span><span>Redo</span>
+            </button>
+          </div>
+
           <div class="mz-rail-divider"></div>
-          <button type="button" class="mz-rail-btn" onclick="undoEditorKitab()">
-            <span>↶</span><span>Undo</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="redoEditorKitab()">
-            <span>↷</span><span>Redo</span>
-          </button>
+          <div class="mz-rail-label">EDITOR</div>
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn is-primary" id="tombolEditorKitabRail" onclick="aktifkanEditorKitab()">
+              <span>✎</span><span>Edit</span>
+            </button>
+            <button type="button" class="mz-rail-btn" id="tombolSimpanManualKitabRail" onclick="simpanDokumenKitabSekarang(true)">
+              <span>💾</span><span>Simpan</span>
+            </button>
+            <button type="button" class="mz-rail-btn" id="tombolResetAsliKitabRail" onclick="pulihkanNaskahAsliKitab()">
+              <span>↺</span><span>Asli</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="toggleHarakatReaderKitab()">
+              <span>◌</span><span>Harakat</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="toggleMenuEditorKitab('beranda')">
+              <span>T</span><span>Beranda</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="toggleMenuEditorKitab('sisipkan')">
+              <span>⊕</span><span>Sisipkan</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="pinHalamanKitabOffline()">
+              <span>📌</span><span>Pin</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||'Halaman Kitab', (document.getElementById('isiHalamanArab')||{}).innerHTML||'')">
+              <span>📄</span><span>PDF</span>
+            </button>
+          </div>
         </aside>
 
       <div class="mz-reader-stage" id="stageBacaKitab">
@@ -1121,31 +1145,40 @@ function bukaFiturKitab(jenis) {
       </div>
 
         <aside class="mz-reader-rail mz-reader-rail-right" aria-label="Alat AI dan Kamus">
-          <div class="mz-rail-label">ASISTEN AI</div>
-          <button type="button" class="mz-rail-btn is-primary" onclick="toggleDrawerAnalisisReader()">
-            <span>✦</span><span>Analisis AI</span>
+          <button type="button" class="mz-rail-btn is-primary is-full" onclick="window.pkAiHubToggle && window.pkAiHubToggle()">
+            <span>✦</span><span>AI Hub</span>
           </button>
-          <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('terjemah')">
-            <span>🌐</span><span>Terjemah</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('nahwu')">
-            <span>📐</span><span>Nahwu / Shorof</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('kamus')">
-            <span>📚</span><span>Mu'jam / Kamus</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('syarah')">
+
+          <div class="mz-rail-label">ANALISIS AI</div>
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn" onclick="toggleDrawerAnalisisReader()">
+              <span>✦</span><span>Panel</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('terjemah')">
+              <span>🌐</span><span>Terjemah</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('nahwu')">
+              <span>📐</span><span>Nahwu</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('kamus')">
+              <span>📚</span><span>Mu'jam</span>
+            </button>
+          </div>
+          <button type="button" class="mz-rail-btn is-full" onclick="mzRailAnalisisCepat('syarah')">
             <span>💡</span><span>Syarah / Penjelas</span>
           </button>
+
           <div class="mz-rail-divider"></div>
           <div class="mz-rail-label">KAMUS &amp; CATATAN</div>
-          <button type="button" class="mz-rail-btn" onclick="mzRailBukaKamus()">
-            <span>🔎</span><span>Cari di Kamus</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="simpanKataTerpilihKeKamus(null,null)">
-            <span>📖</span><span>+ Draf Kamus</span>
-          </button>
-          <button type="button" class="mz-rail-btn" onclick="simpanBookmarkCatatanKitab()">
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn" onclick="mzRailBukaKamus()">
+              <span>🔎</span><span>Kamus</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="simpanKataTerpilihKeKamus(null,null)">
+              <span>📖</span><span>+ Draf</span>
+            </button>
+          </div>
+          <button type="button" class="mz-rail-btn is-full" onclick="simpanBookmarkCatatanKitab()">
             <span>🔖</span><span>Bookmark &amp; Ta'liq</span>
           </button>
         </aside>
