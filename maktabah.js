@@ -43,14 +43,17 @@ function mzRailAnalisisCepat(jenis) {
   const workerUrl = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
   const mzToken = (function() { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return String(cfg.API_TOKEN || "").trim(); } })();
   const promptText = promptMap[jenis] || promptMap.terjemah;
+  const activeEng = (typeof window.mzGetActiveEngine === "function") ? window.mzGetActiveEngine() : "gemini";
+  const directPrompt = "ATURAN: Jawab to the point, padat, tanpa basa-basi, tanpa simbol # atau *. Gunakan tabel jika membandingkan.\n\n" + promptText;
   const payloadObj = {
     action: "diskusiLanjutanIlmiah",
     args: [{
-      pertanyaanAwal: promptText,
+      pertanyaanAwal: directPrompt,
       jawabanAwal: "",
       referensi: [],
       riwayat: [],
-      pertanyaanDiskusi: promptText
+      pertanyaanDiskusi: directPrompt,
+      aiConfig: { style: "ringkas", modelUtama: activeEng }
     }]
   };
   if (mzToken) payloadObj.token = mzToken;
@@ -65,7 +68,7 @@ function mzRailAnalisisCepat(jenis) {
     const resObj = (data && "result" in data) ? data.result : data;
     const teksJwb = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text));
     if (teksJwb) {
-      box.innerHTML = "<div class='markdown-output' style='margin-top:8px;line-height:1.65;'>" + (typeof renderMarkdown === "function" ? renderMarkdown(teksJwb) : escapeHTML(teksJwb)) + "</div>";
+      box.innerHTML = "<div class='markdown-output' style='margin-top:8px;line-height:1.65;'>" + (typeof window.mzCleanRenderAiOutput === "function" ? window.mzCleanRenderAiOutput(teksJwb) : (typeof renderMarkdown === "function" ? renderMarkdown(teksJwb) : escapeHTML(teksJwb))) + "</div>";
     } else if (typeof window.jalankanAnalisisKataKitab === "function") {
       window.jalankanAnalisisKataKitab(jenis);
     } else {
