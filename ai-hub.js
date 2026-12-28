@@ -274,7 +274,8 @@
       `;
       if (nativeActive) {
         autoMarkLoggedIn(currentApp.id);
-        setTimeout(() => syncNativeRect(currentApp.id, currentApp.url), 40);
+        if (ddOpen) hideNativeEmbedded();
+        else setTimeout(() => syncNativeRect(currentApp.id, currentApp.url), 40);
       }
       return;
     }
@@ -331,7 +332,7 @@
     panel.hidden = true;
     panel.innerHTML = `
       <div class="pk-jrv-head">
-        <strong>ASISTEN AI</strong>
+        <strong>ASISTEN AI <small style="font-size:9px;font-weight:700;opacity:0.8;letter-spacing:0.04em;">${hasNativeEmbedded() ? "· APK NATIVE" : "· WEB/PWA"}</small></strong>
         <div class="pk-jrv-head-actions">
           <button type="button" class="pk-jrv-full-btn" id="pkJrvFullBtn" onclick="pkAiHubToggleFull()">⤢ FULL</button>
           <button type="button" class="pk-aihub-close" onclick="pkAiHubToggle(false)">×</button>
@@ -395,6 +396,7 @@
   };
   window.pkAiHubToggleDropdown = function () {
     ddOpen = !ddOpen;
+    if (ddOpen) hideNativeEmbedded();
     renderHubContent();
   };
   window.pkAiHubPickApp = function (id) {
