@@ -24,14 +24,19 @@ jobs:
       - name: Copy web assets to www/
         run: |
           mkdir -p www
-          cp index.html *.js manifest.json www/ 2>/dev/null || true
+          cp index.html *.js *.css manifest.json www/ 2>/dev/null || true
 
-      - name: Init Capacitor & Build Debug APK
+      - name: Init Capacitor & Inject Native Jarvis Bridge
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Santri AI" "com.maktabahzuhry.santriai" --web-dir=www
           npx cap add android
+          mkdir -p android/app/src/main/java/com/maktabahzuhry/santriai
+          cp native/MainActivity.java android/app/src/main/java/com/maktabahzuhry/santriai/MainActivity.java
+          cp native/FloatingBrowserOverlay.java android/app/src/main/java/com/maktabahzuhry/santriai/FloatingBrowserOverlay.java
+          cp native/PkDownloadEngine.java android/app/src/main/java/com/maktabahzuhry/santriai/PkDownloadEngine.java
+          python3 patch_manifest.py
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
 
