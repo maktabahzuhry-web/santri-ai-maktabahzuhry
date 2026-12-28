@@ -389,18 +389,15 @@
         const workerBase = (window.APP_CONFIG && window.APP_CONFIG.WORKER_API_URL) || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
         const wRes = await fetch(workerBase, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            action: "tanyaAI",
-            fungsi: "tanyaAI",
-            prompt: promptText,
-            pesan: promptText,
-            pertanyaan: promptText,
-            provider: engineObj.keyId || engineObj.id || "gemini"
+            action: "diskusiLanjutanIlmiah",
+            args: [promptText, [], "umum", engineObj.keyId || engineObj.id || "gemini"]
           })
         });
         const wData = await wRes.json().catch(() => null);
-        const jawaban = wData && (wData.jawaban || wData.hasil || wData.response || wData.text || (wData.data && (wData.data.jawaban || wData.data.hasil)));
+        const resObj = (wData && "result" in wData) ? wData.result : wData;
+        const jawaban = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text || resObj.pesan));
         if (jawaban) return String(jawaban);
         if (wData && wData.error) return "Worker mz-brankas: " + wData.error;
       } catch (wErr) {
