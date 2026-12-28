@@ -2439,7 +2439,7 @@ footer {
 }
 .pk-set-tab.active {
   transform: translateY(-2px) !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 26%, var(--pk-btn-bg)) 0%, var(--pk-btn-bg) 55%, color-mix(in srgb, var(--pk-btn-bg) 82%, #000) 100%) !important;
+  background: var(--pk-btn-bg) !important;
   color: var(--pk-btn-text) !important;
   border: 1.5px solid color-mix(in srgb, #ffffff 35%, var(--pk-border-strong)) !important;
   box-shadow:
@@ -3401,7 +3401,7 @@ body.in-subpage:not(.in-settings) #btnPageBack {
   margin: 0 0 12px !important;
   border-radius: 999px !important;
   border: 1.5px solid var(--pk-border-strong) !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 18%, var(--pk-btn-bg)), var(--pk-btn-bg)) !important;
+  background: var(--pk-btn-bg) !important;
   color: var(--pk-btn-text) !important;
   font-size: 12px !important;
   font-weight: 800 !important;
@@ -3469,7 +3469,7 @@ body.in-subpage:not(.in-settings) .mz-menu-tab {
 body.in-subpage:not(.in-settings) .mz-menu-tab.active,
 body.in-subpage:not(.in-settings) .mz-menu-tab:hover {
   transform: translateY(-2px) !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 24%, var(--pk-btn-bg)), var(--pk-btn-bg)) !important;
+  background: var(--pk-btn-bg) !important;
   color: var(--pk-btn-text) !important;
   border-color: color-mix(in srgb, #ffffff 32%, var(--pk-border-strong)) !important;
   box-shadow:
@@ -3525,7 +3525,7 @@ body.in-subpage:not(.in-settings) #pageContent button:not(.mz-menu-tab):not(.pk-
   font-weight: 800 !important;
   line-height: 1.2 !important;
   border: 1.5px solid color-mix(in srgb, #ffffff 26%, var(--pk-border-strong)) !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 18%, var(--pk-btn-bg)), var(--pk-btn-bg)) !important;
+  background: var(--pk-btn-bg) !important;
   color: var(--pk-btn-text) !important;
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
@@ -3544,5 +3544,172 @@ body.in-subpage:not(.in-settings) #pageContent button:active {
   }
   body.in-subpage:not(.in-settings) .agent-grid {
     grid-template-columns: 1fr !important;
+  }
+}
+
+/* =====================================================================
+   26. MAKTABAH GAYA WINDOWS 11 FILE EXPLORER (v41)
+       - Folder bersih elegan tanpa sudut hitam/berantakan
+       - Menyesuaikan 4 tema × 2 mode secara otomatis
+       - Fix kontras tombol (menghapus color-mix di dalam linear-gradient)
+   ===================================================================== */
+.mz-win11-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+.mz-win11-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 9px 14px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface-2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+.mz-win11-crumb {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  color: var(--pk-ink) !important;
+}
+.mz-win11-crumb strong {
+  color: var(--pk-accent) !important;
+  font-weight: 800 !important;
+}
+.mz-win11-sep {
+  opacity: 0.5 !important;
+  font-weight: 700 !important;
+}
+.mz-win11-count {
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  background: color-mix(in srgb, var(--pk-accent) 16%, transparent) !important;
+  color: var(--pk-accent) !important;
+}
+.mz-win11-section {
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  color: var(--pk-ink-2) !important;
+  padding: 4px 4px 0 !important;
+}
+.mz-win11-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.mz-win11-grid-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.mz-win11-tile {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 5px !important;
+  padding: 16px 10px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink) !important;
+  cursor: pointer !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+.mz-win11-tile:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--pk-accent) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+}
+.mz-win11-tile:active {
+  transform: translateY(0) !important;
+}
+.mz-win11-tile strong {
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--pk-ink) !important;
+  line-height: 1.25 !important;
+}
+.mz-win11-tile small {
+  font-size: 11px !important;
+  color: var(--pk-ink-2) !important;
+  line-height: 1.25 !important;
+}
+/* Ikon folder bergaya Windows 11 murni CSS mengikuti aksen tema */
+.mz-win11-folder {
+  position: relative !important;
+  width: 52px !important;
+  height: 36px !important;
+  margin-bottom: 4px !important;
+  border-radius: 5px 8px 8px 8px !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 92%, #fff) 0%, var(--pk-accent) 65%, color-mix(in srgb, var(--pk-accent) 76%, #000) 100%) !important;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+.mz-win11-folder::before {
+  content: "" !important;
+  position: absolute !important;
+  top: -6px !important;
+  left: 0 !important;
+  width: 22px !important;
+  height: 8px !important;
+  border-radius: 5px 5px 0 0 !important;
+  background: color-mix(in srgb, var(--pk-accent) 78%, #000) !important;
+}
+.mz-win11-folder-all::after {
+  content: "★" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 15px !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+.mz-win11-file-ico {
+  font-size: 28px !important;
+  line-height: 1 !important;
+  margin-bottom: 3px !important;
+}
+
+/* Pastikan seluruh tombol aksi dan label kamera OCR berkontras tinggi */
+body.in-subpage .start-button,
+body.in-subpage #btnPageBack,
+body.in-subpage .mzai-kembali-pencarian {
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Sembunyikan ornamen sudut gelap yang mengganggu di kartu Maktabah */
+body.in-subpage #pageContent .mz-corner {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .mz-win11-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 599px) {
+  .mz-win11-grid,
+  .mz-win11-grid-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .mz-win11-tile {
+    padding: 13px 8px !important;
   }
 }

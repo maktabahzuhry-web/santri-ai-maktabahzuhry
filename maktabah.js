@@ -22,78 +22,79 @@ window.MZAI_MODULES.maktabah = function(content) {
     </div>
 
 
-    <h3 style="color:var(--gold);font-family:Cinzel,serif">
-      KOLEKSI TURATS
-    </h3>
-    <div class="agent-grid">
-      <div class="agent-card" data-kategori="Fikih" data-jenis="Turats"><strong>FIKIH</strong></div>
-      <div class="agent-card" data-kategori="Hadis" data-jenis="Turats"><strong>HADIS</strong></div>
-      <div class="agent-card" data-kategori="Tafsir" data-jenis="Turats"><strong>TAFSIR</strong></div>
-      <div class="agent-card" data-kategori="Ushul Fiqh" data-jenis="Turats"><strong>USHUL FIQH</strong></div>
-      <div class="agent-card" data-kategori="Aqidah" data-jenis="Turats"><strong>AQIDAH</strong></div>
-      <div class="agent-card" data-kategori="Akhlaq" data-jenis="Turats"><strong>AKHLAQ</strong></div>
-      <div class="agent-card" data-kategori="Qowaid Lughoh" data-jenis="Turats"><strong>QOWAID LUGHOH</strong></div>
-      <div class="agent-card" data-kategori="Tarikh" data-jenis="Turats"><strong>TARIKH</strong></div>
-    </div>
-
-
-    <h3 style="color:var(--gold);font-family:Cinzel,serif;margin-top:22px;">
-      KOLEKSI NON-TURATS
-    </h3>
-    <div class="agent-grid">
-      <div class="agent-card" data-kategori="Umum" data-jenis="Non-Turats"><strong>UMUM</strong></div>
-      <div class="agent-card" data-kategori="Islam" data-jenis="Non-Turats"><strong>ISLAM</strong></div>
-    </div>
-
-
-    <div class="agent-card" data-kategori="SEMUA" style="margin-top:15px;text-align:center">
-      <strong>SEMUA KITAB</strong>
-    </div>
-
-
-    <div id="daftarKitab"></div>
-  
-    <div id="panelOcrKitabMaktabah" class="question-box" style="margin-top:20px;">
-      <label style="color:var(--gold);font-family:Cinzel,serif;font-weight:bold;">📷 KAMERA / FOTO KITAB (AI OCR → REVIEW/EDIT → DRIVE & RAG)</label>
-      <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
-        Foto halaman kitab dikonversi ke teks editable. Bandingkan langsung dengan pratinjau foto asli, perbaiki jika ada huruf kurang tepat, lalu simpan ke Google Drive atau <strong>Indeks ke Pencarian Ibarat</strong>.
-      </p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
-        <input id="ocrJudulKitab" type="text" placeholder="Judul kitab (mis. Fathul Qarib)..." style="flex:2;min-width:180px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
-        <input id="ocrHalamanKitab" type="number" min="1" placeholder="Halaman" style="flex:0 0 100px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
+    <div class="mz-win11-shell">
+      <div class="mz-win11-bar">
+        <div class="mz-win11-crumb">
+          <span>🏠 Maktabah</span>
+          <span class="mz-win11-sep">›</span>
+          <strong>Koleksi Kitab</strong>
+        </div>
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
-        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-          📷 Ambil Foto Kamera
-          <input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
-        </label>
-        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-          🖼️ Pilih Gambar Halaman
-          <input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
-        </label>
+
+      <div class="mz-win11-section">KOLEKSI TURATS</div>
+      <div class="mz-win11-grid">
+        <div class="mz-win11-tile" data-kategori="Fikih" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>FIKIH</strong>
+          <small>Folder Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Hadis" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>HADIS</strong>
+          <small>Folder Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Tafsir" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>TAFSIR</strong>
+          <small>Folder Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Ushul Fiqh" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>USHUL FIQH</strong>
+          <small>Folder Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Aqidah" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>AQIDAH</strong>
+          <small>Folder Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Akhlaq" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>AKHLAQ</strong>
+          <small>Folder Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Qowaid Lughoh" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>QOWAID LUGHOH</strong>
+          <small>Folder Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Tarikh" data-jenis="Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>TARIKH</strong>
+          <small>Folder Turats</small>
+        </div>
       </div>
-      <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:10px;padding:8px;border-radius:10px;border:1px dashed rgba(228,199,134,.4);background:rgba(0,0,0,.25);text-align:center;">
-        <div style="font-size:12px;color:var(--gold);margin-bottom:6px;">Pratinjau Foto Asli (untuk mencocokkan hasil OCR)</div>
-        <img id="previewOcrKitab" alt="Pratinjau foto kitab" style="max-width:100%;max-height:240px;border-radius:8px;display:none;margin:0 auto;">
+
+      <div class="mz-win11-section" style="margin-top:16px;">KOLEKSI NON-TURATS</div>
+      <div class="mz-win11-grid mz-win11-grid-compact">
+        <div class="mz-win11-tile" data-kategori="Umum" data-jenis="Non-Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>UMUM</strong>
+          <small>Non-Turats</small>
+        </div>
+        <div class="mz-win11-tile" data-kategori="Islam" data-jenis="Non-Turats">
+          <span class="mz-win11-folder" aria-hidden="true"></span>
+          <strong>ISLAM</strong>
+          <small>Non-Turats</small>
+        </div>
+        <div class="mz-win11-tile mz-win11-tile-all" data-kategori="SEMUA">
+          <span class="mz-win11-folder mz-win11-folder-all" aria-hidden="true"></span>
+          <strong>SEMUA KITAB</strong>
+          <small>Indeks Lengkap</small>
+        </div>
       </div>
-      <div id="statusOcrKitab" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap menerima foto halaman kitab.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan Spasi</button>
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrKitab','statusOcrKitab')">✨ Hapus Karakter Aneh</button>
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="toggleHarakatTeksOcrKitab()">◌ Hapus Harakat</button>
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanKataTerpilihKeKamus('hasilOcrKitab','statusOcrKitab')">📖 + Draf Kamus</button>
-      </div>
-      <textarea id="hasilOcrKitab" dir="rtl" placeholder="Teks hasil OCR kitab akan muncul di sini dan bebas Anda seleksi/edit sebelum disimpan..." style="width:100%;min-height:190px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-family:Amiri,serif;font-size:20px;line-height:2;text-align:justify;"></textarea>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px;cursor:pointer;">
-        <input id="cekVerifikasiOcrKitab" type="checkbox">
-        <span>Saya sudah memeriksa &amp; mengedit teks OCR ini (siap disimpan / diindeks)</span>
-      </label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
-        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrKitab','statusOcrKitab')">📋 Salin Teks</button>
-        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="kirimOcrKeEditorKitab()">✍️ Masukkan ke Editor Kitab</button>
-        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanOcrKitabKeDrive()">☁️ Simpan ke Drive (TXT + JSON)</button>
-        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="indeksOcrKitabKeIbarat()">🔍 Indeks ke Pencarian Ibarat</button>
-      </div>
+
+      <div id="daftarKitab" style="margin-top:16px;"></div>
     </div>
 `;
 
@@ -167,20 +168,22 @@ function tampilkanKatalogKitab(data, kategori) {
     return;
   }
   daftar.innerHTML = `
-    <h3 style="color:var(--gold);margin-top:25px">
-      DAFTAR KITAB ${escapeHTML(kategori || "")}
-    </h3>
-    <div class="agent-grid">
+    <div class="mz-win11-bar" style="margin-bottom:10px;">
+      <div class="mz-win11-crumb">
+        <span>📁 Koleksi</span>
+        <span class="mz-win11-sep">›</span>
+        <strong>${escapeHTML(kategori || "Semua Kitab")}</strong>
+        <span class="mz-win11-count">${data.length} kitab</span>
+      </div>
+    </div>
+    <div class="mz-win11-grid">
       ${data.map(function(kitab, index) {
         return `
-          <div class="agent-card" style="cursor:pointer" data-pilih-kitab="${index}">
+          <div class="mz-win11-tile mz-win11-book" data-pilih-kitab="${index}">
+            <span class="mz-win11-file-ico" aria-hidden="true">📘</span>
             <strong>${escapeHTML(kitab.JUDUL_KITAB || "Tanpa Judul")}</strong>
-            <p>Pengarang: ${escapeHTML(kitab.PENGARANG || "-")}</p>
-            <p>Penerbit: ${escapeHTML(kitab.PENERBIT || "-")}</p>
-            <p>Jumlah jilid: ${escapeHTML(kitab.JUMLAH_JILID || 0)}</p>
-            <p style="color:var(--gold);margin-top:10px">
-              Buka kitab →
-            </p>
+            <small>${escapeHTML(kitab.PENGARANG || "-")}</small>
+            <small style="opacity:0.75;">${escapeHTML(kitab.JUMLAH_JILID || 0)} jilid</small>
           </div>
         `;
       }).join("")}
@@ -215,17 +218,22 @@ function pilihKitab(index) {
       <p>Tahun: ${escapeHTML(kitabTerpilih.TAHUN_TERBIT || "-")}</p>
       <p>Bahasa: ${escapeHTML(kitabTerpilih.BAHASA || "-")}</p>
       <p>Jumlah jilid: ${escapeHTML(kitabTerpilih.JUMLAH_JILID || 0)}</p>
-      <h3 style="color:var(--gold);margin-top:25px">
-        PILIH FITUR KITAB
-      </h3>
-      <div class="agent-grid">
-        <div class="agent-card" style="cursor:pointer" onclick="bukaFiturKitab('baca')">
-          <strong>📖 BACA KITAB</strong>
-          <p>Membaca teks lengkap kitab.</p>
+      <div class="mz-win11-section" style="margin-top:18px;">PILIH FITUR KITAB</div>
+      <div class="mz-win11-grid mz-win11-grid-compact">
+        <div class="mz-win11-tile" onclick="bukaFiturKitab('baca')">
+          <span class="mz-win11-file-ico" aria-hidden="true">📖</span>
+          <strong>BACA KITAB</strong>
+          <small>Membaca teks lengkap kitab</small>
         </div>
-        <div class="agent-card" style="cursor:pointer" onclick="bukaFiturKitab('cari')">
-          <strong>🔎 PENCARIAN KATA</strong>
-          <p>Mencari kata dan ibarat dalam kitab.</p>
+        <div class="mz-win11-tile" onclick="bukaFiturKitab('cari')">
+          <span class="mz-win11-file-ico" aria-hidden="true">🔎</span>
+          <strong>PENCARIAN KATA</strong>
+          <small>Cari kata &amp; ibarat kitab</small>
+        </div>
+        <div class="mz-win11-tile" onclick="bukaFiturKitab('tambah')">
+          <span class="mz-win11-file-ico" aria-hidden="true">➕</span>
+          <strong>TAMBAH / EDIT KITAB</strong>
+          <small>Kamera OCR, review &amp; simpan</small>
         </div>
       </div>
     </div>
@@ -253,10 +261,76 @@ function pilihKitabKembali() {
 }
 
 
+function buatHtmlPanelOcrKitabMaktabah() {
+  return `
+    <div id="panelOcrKitabMaktabah" class="question-box" style="margin-top:20px;">
+      <label style="color:var(--gold);font-family:Cinzel,serif;font-weight:bold;">📷 KAMERA / FOTO KITAB (AI OCR → REVIEW/EDIT → DRIVE & RAG)</label>
+      <p style="font-size:13px;opacity:.9;margin:6px 0 12px;">
+        Foto halaman kitab dikonversi ke teks editable. Bandingkan langsung dengan pratinjau foto asli, perbaiki jika ada huruf kurang tepat, lalu simpan ke Google Drive atau <strong>Indeks ke Pencarian Ibarat</strong>.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+        <input id="ocrJudulKitab" type="text" placeholder="Judul kitab (mis. Fathul Qarib)..." style="flex:2;min-width:180px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
+        <input id="ocrHalamanKitab" type="number" min="1" placeholder="Halaman" style="flex:0 0 100px;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.25);color:#f5f0e5;">
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          📷 Ambil Foto Kamera
+          <input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
+        </label>
+        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          🖼️ Pilih Gambar Halaman
+          <input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
+        </label>
+      </div>
+      <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:10px;padding:8px;border-radius:10px;border:1px dashed rgba(228,199,134,.4);background:rgba(0,0,0,.25);text-align:center;">
+        <div style="font-size:12px;color:var(--gold);margin-bottom:6px;">Pratinjau Foto Asli (untuk mencocokkan hasil OCR)</div>
+        <img id="previewOcrKitab" alt="Pratinjau foto kitab" style="max-width:100%;max-height:240px;border-radius:8px;display:none;margin:0 auto;">
+      </div>
+      <div id="statusOcrKitab" style="font-size:13px;color:var(--gold);margin-bottom:8px;">Status: Siap menerima foto halaman kitab.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan Spasi</button>
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrKitab','statusOcrKitab')">✨ Hapus Karakter Aneh</button>
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="toggleHarakatTeksOcrKitab()">◌ Hapus Harakat</button>
+        <button type="button" class="start-button" style="padding:6px 10px;font-size:12px;" onclick="simpanKataTerpilihKeKamus('hasilOcrKitab','statusOcrKitab')">📖 + Draf Kamus</button>
+      </div>
+      <textarea id="hasilOcrKitab" dir="rtl" placeholder="Teks hasil OCR kitab akan muncul di sini dan bebas Anda seleksi/edit sebelum disimpan..." style="width:100%;min-height:190px;padding:12px;border-radius:10px;border:1px solid rgba(228,199,134,.35);background:rgba(0,0,0,.35);color:#f5f0e5;font-family:Amiri,serif;font-size:20px;line-height:2;text-align:justify;"></textarea>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px;cursor:pointer;">
+        <input id="cekVerifikasiOcrKitab" type="checkbox">
+        <span>Saya sudah memeriksa &amp; mengedit teks OCR ini (siap disimpan / diindeks)</span>
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrKitab','statusOcrKitab')">📋 Salin Teks</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="kirimOcrKeEditorKitab()">✍️ Masukkan ke Editor Kitab</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="simpanOcrKitabKeDrive()">☁️ Simpan ke Drive (TXT + JSON)</button>
+        <button type="button" class="start-button" style="padding:10px 14px;font-size:13px;" onclick="indeksOcrKitabKeIbarat()">🔍 Indeks ke Pencarian Ibarat</button>
+      </div>
+    </div>
+  `;
+}
+window.buatHtmlPanelOcrKitabMaktabah = buatHtmlPanelOcrKitabMaktabah;
+
 function bukaFiturKitab(jenis) {
   const daftar = document.getElementById("daftarKitab");
   if (!daftar || !kitabTerpilih) return;
   const judul = escapeHTML(kitabTerpilih.JUDUL_KITAB);
+
+  if (jenis === "tambah") {
+    daftar.innerHTML = `
+      <div class="mz-win11-bar" style="margin-bottom:12px;">
+        <div class="mz-win11-crumb">
+          <button type="button" class="back-button mzai-kembali-pencarian" onclick="pilihKitabKembali()" style="margin:0;">← Kembali</button>
+          <span class="mz-win11-sep">›</span>
+          <strong>${judul}</strong>
+          <span class="mz-win11-sep">›</span>
+          <span>Tambah / Edit Kitab</span>
+        </div>
+      </div>
+      ${buatHtmlPanelOcrKitabMaktabah()}
+    `;
+    const inpJudul = document.getElementById("ocrJudulKitab");
+    if (inpJudul && kitabTerpilih.JUDUL_KITAB) inpJudul.value = kitabTerpilih.JUDUL_KITAB;
+    return;
+  }
 
 
   if (jenis === "baca") {
