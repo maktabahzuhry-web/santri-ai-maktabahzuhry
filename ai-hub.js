@@ -265,7 +265,7 @@
             : `<div class="pk-jrv-iframe-wrap">
                  <iframe id="pkJrvFrame" class="pk-jrv-frame" src="${currentApp.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" title="${currentApp.name}"></iframe>
                  <div class="pk-jrv-overlay-bar">
-                   <span>Jika halaman menolak dimuat di web biasa, buka lewat <b>Browser Jarvis / Tab Baru</b>.</span>
+                   <span>Mode web/PWA membatasi embed situs AI (X-Frame-Options). Untuk chat langsung di dalam kotak seperti Jarvis, bungkus Santri AI ke <b>APK Android</b> dengan <code>MainActivity.java</code> Jarvis.</span>
                    <button type="button" onclick="pkAiHubOpen('${currentApp.url}', '${currentApp.id}')">Buka &amp; Login ↗</button>
                  </div>
                </div>`
@@ -371,6 +371,23 @@
   window.pkAiHubRefresh = renderHubContent;
   window.pkAiHubToggle = togglePanel;
   window.pkAiHubOpen = openInAppBrowser;
+  window.pkAiHubLaunchApp = function (id, url) {
+    if (id) selectedAppId = id;
+    if (url) {
+      const list = loadAiHubApps();
+      const target = list.find(a => a.id === selectedAppId);
+      if (target) {
+        target.url = url;
+        try { localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(list)); } catch (e) {}
+      }
+    }
+    hubMode = "app";
+    ddOpen = false;
+    const panel = document.getElementById("pkAiHubPanel");
+    if (panel) panel.hidden = false;
+    try { window.AndroidLauncher?.triggerAiLoginSync?.(); } catch (e) {}
+    renderHubContent();
+  };
   window.pkAiHubSetMode = function (mode) {
     hubMode = mode;
     ddOpen = false;

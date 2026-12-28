@@ -1177,9 +1177,13 @@ function toggleLoginAppAiHubConfigMZAI() {
 
 function bukaLinkAiHubDariForm() {
   const url = (document.getElementById("aihubCfgUrl")?.value || "").trim();
+  const id = window.__mzAiHubSelectedCfgId || "gemini";
   if (!url) return;
-  if (typeof window.pkAiHubOpen === "function") window.pkAiHubOpen(url, window.__mzAiHubSelectedCfgId);
-  else window.open(url, "_blank", "noopener,noreferrer");
+  if (typeof window.pkAiHubLaunchApp === "function") {
+    window.pkAiHubLaunchApp(id, url);
+  } else if (typeof window.pkAiHubOpen === "function") {
+    window.pkAiHubOpen(url, id);
+  }
 }
 
 function simpanDaftarAiHubMZAI() {
