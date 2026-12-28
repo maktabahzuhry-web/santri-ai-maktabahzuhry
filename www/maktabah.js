@@ -1195,9 +1195,6 @@ function bukaFiturKitab(jenis) {
 
           <div class="mz-rail-label">ANALISIS AI</div>
           <div class="mz-rail-grid2">
-            <button type="button" class="mz-rail-btn" onclick="toggleDrawerAnalisisReader()">
-              <span>✦</span><span>Panel</span>
-            </button>
             <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('terjemah')">
               <span>🌐</span><span>Terjemah</span>
             </button>
@@ -1207,10 +1204,10 @@ function bukaFiturKitab(jenis) {
             <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('kamus')">
               <span>📚</span><span>Mu'jam</span>
             </button>
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('syarah')">
+              <span>💡</span><span>Syarah</span>
+            </button>
           </div>
-          <button type="button" class="mz-rail-btn is-full" onclick="mzRailAnalisisCepat('syarah')">
-            <span>💡</span><span>Syarah / Penjelas</span>
-          </button>
 
           <div class="mz-rail-divider"></div>
           <div class="mz-rail-label">KAMUS &amp; CATATAN</div>

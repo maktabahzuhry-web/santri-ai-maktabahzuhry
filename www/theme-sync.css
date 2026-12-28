@@ -5369,3 +5369,39 @@ body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) select {
   font-size: 10px !important;
   line-height: 1.35 !important;
 }
+
+
+/* 34. v50: HAPUS DUPLIKAT EDITOR KITAB DI RAIL KIRI & PROPORSIONAL 3-SPLIT ALA JARVIS */
+@media (min-width: 960px) and (orientation: landscape) {
+  /* Hapus total blok duplikat header "EDITOR KITAB" & tab BERANDA/SISIPKAN di rail kiri */
+  #mzRailRibbonSlot .mz-ribbon-header,
+  #mzRailRibbonSlot .mz-menu-bar {
+    display: none !important;
+  }
+  #mzRailRibbonSlot .mz-ribbon-box {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Proporsi 3-split seimbang ala Jarvis v4.0: Kiri 214px | Tengah fleksibel (~58%) | Kanan 276px (AI Hub nyaman dibaca) */
+  #ruangBacaKitabFullscreen .mz-reader-rail-left {
+    flex: 0 0 214px !important;
+    width: 214px !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-rail-right {
+    flex: 0 0 276px !important;
+    width: 276px !important;
+  }
+  body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) {
+    max-width: 266px !important;
+    min-width: 240px !important;
+  }
+  /* Hilangkan garis putus-putus kosong pada slot AI Hub agar tampak menyatu elegan */
+  .mz-rail-aihub-slot {
+    border: 0 !important;
+    background: transparent !important;
+  }
+}
