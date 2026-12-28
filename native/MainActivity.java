@@ -159,6 +159,7 @@ public class MainActivity extends BridgeActivity {
     private FloatingBrowserOverlay floatingBrowser;
     private FrameLayout embeddedAiHost;
     private WebView embeddedAiWebView;
+    private final java.util.Map<String, WebView> embeddedAiPool = new java.util.HashMap<>();
     private static final String AI_PREFS = "jarvis_ai_prefs";
     private String embeddedAiLastUrl = "";
     private String embeddedAiCurrentKey = "";
@@ -479,7 +480,17 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void ensureEmbeddedAiWebView() {
-        if (embeddedAiWebView != null || embeddedAiHost == null) return;
+        ensureEmbeddedAiWebViewForKey(embeddedAiCurrentKey.isEmpty() ? "default" : embeddedAiCurrentKey);
+    }
+
+    private WebView ensureEmbeddedAiWebViewForKey(String key) {
+        String poolKey = (key == null || key.trim().isEmpty()) ? "default" : key.trim();
+        WebView existing = embeddedAiPool.get(poolKey);
+        if (existing != null) {
+            embeddedAiWebView = existing;
+            return existing;
+        }
+        if (embeddedAiHost == null) return null;
         embeddedAiWebView = new WebView(this);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(embeddedAiWebView, true);
@@ -642,6 +653,8 @@ public class MainActivity extends BridgeActivity {
         });
         embeddedAiWebView.setVisibility(View.GONE);
         embeddedAiHost.addView(embeddedAiWebView, new FrameLayout.LayoutParams(100, 100));
+        embeddedAiPool.put(poolKey, embeddedAiWebView);
+        return embeddedAiWebView;
     }
 
     private String cleanMobileUserAgent() {
@@ -892,7 +905,20 @@ public class MainActivity extends BridgeActivity {
             runOnUiThread(() -> {
                 try {
                     if (embeddedAiHost == null || url == null || url.trim().isEmpty()) return;
-                    ensureEmbeddedAiWebView();
+                    String safeKey = aiKey == null ? "" : aiKey.trim();
+                    String poolKey = safeKey.isEmpty() ? urlHostKey(url) : safeKey;
+                    if (poolKey == null || poolKey.isEmpty()) poolKey = "default";
+                    boolean wasNew = !embeddedAiPool.containsKey(poolKey);
+                    WebView targetWv = ensureEmbeddedAiWebViewForKey(poolKey);
+                    if (targetWv == null) return;
+                    for (java.util.Map.Entry<String, WebView> entry : embeddedAiPool.entrySet()) {
+                        WebView wvItem = entry.getValue();
+                        if (wvItem != null && wvItem != targetWv && wvItem.getVisibility() != View.GONE) {
+                            wvItem.setVisibility(View.GONE);
+                            wvItem.onPause();
+                        }
+                    }
+                    embeddedAiWebView = targetWv;
                     int hostW = embeddedAiHost.getWidth();
                     int hostH = embeddedAiHost.getHeight();
                     if (hostW <= 0 || hostH <= 0 || viewportW <= 0 || viewportH <= 0) return;
@@ -904,25 +930,19 @@ public class MainActivity extends BridgeActivity {
                     int w = Math.max(10, Math.min(hostW - x, Math.round(width * scaleX)));
                     int h = Math.max(10, Math.min(hostH - y, Math.round(height * scaleY)));
 
-                    if (Math.abs(x - embeddedLastX) > 2 || Math.abs(y - embeddedLastY) > 2
-                            || Math.abs(w - embeddedLastW) > 2 || Math.abs(h - embeddedLastH) > 2) {
-                        embeddedLastX = x;
-                        embeddedLastY = y;
-                        embeddedLastW = w;
-                        embeddedLastH = h;
-                        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h);
-                        lp.leftMargin = x;
-                        lp.topMargin = y;
-                        embeddedAiWebView.setLayoutParams(lp);
-                    }
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h);
+                    lp.leftMargin = x;
+                    lp.topMargin = y;
+                    embeddedAiWebView.setLayoutParams(lp);
+                    embeddedLastX = x;
+                    embeddedLastY = y;
+                    embeddedLastW = w;
+                    embeddedLastH = h;
 
-                    String safeKey = aiKey == null ? "" : aiKey.trim();
                     String resolvedUrl = getPreferredAiUrl(safeKey, url);
-                    String nextHost = urlHostKey(resolvedUrl);
-                    String prevHost = urlHostKey(embeddedAiLastUrl);
-                    boolean keyChanged = !safeKey.isEmpty() && !safeKey.equals(embeddedAiCurrentKey);
-                    if (embeddedAiLastUrl.isEmpty() || keyChanged || !nextHost.equals(prevHost)) {
-                        embeddedAiCurrentKey = safeKey;
+                    embeddedAiCurrentKey = poolKey;
+                    if (wasNew || embeddedAiWebView.getUrl() == null || embeddedAiWebView.getUrl().isEmpty()
+                            || "about:blank".equals(embeddedAiWebView.getUrl())) {
                         embeddedAiLastUrl = resolvedUrl;
                         embeddedAiWebView.loadUrl(resolvedUrl);
                     }
@@ -939,9 +959,11 @@ public class MainActivity extends BridgeActivity {
         public void hideEmbeddedAi() {
             runOnUiThread(() -> {
                 try {
-                    if (embeddedAiWebView != null && embeddedAiWebView.getVisibility() != View.GONE) {
-                        embeddedAiWebView.setVisibility(View.GONE);
-                        embeddedAiWebView.onPause();
+                    for (WebView wvItem : embeddedAiPool.values()) {
+                        if (wvItem != null && wvItem.getVisibility() != View.GONE) {
+                            wvItem.setVisibility(View.GONE);
+                            wvItem.onPause();
+                        }
                     }
                 } catch (Exception ignored) {}
             });
