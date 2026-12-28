@@ -43,10 +43,24 @@ jobs:
             yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
-      - name: Copy web assets to www/
+      - name: Prepare Santri AI Permanent Keystore & Auto Version
+        env:
+          SANTRI_KEYSTORE_BASE64: ${{ secrets.SANTRI_KEYSTORE_BASE64 }}
+        run: |
+          echo "SANTRI_VERSION_CODE=$(( ${GITHUB_RUN_NUMBER} + 100 ))" >> "$GITHUB_ENV"
+          echo "SANTRI_VERSION_NAME=3.8.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          if [ -n "$SANTRI_KEYSTORE_BASE64" ]; then
+            echo "$SANTRI_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/santri.jks"
+            echo "SANTRI_KEYSTORE_PATH=$RUNNER_TEMP/santri.jks" >> "$GITHUB_ENV"
+            echo "SANTRI keystore loaded — update APK langsung menimpa tanpa hapus data."
+          else
+            echo "SANTRI_KEYSTORE_BASE64 belum diisi; memakai debug keystore sementara."
+          fi
+
+      - name: Copy web assets & icons to www/
         run: |
           mkdir -p www
-          cp index.html *.js *.css manifest.json www/ 2>/dev/null || true
+          cp index.html *.js *.css manifest.json icon-*.png www/ 2>/dev/null || true
 
       - name: Install Capacitor 6 dependencies
         run: npm install --prefer-offline --no-audit --no-fund
@@ -57,6 +71,12 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Install Santri AI Launcher Icons
+        run: |
+          if [ -d "assets/android-icons" ]; then
+            cp -rf assets/android-icons/* android/app/src/main/res/
+          fi
 
       - name: Install integrated native Java classes (Jarvis Bridge)
         run: |
@@ -99,6 +119,10 @@ jobs:
 
       - name: Build Debug APK with Gradle
         working-directory: android
+        env:
+          SANTRI_KEYSTORE_PASSWORD: ${{ secrets.SANTRI_KEYSTORE_PASSWORD }}
+          SANTRI_KEY_ALIAS: ${{ secrets.SANTRI_KEY_ALIAS }}
+          SANTRI_KEY_PASSWORD: ${{ secrets.SANTRI_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon || (echo "Retry Gradle after 20s..." && sleep 20 && ./gradlew assembleDebug --no-daemon)
