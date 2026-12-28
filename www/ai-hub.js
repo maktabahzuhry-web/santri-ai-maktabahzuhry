@@ -618,6 +618,29 @@
   window.pkAiHubLoadApps = loadAiHubApps;
   window.pkAiHubSaveApps = saveAiHubApps;
   window.pkAiHubRefresh = renderHubContent;
+  window.pkAiHubSyncNative = function () {
+    const p = document.getElementById("pkAiHubPanel");
+    if (p) {
+      isFull = p.classList.contains("is-full");
+      const btn = document.getElementById("pkJrvFullBtn");
+      if (btn) btn.textContent = isFull ? "⤡ KECIL" : "⤢ FULL";
+      if (!p.hidden) document.body.classList.toggle("aihub-split-full", isFull);
+    }
+    syncNativeRect(lastNativeKey, lastNativeUrl);
+  };
+  try {
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(function () {
+        scheduleNativeSync();
+      });
+      const attachRo = function () {
+        const p = document.getElementById("pkAiHubPanel");
+        if (p) ro.observe(p);
+      };
+      attachRo();
+      setTimeout(attachRo, 500);
+    }
+  } catch (e) {}
   window.pkAiHubToggle = togglePanel;
   window.pkAiHubOpen = openInAppBrowser;
   window.pkAiHubLaunchApp = function (id, url) {
