@@ -1,3 +1,16 @@
+
+function mzSyncTopEditorBtns() {
+  const bSrc = document.getElementById("tombolEditorKitab");
+  const sSrc = document.getElementById("tombolSimpanManualKitab");
+  const rSrc = document.getElementById("tombolResetAsliKitab");
+  const bTop = document.getElementById("tombolEditorKitabTop");
+  const sTop = document.getElementById("tombolSimpanManualKitabTop");
+  const rTop = document.getElementById("tombolResetAsliKitabTop");
+  if (bSrc && bTop) bTop.textContent = bSrc.textContent.replace("Aktifkan Editor", "Edit").trim();
+  if (sSrc && sTop) sTop.style.display = sSrc.style.display;
+  if (rSrc && rTop) rTop.style.display = rSrc.style.display;
+}
+
 /* =========================================================
    MODUL 01: MAKTABAH DIGITAL, BACA KITAB & EDITOR LENGKAP
    Disinkronkan penuh dari Google Apps Script (1.Maktabah)
@@ -151,24 +164,28 @@ function mzRenderNavTree() {
 }
 
 function mzTambahFolderManual(group) {
-  const label = prompt(
-    group === "nonturats" ? "Nama folder Non-Turats baru:" : "Nama folder Koleksi Turats baru:"
-  );
-  if (!label) return;
-  const clean = label.trim();
-  if (!clean) return;
-  const existing = mzGetFolderList().some(function(f) {
-    return mzNormalisasiKategori(f.label) === mzNormalisasiKategori(clean) && f.group === group;
+  const isNon = group === "nonturats";
+  mzShowModal({
+    title: isNon ? "Tambah Folder Non-Turats" : "Tambah Folder Koleksi Turats",
+    bodyHtml: `<p class="mz-exp-modal-desc">Masukkan nama folder baru yang ingin ditambahkan ke daftar kiri.</p>
+               <input type="text" id="mzModalFolderInput" class="mz-exp-modal-input" placeholder="Misal: Nahwu, Balaghah, Risalah...">`,
+    okText: "Tambah Folder",
+    onOk: function() {
+      const inp = document.getElementById("mzModalFolderInput");
+      const clean = (inp ? inp.value : "").trim();
+      if (!clean) { mzShowToast("Nama folder tidak boleh kosong."); return; }
+      const existing = mzGetFolderList().some(function(f) {
+        return mzNormalisasiKategori(f.label) === mzNormalisasiKategori(clean) && f.group === group;
+      });
+      if (existing) { mzShowToast("Folder '" + clean + "' sudah ada."); return; }
+      const custom = mzLoadJson(MZ_CUSTOM_FOLDERS_KEY, []);
+      custom.push({ label: clean, group: isNon ? "nonturats" : "turats" });
+      mzSaveJson(MZ_CUSTOM_FOLDERS_KEY, custom);
+      mzCloseModal();
+      mzRenderNavTree();
+      mzShowToast("Folder '" + clean + "' ditambahkan.");
+    }
   });
-  if (existing) {
-    alert("Folder '" + clean + "' sudah ada.");
-    return;
-  }
-  const custom = mzLoadJson(MZ_CUSTOM_FOLDERS_KEY, []);
-  custom.push({ label: clean, group: group === "nonturats" ? "nonturats" : "turats" });
-  mzSaveJson(MZ_CUSTOM_FOLDERS_KEY, custom);
-  mzRenderNavTree();
-  mzShowToast("Folder '" + clean + "' ditambahkan.");
 }
 window.mzTambahFolderManual = mzTambahFolderManual;
 
@@ -185,6 +202,43 @@ function mzShowToast(msg) {
   clearTimeout(window.__mzToastTimer);
   window.__mzToastTimer = setTimeout(function() { el.classList.remove("show"); }, 2200);
 }
+
+function mzCloseModal() {
+  const m = document.getElementById("mzExpModalBackdrop");
+  if (m) m.remove();
+}
+window.mzCloseModal = mzCloseModal;
+
+function mzShowModal(opts) {
+  mzCloseModal();
+  const bd = document.createElement("div");
+  bd.id = "mzExpModalBackdrop";
+  bd.className = "mz-exp-modal-backdrop";
+  bd.innerHTML = `
+    <div class="mz-exp-modal-card" role="dialog" aria-modal="true">
+      <div class="mz-exp-modal-head">
+        <h3>${escapeHTML(opts.title || "Konfirmasi")}</h3>
+        <button type="button" class="mz-exp-modal-x" onclick="mzCloseModal()">×</button>
+      </div>
+      <div class="mz-exp-modal-body">${opts.bodyHtml || ""}</div>
+      <div class="mz-exp-modal-foot">
+        <button type="button" class="mz-exp-modal-btn is-cancel" id="mzModalCancel">${escapeHTML(opts.cancelText || "Batal")}</button>
+        <button type="button" class="mz-exp-modal-btn is-ok" id="mzModalOk">${escapeHTML(opts.okText || "Simpan")}</button>
+      </div>
+    </div>
+  `;
+  bd.addEventListener("click", function(e) {
+    if (e.target === bd) mzCloseModal();
+  });
+  document.body.appendChild(bd);
+  document.getElementById("mzModalCancel").onclick = function() { mzCloseModal(); };
+  document.getElementById("mzModalOk").onclick = function() {
+    if (typeof opts.onOk === "function") opts.onOk(bd);
+  };
+  const firstInp = bd.querySelector("input, select");
+  if (firstInp) setTimeout(function() { firstInp.focus(); }, 60);
+}
+
 
 function mzUpdateFolderCounts() {
   const semua = mzApplyLocalOverrides(window.dataKoleksiKitab || []);
@@ -254,54 +308,65 @@ function mzAksiSalinKitab() {
 window.mzAksiSalinKitab = mzAksiSalinKitab;
 
 function mzAksiPindahKitab() {
-  if (!kitabTerpilih) {
-    mzShowToast("Pilih kitab yang ingin dipindah.");
-    return;
-  }
+  if (!kitabTerpilih) { mzShowToast("Pilih kitab yang ingin dipindah."); return; }
   const folders = mzGetFolderList().filter(function(f) { return !f.isAll; });
-  const pilihan = folders.map(function(f, i) { return (i + 1) + ". " + f.label + " (" + f.jenis + ")"; }).join("\n");
-  const ans = prompt("Pindahkan '" + kitabTerpilih.JUDUL_KITAB + "' ke folder nomor:\n" + pilihan);
-  if (!ans) return;
-  const idx = parseInt(ans, 10) - 1;
-  if (isNaN(idx) || !folders[idx]) {
-    mzShowToast("Nomor folder tidak valid.");
-    return;
-  }
-  const target = folders[idx];
-  const moves = mzLoadJson(MZ_BOOK_MOVES_KEY, {});
-  moves[mzGetBookKey(kitabTerpilih)] = { kategori: target.kategori, jenis: target.jenis };
-  mzSaveJson(MZ_BOOK_MOVES_KEY, moves);
-  kitabTerpilih.KATEGORI = target.kategori;
-  kitabTerpilih.JENIS_KOLEKSI = target.jenis;
-  mzUpdateFolderCounts();
-  if (window.kategoriAktifMaktabah === "SEMUA") {
-    tampilkanKatalogKitab(mzApplyLocalOverrides(window.dataKoleksiKitab || []), "Semua Kitab");
-  } else {
-    filterKategori(window.kategoriAktifMaktabah, target.jenis);
-  }
-  mzShowToast("Dipindahkan ke folder " + target.label + ".");
+  const optionsHtml = folders.map(function(f, i) {
+    const sel = mzNormalisasiKategori(f.label) === mzNormalisasiKategori(kitabTerpilih.KATEGORI) ? " selected" : "";
+    return `<option value="${i}"${sel}>${escapeHTML(f.label)} (${escapeHTML(f.jenis)})</option>`;
+  }).join("");
+  mzShowModal({
+    title: "Pindahkan Kitab",
+    bodyHtml: `<p class="mz-exp-modal-desc">Pilih folder tujuan untuk <strong>${escapeHTML(kitabTerpilih.JUDUL_KITAB)}</strong>:</p>
+               <select id="mzModalMoveSelect" class="mz-exp-modal-input">${optionsHtml}</select>`,
+    okText: "Pindahkan",
+    onOk: function() {
+      const sel = document.getElementById("mzModalMoveSelect");
+      const target = folders[Number(sel ? sel.value : -1)];
+      if (!target) return;
+      const moves = mzLoadJson(MZ_BOOK_MOVES_KEY, {});
+      moves[mzGetBookKey(kitabTerpilih)] = { kategori: target.kategori, jenis: target.jenis };
+      mzSaveJson(MZ_BOOK_MOVES_KEY, moves);
+      kitabTerpilih.KATEGORI = target.kategori;
+      kitabTerpilih.JENIS_KOLEKSI = target.jenis;
+      mzCloseModal();
+      mzUpdateFolderCounts();
+      if (window.kategoriAktifMaktabah === "SEMUA") {
+        tampilkanKatalogKitab(mzApplyLocalOverrides(window.dataKoleksiKitab || []), "Semua Kitab");
+      } else {
+        filterKategori(window.kategoriAktifMaktabah, target.jenis);
+      }
+      mzShowToast("Dipindahkan ke folder " + target.label + ".");
+    }
+  });
 }
 window.mzAksiPindahKitab = mzAksiPindahKitab;
 
 function mzAksiUbahNamaKitab() {
-  if (!kitabTerpilih) {
-    mzShowToast("Pilih kitab yang ingin diubah.");
-    return;
-  }
-  const baru = prompt("Ubah judul tampilan kitab:", kitabTerpilih.JUDUL_KITAB || "");
-  if (!baru || !baru.trim()) return;
-  const renames = mzLoadJson(MZ_BOOK_RENAMES_KEY, {});
-  renames[mzGetBookKey(kitabTerpilih)] = baru.trim();
-  mzSaveJson(MZ_BOOK_RENAMES_KEY, renames);
-  kitabTerpilih.JUDUL_KITAB = baru.trim();
-  const koleksi = mzApplyLocalOverrides(window.dataKoleksiKitab || []);
-  if (window.kategoriAktifMaktabah === "SEMUA") {
-    tampilkanKatalogKitab(koleksi, "Semua Kitab");
-  } else {
-    filterKategori(window.kategoriAktifMaktabah, kitabTerpilih.JENIS_KOLEKSI || "Turats");
-  }
-  pilihKitabByKey(mzGetBookKey(kitabTerpilih));
-  mzShowToast("Judul kitab diperbarui.");
+  if (!kitabTerpilih) { mzShowToast("Pilih kitab yang ingin diubah."); return; }
+  mzShowModal({
+    title: "Ubah Judul Kitab",
+    bodyHtml: `<p class="mz-exp-modal-desc">Masukkan judul tampilan baru untuk kitab ini:</p>
+               <input type="text" id="mzModalRenameInput" class="mz-exp-modal-input" value="${escapeHTML(kitabTerpilih.JUDUL_KITAB || "")}">`,
+    okText: "Simpan Judul",
+    onOk: function() {
+      const inp = document.getElementById("mzModalRenameInput");
+      const baru = (inp ? inp.value : "").trim();
+      if (!baru) { mzShowToast("Judul tidak boleh kosong."); return; }
+      const renames = mzLoadJson(MZ_BOOK_RENAMES_KEY, {});
+      renames[mzGetBookKey(kitabTerpilih)] = baru;
+      mzSaveJson(MZ_BOOK_RENAMES_KEY, renames);
+      kitabTerpilih.JUDUL_KITAB = baru;
+      mzCloseModal();
+      const koleksi = mzApplyLocalOverrides(window.dataKoleksiKitab || []);
+      if (window.kategoriAktifMaktabah === "SEMUA") {
+        tampilkanKatalogKitab(koleksi, "Semua Kitab");
+      } else {
+        filterKategori(window.kategoriAktifMaktabah, kitabTerpilih.JENIS_KOLEKSI || "Turats");
+      }
+      pilihKitabByKey(mzGetBookKey(kitabTerpilih));
+      mzShowToast("Judul kitab diperbarui.");
+    }
+  });
 }
 window.mzAksiUbahNamaKitab = mzAksiUbahNamaKitab;
 
@@ -315,13 +380,21 @@ function mzAksiHapusFolderAktif() {
     mzShowToast("Hanya folder tambahan manual yang dapat dihapus.");
     return;
   }
-  if (!confirm("Hapus folder '" + custom[idx].label + "'?")) return;
-  custom.splice(idx, 1);
-  mzSaveJson(MZ_CUSTOM_FOLDERS_KEY, custom);
-  window.kategoriAktifMaktabah = "SEMUA";
-  mzRenderNavTree();
-  tampilkanKatalogKitab(mzApplyLocalOverrides(window.dataKoleksiKitab || []), "Semua Kitab");
-  mzShowToast("Folder berhasil dihapus.");
+  const nama = custom[idx].label;
+  mzShowModal({
+    title: "Hapus Folder Manual",
+    bodyHtml: `<p class="mz-exp-modal-desc">Yakin ingin menghapus folder <strong>${escapeHTML(nama)}</strong>? Kitab di dalamnya tetap tersimpan di Semua Kitab.</p>`,
+    okText: "Hapus",
+    onOk: function() {
+      custom.splice(idx, 1);
+      mzSaveJson(MZ_CUSTOM_FOLDERS_KEY, custom);
+      mzCloseModal();
+      window.kategoriAktifMaktabah = "SEMUA";
+      mzRenderNavTree();
+      tampilkanKatalogKitab(mzApplyLocalOverrides(window.dataKoleksiKitab || []), "Semua Kitab");
+      mzShowToast("Folder berhasil dihapus.");
+    }
+  });
 }
 window.mzAksiHapusFolderAktif = mzAksiHapusFolderAktif;
 
@@ -734,70 +807,89 @@ function bukaFiturKitab(jenis) {
           flex-direction: column;
           width: 100vw;
           height: 100dvh;
-          background: radial-gradient(circle at 50% 20%, #0e3d2f 0%, #041c15 100%);
-          color: #f5e8c8;
+          background: var(--pk-bg, radial-gradient(circle at 50% 20%, #0e3d2f 0%, #041c15 100%));
+          color: var(--pk-ink, #f5e8c8);
           overflow: hidden;
           box-sizing: border-box;
+          transition: width 0.2s ease;
+        }
+        body.aihub-split-full #ruangBacaKitabFullscreen {
+          width: calc(100vw - max(25vw, 310px)) !important;
         }
         .mz-reader-topbar {
           flex-shrink: 0;
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          padding: 10px 14px;
-          background: linear-gradient(180deg, rgba(2, 20, 15, 0.98), rgba(6, 36, 27, 0.96));
-          border-bottom: 1px solid rgba(228, 199, 134, 0.38);
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+          gap: 6px;
+          padding: 7px 10px;
+          background: var(--pk-surface, #06241b);
+          border-bottom: 1.5px solid var(--pk-border-strong, rgba(228, 199, 134, 0.38));
+          box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
         }
-        .mz-reader-back-btn {
+        .mz-reader-topbar::-webkit-scrollbar { display: none; }
+        .mz-reader-back-btn,
+        .mz-reader-top-btn,
+        .mz-reader-ai-toggle {
+          flex-shrink: 0;
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          height: 40px;
-          padding: 0 14px;
-          border-radius: 11px;
-          border: 1px solid rgba(228, 199, 134, 0.55);
-          background: linear-gradient(145deg, #165944, #082e22);
-          color: #f6e6be;
+          gap: 4px;
+          height: 32px;
+          padding: 0 10px;
+          border-radius: 999px;
+          border: 1px solid var(--pk-border-strong, rgba(228, 199, 134, 0.55));
+          background: var(--pk-btn-bg, #165944);
+          color: var(--pk-btn-text, #f6e6be);
           font-family: 'Plus Jakarta Sans', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
+          font-size: 11px;
+          font-weight: 800;
           cursor: pointer;
           white-space: nowrap;
-          box-shadow: 0 3px 0 #02130e;
+        }
+        .mz-reader-top-btn {
+          background: var(--pk-surface-2, rgba(255,255,255,0.08));
+          color: var(--pk-ink, #f6e6be);
+          font-weight: 700;
+        }
+        .mz-reader-top-btn:hover {
+          border-color: var(--pk-accent);
+          color: var(--pk-accent);
+        }
+        .mz-reader-toptools {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          flex-shrink: 0;
+        }
+        .mz-reader-toptools .start-button {
+          height: 30px !important;
+          padding: 0 9px !important;
+          font-size: 10.5px !important;
+          border-radius: 999px !important;
+          border: 1px solid var(--pk-border-strong) !important;
+          background: var(--pk-surface-2) !important;
+          color: var(--pk-ink) !important;
+          box-shadow: none !important;
+          white-space: nowrap !important;
         }
         .mz-reader-title-wrap {
-          flex: 1;
-          min-width: 0;
+          flex: 1 1 auto;
+          min-width: 90px;
           text-align: center;
+          padding: 0 4px;
         }
         .mz-reader-title-wrap strong {
           display: block;
           font-family: 'Cinzel', serif;
-          font-size: 13px;
-          font-weight: 700;
-          color: #e4c786;
+          font-size: 12px;
+          font-weight: 800;
+          color: var(--pk-accent, #e4c786);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
-        }
-        .mz-reader-ai-toggle {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          height: 40px;
-          padding: 0 12px;
-          border-radius: 11px;
-          border: 1px solid #f5dfa5;
-          background: linear-gradient(135deg, #f3dc9f, #c49b52);
-          color: #0b261d;
-          font-family: 'Plus Jakarta Sans', sans-serif;
-          font-size: 11px;
-          font-weight: 700;
-          cursor: pointer;
-          white-space: nowrap;
-          box-shadow: 0 3px 0 #59411a;
         }
         .mz-reader-stage {
           flex: 1;
@@ -805,53 +897,62 @@ function bukaFiturKitab(jenis) {
           overflow-y: auto;
           overflow-x: hidden;
           -webkit-overflow-scrolling: touch;
-          padding: 12px;
+          padding: 10px 12px;
           display: flex;
           flex-direction: column;
           align-items: center;
         }
         #halamanKitab {
           width: 100%;
-          max-width: 920px;
+          max-width: 960px;
           margin: 0 auto;
         }
         #drawerAnalisisReader {
           display: none;
           width: 100%;
-          max-width: 920px;
+          max-width: 960px;
           margin-top: 12px;
           padding: 14px;
           border-radius: 14px;
-          border: 1px solid rgba(228, 199, 134, 0.45);
-          background: rgba(4, 28, 21, 0.96);
-          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+          border: 1px solid var(--pk-border-strong);
+          background: var(--pk-surface);
+          color: var(--pk-ink);
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
         }
         .mz-reader-bottomdock {
           flex-shrink: 0;
-          max-height: 52vh;
+          max-height: 46vh;
           overflow-y: auto;
-          padding: 8px 12px 12px;
-          background: linear-gradient(0deg, rgba(2, 18, 13, 0.99), rgba(5, 32, 24, 0.96));
-          border-top: 1px solid rgba(228, 199, 134, 0.38);
-          box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45);
+          padding: 6px 12px 10px;
+          background: var(--pk-surface, #052018);
+          border-top: 1.5px solid var(--pk-border-strong, rgba(228, 199, 134, 0.38));
+          box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
         }
         .mz-reader-bottomdock #navigasiHalaman {
-          max-width: 920px;
+          max-width: 960px;
           margin: 0 auto !important;
+        }
+        .mz-reader-bottomdock .mz-ribbon-header {
+          display: none !important;
         }
       </style>
 
-
       <div class="mz-reader-topbar">
-        <button type="button" class="mz-reader-back-btn" onclick="tutupRuangBacaKitab()">
-          ← Kembali
-        </button>
+        <button type="button" class="mz-reader-back-btn" onclick="tutupRuangBacaKitab()">← Kembali</button>
+        <div class="mz-reader-toptools" id="mzReaderSantriBar">
+          <button type="button" class="mz-reader-top-btn" onclick="toggleHarakatReaderKitab()">◌ Harakat</button>
+          <button type="button" class="mz-reader-top-btn" onclick="simpanKataTerpilihKeKamus(null,null)">📖 + Draf</button>
+          <button type="button" class="mz-reader-top-btn" onclick="simpanBookmarkCatatanKitab()">🔖 Ta'liq</button>
+          <button type="button" class="mz-reader-top-btn" onclick="pinHalamanKitabOffline()">📌 Pin</button>
+          <button type="button" class="mz-reader-top-btn" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||'Halaman Kitab', (document.getElementById('isiHalamanArab')||{}).innerHTML||'')">📄 PDF</button>
+        </div>
         <div class="mz-reader-title-wrap">
           <strong>${judul}</strong>
         </div>
-        <button type="button" class="mz-reader-ai-toggle" onclick="toggleDrawerAnalisisReader()">
-          ✦ Analisis AI
-        </button>
+        <button type="button" class="mz-reader-top-btn" id="tombolEditorKitabTop" onclick="aktifkanEditorKitab()">✎ Edit</button>
+        <button type="button" class="mz-reader-top-btn" id="tombolSimpanManualKitabTop" style="display:none;" onclick="simpanDokumenKitabSekarang(true)">💾 Simpan</button>
+        <button type="button" class="mz-reader-top-btn" id="tombolResetAsliKitabTop" style="display:none;" onclick="pulihkanNaskahAsliKitab()">↺ Asli</button>
+        <button type="button" class="mz-reader-ai-toggle" onclick="toggleDrawerAnalisisReader()">✦ Analisis AI</button>
       </div>
 
 
@@ -1051,14 +1152,18 @@ function cariKataKitab() {
     const cocok = escapeHTML(teksAsli.slice(item.awal, item.akhir).join(""));
     const sesudah = escapeHTML(teksAsli.slice(item.akhir, akhir).join(""));
     return `
-      <div class="agent-card" style="margin-top:15px">
-        <strong style="color:var(--gold)">HASIL ${index + 1}</strong>
-        <div dir="rtl" style="text-align:justify;line-height:2.3;font-size:21px;padding:12px;user-select:text;">
-          ${sebelum}<mark style="background:#d8b65c;color:#17251d;padding:2px 5px">${cocok}</mark>${sesudah}
+      <div class="agent-card mz-search-res-card" style="margin-top:12px">
+        <strong class="mz-search-res-head">HASIL ${index + 1}</strong>
+        <div dir="rtl" class="mz-search-res-text">
+          ${sebelum}<mark class="mz-search-mark">${cocok}</mark>${sesudah}
         </div>
-        <button class="start-button" onclick="pilihHasilPencarian(${index})">
-          ANALISIS KATA INI
-        </button>
+        <div class="mz-search-4btns">
+          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'terjemah')">Terjemah</button>
+          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'nahwu')">Nahwu / Shorof</button>
+          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'kamus')">Mu'jam / Kamus</button>
+          <button type="button" class="mz-search-4btn" onclick="mzJalankanAnalisisInline(${index},'syarah')">Syarah / Penjelas</button>
+        </div>
+        <div class="mz-search-inline-res" id="mzInlineHasil_${index}"></div>
       </div>
     `;
   }).join("");
@@ -1076,6 +1181,37 @@ function cariKataKitab() {
   `;
 }
 
+
+
+function mzJalankanAnalisisInline(index, jenis) {
+  const hasil = window.hasilCariKitab || [];
+  const item = hasil[index];
+  if (!item) return;
+  const teks = Array.from(window.teksKitabAktif || "");
+  const kata = teks.slice(item.awal, item.akhir).join("");
+  window.kataAnalisisAktif = kata;
+
+  const target = document.getElementById("mzInlineHasil_" + index);
+  if (!target) return;
+
+  // Pastikan id="hasilAnalisisKitab" hanya ada pada wadah hasil kartu yang diklik
+  const lama = document.getElementById("hasilAnalisisKitab");
+  if (lama && lama !== target) {
+    lama.removeAttribute("id");
+  }
+  target.id = "hasilAnalisisKitab";
+  target.classList.add("is-open");
+  target.innerHTML = `<div style="font-size:12px;opacity:.8;">Memproses analisis <b>${escapeHTML(jenis)}</b>...</div>`;
+
+  if (typeof window.jalankanAnalisisKataKitab === "function") {
+    window.jalankanAnalisisKataKitab(jenis);
+  }
+  // Simpan kembali reference agar kartu tetap bisa dipakai ulang
+  setTimeout(function() {
+    if (target.id === "hasilAnalisisKitab") target.dataset.lastIdx = String(index);
+  }, 50);
+}
+window.mzJalankanAnalisisInline = mzJalankanAnalisisInline;
 
 function pilihHasilPencarian(index) {
   const hasil = window.hasilCariKitab || [];
@@ -3128,6 +3264,7 @@ window.simpanBookmarkCatatanKitab = simpanBookmarkCatatanKitab;
     __mzReaderObsTimer = setTimeout(function() {
       __mzReaderObsTimer = null;
       const isi = document.getElementById("isiHalamanArab");
+      mzSyncTopEditorBtns();
       if (!isi || document.getElementById("mzReaderSantriBar")) return;
       const bar = document.createElement("div");
       bar.id = "mzReaderSantriBar";

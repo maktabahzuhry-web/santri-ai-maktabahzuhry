@@ -462,6 +462,43 @@
 
     document.body.appendChild(fab);
     document.body.appendChild(panel);
+    (function makeAiHubDraggable(el) {
+      const head = el.querySelector(".pk-jrv-head");
+      if (!head) return;
+      let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+      head.style.cursor = "grab";
+      head.style.touchAction = "none";
+      head.addEventListener("pointerdown", function(e) {
+        if (isFull || e.target.closest("button")) return;
+        const rect = el.getBoundingClientRect();
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        el.style.right = "auto";
+        el.style.bottom = "auto";
+        el.style.left = origLeft + "px";
+        el.style.top = origTop + "px";
+        head.style.cursor = "grabbing";
+        try { head.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      head.addEventListener("pointermove", function(e) {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const maxL = Math.max(0, window.innerWidth - el.offsetWidth);
+        const maxT = Math.max(0, window.innerHeight - el.offsetHeight);
+        el.style.left = Math.min(maxL, Math.max(0, origLeft + dx)) + "px";
+        el.style.top = Math.min(maxT, Math.max(0, origTop + dy)) + "px";
+      });
+      const stopDrag = function() {
+        dragging = false;
+        head.style.cursor = "grab";
+      };
+      head.addEventListener("pointerup", stopDrag);
+      head.addEventListener("pointercancel", stopDrag);
+    })(panel);
     renderHubContent();
   }
 
@@ -475,6 +512,7 @@
       try { window.AndroidLauncher?.triggerAiLoginSync?.(); } catch (e) {}
       renderHubContent();
     } else {
+      document.body.classList.remove("aihub-split-full");
       hideNativeEmbedded();
     }
   }
@@ -527,7 +565,16 @@
     isFull = !isFull;
     const panel = document.getElementById("pkAiHubPanel");
     const btn = document.getElementById("pkJrvFullBtn");
-    if (panel) panel.classList.toggle("is-full", isFull);
+    if (panel) {
+      panel.classList.toggle("is-full", isFull);
+      if (isFull) {
+        panel.style.left = "";
+        panel.style.top = "";
+        panel.style.right = "";
+        panel.style.bottom = "";
+      }
+    }
+    document.body.classList.toggle("aihub-split-full", isFull);
     if (btn) btn.textContent = isFull ? "⤡ KECIL" : "⤢ FULL";
     if (hasNativeEmbedded() && hubMode !== "engine") {
       const apps = loadAiHubApps();

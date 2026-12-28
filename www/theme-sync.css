@@ -4640,3 +4640,187 @@ body[data-theme].in-maktabah #pageContent .mz-exp-ocr-btn-sub:hover {
     height: 34px !important;
   }
 }
+
+
+/* 29. v45: SEARCH 4 TOMBOL INLINE, MODAL TEMA, & AI HUB SPLIT 75/25 */
+
+/* Kartu hasil pencarian dengan 4 tombol langsung + hasil inline di bawahnya */
+.mz-search-res-card {
+  padding: 12px 14px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1) !important;
+}
+.mz-search-res-head {
+  color: var(--pk-accent) !important;
+  font-family: "Cinzel", serif !important;
+  font-size: 12px !important;
+  letter-spacing: 0.06em !important;
+}
+.mz-search-res-text {
+  text-align: justify !important;
+  line-height: 2.15 !important;
+  font-size: 20px !important;
+  padding: 8px 4px !important;
+  user-select: text !important;
+  color: var(--pk-ink) !important;
+  font-family: "Amiri", serif !important;
+}
+.mz-search-mark {
+  background: color-mix(in srgb, var(--pk-accent) 42%, transparent) !important;
+  color: var(--pk-ink) !important;
+  padding: 1px 5px !important;
+  border-radius: 4px !important;
+}
+.mz-search-4btns {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+body[data-theme].in-maktabah #pageContent .mz-search-4btn {
+  width: 100% !important;
+  height: 34px !important;
+  padding: 0 6px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  -webkit-text-fill-color: var(--pk-btn-text) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  cursor: pointer !important;
+}
+.mz-search-inline-res {
+  margin-top: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+  color: var(--pk-ink) !important;
+}
+.mz-search-inline-res.is-open {
+  margin-top: 10px !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+}
+
+/* Modal Pindah / Ubah / Tambah / Hapus menyesuaikan tema & mode + font aplikasi */
+.mz-exp-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100001 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  background: rgba(0, 0, 0, 0.52) !important;
+  backdrop-filter: blur(6px) !important;
+}
+.mz-exp-modal-card {
+  width: min(410px, 100%) !important;
+  border-radius: 18px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  overflow: hidden !important;
+}
+.mz-exp-modal-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 14px 16px 10px !important;
+  border-bottom: 1px solid var(--pk-border) !important;
+}
+.mz-exp-modal-head h3 {
+  margin: 0 !important;
+  font-family: "Cinzel", serif !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: var(--pk-accent) !important;
+}
+.mz-exp-modal-x {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: transparent !important;
+  color: var(--pk-ink) !important;
+  font-size: 16px !important;
+  cursor: pointer !important;
+}
+.mz-exp-modal-body {
+  padding: 14px 16px !important;
+}
+.mz-exp-modal-desc {
+  margin: 0 0 10px !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  color: var(--pk-ink-2) !important;
+}
+.mz-exp-modal-input {
+  width: 100% !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink) !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 13.5px !important;
+  box-sizing: border-box !important;
+}
+.mz-exp-modal-foot {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  padding: 10px 16px 14px !important;
+  border-top: 1px solid var(--pk-border) !important;
+}
+.mz-exp-modal-btn {
+  height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+.mz-exp-modal-btn.is-cancel {
+  border: 1px solid var(--pk-border-strong) !important;
+  background: transparent !important;
+  color: var(--pk-ink) !important;
+}
+.mz-exp-modal-btn.is-ok {
+  border: 0 !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+}
+
+/* Split screen 75% halaman / 25% Asisten AI mode FULL (selain halaman utama) */
+body.in-subpage.aihub-split-full main {
+  width: calc(100vw - max(25vw, 310px)) !important;
+  max-width: 75vw !important;
+  margin-left: 0 !important;
+  margin-right: auto !important;
+  transition: width 0.2s ease !important;
+}
+body.in-subpage.aihub-split-full footer {
+  width: calc(100vw - max(25vw, 310px)) !important;
+  max-width: 75vw !important;
+}
+body.in-subpage.aihub-split-full #pageView {
+  width: calc(100% - 14px) !important;
+  max-width: none !important;
+}
+
+@media (max-width: 639px) {
+  .mz-search-4btns {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
