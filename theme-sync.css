@@ -4824,3 +4824,174 @@ body.in-subpage.aihub-split-full #pageView {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* 30. v46: EXPLORER FULLSCREEN, SEARCH POLOS 3D MEWAH, & READER TOP/BOTTOM TEMA */
+
+/* 1. Explorer Maktabah benar-benar FULL SCREEN (edge-to-edge) */
+body.in-maktabah #pageView {
+  width: 100% !important;
+  max-width: 100vw !important;
+  margin: 0 !important;
+  padding: 6px 8px !important;
+  border-radius: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 2. Input Google Search murni tanpa kotak putih di dalam kapsul */
+body[data-theme].in-maktabah .mz-exp-gsearch-bar input,
+body[data-theme].in-maktabah .mz-exp-gsearch-bar input[type="text"] {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--pk-ink) !important;
+  padding: 6px 8px !important;
+  font-size: 21px !important;
+}
+
+/* 3. Kartu hasil pencarian POLOS 3D mewah, jelas, tanpa motif sudut */
+body[data-theme].in-maktabah .mz-search-res-card,
+body[data-theme].in-maktabah .mz-exp-gsearch-results .discussion-status {
+  border-radius: 16px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  padding: 16px 18px !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.25),
+    0 6px 0 color-mix(in srgb, var(--pk-border-strong) 22%, transparent),
+    0 12px 26px rgba(0, 0, 0, 0.14) !important;
+  background-image: none !important;
+}
+body[data-theme].in-maktabah .mz-search-res-card::before,
+body[data-theme].in-maktabah .mz-search-res-card::after,
+body[data-theme].in-maktabah .mz-search-res-card .mz-corner,
+body[data-theme].in-maktabah .mz-exp-gsearch-results .discussion-status::before,
+body[data-theme].in-maktabah .mz-exp-gsearch-results .discussion-status::after,
+body[data-theme].in-maktabah .mz-exp-gsearch-results .mz-corner {
+  display: none !important;
+  content: none !important;
+}
+body[data-theme].in-maktabah .mz-search-res-head {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: var(--pk-accent) !important;
+  letter-spacing: 0.06em !important;
+  display: block !important;
+  margin-bottom: 6px !important;
+}
+body[data-theme].in-maktabah .mz-search-res-text {
+  font-size: 24px !important;
+  line-height: 2.25 !important;
+  font-family: "Amiri", serif !important;
+  color: var(--pk-ink) !important;
+  padding: 10px 4px 12px !important;
+  font-weight: 500 !important;
+}
+body[data-theme].in-maktabah .mz-exp-gsearch-results .discussion-status h3 {
+  font-family: "Cinzel", serif !important;
+  font-size: 17px !important;
+  color: var(--pk-accent) !important;
+  margin: 0 0 6px !important;
+}
+body[data-theme].in-maktabah .mz-exp-gsearch-results .discussion-status p {
+  font-size: 14px !important;
+  color: var(--pk-ink) !important;
+  margin: 3px 0 !important;
+}
+body[data-theme].in-maktabah #pageContent .mz-search-4btn {
+  height: 36px !important;
+  font-size: 12px !important;
+}
+
+/* 4. Topbar Ruang Baca Kitab: seragam, presisi rata kanan-kiri, tanpa kotak pembungkus */
+#ruangBacaKitabFullscreen .mz-reader-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 5px !important;
+  padding: 7px 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+#ruangBacaKitabFullscreen #mzReaderSantriBar {
+  display: contents !important;
+}
+#ruangBacaKitabFullscreen .mz-reader-topbar button,
+#ruangBacaKitabFullscreen .mz-reader-topbar .start-button {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  padding: 0 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  border-radius: 9px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink) !important;
+  box-shadow: none !important;
+}
+#ruangBacaKitabFullscreen .mz-reader-topbar .mz-reader-back-btn,
+#ruangBacaKitabFullscreen .mz-reader-topbar .mz-reader-ai-toggle {
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  border-color: var(--pk-border-strong) !important;
+}
+/* Pada tablet portrait & HP: sembunyikan teks tombol alat agar tampil ikon rapi dalam 1 baris */
+@media (max-width: 900px) {
+  #ruangBacaKitabFullscreen .mz-reader-topbar .mz-reader-top-btn .mz-rt-txt {
+    display: none !important;
+  }
+  #ruangBacaKitabFullscreen .mz-reader-topbar .mz-reader-top-btn {
+    padding: 0 4px !important;
+    font-size: 14px !important;
+  }
+}
+
+/* 5. Bagian bawah Ruang Baca (Halaman + BERANDA / SISIPKAN) 100% mengikuti tema & mode (bukan hijau) */
+#ruangBacaKitabFullscreen .mz-reader-bottomdock,
+#ruangBacaKitabFullscreen .mz-ribbon-box,
+#ruangBacaKitabFullscreen .mz-menu-bar,
+#ruangBacaKitabFullscreen .mz-page-nav-bar {
+  background: var(--pk-surface) !important;
+  border-color: var(--pk-border-strong) !important;
+  color: var(--pk-ink) !important;
+  box-shadow: none !important;
+}
+#ruangBacaKitabFullscreen .mz-ribbon-box {
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  border-radius: 14px !important;
+  padding: 6px !important;
+}
+#ruangBacaKitabFullscreen .mz-page-indicator {
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink) !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  box-shadow: none !important;
+}
+#ruangBacaKitabFullscreen .mz-btn-nav-page,
+#ruangBacaKitabFullscreen .mz-btn-history {
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  border: 1px solid var(--pk-border-strong) !important;
+}
+#ruangBacaKitabFullscreen .mz-menu-tab {
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+}
+#ruangBacaKitabFullscreen .mz-menu-tab.active,
+#ruangBacaKitabFullscreen .mz-menu-tab:hover {
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+}
