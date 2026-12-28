@@ -286,7 +286,6 @@ function isiTabPengaturan(menu) {
             </div>
             <select id="slot5ProviderSelect" class="mzai-slot5-select" onchange="ubahSlot5ProviderMZAI(this.value)" title="Pilih mesin AI">${opsiSlot5}</select>
             <small>Pilih mesin AI fleksibel</small>
-            <input type="text" class="mzai-model-input" data-provider-model="cloudflare" placeholder="Nama model AI">
           </div>
         `;
       }
@@ -301,7 +300,6 @@ function isiTabPengaturan(menu) {
           </div>
           <strong>${p[1]}</strong>
           <small>Aktifkan mesin AI</small>
-          <input type="text" class="mzai-model-input" data-provider-model="${p[0]}" placeholder="Nama model AI">
         </div>
       `;
     }).join("");
@@ -327,7 +325,7 @@ function isiTabPengaturan(menu) {
       <div class="mzai-control pk-ai-two-col">
         <div class="mzai-panel">
           <h3 class="mzai-section-title">01 · MESIN KECERDASAN AI</h3>
-          <p class="mzai-section-desc">Aktifkan beberapa provider sekaligus. Masukkan nama model untuk setiap provider.</p>
+          <p class="mzai-section-desc">Aktifkan beberapa provider AI sekaligus sesuai kebutuhan Anda.</p>
           <div class="mzai-grid-four">${kartuProvider}</div>
           <div class="pk-panel-divider"></div>
           <h3 class="mzai-section-title">02 · MANAJEMEN PENDAMPING AI</h3>
@@ -355,6 +353,16 @@ function isiTabPengaturan(menu) {
           <div class="pk-panel-divider"></div>
           <h3 class="mzai-section-title">04 · MANAJEMEN ENAM KARAKTER AGEN</h3>
           <div class="mzai-agent-grid">${kartuAgen}</div>
+        </div>
+        <div class="mzai-panel pk-span-full">
+          <div class="pk-aihub-cfg-head">
+            <div>
+              <h3 class="mzai-section-title" style="margin-bottom:4px;">05 · PENGATURAN APLIKASI AI HUB (24 WEB AI CHAT)</h3>
+              <p class="mzai-section-desc" style="margin-bottom:0;">Pilih aplikasi AI web yang muncul di tombol <strong>✦ AI Hub</strong> beserta link-nya. Klik <strong>Buka</strong> untuk login; sesi login tersimpan otomatis oleh browser Anda (atau WebView Jarvis di APK) — tanpa menyimpan kata sandi di aplikasi ini.</p>
+            </div>
+            <button type="button" class="pk-aihub-reset-btn" onclick="resetDaftarAiHubMZAI()">Reset 24 Default</button>
+          </div>
+          <div id="pkAiHubConfigGrid" class="pk-aihub-cfg-grid"></div>
         </div>
       </div>
     `;
@@ -860,8 +868,9 @@ function simpanKonfigurasiAI() {
     };
   });
   localStorage.setItem("mzai_multi_ai", JSON.stringify(cfg));
+  if (typeof simpanDaftarAiHubMZAI === "function") simpanDaftarAiHubMZAI();
   const st = document.getElementById("statusPengaturanAI");
-  if (st) st.textContent = "Preferensi AI berhasil disimpan.";
+  if (st) st.textContent = "Preferensi AI & 24 Aplikasi AI Hub berhasil disimpan.";
 }
 function muatKonfigurasiAI() {
   const cfg = ambilKonfigurasiAI();
@@ -879,6 +888,7 @@ function muatKonfigurasiAI() {
   });
   const styleEl = document.getElementById("aiStyle");
   if (styleEl && cfg.style) styleEl.value = cfg.style;
+  if (typeof renderDaftarAiHubConfigMZAI === "function") renderDaftarAiHubConfigMZAI();
 }
 
 function simpanIdBgJawaDariInput() {
@@ -1054,3 +1064,106 @@ window.gantiPilihanApiKeyProfilMZAI = gantiPilihanApiKeyProfilMZAI;
 window.buatHtmlProfilPengguna = buatHtmlProfilPengguna;
 window.muatProfilPenggunaMZAI = muatProfilPenggunaMZAI;
 window.simpanProfilPenggunaMZAI = simpanProfilPenggunaMZAI;
+
+/* --- PENGATURAN 24 WEB AI CHAT UNTUK AI HUB --- */
+const DEFAULT_AI_HUB_FALLBACK_MZAI = [
+  { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app", icon: "✦", active: true, note: "" },
+  { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com", icon: "◈", active: true, note: "" },
+  { id: "claude", name: "Claude", url: "https://claude.ai", icon: "✺", active: true, note: "" },
+  { id: "deepseek", name: "DeepSeek", url: "https://chat.deepseek.com", icon: "◆", active: true, note: "" },
+  { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai", icon: "⌖", active: true, note: "" },
+  { id: "grok", name: "Grok", url: "https://grok.com", icon: "⚡", active: true, note: "" },
+  { id: "copilot", name: "Copilot", url: "https://copilot.microsoft.com", icon: "◎", active: true, note: "" },
+  { id: "metaai", name: "Meta AI", url: "https://www.meta.ai", icon: "◐", active: true, note: "" },
+  { id: "qwen", name: "Qwen", url: "https://chat.qwen.ai", icon: "◇", active: true, note: "" },
+  { id: "kimi", name: "Kimi", url: "https://kimi.ai", icon: "☽", active: true, note: "" },
+  { id: "zai", name: "ChatGLM", url: "https://chat.z.ai", icon: "⬡", active: true, note: "" },
+  { id: "mistral", name: "Le Chat", url: "https://chat.mistral.ai", icon: "▲", active: true, note: "" },
+  { id: "notebooklm", name: "NotebookLM", url: "https://notebooklm.google.com", icon: "▤", active: true, note: "" },
+  { id: "aistudio", name: "AI Studio", url: "https://aistudio.google.com", icon: "⌘", active: true, note: "" },
+  { id: "poe", name: "Poe", url: "https://poe.com", icon: "⬢", active: true, note: "" },
+  { id: "you", name: "You.com", url: "https://you.com", icon: "◉", active: true, note: "" },
+  { id: "pi", name: "Pi AI", url: "https://pi.ai", icon: "π", active: true, note: "" },
+  { id: "huggingchat", name: "HuggingChat", url: "https://huggingface.co/chat", icon: "☻", active: true, note: "" },
+  { id: "duckai", name: "Duck.ai", url: "https://duck.ai", icon: "◒", active: true, note: "" },
+  { id: "groq", name: "Groq Chat", url: "https://groq.com", icon: "»", active: true, note: "" },
+  { id: "cohere", name: "Cohere Coral", url: "https://coral.cohere.com", icon: "◌", active: true, note: "" },
+  { id: "phind", name: "Phind", url: "https://www.phind.com", icon: "⌕", active: true, note: "" },
+  { id: "character", name: "Character.AI", url: "https://character.ai", icon: "☺", active: true, note: "" },
+  { id: "venice", name: "Venice AI", url: "https://venice.ai/chat", icon: "❖", active: true, note: "" }
+];
+
+function ambilDaftarAiHubMZAI() {
+  if (typeof window.pkAiHubLoadApps === "function") return window.pkAiHubLoadApps();
+  try {
+    const s = JSON.parse(localStorage.getItem("mzai_aihub_apps_v1") || "null");
+    if (Array.isArray(s) && s.length > 0) return s;
+  } catch (e) {}
+  return DEFAULT_AI_HUB_FALLBACK_MZAI.map(x => ({ ...x }));
+}
+
+function renderDaftarAiHubConfigMZAI() {
+  const wrap = document.getElementById("pkAiHubConfigGrid");
+  if (!wrap) return;
+  const list = ambilDaftarAiHubMZAI();
+  wrap.innerHTML = list.map((app, idx) => `
+    <div class="pk-aihub-cfg-card" data-aihub-idx="${idx}" data-aihub-id="${app.id || ("ai_" + idx)}" data-aihub-icon="${app.icon || "✦"}">
+      <div class="pk-aihub-cfg-top">
+        <span class="pk-aihub-cfg-num">${String(idx + 1).padStart(2, "0")}</span>
+        <label class="mzai-switch" title="Tampilkan di AI Hub">
+          <input type="checkbox" class="aihub-cfg-active" ${app.active !== false ? "checked" : ""}>
+          <span class="mzai-slider"></span>
+        </label>
+        <input type="text" class="aihub-cfg-name" value="${String(app.name || "").replace(/"/g, "&quot;")}" placeholder="Nama AI">
+        <button type="button" class="pk-aihub-open-btn" onclick="bukaLinkAiHubDariForm(${idx})">Buka</button>
+      </div>
+      <input type="url" class="aihub-cfg-url" value="${String(app.url || "").replace(/"/g, "&quot;")}" placeholder="https://...">
+      <input type="text" class="aihub-cfg-note" value="${String(app.note || "").replace(/"/g, "&quot;")}" placeholder="Catatan akun (email/username, opsional)">
+    </div>
+  `).join("");
+}
+
+function bukaLinkAiHubDariForm(idx) {
+  const card = document.querySelector(`.pk-aihub-cfg-card[data-aihub-idx="${idx}"]`);
+  const url = card?.querySelector(".aihub-cfg-url")?.value.trim() || "";
+  if (!url) return;
+  if (typeof window.pkAiHubOpen === "function") window.pkAiHubOpen(url);
+  else window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function simpanDaftarAiHubMZAI() {
+  const cards = document.querySelectorAll(".pk-aihub-cfg-card");
+  if (!cards || !cards.length) return;
+  const list = [];
+  cards.forEach((card, idx) => {
+    const id = card.getAttribute("data-aihub-id") || ("ai_" + idx);
+    const icon = card.getAttribute("data-aihub-icon") || "✦";
+    const active = !!card.querySelector(".aihub-cfg-active")?.checked;
+    const name = (card.querySelector(".aihub-cfg-name")?.value || "").trim() || ("AI " + (idx + 1));
+    const url = (card.querySelector(".aihub-cfg-url")?.value || "").trim();
+    const note = (card.querySelector(".aihub-cfg-note")?.value || "").trim();
+    list.push({ id, icon, active, name, url, note });
+  });
+  if (typeof window.pkAiHubSaveApps === "function") window.pkAiHubSaveApps(list);
+  else {
+    try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(list)); } catch (e) {}
+  }
+}
+
+function resetDaftarAiHubMZAI() {
+  const defs = typeof window.pkAiHubDefaultApps === "function"
+    ? window.pkAiHubDefaultApps()
+    : DEFAULT_AI_HUB_FALLBACK_MZAI.map(x => ({ ...x }));
+  if (typeof window.pkAiHubSaveApps === "function") window.pkAiHubSaveApps(defs);
+  else {
+    try { localStorage.setItem("mzai_aihub_apps_v1", JSON.stringify(defs)); } catch (e) {}
+  }
+  renderDaftarAiHubConfigMZAI();
+  const st = document.getElementById("statusPengaturanAI");
+  if (st) st.textContent = "Daftar 24 Web AI Chat dikembalikan ke bawaan.";
+}
+
+window.renderDaftarAiHubConfigMZAI = renderDaftarAiHubConfigMZAI;
+window.bukaLinkAiHubDariForm = bukaLinkAiHubDariForm;
+window.simpanDaftarAiHubMZAI = simpanDaftarAiHubMZAI;
+window.resetDaftarAiHubMZAI = resetDaftarAiHubMZAI;
