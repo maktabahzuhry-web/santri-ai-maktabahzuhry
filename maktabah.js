@@ -39,14 +39,26 @@ function mzRailAnalisisCepat(jenis) {
     syarah: "Berikan Syarah / penjelasan maksud ibarah kitab berikut dalam bahasa Indonesia yang mudah dipahami:\n\n" + window.kataAnalisisAktif
   };
   box.innerHTML = "<p style='color:var(--pk-accent);font-weight:700;margin-top:8px;'>⏳ AI sedang menganalisis (" + escapeHTML(jenis) + ")...</p>";
-  const workerUrl = (window.MZ_API_BRIDGE && window.MZ_API_BRIDGE.WORKER_URL) || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+  const cfg = window.MZ_CONFIG || {};
+  const workerUrl = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+  const mzToken = (function() { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return String(cfg.API_TOKEN || "").trim(); } })();
+  const promptText = promptMap[jenis] || promptMap.terjemah;
+  const payloadObj = {
+    action: "diskusiLanjutanIlmiah",
+    args: [{
+      pertanyaanAwal: promptText,
+      jawabanAwal: "",
+      referensi: [],
+      riwayat: [],
+      pertanyaanDiskusi: promptText
+    }]
+  };
+  if (mzToken) payloadObj.token = mzToken;
   fetch(workerUrl, {
     method: "POST",
+    redirect: "follow",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({
-      action: "diskusiLanjutanIlmiah",
-      args: [promptMap[jenis] || promptMap.terjemah, [], "turats", "gemini"]
-    })
+    body: JSON.stringify(payloadObj)
   })
   .then(function(r) { return r.json(); })
   .then(function(data) {
@@ -303,22 +315,23 @@ function mzIsColorRed(colorStr) {
 
 function mzRefreshKotakMatan() {
   const isi = document.getElementById("isiHalamanArab");
-  const kotak = document.querySelector(".mz-kotak-matan, [data-mz-kotak-matan]");
+  const kotak = document.querySelector(".mz-blok-matan-atas, .mz-kotak-matan, [data-mz-kotak-matan]");
   const pemisah = document.querySelector(".mz-garis-pemisah-matan");
   if (!isi) return;
 
   // Kumpulkan hanya teks berwarna merah yang berada di dalam tanda kurung (...)
+  // Lalu tampilkan menyambung tanpa tanda kurung dan tanpa titik pemisah otomatis
   const kandidat = [];
   isi.querySelectorAll("span, font, b, strong").forEach(function(el) {
     const col = el.style.color || el.getAttribute("color") || "";
     const txt = (el.textContent || "").trim();
     if (!txt) return;
     if (mzIsColorRed(col) && /\([^)]+\)/.test(txt)) {
-      kandidat.push(txt);
+      const bersih = txt.replace(/[()]/g, "").replace(/\s+/g, " ").trim();
+      if (bersih) kandidat.push(bersih);
     }
   });
 
-  // Fallback jika tidak ada tanda kurung sama sekali: sembunyikan kotak matan agar Bismillah/Muqoddimah hitam tidak muncul
   const targetBox = kotak || (pemisah && pemisah.previousElementSibling);
   if (targetBox) {
     if (!kandidat.length) {
@@ -328,7 +341,13 @@ function mzRefreshKotakMatan() {
       targetBox.style.display = "";
       if (pemisah) pemisah.style.display = "";
       const pMatan = targetBox.querySelector("p");
-      if (pMatan) pMatan.textContent = kandidat.join("  •  ");
+      if (pMatan) {
+        pMatan.textContent = kandidat
+          .join(" ")
+          .replace(/\s+([،؛\.\؟\!])/g, "$1")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+      }
     }
   }
 }
@@ -1502,10 +1521,7 @@ function bukaFiturKitab(jenis) {
               ✕
             </button>
           </div>
-          <p style="font-size:11px;color:#cbd6cc;margin:0 0 8px;">
-            Blok kalimat Arab di dalam kitab terlebih dahulu, lalu pilih jenis analisis:
-          </p>
-          <div id="alatAnalisisKitab">${tombolAnalisis()}</div>
+          <!-- Tombol analisis dipindah ke rail kiri (ANALISIS AI) agar tampilan bawah teks bersih -->
           <div id="hasilAnalisisKitab"></div>
         </div>
       </div>
@@ -1902,6 +1918,8 @@ function prosesTampilanMatanDanSyarah() {
 
 
   const teksMatanGabungan = potonganMatan
+    .map(function(s) { return String(s || "").replace(/[()]/g, "").replace(/\s+/g, " ").trim(); })
+    .filter(Boolean)
     .join(" ")
     .replace(/\s+([،؛\.\؟\!])/g, "$1")
     .trim();
