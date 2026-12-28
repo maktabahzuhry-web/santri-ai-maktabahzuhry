@@ -4382,3 +4382,261 @@ body.in-maktabah footer {
   }
   .mz-exp-meta-grid { grid-template-columns: 1fr !important; }
 }
+
+
+/* 28. MAKTABAH EXPLORER v44 (KONTRAS IKON, SAMPUL BESAR, GOOGLE SEARCH, OCR 1 BARIS) */
+
+/* 1. Pastikan tulisan & ikon toolbar bawah judul terlihat jelas di SEMUA tema & mode (termasuk terang) */
+body[data-theme].in-maktabah #pageContent .mz-exp-cmd,
+body[data-theme].in-maktabah #pageContent .mz-exp-cmd span,
+body.in-maktabah .mz-exp-cmd,
+body.in-maktabah .mz-exp-cmd span {
+  color: var(--pk-ink) !important;
+  -webkit-text-fill-color: var(--pk-ink) !important;
+  background: transparent !important;
+  opacity: 1 !important;
+}
+body[data-theme].in-maktabah #pageContent .mz-exp-cmd.is-muted,
+body[data-theme].in-maktabah #pageContent .mz-exp-cmd.is-muted span {
+  opacity: 0.68 !important;
+}
+body[data-theme].in-maktabah #pageContent .mz-exp-cmd:hover {
+  background: color-mix(in srgb, var(--pk-accent) 16%, transparent) !important;
+  border-color: color-mix(in srgb, var(--pk-accent) 42%, transparent) !important;
+}
+
+/* 2. Sampul kitab di pratinjau kanan jauh lebih besar & menonjol */
+body.in-maktabah .mz-exp-cover-frame {
+  width: min(320px, 88%) !important;
+  max-height: 54vh !important;
+  aspect-ratio: 3 / 4.05 !important;
+  border-radius: 7px 16px 16px 7px !important;
+  box-shadow:
+    inset 7px 0 14px rgba(0, 0, 0, 0.24),
+    -5px 0 0 color-mix(in srgb, var(--pk-accent) 48%, #000),
+    0 16px 34px rgba(0, 0, 0, 0.26) !important;
+}
+body.in-maktabah .mz-exp-cover-title {
+  font-size: 18px !important;
+}
+body.in-maktabah .mz-exp-cover-author {
+  font-size: 12.5px !important;
+}
+
+/* 3. Pencarian Kata ala Google: bersih, tanpa bingkai, elegan */
+.mz-exp-gsearch-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  padding: 28px 16px 18px !important;
+  gap: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.mz-exp-gsearch-title {
+  font-family: "Cinzel", serif !important;
+  font-size: clamp(22px, 3vw, 28px) !important;
+  font-weight: 800 !important;
+  color: var(--pk-accent) !important;
+  letter-spacing: 0.03em !important;
+  text-align: center !important;
+}
+.mz-exp-gsearch-sub {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--pk-ink-2) !important;
+  text-align: center !important;
+  margin-bottom: 6px !important;
+}
+.mz-exp-gsearch-bar {
+  width: min(560px, 100%) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 6px 8px 6px 16px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+.mz-exp-gsearch-bar:focus-within {
+  border-color: var(--pk-accent) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.16), 0 0 0 3px color-mix(in srgb, var(--pk-accent) 20%, transparent) !important;
+}
+.mz-exp-gsearch-ico {
+  font-size: 17px !important;
+  flex-shrink: 0 !important;
+  opacity: 0.8 !important;
+}
+.mz-exp-gsearch-bar input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  color: var(--pk-ink) !important;
+  font-family: "Amiri", "Plus Jakarta Sans", serif !important;
+  font-size: 20px !important;
+  padding: 6px 4px !important;
+}
+.mz-exp-gsearch-btn {
+  flex-shrink: 0 !important;
+  height: 36px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16) !important;
+}
+.mz-exp-gsearch-hint {
+  font-size: 11.5px !important;
+  color: var(--pk-ink-2) !important;
+  opacity: 0.85 !important;
+  text-align: center !important;
+}
+.mz-exp-gsearch-status {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--pk-accent) !important;
+  text-align: center !important;
+}
+.mz-exp-gsearch-results {
+  width: 100% !important;
+  max-width: 680px !important;
+  margin-top: 4px !important;
+}
+
+/* 4. Fitur Tambah / Edit Kitab (AI OCR): judul tegas besar & tombol 1 baris rata kanan-kiri */
+.mz-exp-ocr-header {
+  padding: 4px 4px 8px !important;
+  border-bottom: 1.5px solid var(--pk-border) !important;
+  margin-bottom: 8px !important;
+}
+.mz-exp-ocr-header h3 {
+  margin: 0 !important;
+  font-family: "Cinzel", serif !important;
+  font-size: clamp(19px, 2.5vw, 24px) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--pk-ink) !important;
+}
+.mz-exp-ocr-subtitle {
+  margin-top: 2px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--pk-accent) !important;
+}
+.mz-exp-ocr-clean {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 2px 2px 8px !important;
+}
+.mz-exp-ocr-desc {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  color: var(--pk-ink-2) !important;
+}
+.mz-exp-ocr-inputs {
+  display: grid !important;
+  grid-template-columns: 1fr 90px !important;
+  gap: 8px !important;
+}
+.mz-exp-ocr-inputs input {
+  padding: 9px 11px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-size: 13px !important;
+}
+.mz-exp-ocr-row {
+  display: grid !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+.mz-exp-ocr-row-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.mz-exp-ocr-row-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+body[data-theme].in-maktabah #pageContent .mz-exp-ocr-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 36px !important;
+  padding: 0 6px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  -webkit-text-fill-color: var(--pk-btn-text) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+}
+body[data-theme].in-maktabah #pageContent .mz-exp-ocr-btn-sub {
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  -webkit-text-fill-color: var(--pk-ink) !important;
+  box-shadow: none !important;
+}
+body[data-theme].in-maktabah #pageContent .mz-exp-ocr-btn-sub:hover {
+  border-color: var(--pk-accent) !important;
+  color: var(--pk-accent) !important;
+  -webkit-text-fill-color: var(--pk-accent) !important;
+}
+.mz-exp-ocr-status {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--pk-accent) !important;
+}
+.mz-exp-ocr-textarea {
+  width: 100% !important;
+  min-height: 140px !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-family: "Amiri", serif !important;
+  font-size: 19px !important;
+  line-height: 1.85 !important;
+  text-align: justify !important;
+  box-sizing: border-box !important;
+}
+.mz-exp-ocr-check {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 12px !important;
+  color: var(--pk-ink) !important;
+  cursor: pointer !important;
+}
+
+@media (max-width: 639px) {
+  body.in-maktabah .mz-exp-cover-frame {
+    width: min(210px, 72%) !important;
+    max-height: 36vh !important;
+  }
+  body[data-theme].in-maktabah #pageContent .mz-exp-ocr-btn {
+    font-size: 9.5px !important;
+    padding: 0 3px !important;
+    height: 34px !important;
+  }
+}

@@ -632,46 +632,45 @@ function pilihKitabKembali() {
 
 function buatHtmlPanelOcrKitabMaktabah() {
   return `
-    <div id="panelOcrKitabMaktabah" class="question-box" style="margin-top:8px;">
-      <label style="color:var(--gold);font-family:Cinzel,serif;font-weight:bold;">📷 KAMERA / FOTO KITAB (AI OCR → REVIEW/EDIT → DRIVE &amp; RAG)</label>
-      <p style="font-size:12.5px;opacity:.9;margin:6px 0 10px;">
+    <div id="panelOcrKitabMaktabah" class="mz-exp-ocr-clean">
+      <div class="mz-exp-ocr-desc">
         Foto halaman kitab dikonversi ke teks editable. Bandingkan dengan pratinjau foto asli, perbaiki jika perlu, lalu simpan ke Google Drive atau <strong>Indeks ke Pencarian Ibarat</strong>.
-      </p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">
-        <input id="ocrJudulKitab" type="text" placeholder="Judul kitab (mis. Fathul Qarib)..." style="flex:2;min-width:150px;padding:9px;border-radius:8px;border:1px solid var(--pk-border-strong);background:var(--pk-surface);color:var(--pk-ink);">
-        <input id="ocrHalamanKitab" type="number" min="1" placeholder="Hal." style="flex:0 0 80px;padding:9px;border-radius:8px;border:1px solid var(--pk-border-strong);background:var(--pk-surface);color:var(--pk-ink);">
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">
-        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-          📷 Ambil Foto Kamera
+      <div class="mz-exp-ocr-inputs">
+        <input id="ocrJudulKitab" type="text" placeholder="Judul kitab (mis. Fathul Qarib)...">
+        <input id="ocrHalamanKitab" type="number" min="1" placeholder="Hal.">
+      </div>
+      <div class="mz-exp-ocr-row mz-exp-ocr-row-2">
+        <label class="mz-exp-ocr-btn">
+          <span>📷</span><span>Ambil Foto Kamera</span>
           <input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
         </label>
-        <label class="start-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-          🖼️ Pilih Gambar Halaman
+        <label class="mz-exp-ocr-btn">
+          <span>🖼️</span><span>Pilih Gambar Halaman</span>
           <input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
         </label>
       </div>
       <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:8px;padding:8px;border-radius:10px;border:1px dashed var(--pk-border-strong);text-align:center;">
-        <div style="font-size:12px;color:var(--pk-accent);margin-bottom:6px;">Pratinjau Foto Asli (untuk mencocokkan hasil OCR)</div>
+        <div style="font-size:11.5px;color:var(--pk-accent);margin-bottom:6px;">Pratinjau Foto Asli (untuk mencocokkan hasil OCR)</div>
         <img id="previewOcrKitab" alt="Pratinjau foto kitab" style="max-width:100%;max-height:200px;border-radius:8px;display:none;margin:0 auto;">
       </div>
-      <div id="statusOcrKitab" style="font-size:12.5px;color:var(--pk-accent);margin-bottom:6px;">Status: Siap menerima foto halaman kitab.</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:11.5px;" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan Spasi</button>
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:11.5px;" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrKitab','statusOcrKitab')">✨ Hapus Karakter Aneh</button>
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:11.5px;" onclick="toggleHarakatTeksOcrKitab()">◌ Hapus Harakat</button>
-        <button type="button" class="start-button" style="padding:6px 10px;font-size:11.5px;" onclick="simpanKataTerpilihKeKamus('hasilOcrKitab','statusOcrKitab')">📖 + Draf Kamus</button>
+      <div id="statusOcrKitab" class="mz-exp-ocr-status">Status: Siap menerima foto halaman kitab.</div>
+      <div class="mz-exp-ocr-row mz-exp-ocr-row-4">
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan Spasi</button>
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrKitab','statusOcrKitab')">✨ Hapus Aneh</button>
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="toggleHarakatTeksOcrKitab()">◌ Hapus Harakat</button>
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="simpanKataTerpilihKeKamus('hasilOcrKitab','statusOcrKitab')">📖 + Draf Kamus</button>
       </div>
-      <textarea id="hasilOcrKitab" dir="rtl" placeholder="Teks hasil OCR kitab akan muncul di sini dan bebas Anda seleksi/edit sebelum disimpan..." style="width:100%;min-height:140px;padding:10px;border-radius:10px;border:1px solid var(--pk-border-strong);background:var(--pk-surface);color:var(--pk-ink);font-family:Amiri,serif;font-size:19px;line-height:1.9;text-align:justify;"></textarea>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:8px;cursor:pointer;">
+      <textarea id="hasilOcrKitab" dir="rtl" placeholder="Teks hasil OCR kitab akan muncul di sini dan bebas Anda seleksi/edit sebelum disimpan..." class="mz-exp-ocr-textarea"></textarea>
+      <label class="mz-exp-ocr-check">
         <input id="cekVerifikasiOcrKitab" type="checkbox">
         <span>Saya sudah memeriksa &amp; mengedit teks OCR ini (siap disimpan / diindeks)</span>
       </label>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
-        <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrKitab','statusOcrKitab')">📋 Salin Teks</button>
-        <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="kirimOcrKeEditorKitab()">✍️ Ke Editor Kitab</button>
-        <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="simpanOcrKitabKeDrive()">☁️ Simpan ke Drive</button>
-        <button type="button" class="start-button" style="padding:8px 12px;font-size:12px;" onclick="indeksOcrKitabKeIbarat()">🔍 Indeks Ibarat</button>
+      <div class="mz-exp-ocr-row mz-exp-ocr-row-4">
+        <button type="button" class="mz-exp-ocr-btn" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrKitab','statusOcrKitab')">📋 Salin</button>
+        <button type="button" class="mz-exp-ocr-btn" onclick="kirimOcrKeEditorKitab()">✍️ Ke Editor</button>
+        <button type="button" class="mz-exp-ocr-btn" onclick="simpanOcrKitabKeDrive()">☁️ Simpan Drive</button>
+        <button type="button" class="mz-exp-ocr-btn" onclick="indeksOcrKitabKeIbarat()">🔍 Indeks Ibarat</button>
       </div>
     </div>
   `;
@@ -687,9 +686,9 @@ function bukaFiturKitab(jenis) {
     if (pTitle) pTitle.textContent = "TAMBAH / EDIT KITAB";
     mzUpdateBreadcrumb(window.kategoriAktifMaktabah === "SEMUA" ? "Semua Kitab" : (kitabTerpilih ? kitabTerpilih.KATEGORI : ""), kitabTerpilih ? kitabTerpilih.JUDUL_KITAB : "", "Tambah / Edit Kitab");
     daftar.innerHTML = `
-      <div class="mz-exp-subbar">
-        <button type="button" class="back-button mzai-kembali-pencarian" onclick="pilihKitabKembali()">← Sampul</button>
-        <strong>${kitabTerpilih ? escapeHTML(kitabTerpilih.JUDUL_KITAB) : "Kitab Baru"}</strong>
+      <div class="mz-exp-ocr-header">
+        <h3>TAMBAH / EDIT KITAB</h3>
+        <div class="mz-exp-ocr-subtitle">${kitabTerpilih ? escapeHTML(kitabTerpilih.JUDUL_KITAB) : "Kamera / Foto Kitab (AI OCR)"}</div>
       </div>
       ${buatHtmlPanelOcrKitabMaktabah()}
     `;
@@ -913,21 +912,19 @@ function bukaFiturKitab(jenis) {
 
   if (jenis === "cari") {
     daftar.innerHTML = `
-      <button type="button" class="back-button mzai-kembali-pencarian" onclick="pilihKitabKembali()">
-        ← Kembali ke Pilihan Fitur
-      </button>
-      <div class="agent-card" style="margin-top:20px">
-        <h2>PENCARIAN KATA</h2>
-        <h3>${judul}</h3>
-        <p>Cari kata atau frasa Arab dalam seluruh teks kitab.</p>
-        <input id="kataDicari" type="text" dir="rtl"
-          placeholder="اكتب الكلمة أو العبارة هنا"
-          style="width:100%;padding:14px;font-size:22px;border-radius:10px;border:1px solid rgba(228,199,134,.4);background:rgba(0,0,0,.3);color:white;">
-        <button class="start-button" onclick="cariKataKitab()">
-          CARI DALAM KITAB
-        </button>
-        <div id="statusPencarianKitab" style="margin-top:12px;color:var(--gold);"></div>
-        <div id="hasilPencarianKitab"></div>
+      <div class="mz-exp-gsearch-wrap">
+        <div class="mz-exp-gsearch-title">Pencarian Kata</div>
+        <div class="mz-exp-gsearch-sub">${judul}</div>
+        <div class="mz-exp-gsearch-bar">
+          <span class="mz-exp-gsearch-ico" aria-hidden="true">🔎</span>
+          <input id="kataDicari" type="text" dir="rtl"
+            placeholder="اكتب الكلمة أو العبارة هنا..."
+            onkeydown="if(event.key==='Enter'){cariKataKitab();}">
+          <button type="button" class="mz-exp-gsearch-btn" onclick="cariKataKitab()">Cari</button>
+        </div>
+        <div class="mz-exp-gsearch-hint">Cari kata atau frasa Arab di seluruh isi kitab (tanpa harus mengharakat).</div>
+        <div id="statusPencarianKitab" class="mz-exp-gsearch-status"></div>
+        <div id="hasilPencarianKitab" class="mz-exp-gsearch-results"></div>
       </div>
     `;
     const idAktif = String(kitabTerpilih.ID_KITAB);
