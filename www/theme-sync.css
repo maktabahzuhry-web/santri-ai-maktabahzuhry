@@ -5887,3 +5887,81 @@ html body.in-subpage #hasilPenelitianIlmiah .agent-card h4,
 html body.in-subpage #hasilPenelitianIlmiah .agent-card strong {
   color: #5d3f1b !important;
 }
+
+/* =========================================================
+   41. KONTRAS TEKS HASIL ANALISIS AI IKUT 4 TEMA & 2 MODE (v60)
+   Mode gelap -> teks terang; Mode terang -> teks gelap.
+========================================================= */
+#drawerAnalisisReader,
+#hasilAnalisisKitab {
+  color: var(--pk-text, #29251e) !important;
+}
+
+#drawerAnalisisReader .markdown-output,
+#hasilAnalisisKitab .markdown-output,
+#hasilAnalisisKitab p,
+#hasilAnalisisKitab li,
+#hasilAnalisisKitab div,
+#hasilAnalisisKitab span,
+#hasilAnalisisKitab em,
+#hasilAnalisisKitab blockquote,
+#hasilAnalisisKitab td,
+#hasilAnalisisKitab th {
+  color: var(--pk-text, #29251e) !important;
+}
+
+#hasilAnalisisKitab strong,
+#hasilAnalisisKitab b,
+#hasilAnalisisKitab h1,
+#hasilAnalisisKitab h2,
+#hasilAnalisisKitab h3,
+#hasilAnalisisKitab h4 {
+  color: var(--pk-accent, #795b32) !important;
+}
+
+#hasilAnalisisKitab blockquote {
+  border-left: 3px solid var(--pk-accent, #9a783e) !important;
+  padding: 6px 12px !important;
+  margin: 8px 0 !important;
+  border-radius: 0 8px 8px 0 !important;
+  background: color-mix(in srgb, var(--pk-accent, #9a783e) 12%, transparent) !important;
+}
+
+html.mode-dark #drawerAnalisisReader,
+html.mode-dark #hasilAnalisisKitab,
+html.mode-dark #drawerAnalisisReader .markdown-output,
+html.mode-dark #hasilAnalisisKitab .markdown-output,
+html.mode-dark #hasilAnalisisKitab p,
+html.mode-dark #hasilAnalisisKitab li,
+html.mode-dark #hasilAnalisisKitab div,
+html.mode-dark #hasilAnalisisKitab span,
+html.mode-dark #hasilAnalisisKitab em,
+html.mode-dark #hasilAnalisisKitab blockquote,
+html.mode-dark #hasilAnalisisKitab td,
+html.mode-dark #hasilAnalisisKitab th {
+  color: #f3ede0 !important;
+}
+
+html.mode-dark #hasilAnalisisKitab strong,
+html.mode-dark #hasilAnalisisKitab b,
+html.mode-dark #hasilAnalisisKitab h1,
+html.mode-dark #hasilAnalisisKitab h2,
+html.mode-dark #hasilAnalisisKitab h3,
+html.mode-dark #hasilAnalisisKitab h4 {
+  color: var(--pk-accent, #e4c786) !important;
+}
+
+html.mode-light #drawerAnalisisReader,
+html.mode-light #hasilAnalisisKitab,
+html.mode-light #drawerAnalisisReader .markdown-output,
+html.mode-light #hasilAnalisisKitab .markdown-output,
+html.mode-light #hasilAnalisisKitab p,
+html.mode-light #hasilAnalisisKitab li,
+html.mode-light #hasilAnalisisKitab div,
+html.mode-light #hasilAnalisisKitab span,
+html.mode-light #hasilAnalisisKitab em,
+html.mode-light #hasilAnalisisKitab blockquote,
+html.mode-light #hasilAnalisisKitab td,
+html.mode-light #hasilAnalisisKitab th {
+  color: #29251e !important;
+}

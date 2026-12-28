@@ -189,7 +189,7 @@
     const bodyEl = document.getElementById("pkJrvBody");
     const panel = document.getElementById("pkAiHubPanel");
     if (!bodyEl || !panel || panel.hidden || !hasNativeEmbedded() || ddOpen) return;
-    if (activeTab !== "google" && activeTab !== "apps") return;
+    if (hubMode !== "google" && hubMode !== "apps") return;
     const r = bodyEl.getBoundingClientRect();
     if (r.width < 20 || r.height < 20) return;
     try {
