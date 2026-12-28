@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Santri AI — Maktabah Zuhry</title>
+
+<!-- PWA Manifest & Theme Color -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#020812">
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --gold: #e4c786;
+  --green: #0a3429;
+  --glass: rgba(5, 32, 25, .55);
+  --mz-gold-light: #f8e7b8;
+  --mz-gold-main: #e4c786;
+  --mz-gold-dark: #a98142;
+  --mz-emerald-light: #145b43;
+  --mz-emerald-main: #0a3429;
+  --mz-emerald-dark: #031b14;
+  --mz-gold-gradient: linear-gradient(
+    110deg,
+    #fff0c5 0%,
+    #e4c786 28%,
+    #b58a48 52%,
+    #f5dfa5 76%,
+    #c29b5b 100%
+  );
+  --mz-green-gradient: linear-gradient(
+    145deg,
+    #176247 0%,
+    #0a3429 48%,
+    #031b14 100%
+  );
+  --theme-name: "digital";
+  --theme-primary: #0a3429;
+  --theme-secondary: #061c16;
+  --theme-accent: #e4c786;
+  --theme-text: #f5f0e5;
+  --theme-muted: #c5c0b3;
+  --theme-panel: rgba(5, 32, 25, .72);
+  --theme-panel-border: rgba(228, 199, 134, .28);
+  --theme-button: #e4c786;
+  --theme-button-text: #0a3429;
+  --theme-radius: 16px;
+  --theme-font: "Plus Jakarta Sans", sans-serif;
+}
+
+/* =========================================================================
+   TEMA 1: DIGITAL (EMERALD & GOLD)
+   ========================================================================= */
+body[data-theme="digital"] {
+  --theme-name: "digital";
+  --theme-primary: #0a3429;
+  --theme-secondary: #061c16;
+  --theme-accent: #e4c786;
+  --theme-text: #f5f0e5;
+  --theme-muted: #c5c0b3;
+  --theme-panel: rgba(5, 32, 25, .72);
+  --theme-panel-border: rgba(228, 199, 134, .28);
+  --theme-button: #e4c786;
+  --theme-button-text: #0a3429;
+  --theme-radius: 16px;
+  --theme-font: "Plus Jakarta Sans", sans-serif;
+  background-image: none;
+}
+
+body[data-theme="digital"] .mz-arab-kutipan {
+  color: #ffffff !important;
+  text-shadow:
+    0 1px 0 #d9ecff,
+    0 2px 0 #9ec5eb,
+    0 3px 0 #4d78a1,
+    0 5px 10px rgba(0, 0, 0, 0.75),
+    0 0 12px rgba(255, 255, 255, 0.95),
+    0 0 26px rgba(173, 224, 255, 0.75) !important;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.65));
+}
+
+/* =========================================================================
+   BASE LAYOUT & COMPONENTS
+   ========================================================================= */
+body {
+  margin: 0;
+  min-height: 100vh;
+  --gold: var(--mzai-user-accent, var(--theme-accent, #e4c786));
+  --green: var(--theme-primary, #0a3429);
+  --mzai-accent-gradient: linear-gradient(
+    110deg,
+    var(--mzai-user-accent, var(--theme-accent, #e4c786)),
+    var(--mzai-user-accent-2, #b18a53)
+  );
+  --mzai-button-gradient: linear-gradient(
+    110deg,
+    var(--mzai-user-button, var(--theme-button, #c6a568)),
+    var(--mzai-user-button-2, #947044)
+  );
+  --mzai-panel-opacity: var(--mzai-user-opacity, .85);
+  color: var(--theme-text, #f5f0e5);
+  font-family: var(--mzai-user-font, var(--theme-font, "Plus Jakarta Sans", sans-serif));
+  font-size: var(--mzai-user-font-size, 14px);
+  font-weight: var(--mzai-user-font-weight, 400);
+  line-height: var(--mzai-user-line-height, 1.6);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: #061c16;
+  background-image: none;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 35%, transparent 10%, rgba(0, 0, 0, .32) 100%);
+  z-index: -1;
+}
+
+.topbar {
+  height: 45px;
+  padding: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0, 20, 14, .55);
+  border-bottom: 1px solid rgba(226, 194, 126, .25);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-family: var(--mzai-kecil-font, 'Plus Jakarta Sans', sans-serif);
+  font-size: var(--mzai-kecil-size, 11px);
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+
+.hero {
+  text-align: center;
+  padding: 46px 16px 34px;
+  position: relative;
+}
+
+.hero h1, .auth-brand h1 {
+  font-family: var(--mzai-judul-font, 'Cinzel', serif);
+  font-size: clamp(38px, 6.8vw, 64px) !important;
+  font-weight: 800 !important;
+  letter-spacing: 4px;
+  line-height: 1.15;
+  margin: 18px 0 12px;
+  background: linear-gradient(180deg, #fff9e2 0%, #f5dc99 28%, #d4ab5a 55%, #9e7330 82%, #f2d58a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 #3d280b) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85));
+}
+
+.mz-judul-shape-menyatu {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 16px 22px 18px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(14, 66, 49, 0.62) 0%, rgba(4, 28, 21, 0.78) 100%);
+  border: 1px solid rgba(228, 199, 134, 0.36);
+  box-shadow: 0 0 22px rgba(228, 199, 134, 0.14), 0 10px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.subtitle {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(16px, 2.5vw, 22px);
+  font-weight: 700;
+  color: #f7e6bd;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 #38260e, 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.hero p {
+  max-width: 680px;
+  margin: 10px auto 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  color: #f4f7f2;
+  font-size: clamp(14px, 1.9vw, 15.5px);
+  font-weight: 600;
+  line-height: 1.8;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+main {
+  width: min(1100px, 94%);
+  margin: auto;
+  padding-bottom: 55px;
+}
+
+.heading {
+  text-align: center;
+  margin: 22px 0 28px;
+}
+
+.heading small {
+  display: block;
+  color: #f5dfa5;
+  letter-spacing: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.heading h2, .page-view h2, .bahtsul-header h2 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(26px, 4.2vw, 36px) !important;
+  font-weight: 800 !important;
+  letter-spacing: 3px;
+  margin: 8px 0;
+  background: linear-gradient(180deg, #fff6d9 0%, #e4c786 48%, #9e7535 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 #2e1f0a) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+}
+
+.heading .line, .bahtsul-header .line {
+  height: 3px;
+  width: 120px;
+  margin: 14px auto;
+  border-radius: 99px;
+  background: var(--mz-gold-gradient);
+  box-shadow: 0 2px 0 #4d3512, 0 0 14px rgba(228, 199, 134, 0.45);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.card, .agent-card, .pengaturan-menu-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px 22px;
+  border-radius: 12px;
+  border: 1.5px solid #d4af63;
+  outline: 1px solid rgba(228, 199, 134, 0.35);
+  outline-offset: -6px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(28, 118, 88, 0.45) 0%, transparent 65%),
+    linear-gradient(155deg, rgba(16, 74, 55, 0.72) 0%, rgba(5, 38, 28, 0.82) 52%, rgba(2, 19, 14, 0.90) 100%) !important;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 8px 0 #02140e, 0 18px 34px rgba(0, 0, 0, 0.55);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card::before, .agent-card::before, .pengaturan-menu-card::before {
+  content: "❖";
+  position: absolute;
+  top: 7px;
+  left: 10px;
+  font-size: 11px;
+  color: #f3d792;
+  pointer-events: none;
+}
+
+.card::after, .agent-card::after, .pengaturan-menu-card::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 7px;
+  height: 7px;
+  background: radial-gradient(circle, #38e0a4 15%, #0d6e4c 70%, #04291c 100%);
+  border: 1px solid #f5dc99;
+  pointer-events: none;
+}
+
+.card {
+  min-height: 215px;
+}
+
+.card:hover, .agent-card:hover, .pengaturan-menu-card:hover {
+  transform: translateY(-5px);
+  border-color: #ffe8ad;
+}
+
+.page-view, .question-box {
+  border-radius: 14px;
+  border: 1.5px solid #d4af63;
+  outline: 1px solid rgba(228, 199, 134, 0.3);
+  outline-offset: -6px;
+  background: linear-gradient(155deg, rgba(12, 58, 43, 0.78), rgba(3, 24, 18, 0.88)) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+}
+
+.icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  color: #fff3d1;
+  background: linear-gradient(145deg, #e0c482, #9e763e 50%, #5e4526);
+  border: 1px solid #f7e4b2;
+  box-shadow: 0 6px 0 #3d2d1a, 0 12px 20px rgba(0, 0, 0, 0.42);
+}
+
+.icon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card h3, .agent-card strong, .pengaturan-menu-card strong {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-family: var(--mzai-kartu-font, 'Cinzel', serif);
+  font-size: 15px;
+  font-weight: 700;
+  margin: 16px 0 8px;
+  letter-spacing: 0.8px;
+  background: var(--mz-gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+
+.agent-card strong {
+  margin-top: 0;
+}
+
+.card p, .agent-card p, .pengaturan-menu-card p {
+  width: 100%;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #ebf2ea !important;
+  font-size: 11.5px;
+  line-height: 1.75;
+  margin: 0;
+}
+
+.card .arrow {
+  display: none;
+}
+
+.card-number {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #e4c786;
+  margin-bottom: 10px;
+}
+
+.bottom-panel {
+  margin-top: 32px;
+  padding: 24px 20px;
+  text-align: center;
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(22, 82, 61, 0.55), rgba(4, 30, 22, 0.72));
+  border: 1px solid rgba(228, 199, 134, 0.45);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 7px 0 rgba(1, 17, 12, 0.88), 0 18px 36px rgba(0, 0, 0, 0.45);
+}
+
+.bottom-panel p {
+  max-width: 640px;
+  margin: 0 auto;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.65;
+  color: #f5eedc;
+}
+
+footer {
+  padding: 25px 15px;
+  text-align: center;
+  background: rgba(0, 15, 11, .8);
+  border-top: 1px solid rgba(223, 194, 133, .3);
+  color: #b8c4b8;
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 2.3;
+}
+
+footer strong {
+  display: block;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.page-view {
+  min-height: 350px;
+  padding: 25px;
+  margin: 20px 0;
+}
+
+.back-button {
+  padding: 12px 20px;
+  border: 1px solid var(--gold);
+  border-radius: 11px;
+  background: rgba(228,199,134,.12);
+  color: var(--gold);
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+}
+
+.bahtsul-header {
+  text-align: center;
+  margin: 25px 0;
+}
+
+.bahtsul-header p {
+  color: #d4ded4;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.question-box {
+  margin: 20px 0;
+  padding: 20px;
+}
+
+.question-box label {
+  display: block;
+  color: var(--gold);
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.question-box textarea, .question-box input[type="text"] {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(228,199,134,.4);
+  background: rgba(0,0,0,.3);
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.question-box textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.start-button, .auth-button, .mzb-btn-apply {
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--gold);
+  border-radius: 11px;
+  background: var(--mzai-button-gradient) !important;
+  color: #10281d !important;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  letter-spacing: .5px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #765a31, 0 8px 16px rgba(0,0,0,.3);
+}
+
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.discussion-status {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(228,199,134,.1);
+  color: #f0dfb8;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.markdown-output {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: var(--mzai-hasilAI-font, 'Plus Jakarta Sans', sans-serif) !important;
+  font-size: var(--mzai-hasilAI-size, 15px) !important;
+  font-weight: var(--mzai-hasilAI-weight, 400) !important;
+  line-height: var(--mzai-hasilAI-line, 1.8) !important;
+  letter-spacing: var(--mzai-hasilAI-letter, 0px) !important;
+  color: var(--mzai-hasilAI-color, #f5f0e5) !important;
+}
+
+.markdown-output h1, .markdown-output h2, .markdown-output h3 {
+  color: #d8b56d;
+  margin: 16px 0 8px;
+}
+
+.markdown-output strong {
+  color: #f5d994;
+}
+
+.markdown-output blockquote {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-left: 3px solid #d8b56d;
+  background: rgba(0,0,0,0.18);
+}
+
+.mzai-analisis-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin: 14px 0 18px !important;
+  align-items: stretch !important;
+}
+
+.mzai-analisis-grid .start-button {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 10px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.mzai-kembali-pencarian {
+  display: flex !important;
+  width: fit-content;
+  margin-top: 20px !important;
+  margin-bottom: 20px !important;
+}
+
+@media (max-width: 750px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .hero { padding-top: 40px; }
+}
+
+@media (max-width: 560px) {
+  .mzai-analisis-grid { gap: 5px !important; }
+  .mzai-analisis-grid .start-button { padding: 9px 4px; font-size: 9.5px; min-height: 40px; }
+}
+
+@media (max-width: 480px) {
+  .grid, .agent-grid { grid-template-columns: 1fr; }
+  .card { min-height: 175px; }
+}
+
+/* =========================================================================
+   TEMA 2: JAWA (SERAT KAYU, MERAH TUA & COKLAT EMAS)
+   ========================================================================= */
+body[data-theme="jawa"] {
+  --gold: #261306 !important;
+  --green: #381e0b !important;
+  --theme-name: "jawa";
+  --theme-primary: #381e0b;
+  --theme-secondary: #e8dec8;
+  --theme-accent: #42240d;
+  --theme-text: #190c03;
+  --theme-muted: #2e1808;
+  --theme-panel: rgba(250, 244, 230, .75);
+  --theme-panel-border: rgba(74, 43, 18, .55);
+  --theme-button: #381e0b;
+  --theme-button-text: #f2e4c9;
+  --theme-radius: 16px;
+  --theme-font: "Plus Jakarta Sans", sans-serif;
+  background-color: #2b2117;
+  background-image: none !important;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body[data-theme="jawa"]::before {
+  background: none !important;
+}
+
+body[data-theme="jawa"] .topbar {
+  background: rgba(34, 18, 7, 0.92);
+  border-bottom: 1.5px solid #5e3817;
+  color: #ead8b7;
+}
+
+body[data-theme="jawa"] footer {
+  background: rgba(25, 13, 5, 0.95);
+  border-top: 1.5px solid #5e3817;
+  color: #e2cfb0;
+}
+
+body[data-theme="jawa"] footer strong {
+  color: #dfc08a;
+}
+
+body[data-theme="jawa"] .mz-judul-shape-menyatu {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 14px 20px 16px;
+  border-radius: 18px;
+  background: rgba(250, 244, 230, 0.5) !important;
+  border: 1px solid rgba(138, 34, 22, 0.42) !important;
+  box-shadow: 0 0 20px rgba(184, 46, 32, 0.25), 0 6px 16px rgba(20, 10, 3, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body[data-theme="jawa"] .subtitle,
+body[data-theme="jawa"] .heading small,
+body[data-theme="jawa"] .heading h2,
+body[data-theme="jawa"] .page-view h2,
+body[data-theme="jawa"] .bahtsul-header h2,
+body[data-theme="jawa"] #pageView h1,
+body[data-theme="jawa"] #pageView h2 {
+  background: linear-gradient(180deg, #b82e20 0%, #87170c 55%, #540b05 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: 1.1px #3d0703 !important;
+  paint-order: stroke fill !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 8px rgba(214, 54, 36, 0.55)) drop-shadow(0 0 18px rgba(168, 28, 16, 0.35)) !important;
+}
+
+body[data-theme="jawa"] .subtitle {
+  display: block;
+  max-width: 720px;
+  margin: 4px auto 0;
+  font-family: 'Cinzel', serif !important;
+  font-size: clamp(16px, 2.4vw, 21px);
+  font-weight: 800 !important;
+  letter-spacing: 3px;
+  -webkit-text-stroke: 0.9px #3d0703 !important;
+}
+
+body[data-theme="jawa"] .heading small {
+  display: block;
+  font-family: 'Cinzel', serif !important;
+  font-size: 12px;
+  font-weight: 800 !important;
+  letter-spacing: 4px;
+  -webkit-text-stroke: 0.75px #3d0703 !important;
+}
+
+body[data-theme="jawa"] .heading h2,
+body[data-theme="jawa"] .page-view h2,
+body[data-theme="jawa"] .bahtsul-header h2,
+body[data-theme="jawa"] #pageView h1 {
+  font-family: 'Cinzel', serif !important;
+  font-weight: 800 !important;
+  letter-spacing: 3px;
+  -webkit-text-stroke: 1.25px #3d0703 !important;
+}
+
+body[data-theme="jawa"] .heading .line,
+body[data-theme="jawa"] .bahtsul-header .line {
+  height: 3.5px;
+  width: 120px;
+  background: linear-gradient(90deg, #540b05 0%, #b82e20 50%, #540b05 100%);
+  box-shadow: 0 0 10px rgba(214, 54, 36, 0.55);
+}
+
+body[data-theme="jawa"] .hero p {
+  text-shadow: none !important;
+  font-family: 'Cinzel', 'Cormorant Garamond', serif !important;
+  font-size: clamp(14px, 1.9vw, 16px);
+  font-weight: 700 !important;
+  line-height: 1.75;
+  color: #170a02 !important;
+}
+
+body[data-theme="jawa"] .card,
+body[data-theme="jawa"] .agent-card,
+body[data-theme="jawa"] .pengaturan-menu-card {
+  position: relative !important;
+  overflow: visible !important;
+  outline: 2px solid rgba(51, 26, 8, 0.78) !important;
+  outline-offset: -7px !important;
+  border-radius: 14px !important;
+  border: 3.5px solid rgba(84, 49, 20, 0.82) !important;
+  background-color: rgba(199, 159, 104, 0.75) !important;
+  background-image:
+    linear-gradient(180deg, rgba(247, 231, 200, 0.22) 0%, rgba(74, 41, 15, 0.22) 100%),
+    var(--bg-serat-jawa-drive, repeating-linear-gradient(90deg, rgba(66, 36, 12, 0.14) 0px, rgba(66, 36, 12, 0.14) 2px, rgba(255, 246, 224, 0.14) 2px, rgba(255, 246, 224, 0.14) 6px, rgba(82, 46, 17, 0.08) 6px, rgba(82, 46, 17, 0.08) 28px, #3d210d 28px, #3d210d 30px)) !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 0 0 2px rgba(36, 18, 5, 0.8), 0 7px 0 rgba(36, 18, 5, 0.78), 0 14px 24px rgba(20, 10, 3, 0.34), inset 0 0 0 2px rgba(161, 112, 61, 0.72), inset 0 1px 2px rgba(255, 247, 225, 0.65) !important;
+}
+
+body[data-theme="jawa"] .card::before,
+body[data-theme="jawa"] .agent-card::before,
+body[data-theme="jawa"] .pengaturan-menu-card::before {
+  content: "❧";
+  top: -11px;
+  left: -10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #efe0c2;
+  background: linear-gradient(145deg, #593416 0%, #2a1506 100%);
+  border: 1.5px solid #966837;
+  box-shadow: 0 2px 5px rgba(20, 10, 3, 0.4);
+  z-index: 6;
+}
+
+body[data-theme="jawa"] .card::after,
+body[data-theme="jawa"] .agent-card::after,
+body[data-theme="jawa"] .pengaturan-menu-card::after {
+  content: "❧";
+  bottom: -11px;
+  right: -10px;
+  left: auto;
+  transform: rotate(180deg);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #efe0c2;
+  background: linear-gradient(145deg, #593416 0%, #2a1506 100%);
+  border: 1.5px solid #966837;
+  box-shadow: 0 -2px 5px rgba(20, 10, 3, 0.4);
+  z-index: 6;
+}
+
+body[data-theme="jawa"] .mz-ukiran-kayu-svg {
+  display: block !important;
+  position: absolute !important;
+  inset: -4px !important;
+  width: calc(100% + 8px) !important;
+  height: calc(100% + 8px) !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+  overflow: visible !important;
+}
+
+body:not([data-theme="jawa"]) .mz-ukiran-kayu-svg {
+  display: none !important;
+}
+
+body[data-theme="jawa"] .card > *:not(.mz-ukiran-kayu-svg),
+body[data-theme="jawa"] .agent-card > *:not(.mz-ukiran-kayu-svg),
+body[data-theme="jawa"] .pengaturan-menu-card > *:not(.mz-ukiran-kayu-svg) {
+  position: relative;
+  z-index: 5;
+}
+
+body[data-theme="jawa"] .card:hover,
+body[data-theme="jawa"] .agent-card:hover,
+body[data-theme="jawa"] .pengaturan-menu-card:hover {
+  transform: translateY(-4px) !important;
+  border-color: #381e0b !important;
+}
+
+body[data-theme="jawa"] .card-number {
+  color: #7a180e !important;
+  font-weight: 800;
+}
+
+body[data-theme="jawa"] .icon {
+  color: #f5e9d0;
+  background: linear-gradient(155deg, #8c2216 0%, #4f2e12 55%, #241205 100%);
+  border: 1.5px solid #966837;
+  box-shadow: 0 4px 0 #170b02, 0 8px 14px rgba(24, 12, 3, 0.35);
+}
+
+body[data-theme="jawa"] .card h3,
+body[data-theme="jawa"] .agent-card strong,
+body[data-theme="jawa"] .pengaturan-menu-card strong {
+  color: #170a02 !important;
+  background: none !important;
+  -webkit-text-fill-color: #170a02 !important;
+  font-size: 16.5px !important;
+  font-weight: 800 !important;
+}
+
+body[data-theme="jawa"] .card p,
+body[data-theme="jawa"] .agent-card p,
+body[data-theme="jawa"] .pengaturan-menu-card p {
+  font-family: 'Cinzel', 'Cormorant Garamond', serif !important;
+  font-weight: 700 !important;
+  color: #1a0c03 !important;
+}
+
+body[data-theme="jawa"] .bottom-panel,
+body[data-theme="jawa"] .question-box,
+body[data-theme="jawa"] .discussion-status {
+  outline: none !important;
+  background: rgba(245, 233, 208, 0.78) !important;
+  backdrop-filter: none !important;
+  border: 1.5px solid rgba(110, 72, 34, 0.62) !important;
+  color: #170a02 !important;
+}
+
+body[data-theme="jawa"] .page-view,
+body[data-theme="jawa"] #pageView .markdown-output {
+  outline: none !important;
+  background: linear-gradient(180deg, #f5e9d0 0%, #ebd5b0 100%) !important;
+  backdrop-filter: none !important;
+  border: 1.5px solid rgba(128, 42, 26, 0.48) !important;
+  color: #190c03 !important;
+}
+
+body[data-theme="jawa"] .bottom-panel p,
+body[data-theme="jawa"] .bahtsul-header p,
+body[data-theme="jawa"] .question-box label,
+body[data-theme="jawa"] .markdown-output,
+body[data-theme="jawa"] #pageView,
+body[data-theme="jawa"] #pageContent {
+  color: #170a02 !important;
+  font-weight: 700;
+  text-shadow: none !important;
+}
+
+body[data-theme="jawa"] .bottom-panel div[dir="rtl"] {
+  color: #7a180e !important;
+}
+
+body[data-theme="jawa"] .start-button,
+body[data-theme="jawa"] .auth-button,
+body[data-theme="jawa"] .mzb-btn-apply,
+body[data-theme="jawa"] #pageView button {
+  background: linear-gradient(180deg, #8c2216 0%, #4f2e12 55%, #2a1506 100%) !important;
+  color: #f5e9d0 !important;
+  border-color: #784c24 !important;
+}
+
+body[data-theme="jawa"] .back-button {
+  background: #f5e9d0 !important;
+  border: 1.5px solid #5c1009 !important;
+  color: #5c1009 !important;
+}
+
+body[data-theme="jawa"] .question-box textarea,
+body[data-theme="jawa"] .question-box input[type="text"],
+body[data-theme="jawa"] #pageView select,
+body[data-theme="jawa"] #pageView input {
+  background: #fbf3e2 !important;
+  color: #170a02 !important;
+  border: 1.5px solid #543114 !important;
+}
+
+/* =========================================================================
+   TEMA 3: ARAB (ISLAMIC STUDY PARCHMENT KREM & EMAS)
+   ========================================================================= */
+body[data-theme="arab"] {
+  --gold: #c9852c !important;
+  --green: #5c371d !important;
+  --theme-name: "arab";
+  --theme-primary: #5c371d;
+  --theme-secondary: #f8eed8;
+  --theme-accent: #d99b43;
+  --theme-text: #2d1709;
+  --theme-muted: #5b3b22;
+  --theme-panel: rgba(255, 246, 227, .86);
+  --theme-panel-border: rgba(196, 136, 52, .65);
+  --theme-button: #df9f44;
+  --theme-button-text: #261306;
+  --theme-radius: 16px;
+  --theme-font: "Cormorant Garamond", serif;
+  background-color: transparent;
+  background-image: none !important;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body[data-theme="arab"]::before {
+  background: none !important;
+}
+
+body[data-theme="arab"] .topbar {
+  background: rgba(255, 246, 227, 0.85);
+  border-bottom: 1.5px solid rgba(196, 136, 52, 0.6);
+  color: #3a200d;
+}
+
+body[data-theme="arab"] footer {
+  background: rgba(255, 246, 227, 0.88);
+  border-top: 1.5px solid rgba(196, 136, 52, 0.6);
+  color: #462811;
+}
+
+body[data-theme="arab"] footer strong {
+  color: #7c4714;
+}
+
+body[data-theme="arab"] .mz-judul-shape-menyatu {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 14px 20px 16px;
+  border-radius: 18px;
+  background: rgba(255, 248, 232, 0.5) !important;
+  border: 1.2px solid rgba(196, 136, 52, 0.62) !important;
+  box-shadow: 0 0 18px rgba(224, 155, 60, 0.28), 0 6px 16px rgba(45, 23, 9, 0.14) !important;
+  backdrop-filter: none !important;
+}
+
+body[data-theme="arab"] .subtitle,
+body[data-theme="arab"] .page-view h2,
+body[data-theme="arab"] .bahtsul-header h2,
+body[data-theme="arab"] #pageView h1,
+body[data-theme="arab"] #pageView h2 {
+  background: linear-gradient(180deg, #e39d3b 0%, #b36b19 55%, #784209 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: 0.9px #3b1d07 !important;
+  paint-order: stroke fill !important;
+  filter: drop-shadow(0 0 8px rgba(235, 168, 66, 0.42)) !important;
+}
+
+body[data-theme="arab"] .heading small {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-family: 'Cinzel', serif !important;
+  font-size: 12px;
+  font-weight: 800 !important;
+  letter-spacing: 4.5px;
+  text-shadow: 0 0 8px #000000, 0 0 18px #000000, 0 2px 6px rgba(0, 0, 0, 0.95) !important;
+}
+
+body[data-theme="arab"] .heading h2 {
+  background: none !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-family: 'Cinzel', serif !important;
+  font-size: clamp(27px, 4.3vw, 37px) !important;
+  font-weight: 800 !important;
+  letter-spacing: 3.5px;
+  text-shadow: 0 0 10px #000000, 0 0 22px #000000, 0 3px 8px rgba(0, 0, 0, 0.95) !important;
+}
+
+body[data-theme="arab"] .heading .line,
+body[data-theme="arab"] .bahtsul-header .line {
+  height: 3px;
+  width: 120px;
+  background: linear-gradient(90deg, #8c5012 0%, #e6a645 50%, #8c5012 100%);
+}
+
+body[data-theme="arab"] .hero p {
+  text-shadow: none !important;
+  font-family: 'Cormorant Garamond', 'Plus Jakarta Sans', serif !important;
+  font-size: clamp(15px, 2vw, 17px);
+  font-weight: 700 !important;
+  color: #261306 !important;
+}
+
+body[data-theme="arab"] .card,
+body[data-theme="arab"] .agent-card,
+body[data-theme="arab"] .pengaturan-menu-card {
+  position: relative !important;
+  overflow: visible !important;
+  outline: 2px solid rgba(143, 82, 26, 0.78) !important;
+  outline-offset: -7px !important;
+  border-radius: 12px !important;
+  border: 4px solid transparent !important;
+  border-image: linear-gradient(155deg, #e5aa63 0%, #c68238 35%, #9c5d20 70%, #d99b52 100%) 1 !important;
+  background-color: rgba(255, 248, 232, 0.92) !important;
+  background-image:
+    radial-gradient(circle at 22% 18%, rgba(168, 102, 38, 0.14) 0 1.2px, transparent 1.5px),
+    radial-gradient(circle at 78% 82%, rgba(122, 68, 20, 0.14) 0 1.2px, transparent 1.5px),
+    radial-gradient(circle at 50% 0%, rgba(255, 224, 158, 0.92) 0%, transparent 65%),
+    linear-gradient(165deg, rgba(255, 248, 232, 0.93) 0%, rgba(250, 226, 184, 0.91) 60%, rgba(244, 206, 152, 0.89) 100%) !important;
+  background-size: 18px 18px, 22px 22px, 100% 100%, 100% 100% !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 7px 0 rgba(122, 68, 20, 0.78), 0 14px 24px rgba(58, 29, 10, 0.24), inset 0 0 0 2px rgba(214, 154, 76, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.85) !important;
+}
+
+body[data-theme="arab"] .card::before,
+body[data-theme="arab"] .agent-card::before,
+body[data-theme="arab"] .pengaturan-menu-card::before {
+  content: "◆";
+  top: -11px;
+  left: -10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff5df;
+  background: linear-gradient(145deg, #c9863b 0%, #7d4512 100%);
+  border: 1.5px solid #f0be7d;
+  z-index: 6;
+}
+
+body[data-theme="arab"] .card::after,
+body[data-theme="arab"] .agent-card::after,
+body[data-theme="arab"] .pengaturan-menu-card::after {
+  content: "◆";
+  bottom: -11px;
+  right: -10px;
+  left: auto;
+  transform: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff5df;
+  background: linear-gradient(145deg, #c9863b 0%, #7d4512 100%);
+  border: 1.5px solid #f0be7d;
+  z-index: 6;
+}
+
+body[data-theme="arab"] .mz-ukiran-arab-svg {
+  display: block !important;
+  position: absolute !important;
+  inset: -4px !important;
+  width: calc(100% + 8px) !important;
+  height: calc(100% + 8px) !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+  overflow: visible !important;
+}
+
+body:not([data-theme="arab"]) .mz-ukiran-arab-svg {
+  display: none !important;
+}
+
+body[data-theme="arab"] .card > *:not(.mz-ukiran-arab-svg),
+body[data-theme="arab"] .agent-card > *:not(.mz-ukiran-arab-svg),
+body[data-theme="arab"] .pengaturan-menu-card > *:not(.mz-ukiran-arab-svg) {
+  position: relative;
+  z-index: 5;
+}
+
+body[data-theme="arab"] .card-number {
+  color: #8c4c12 !important;
+  font-weight: 800;
+}
+
+body[data-theme="arab"] .icon {
+  color: #fff8e7;
+  background: linear-gradient(155deg, #d89848 0%, #9e5c1e 60%, #69390d 100%);
+  border: 1.5px solid #f4c98c;
+  box-shadow: 0 4px 0 #572d08, 0 8px 14px rgba(58, 29, 10, 0.26);
+}
+
+body[data-theme="arab"] .card h3,
+body[data-theme="arab"] .agent-card strong,
+body[data-theme="arab"] .pengaturan-menu-card strong {
+  color: #2b1406 !important;
+  background: none !important;
+  -webkit-text-fill-color: #2b1406 !important;
+  font-size: 16.5px !important;
+  font-weight: 800 !important;
+}
+
+body[data-theme="arab"] .card p,
+body[data-theme="arab"] .agent-card p,
+body[data-theme="arab"] .pengaturan-menu-card p {
+  font-family: 'Cormorant Garamond', 'Plus Jakarta Sans', serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #3d1f0b !important;
+}
+
+body[data-theme="arab"] .bottom-panel,
+body[data-theme="arab"] .question-box,
+body[data-theme="arab"] .discussion-status {
+  outline: none !important;
+  background: rgba(255, 247, 230, 0.88) !important;
+  border: 1.5px solid rgba(196, 136, 52, 0.65) !important;
+  color: #2b1406 !important;
+}
+
+body[data-theme="arab"] .page-view,
+body[data-theme="arab"] #pageView .markdown-output {
+  outline: none !important;
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e7ca 100%) !important;
+  border: 1.5px solid rgba(186, 124, 42, 0.6) !important;
+  color: #261306 !important;
+}
+
+body[data-theme="arab"] .bottom-panel p,
+body[data-theme="arab"] .bahtsul-header p,
+body[data-theme="arab"] .question-box label,
+body[data-theme="arab"] .markdown-output,
+body[data-theme="arab"] #pageView,
+body[data-theme="arab"] #pageContent {
+  color: #261306 !important;
+  font-weight: 700;
+  text-shadow: none !important;
+}
+
+body[data-theme="arab"] .bottom-panel div[dir="rtl"] {
+  color: #8c4e10 !important;
+}
+
+body[data-theme="arab"] .start-button,
+body[data-theme="arab"] .auth-button,
+body[data-theme="arab"] .mzb-btn-apply,
+body[data-theme="arab"] #pageView button {
+  background: linear-gradient(180deg, #e7a545 0%, #b56c1b 65%, #7c440b 100%) !important;
+  color: #fff9eb !important;
+  border-color: #9e5c14 !important;
+}
+
+body[data-theme="arab"] .back-button {
+  background: #fff8e7 !important;
+  border: 1.5px solid #9e5c14 !important;
+  color: #7c440b !important;
+}
+
+body[data-theme="arab"] .question-box textarea,
+body[data-theme="arab"] .question-box input[type="text"],
+body[data-theme="arab"] #pageView select,
+body[data-theme="arab"] #pageView input {
+  background: #ffffff !important;
+  color: #261306 !important;
+  border: 1.5px solid #b56c1b !important;
+}
+
+/* =========================================================================
+   TEMA 4: KREATOR / STUDIO (DARK MODE CYAN & INDIGO)
+   ========================================================================= */
+body[data-theme="kreator"] {
+  --gold: #38bdf8;
+  --green: #0f172a;
+  --theme-name: "kreator";
+  --theme-primary: #0f172a;
+  --theme-secondary: #020617;
+  --theme-accent: #38bdf8;
+  --theme-text: #f8fafc;
+  --theme-muted: #94a3b8;
+  --theme-panel: rgba(15, 23, 42, .85);
+  --theme-panel-border: rgba(56, 189, 248, .35);
+  --theme-button: #0284c7;
+  --theme-button-text: #f8fafc;
+  --theme-radius: 14px;
+  --theme-font: "Plus Jakarta Sans", sans-serif;
+  background-color: #020617;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.14), transparent 42%),
+    radial-gradient(circle at 80% 80%, rgba(79, 70, 229, 0.16), transparent 42%),
+    linear-gradient(160deg, #020617 0%, #0f172a 100%) !important;
+}
+
+body[data-theme="kreator"]::before {
+  background: none !important;
+}
+
+body[data-theme="kreator"] .topbar {
+  background: rgba(2, 6, 23, 0.9);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+  color: #38bdf8;
+}
+
+body[data-theme="kreator"] .mz-judul-shape-menyatu {
+  background: rgba(15, 23, 42, 0.72) !important;
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.12), 0 12px 28px rgba(0, 0, 0, 0.5) !important;
+}
+
+body[data-theme="kreator"] .subtitle {
+  color: #7dd3fc;
+  text-shadow: none;
+}
+
+body[data-theme="kreator"] .heading small {
+  color: #38bdf8;
+}
+
+body[data-theme="kreator"] .heading h2,
+body[data-theme="kreator"] .page-view h2,
+body[data-theme="kreator"] .bahtsul-header h2 {
+  background: linear-gradient(135deg, #f8fafc 0%, #38bdf8 55%, #818cf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: none;
+}
+
+body[data-theme="kreator"] .heading .line,
+body[data-theme="kreator"] .bahtsul-header .line {
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #4f46e5);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+body[data-theme="kreator"] .card,
+body[data-theme="kreator"] .agent-card,
+body[data-theme="kreator"] .pengaturan-menu-card,
+body[data-theme="kreator"] .page-view,
+body[data-theme="kreator"] .question-box,
+body[data-theme="kreator"] .bottom-panel {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  outline: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+body[data-theme="kreator"] .card::before,
+body[data-theme="kreator"] .card::after,
+body[data-theme="kreator"] .agent-card::before,
+body[data-theme="kreator"] .agent-card::after,
+body[data-theme="kreator"] .pengaturan-menu-card::before,
+body[data-theme="kreator"] .pengaturan-menu-card::after {
+  display: none !important;
+}
+
+body[data-theme="kreator"] .card:hover,
+body[data-theme="kreator"] .agent-card:hover,
+body[data-theme="kreator"] .pengaturan-menu-card:hover {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.25) !important;
+}
+
+body[data-theme="kreator"] .icon {
+  background: linear-gradient(135deg, #0284c7, #4f46e5);
+  border: 1px solid rgba(125, 211, 252, 0.6);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+}
+
+body[data-theme="kreator"] .card-number {
+  color: #38bdf8;
+}
+
+body[data-theme="kreator"] .card h3,
+body[data-theme="kreator"] .agent-card strong,
+body[data-theme="kreator"] .pengaturan-menu-card strong {
+  background: linear-gradient(135deg, #f8fafc, #7dd3fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+
+body[data-theme="kreator"] .card p,
+body[data-theme="kreator"] .agent-card p,
+body[data-theme="kreator"] .pengaturan-menu-card p {
+  color: #cbd5e1 !important;
+}
+
+body[data-theme="kreator"] .start-button,
+body[data-theme="kreator"] .auth-button,
+body[data-theme="kreator"] .mzb-btn-apply {
+  background: linear-gradient(135deg, #0284c7, #4f46e5) !important;
+  color: #f8fafc !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35) !important;
+}
+
+body[data-theme="kreator"] .back-button {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+body[data-theme="kreator"] footer {
+  background: rgba(2, 6, 23, 0.92);
+  border-top: 1px solid rgba(56, 189, 248, 0.25);
+  color: #94a3b8;
+}
+
+body[data-theme="kreator"] footer strong {
+  color: #38bdf8;
+}
+
+body[data-theme="kreator"] .mzt-theme-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mzt-preview-kreator {
+  background: radial-gradient(circle at 70% 20%, #38bdf8, transparent 40%), linear-gradient(145deg, #020617, #0f172a 60%, #312e81);
+}
+
+/* === Hapus kotak pembungkus judul utama untuk tema Jawa, Arab, & Digital === */
+body[data-theme="jawa"] .mz-judul-shape-menyatu,
+body[data-theme="arab"] .mz-judul-shape-menyatu,
+body[data-theme="digital"] .mz-judul-shape-menyatu,
+body[data-theme="jawa"] .mz-judul-shape-menyatu::before,
+body[data-theme="arab"] .mz-judul-shape-menyatu::before,
+body[data-theme="digital"] .mz-judul-shape-menyatu::before,
+body[data-theme="jawa"] .mz-judul-shape-menyatu::after,
+body[data-theme="arab"] .mz-judul-shape-menyatu::after,
+body[data-theme="digital"] .mz-judul-shape-menyatu::after {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Halo halus langsung pada huruf/SVG agar tetap tajam & menyatu dengan gambar latar */
+body[data-theme="jawa"] .mz-judul-shape-menyatu svg,
+body[data-theme="arab"] .mz-judul-shape-menyatu svg {
+  filter: drop-shadow(0 0 12px rgba(255, 248, 228, 0.92)) drop-shadow(0 2px 4px rgba(255, 244, 214, 0.85)) !important;
+}
+body[data-theme="jawa"] .mz-judul-shape-menyatu .hero-subtitle,
+body[data-theme="jawa"] .mz-judul-shape-menyatu p,
+body[data-theme="arab"] .mz-judul-shape-menyatu .hero-subtitle,
+body[data-theme="arab"] .mz-judul-shape-menyatu p {
+  text-shadow: 0 0 10px rgba(255, 248, 228, 0.96), 0 0 18px rgba(255, 246, 220, 0.90), 0 1px 2px rgba(255, 255, 255, 0.9) !important;
+}
+body[data-theme="digital"] .mz-judul-shape-menyatu svg {
+  filter: drop-shadow(0 0 14px rgba(0, 0, 0, 0.85)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75)) !important;
+}
+body[data-theme="digital"] .mz-judul-shape-menyatu .hero-subtitle,
+body[data-theme="digital"] .mz-judul-shape-menyatu p {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 16px rgba(0, 0, 0, 0.80) !important;
+}
+
+/* === MOTIF LATAR ALA PUSAT KREATOR (TANPA FOTO) + HALAMAN KUNCI 1 LAYAR === */
+
+/* 1. Digital Jarvis: Sapphire gelap + motif sirkuit & heksagon cyan tipis */
+body[data-theme="digital"],
+body[data-theme="digital"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2338bdf8' stroke-opacity='0.13' stroke-width='1'%3E%3Cpath d='M0 48h28l8-8h24l8 8h28M48 0v28l8 8v24l-8 8v28'/%3E%3Cpolygon points='48,30 62,38 62,58 48,66 34,58 34,38' stroke-opacity='0.16'/%3E%3Ccircle cx='48' cy='48' r='3' fill='%2338bdf8' fill-opacity='0.22' stroke='none'/%3E%3Ccircle cx='0' cy='48' r='2' fill='%2338bdf8' fill-opacity='0.18' stroke='none'/%3E%3Ccircle cx='96' cy='48' r='2' fill='%2338bdf8' fill-opacity='0.18' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.16), transparent 60%),
+    linear-gradient(160deg, #04111f 0%, #071b30 50%, #030d18 100%) !important;
+  background-size: 96px 96px, 100% 100%, 100% 100% !important;
+  background-repeat: repeat, no-repeat, no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* 2. Jawa Studi Islami: Kayu jati hangat + motif batik kawung geometris */
+body[data-theme="jawa"],
+body[data-theme="jawa"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23d4a259' stroke-opacity='0.14' stroke-width='1'%3E%3Ccircle cx='32' cy='32' r='16'/%3E%3Ccircle cx='0' cy='0' r='16'/%3E%3Ccircle cx='64' cy='0' r='16'/%3E%3Ccircle cx='0' cy='64' r='16'/%3E%3Ccircle cx='64' cy='64' r='16'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23e8c47a' fill-opacity='0.18' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 18%, rgba(212, 162, 89, 0.14), transparent 58%),
+    linear-gradient(160deg, #2d1809 0%, #44240d 50%, #241206 100%) !important;
+  background-size: 64px 64px, 100% 100%, 100% 100% !important;
+  background-repeat: repeat, no-repeat, no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* 3. Arab Studi Islami: Krem parchment bersih + motif bintang geometris Islami */
+body[data-theme="arab"],
+body[data-theme="arab"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23a67028' stroke-opacity='0.14' stroke-width='1'%3E%3Crect x='20' y='20' width='32' height='32'/%3E%3Crect x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5' stroke-opacity='0.18'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 15%, rgba(218, 174, 96, 0.18), transparent 60%),
+    linear-gradient(160deg, #fdf6e7 0%, #f3e2bf 55%, #e8cea0 100%) !important;
+  background-size: 72px 72px, 100% 100%, 100% 100% !important;
+  background-repeat: repeat, no-repeat, no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* Matikan layer foto background lama agar motif benar-benar bersih & ringan */
+body[data-theme="digital"]::after,
+body[data-theme="jawa"]::after,
+body[data-theme="arab"]::after {
+  background-image: none !important;
+}
+
+/* Kontras teks hero Jawa di atas motif jati gelap */
+body[data-theme="jawa"] .hero .subtitle {
+  color: #f4d694 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65) !important;
+}
+body[data-theme="jawa"] #homeView .heading h2,
+body[data-theme="jawa"] #homeView .heading small {
+  color: #f7e4bc !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+body[data-theme="digital"] .hero .subtitle {
+  color: #7dd3fc !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85) !important;
+}
+body[data-theme="digital"] #homeView .heading h2,
+body[data-theme="digital"] #homeView .heading small {
+  color: #e6f6ff !important;
+}
+
+/* Halaman kunci presisi 1 layar (Landscape Tablet/Desktop & Portrait HP) */
+.hero {
+  padding: 18px 14px 10px !important;
+}
+#logoUtamaMaktabah {
+  width: 68px !important;
+  height: 68px !important;
+  max-width: 68px !important;
+  margin-bottom: 6px !important;
+}
+.hero .mz-judul-shape-menyatu {
+  padding: 0 10px 4px !important;
+}
+#homeView {
+  padding: 4px 14px 14px !important;
+}
+#homeView .heading {
+  margin: 4px auto 12px !important;
+}
+#homeView .grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+}
+#homeView .grid .card {
+  padding: 18px 14px !important;
+  min-height: 158px !important;
+}
+#homeView .grid .card h3 {
+  font-size: clamp(14px, 1.35vw, 17px) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.6px !important;
+}
+@media (max-width: 780px) {
+  .hero {
+    padding: 12px 10px 6px !important;
+  }
+  #logoUtamaMaktabah {
+    width: 54px !important;
+    height: 54px !important;
+    max-width: 54px !important;
+  }
+  #homeView {
+    padding: 2px 10px 10px !important;
+  }
+  #homeView .heading {
+    margin: 2px auto 8px !important;
+  }
+  #homeView .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  #homeView .grid .card {
+    padding: 12px 10px !important;
+    min-height: 122px !important;
+  }
+  #homeView .grid .card h3 {
+    font-size: 13px !important;
+  }
+}
+footer {
+  padding: 10px 12px !important;
+  font-size: 11px !important;
+}
+
+/* Perbaikan kontras judul RUANG KEILMUAN di tema Arab (motif krem terang) */
+body[data-theme="arab"] #homeView .heading h2 {
+  color: #3d1f07 !important;
+  text-shadow: none !important;
+}
+body[data-theme="arab"] #homeView .heading small {
+  color: #7c4d19 !important;
+  text-shadow: none !important;
+}
+body[data-theme="arab"] #homeView .heading .line {
+  background: linear-gradient(90deg, transparent, #9c621d, transparent) !important;
+}
+</style>
+<link rel="stylesheet" href="./theme-sync.css">
+</head>
+<body data-theme="jarvis" data-submode="dark">
+<div class="atmosphere" aria-hidden="true"></div>
+<canvas id="pkAmbientCanvas" aria-hidden="true"></canvas>
+<div id="authContainer" hidden></div>
+
+<div class="topbar">
+  <span>✦ ISLAMIC DIGITAL LIBRARY</span>
+  <span>EST. 2026</span>
+</div>
+
+<header class="hero">
+  <img id="logoUtamaMaktabah" alt="Logo Santri AI" style="width:105px !important; height:105px !important; max-width:105px !important; object-fit:contain; display:block; margin:0 auto 14px; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.65));">
+  <div class="mz-judul-shape-menyatu">
+    <div style="max-width:680px; margin:0 auto 6px;">
+      <svg viewBox="0 0 680 175" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SANTRI AI - MAKTABAH ZUHRY">
+        <defs>
+          <linearGradient id="goldBevel3D" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fffbe6"/>
+            <stop offset="28%" stop-color="#f7df9b"/>
+            <stop offset="55%" stop-color="#cfa24e"/>
+            <stop offset="82%" stop-color="#8f6420"/>
+            <stop offset="100%" stop-color="#f2d385"/>
+          </linearGradient>
+          <linearGradient id="emeraldJewel" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#b82e20"/>
+            <stop offset="50%" stop-color="#7a180e"/>
+            <stop offset="100%" stop-color="#470b05"/>
+          </linearGradient>
+          <filter id="glowJudulMerah" x="-20%" y="-20%" width="140%" height="145%">
+            <feGaussianBlur stdDeviation="5.5" result="blurGlow"/>
+            <feMerge>
+              <feMergeNode in="blurGlow"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <path d="M125 22 Q225 12 315 22 M365 22 Q455 12 555 22" fill="none" stroke="url(#goldBevel3D)" stroke-width="1.6" stroke-linecap="round" opacity="0.88"/>
+        <ellipse cx="340" cy="20" rx="8" ry="4.5" fill="url(#emeraldJewel)" stroke="url(#goldBevel3D)" stroke-width="1.4"/>
+        <text x="340" y="96" text-anchor="middle" font-family="'Cinzel', Georgia, serif" font-size="68" font-weight="800" letter-spacing="7" fill="url(#goldBevel3D)" stroke="#3d0703" stroke-width="2.4" paint-order="stroke fill" filter="url(#glowJudulMerah)">SANTRI AI</text>
+        <path d="M155 118 L318 118 M362 118 L525 118" stroke="url(#goldBevel3D)" stroke-width="1.5" stroke-linecap="round" opacity="0.85"/>
+        <circle cx="340" cy="118" r="4" fill="url(#emeraldJewel)" stroke="url(#goldBevel3D)" stroke-width="1.2"/>
+        <text x="340" y="156" text-anchor="middle" font-family="'Cinzel', Georgia, serif" font-size="29" font-weight="800" letter-spacing="6" fill="url(#goldBevel3D)" stroke="#3d0703" stroke-width="1.8" paint-order="stroke fill" filter="url(#glowJudulMerah)">MAKTABAH ZUHRY</text>
+      </svg>
+    </div>
+    <div class="subtitle">Digital Turats Research &amp; Bahtsul Masail</div>
+  </div>
+</header>
+
+<main>
+  <div id="homeView">
+    <div class="heading">
+      <small>WELCOME TO THE LIBRARY</small>
+      <h2>RUANG KEILMUAN</h2>
+      <div class="line"></div>
+    </div>
+
+    <section class="grid">
+      <div class="card" role="button" tabindex="0" onclick="openPage('maktabah')">
+        <span class="card-number">01</span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5a2 2 0 0 1 2-2h14v17H6a2 2 0 0 1-2-2z"/>
+            <path d="M4 17a2 2 0 0 1 2-2h14M8 7h8M8 10h7"/>
+          </svg>
+        </div>
+        <h3>MAKTABAH</h3>
+        <p>Koleksi kitab turats dan perpustakaan digital.</p>
+        <span class="arrow">↗</span>
+      </div>
+
+      <div class="card" role="button" tabindex="0" onclick="openPage('ibarah')">
+        <span class="card-number">02</span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="7"/>
+            <path d="m15 15 6 6M7 8h6M7 11h4"/>
+          </svg>
+        </div>
+        <h3>PENCARIAN IBARAT</h3>
+        <p>Menelusuri teks Arab dan sumber referensi kitab.</p>
+        <span class="arrow">↗</span>
+      </div>
+
+      <div class="card" role="button" tabindex="0" onclick="openPage('bahtsul')">
+        <span class="card-number">03</span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6zM17 6l-4 8h8l-4-8zM8 21h8"/>
+          </svg>
+        </div>
+        <h3>BAHTSUL MASAIL</h3>
+        <p>Forum diskusi intensif bersama enam agen AI.</p>
+        <span class="arrow">↗</span>
+      </div>
+
+      <div class="card" role="button" tabindex="0" onclick="openPage('penelitian')">
+        <span class="card-number">04</span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24">
+            <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>
+          </svg>
+        </div>
+        <h3>ASISTEN PENELITIAN</h3>
+        <p>Analisis masalah, dalil, dan argumentasi ilmiah.</p>
+        <span class="arrow">↗</span>
+      </div>
+
+      <div class="card" role="button" tabindex="0" onclick="openPage('arsip')">
+        <span class="card-number">05</span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 3h10l4 4v14H5z"/>
+            <path d="M15 3v5h4M8 12h8M8 16h8"/>
+          </svg>
+        </div>
+        <h3>ARSIP MUSYAWARAH</h3>
+        <p>Menyimpan hasil pembahasan dan keputusan.</p>
+        <span class="arrow">↗</span>
+      </div>
+
+      <div class="card" role="button" tabindex="0" onclick="openPage('pengaturan')">
+        <span class="card-number">06</span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19 13.5 21 15l-2 3-3-1-2 1-.5 3h-4L9 18l-2-1-3 1-2-3 2-1.5v-3L2 9l2-3 3 1 2-1 .5-3h4l.5 3 2 1 3-1 2 3-2 1.5z"/>
+          </svg>
+        </div>
+        <h3>PENGATURAN</h3>
+        <p>Pengelolaan sistem, koleksi, dan konfigurasi AI.</p>
+        <span class="arrow">↗</span>
+      </div>
+    </section>
+  </div>
+
+  <section id="pageView" class="page-view" hidden>
+    <button class="back-button" id="btnPageBack" onclick="handlePageBack()">← Kembali</button>
+    <div id="pageContent"></div>
+  </section>
+  </main>
+
+<footer>
+  <strong>SANTRI AI</strong>
+  MAKTABAH ZUHRY · DIGITAL TURATS RESEARCH &amp; BAHTSUL MASAIL
+  <br>
+  KHIDMAH LIL UMMAH · 2027
+</footer>
+
+<script>
+window.MZAI_MODULES = window.MZAI_MODULES || {};
+
+function openPage(pageName) {
+  var home = document.getElementById("homeView");
+  var page = document.getElementById("pageView");
+  var content = document.getElementById("pageContent");
+  if (!page || !content) return;
+  document.body.classList.add("in-subpage");
+  if (pageName !== "pengaturan") {
+    document.body.classList.remove("in-settings");
+    window.__mzBackHandler = null;
+  }
+  if (home) home.style.display = "none";
+  page.hidden = false;
+  page.style.display = "block";
+  window.scrollTo(0, 0);
+  if (typeof window.MZAI_MODULES[pageName] === "function") {
+    window.MZAI_MODULES[pageName](content);
+  } else {
+    content.innerHTML = "<p style='font-weight:700;'>Modul sedang dimuat...</p>";
+  }
+}
+
+function handlePageBack() {
+  if (typeof window.__mzBackHandler === "function" && window.__mzBackHandler()) {
+    return;
+  }
+  goHome();
+}
+window.handlePageBack = handlePageBack;
+
+function goHome() {
+  var home = document.getElementById("homeView");
+  var page = document.getElementById("pageView");
+  window.__mzBackHandler = null;
+  document.body.classList.remove("in-subpage");
+  document.body.classList.remove("in-settings");
+  if (home) home.style.display = "";
+  if (page) {
+    page.hidden = true;
+    page.style.display = "none";
+  }
+  window.scrollTo(0, 0);
+}
+
+function escapeHTML(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function angkaArab(angka) {
+  var digit = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  return String(angka).replace(/[0-9]/g, function(d) {
+    return digit[Number(d)];
+  });
+}
+
+function tombolAnalisis() {
+  return '<div class="mzai-analisis-grid">' +
+    '<button type="button" class="start-button" onclick="jalankanAnalisisKataKitab(\'terjemah\')">Terjemah</button>' +
+    '<button type="button" class="start-button" onclick="jalankanAnalisisKataKitab(\'nahwu\')">Nahwu &amp; Shorof</button>' +
+    '<button type="button" class="start-button" onclick="jalankanAnalisisKataKitab(\'kamus\')">Kamus &amp; Mu\'jam</button>' +
+    '<button type="button" class="start-button" onclick="jalankanAnalisisKataKitab(\'syarah\')">Syarah / Penjelasan</button>' +
+    '</div>';
+}
+
+function jalankanAnalisisKataKitab(jenis) {
+  var seleksi = window.getSelection ? window.getSelection().toString().trim() : "";
+  var teks = seleksi || window.kataAnalisisAktif || "";
+  var wadah = document.getElementById("hasilAnalisisKitab");
+  if (!wadah) return;
+  if (!teks) {
+    wadah.innerHTML = "<p style='color:#6b180e;margin-top:8px;'>Blok kalimat Arab di dalam kitab terlebih dahulu.</p>";
+    return;
+  }
+  wadah.innerHTML = "<p style='font-weight:700;margin-top:8px;'>AI sedang menganalisis teks...</p>";
+  if (window.google && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        wadah.innerHTML = "<div class='markdown-output' style='margin-top:10px;'>" + renderMarkdown(res.hasil || res.jawaban || res) + "</div>";
+      })
+      .withFailureHandler(function(err) {
+        wadah.textContent = "Gagal menganalisis: " + err.message;
+      })
+      .analisisBahasaArab(teks, jenis);
+  } else {
+    wadah.textContent = "Koneksi backend Apps Script belum tersedia.";
+  }
+}
+
+function renderMarkdown(teks) {
+  var html = escapeHTML(teks);
+  html = html.replace(/^### (.+)$/gm, "<h4>$1</h4>");
+  html = html.replace(/^## (.+)$/gm, "<h3>$1</h3>");
+  html = html.replace(/^# (.+)$/gm, "<h2>$1</h2>");
+  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  html = html.replace(/^\s*[-*] (.+)$/gm, "• $1");
+  return html.replace(/\n/g, "<br>");
+}
+
+(function initTemaKayuJawaDanArab() {
+  var ID_BG_DEFAULT = "1jh-ODmQTH4YiTcnhvi2nNnzXgFqublP8";
+  var ID_BG_JAWA_DEFAULT = "1sT5WlIU9Nsr9TPdzXyF8SXyfiKOnf8OX";
+  var ID_BG_ARAB_DEFAULT = "1hHbj5-K96eH7Gvb51XSoj7FofaRer0Od";
+  var ID_SERAT_KAYU_JAWA = "11FKUkBehIt-ZbCUxE2Q126l9gQ99aGpn";
+  var STORAGE_KEY_TEMA = "mzai_tema";
+  var STORAGE_KEY_BG_DEFAULT = "mzai_bg_default_drive_id";
+  var STORAGE_KEY_BG_JAWA = "mzai_bg_jawa_drive_id";
+  var STORAGE_KEY_BG_ARAB = "mzai_bg_arab_drive_id";
+  var cdn = ["lh3", "googleusercontent", "com"].join(".");
+
+  function buildCdnDriveUrl(idAtauLink, lebar) {
+    if (!idAtauLink) return "";
+    var match = String(idAtauLink).match(/[-\w]{25,}/);
+    var cleanId = match ? match[0] : String(idAtauLink).trim();
+    return "https://" + cdn + "/d/" + cleanId + "=w" + (lebar || 1000);
+  }
+
+  function perbaruiWarnaSvgTema(namaTema, mode) {
+    var t = String(namaTema || "").toLowerCase();
+    var isLight = mode === "light" || (document.body && document.body.getAttribute("data-submode") === "light");
+    var isJawa = t === "jawa";
+    var isArab = t === "arab";
+    var isJepang = t === "jepang" || t === "kutub";
+    var palet = isJawa
+      ? (isLight ? ["#9a3412", "#b45309", "#7c2d12", "#451a03", "#d97706"] : ["#fef3c7", "#fbbf24", "#d97706", "#92400e", "#f59e0b"])
+      : isArab
+      ? (isLight ? ["#065f46", "#047857", "#a16207", "#0a2e22", "#10b981"] : ["#fef9e7", "#facc15", "#10b981", "#047857", "#eab308"])
+      : isJepang
+      ? (isLight ? ["#3a0720", "#9d174d", "#be185d", "#db2777", "#ec4899"] : ["#fff5f9", "#fbcfe8", "#f472b6", "#db2777", "#fb7185"])
+      : (isLight ? ["#0b2239", "#0284c7", "#0369a1", "#38bdf8", "#0ea5e9"] : ["#eef7ff", "#bae6fd", "#38bdf8", "#0284c7", "#22d3ee"]);
+
+    ["goldBevel3D", "emasKaligrafi"].forEach(function(idGrad) {
+      var grad = document.getElementById(idGrad);
+      if (!grad) return;
+      var stops = grad.querySelectorAll("stop");
+      stops.forEach(function(stop, idx) {
+        if (palet[idx]) stop.setAttribute("stop-color", palet[idx]);
+      });
+    });
+
+    var strokeWarna = isLight ? "#ffffff" : (isArab ? "#041610" : isJepang ? "#240816" : isJawa ? "#180d07" : "#020812");
+    document.querySelectorAll("svg text").forEach(function(txt) {
+      if (txt.hasAttribute("stroke")) txt.setAttribute("stroke", strokeWarna);
+    });
+  }
+
+  function terapkanBgDefaultDariDrive(idAtauLink) {
+    var idAktif = idAtauLink || localStorage.getItem(STORAGE_KEY_BG_DEFAULT) || ID_BG_DEFAULT;
+    var urlCss = 'url("' + buildCdnDriveUrl(idAktif, 1000) + '")';
+    document.documentElement.style.setProperty("--bg-tema", urlCss);
+    document.documentElement.style.setProperty("--bg-digital", urlCss);
+    if (idAtauLink) localStorage.setItem(STORAGE_KEY_BG_DEFAULT, idAtauLink);
+  }
+
+  function terapkanBgDefaultBase64(dataUrl) {
+    if (!dataUrl) return;
+    var urlCss = 'url("' + dataUrl + '")';
+    document.documentElement.style.setProperty("--bg-tema", urlCss);
+    document.documentElement.style.setProperty("--bg-digital", urlCss);
+  }
+
+  function terapkanBgJawaDariDrive(idAtauLink) {
+    var idAktif = idAtauLink || localStorage.getItem(STORAGE_KEY_BG_JAWA) || ID_BG_JAWA_DEFAULT;
+    document.documentElement.style.setProperty("--bg-jawa", 'url("' + buildCdnDriveUrl(idAktif, 1000) + '")');
+    if (idAtauLink) localStorage.setItem(STORAGE_KEY_BG_JAWA, idAtauLink);
+  }
+
+  function terapkanBgArabDariDrive(idAtauLink) {
+    var idAktif = idAtauLink || localStorage.getItem(STORAGE_KEY_BG_ARAB) || ID_BG_ARAB_DEFAULT;
+    document.documentElement.style.setProperty("--bg-arab", 'url("' + buildCdnDriveUrl(idAktif, 1000) + '")');
+    if (idAtauLink) localStorage.setItem(STORAGE_KEY_BG_ARAB, idAtauLink);
+  }
+
+  function terapkanSeratKayuDrive() {
+    document.documentElement.style.setProperty("--bg-serat-jawa-drive", 'url("' + buildCdnDriveUrl(ID_SERAT_KAYU_JAWA, 1000) + '")');
+  }
+
+  function buatSvgUkiranKayuJawa() {
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "mz-ukiran-kayu-svg");
+    svg.setAttribute("viewBox", "0 0 320 200");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    function el(tag, attrs) {
+      var node = document.createElementNS(svgNS, tag);
+      Object.keys(attrs || {}).forEach(function(k) { node.setAttribute(k, String(attrs[k])); });
+      svg.appendChild(node);
+      return node;
+    }
+    el("rect", { x: "10", y: "10", width: "300", height: "180", rx: "9", ry: "9", fill: "none", stroke: "#4a2a11", "stroke-width": "1.6", opacity: "0.75" });
+    el("path", { d: "M 142 10 Q 160 3 178 10 M 142 190 Q 160 197 178 190", fill: "none", stroke: "#381e0b", "stroke-width": "1.6", "stroke-linecap": "round" });
+    el("polygon", { points: "160,5 164,10 160,15 156,10", fill: "#543114", stroke: "#d4ae76", "stroke-width": "0.7" });
+    el("polygon", { points: "160,185 164,190 160,195 156,190", fill: "#543114", stroke: "#d4ae76", "stroke-width": "0.7" });
+    [[17, 17], [303, 17], [17, 183], [303, 183]].forEach(function(pt) {
+      el("circle", { cx: pt[0], cy: pt[1], r: "2.4", fill: "#291506", stroke: "#dbb988", "stroke-width": "0.7" });
+    });
+    return svg;
+  }
+
+  function buatSvgUkiranArab() {
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "mz-ukiran-arab-svg");
+    svg.setAttribute("viewBox", "0 0 320 200");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    function el(tag, attrs) {
+      var node = document.createElementNS(svgNS, tag);
+      Object.keys(attrs || {}).forEach(function(k) { node.setAttribute(k, String(attrs[k])); });
+      svg.appendChild(node);
+      return node;
+    }
+    el("polygon", { points: "18,10 302,10 310,18 310,182 302,190 18,190 10,182 10,18", fill: "none", stroke: "#9e5c1e", "stroke-width": "1.5", opacity: "0.75" });
+    el("path", { d: "M 136 10 L 146 4 L 174 4 L 184 10 M 136 190 L 146 196 L 174 196 L 184 190", fill: "none", stroke: "#8c4c12", "stroke-width": "1.6", "stroke-linejoin": "round" });
+    el("polygon", { points: "160,3 166,10 160,17 154,10", fill: "#c68238", stroke: "#69390d", "stroke-width": "0.9" });
+    el("polygon", { points: "160,183 166,190 160,197 154,190", fill: "#c68238", stroke: "#69390d", "stroke-width": "0.9" });
+    [[20, 20], [300, 20], [20, 180], [300, 180]].forEach(function(pt) {
+      el("rect", { x: pt[0] - 3, y: pt[1] - 3, width: "6", height: "6", transform: "rotate(45 " + pt[0] + " " + pt[1] + ")", fill: "#b8752d", stroke: "#5c2e08", "stroke-width": "0.8" });
+    });
+    return svg;
+  }
+
+  function bersihkanWarnaKuningDiTemaJawa() {
+    if ((document.body.getAttribute("data-theme") || "jawa") !== "jawa") return;
+    document.querySelectorAll("#pageView [style], #homeView [style]").forEach(function(el) {
+      var col = (el.style.color || "").toLowerCase().replace(/\s+/g, "");
+      if (
+        col === "#e4c786" || col === "#f5d994" || col === "#d8b56d" ||
+        col === "#f5dfa5" || col === "#f7e6bd" || col === "gold" ||
+        col === "#fff" || col === "#ffffff" || col === "#f5f0e5" ||
+        col === "#38e0a4" || col === "#145b43" ||
+        col === "rgb(228,199,134)" || col === "rgb(245,217,148)" ||
+        col === "rgb(216,181,109)" || col === "rgb(245,240,229)"
+      ) {
+        el.style.color = "#170a02";
+      }
+      var bg = (el.style.backgroundColor || "").toLowerCase().replace(/\s+/g, "");
+      if (
+        bg.indexOf("10,52,41") !== -1 || bg.indexOf("5,32,25") !== -1 ||
+        bg.indexOf("20,91,67") !== -1 || bg.indexOf("16,74,55") !== -1 ||
+        bg.indexOf("45,74,62") !== -1 || bg.indexOf("53,82,69") !== -1 ||
+        bg === "#0a3429" || bg === "#145b43" || bg === "#031b14"
+      ) {
+        el.style.backgroundColor = "#e7d2ae";
+      }
+    });
+  }
+  function warnaiIsiPengaturanKayu() {
+    var temaAktif = document.body.getAttribute("data-theme") || "jawa";
+    if (temaAktif !== "jawa" && temaAktif !== "arab") return;
+    var pageContent = document.getElementById("pageContent");
+    if (!pageContent) return;
+    var isArab = temaAktif === "arab";
+    var clsWadah = isArab ? "mz-pengaturan-warna-arab" : "mz-pengaturan-warna-kayu";
+    var clsItem = isArab ? "mz-pengaturan-item-arab" : "mz-pengaturan-item-kayu";
+    var teksHalaman = (pageContent.innerText || "").toLowerCase();
+    var apakahPengaturan =
+      teksHalaman.indexOf("ai control center") !== -1 ||
+      teksHalaman.indexOf("mesin kecerdasan ai") !== -1 ||
+      (teksHalaman.indexOf("pengaturan") !== -1 &&
+      (teksHalaman.indexOf("tema") !== -1 || teksHalaman.indexOf("konfigurasi") !== -1 || teksHalaman.indexOf("pendamping ai") !== -1));
+    if (!apakahPengaturan) return;
+    pageContent.querySelectorAll("div, section").forEach(function(blok) {
+      if (blok === pageContent || blok.closest("." + clsItem)) return;
+      var computed = window.getComputedStyle(blok);
+      var bg = (computed.backgroundColor || "").toLowerCase();
+      var styleInline = (blok.getAttribute("style") || "").toLowerCase();
+      var isWadahHijauAtauGelap =
+        bg.indexOf("45, 74, 62") !== -1 ||
+        bg.indexOf("53, 82, 69") !== -1 ||
+        bg.indexOf("10, 52, 41") !== -1 ||
+        bg.indexOf("16, 74, 55") !== -1 ||
+        bg.indexOf("5, 32, 25") !== -1 ||
+        styleInline.indexOf("#2d4a3e") !== -1 ||
+        styleInline.indexOf("#355245") !== -1 ||
+        styleInline.indexOf("#0a3429") !== -1;
+      if (isWadahHijauAtauGelap) {
+        blok.classList.add(clsWadah);
+      }
+    });
+    pageContent.querySelectorAll("div").forEach(function(item) {
+      if (item.closest("." + clsItem)) return;
+      var adaKontrol = item.querySelector("input, select, [role='switch'], [type='checkbox']") !== null;
+      var adaJudul = item.querySelector("strong, h3, h4") !== null;
+      var jumlahAnakBlok = item.querySelectorAll("div").length;
+      if (adaKontrol && adaJudul && jumlahAnakBlok <= 4) {
+        item.classList.remove(clsWadah);
+        item.classList.add(clsItem);
+      }
+    });
+  }
+  function pasangUkiranKayuKeKartuMenu() {
+    var selector = ["#homeView .grid .card", "#pageView .agent-card", "#pageView .pengaturan-menu-card"].join(", ");
+    document.querySelectorAll(selector).forEach(function(el) {
+      if (!el.querySelector(".mz-ukiran-kayu-svg")) el.appendChild(buatSvgUkiranKayuJawa());
+      if (!el.querySelector(".mz-ukiran-arab-svg")) el.appendChild(buatSvgUkiranArab());
+    });
+  }
+
+  try {
+    var temaAktif = localStorage.getItem(STORAGE_KEY_TEMA) || "jarvis";
+    if (temaAktif === "digital" || temaAktif === "kreator") temaAktif = "jarvis";
+    document.body.setAttribute("data-theme", temaAktif);
+    /* Background gambar dinonaktifkan: menggunakan 4 tema CSS/SVG murni */
+
+    var imgLogo = document.getElementById("logoUtamaMaktabah");
+    if (imgLogo) {
+      imgLogo.src = buildCdnDriveUrl("1f_0w9fR2G0m2P-e_8D28w4J0l_R72w9F", 300);
+      imgLogo.onerror = function() { this.style.display = "none"; };
+    }
+
+    perbaruiWarnaSvgTema(temaAktif);
+    pasangUkiranKayuKeKartuMenu();
+
+    window.setBackgroundDefaultDrive = function(idAtauLinkDrive) { terapkanBgDefaultDariDrive(idAtauLinkDrive); };
+    window.setBackgroundDefaultBase64 = function(dataUrl) { terapkanBgDefaultBase64(dataUrl); };
+    window.setBackgroundJawaDrive = function(idAtauLinkDrive) { terapkanBgJawaDariDrive(idAtauLinkDrive); };
+    window.setBackgroundArabDrive = function(idAtauLinkDrive) { terapkanBgArabDariDrive(idAtauLinkDrive); };
+    window.perbaruiWarnaSvgTema = perbaruiWarnaSvgTema;
+    window.pasangUkiranKayuKeKartuMenu = pasangUkiranKayuKeKartuMenu;
+
+    var __mzThemeObsTimer = null;
+    new MutationObserver(function() {
+      if (__mzThemeObsTimer) return;
+      __mzThemeObsTimer = setTimeout(function() {
+        __mzThemeObsTimer = null;
+        warnaiIsiPengaturanKayu();
+        pasangUkiranKayuKeKartuMenu();
+        bersihkanWarnaKuningDiTemaJawa();
+        var temaSekarang = document.body.getAttribute("data-theme") || "jarvis";
+        perbaruiWarnaSvgTema(temaSekarang);
+      }, 200);
+    }).observe(document.body, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+      childList: true,
+      subtree: true
+    });
+  } catch (e) {
+    console.error(e);
+  }
+})();
+</script>
+
+<!-- Modul Aplikasi Santri AI -->
+<script src="./editor-tools.js"></script>
+<script src="./app-config.js"></script>
+<script src="./api-bridge.js"></script>
+<script src="./maktabah.js"></script>
+<script src="./ibarah.js"></script>
+<script src="./bahtsul.js"></script>
+<script src="./penelitian.js"></script>
+<script src="./arsip.js"></script>
+<script src="./themes-engine.js"></script>
+<script src="./ai-hub.js"></script>
+<script src="./pengaturan.js"></script>
+<script src="./kamus.js"></script>
+<script src="./riset-pro.js"></script>
+
+<!-- Registrasi Service Worker PWA Auto-Update -->
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("./sw.js").then(function(reg) {
+      reg.update();
+    }).catch(function(err) {
+      console.warn("SW gagal:", err);
+    });
+  });
+}
+</script>
+</body>
+</html>
