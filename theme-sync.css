@@ -5623,3 +5623,21 @@ body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) select {
     border-bottom: 0 !important;
   }
 }
+
+
+/* 37. v53: STICKY TOP AI HUB, REF NUSKHAH, & POLISH */
+.mz-rail-sticky-top {
+  position: sticky !important;
+  top: -10px !important;
+  z-index: 5 !important;
+  background: var(--pk-surface) !important;
+  padding: 6px 0 6px !important;
+  margin-bottom: 2px !important;
+  border-bottom: 1px solid var(--pk-border) !important;
+}
+.mz-naskah-ref {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--pk-accent) !important;
+  margin-bottom: 5px !important;
+}

@@ -1,12 +1,41 @@
 
 
+document.addEventListener("selectionchange", function() {
+  try {
+    const s = window.getSelection ? window.getSelection().toString().trim() : "";
+    if (s) window.__mzLastReaderSelection = s;
+  } catch (_) {}
+});
+
 function mzRailAnalisisCepat(jenis) {
   const drawer = document.getElementById("drawerAnalisisReader");
-  if (drawer) drawer.style.display = "block";
+  if (!drawer) return;
+  drawer.style.display = "block";
+
+  // Pastikan id="hasilAnalisisKitab" kembali ke dalam drawer ruang baca
+  let box = drawer.querySelector(".mz-drawer-hasil-box") || drawer.querySelector("#hasilAnalisisKitab");
+  const lama = document.getElementById("hasilAnalisisKitab");
+  if (lama && !drawer.contains(lama)) lama.removeAttribute("id");
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "mz-drawer-hasil-box";
+    drawer.appendChild(box);
+  }
+  box.id = "hasilAnalisisKitab";
+
+  const selNow = (window.getSelection ? window.getSelection().toString().trim() : "") || window.__mzLastReaderSelection || "";
+  if (selNow) window.kataAnalisisAktif = selNow;
+
+  if (!window.kataAnalisisAktif) {
+    box.innerHTML = "<p style='color:var(--pk-accent);font-weight:700;margin-top:8px;'>Blok kalimat atau kata Arab di dalam kitab terlebih dahulu, lalu tekan tombol analisis.</p>";
+    drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+
   if (typeof window.jalankanAnalisisKataKitab === "function") {
     window.jalankanAnalisisKataKitab(jenis);
   }
-  if (drawer) drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 window.mzRailAnalisisCepat = mzRailAnalisisCepat;
 
@@ -56,6 +85,11 @@ function mzTambahCatatanNaskah() {
           <option value="Ralat / Koreksi Teks">Ralat / Koreksi Teks</option>
           <option value="Catatan Kaki">Catatan Kaki</option>
         </select>
+        <input type="text" id="mzNaskahCetakan" class="mz-exp-modal-input" placeholder="Cetakan / Penerbit (mis. Darul Fikr, DKI Beirut)...">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input type="text" id="mzNaskahTahun" class="mz-exp-modal-input" placeholder="Tahun cetak...">
+          <input type="text" id="mzNaskahHal" class="mz-exp-modal-input" placeholder="Juz / Halaman...">
+        </div>
         <textarea id="mzNaskahQuote" dir="rtl" class="mz-exp-modal-input" rows="2" placeholder="Kutipan teks Arab yang berbeda (opsional)...">${escapeHTML(selText)}</textarea>
         <textarea id="mzNaskahBody" class="mz-exp-modal-input" rows="3" placeholder="Tulis versi naskah lain, komentar, atau referensi..."></textarea>
       </div>
@@ -70,10 +104,16 @@ function mzTambahCatatanNaskah() {
       try { localStorage.setItem(MZ_NUSKHAH_AUTHOR_KEY, author); } catch (_) {}
       const all = mzLoadJson(MZ_NUSKHAH_KEY, {});
       if (!Array.isArray(all[pageKey])) all[pageKey] = [];
+      const cetakan = (document.getElementById("mzNaskahCetakan")?.value || "").trim();
+      const tahun = (document.getElementById("mzNaskahTahun")?.value || "").trim();
+      const hal = (document.getElementById("mzNaskahHal")?.value || "").trim();
       all[pageKey].unshift({
         id: "N_" + Date.now(),
         author: author,
         jenis: jenis,
+        cetakan: cetakan,
+        tahun: tahun,
+        hal: hal,
         quote: quote,
         body: body,
         waktu: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -152,6 +192,7 @@ function mzBukaPanelCatatanNaskah() {
               <small>${escapeHTML(n.waktu || "")}</small>
               <button type="button" class="mz-naskah-del" onclick="mzHapusCatatanNaskah('${escapeHTML(n.id)}')" title="Hapus">🗑</button>
             </div>
+            ${(n.cetakan || n.tahun || n.hal) ? `<div class="mz-naskah-ref">📚 ${escapeHTML([n.cetakan, n.tahun ? "Th. " + n.tahun : "", n.hal ? "Hal. " + n.hal : ""].filter(Boolean).join(" · "))}</div>` : ""}
             ${n.quote ? `<div class="mz-naskah-quote" dir="rtl">${escapeHTML(n.quote)}</div>` : ""}
             <div class="mz-naskah-body">${escapeHTML(n.body || "")}</div>
           </div>
@@ -1271,9 +1312,16 @@ function bukaFiturKitab(jenis) {
 
       <div class="mz-reader-body">
         <aside class="mz-reader-rail mz-reader-rail-left" aria-label="Navigasi dan Editor Kitab">
-          <button type="button" class="mz-rail-btn is-primary is-full" onclick="tutupRuangBacaKitab()">
-            <span>←</span><span>Kembali</span>
-          </button>
+          <div class="mz-rail-sticky-top">
+            <div class="mz-rail-grid2">
+              <button type="button" class="mz-rail-btn is-primary" onclick="tutupRuangBacaKitab()">
+                <span>←</span><span>Kembali</span>
+              </button>
+              <button type="button" class="mz-rail-btn is-primary" onclick="window.pkAiHubToggle && window.pkAiHubToggle()">
+                <span>✦</span><span>AI Hub</span>
+              </button>
+            </div>
+          </div>
 
           <div class="mz-rail-label">HALAMAN</div>
           <div class="mz-rail-page-pill" id="mzRailPageIndicator">HAL. 1 / —</div>
@@ -1313,12 +1361,7 @@ function bukaFiturKitab(jenis) {
             <button type="button" class="mz-rail-btn" onclick="toggleMenuEditorKitab('sisipkan')">
               <span>⊕</span><span>Sisipkan</span>
             </button>
-            <button type="button" class="mz-rail-btn" onclick="pinHalamanKitabOffline()">
-              <span>📌</span><span>Pin</span>
-            </button>
-            <button type="button" class="mz-rail-btn" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||'Halaman Kitab', (document.getElementById('isiHalamanArab')||{}).innerHTML||'')">
-              <span>📄</span><span>PDF</span>
-            </button>
+
           </div>
           <div class="mz-rail-divider"></div>
           <div class="mz-rail-label">NUSKHAH &amp; KOMENTAR</div>
@@ -1331,9 +1374,6 @@ function bukaFiturKitab(jenis) {
             </button>
           </div>
           <div class="mz-rail-divider"></div>
-          <button type="button" class="mz-rail-btn is-primary is-full" onclick="window.pkAiHubToggle && window.pkAiHubToggle()">
-            <span>✦</span><span>AI Hub</span>
-          </button>
           <div class="mz-rail-label">ANALISIS AI</div>
           <div class="mz-rail-grid2">
             <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('terjemah')">
@@ -1358,9 +1398,14 @@ function bukaFiturKitab(jenis) {
               <span>📖</span><span>+ Draf</span>
             </button>
           </div>
-          <button type="button" class="mz-rail-btn is-full" onclick="simpanBookmarkCatatanKitab()">
-            <span>🔖</span><span>Bookmark &amp; Ta'liq</span>
-          </button>
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn" onclick="pinHalamanKitabOffline()">
+              <span>📌</span><span>Pin</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="simpanBookmarkCatatanKitab()">
+              <span>🔖</span><span>Ta'liq</span>
+            </button>
+          </div>
           <div id="mzRailRibbonSlot" class="mz-rail-ribbon-slot"></div>
         </aside>
 
@@ -3146,7 +3191,45 @@ function terapkanUkuranHurufManual(ukuran) {
   const angka = Math.min(72, Math.max(10, Number(ukuran) || 23));
   terapkanSpanGayaKitab("fontSize", angka + "px");
 }
-function terapkanWarnaTeksKitab(warna) { terapkanSpanGayaKitab("color", warna); }
+function terapkanWarnaTeksKitab(warna) {
+  const isi = document.getElementById("isiHalamanArab");
+  if (!isi || !window.modeEditorKitabAktif) { alert("Aktifkan Editor terlebih dahulu."); return; }
+  pulihkanSeleksiKitab();
+  const sel = window.getSelection ? window.getSelection() : null;
+  const selText = sel ? sel.toString() : "";
+
+  try {
+    document.execCommand("styleWithCSS", false, true);
+    document.execCommand("foreColor", false, warna);
+  } catch (_) {}
+
+  // Override warna span bersarang di dalam seleksi (memperbaiki kasus Bismillah merah sulit diubah hitam)
+  if (sel && sel.rangeCount > 0) {
+    const range = sel.getRangeAt(0);
+    const parent = range.commonAncestorContainer.nodeType === 1
+      ? range.commonAncestorContainer
+      : range.commonAncestorContainer.parentElement;
+    if (parent && isi.contains(parent)) {
+      const hex = String(warna || "").toLowerCase();
+      const isRed = /#a00000|#b91c1c|#dc2626|#ef4444|#ff0000|#8b0000|red/.test(hex);
+      const isMatanText = isRed && /\(.*\)|\(.*\)/.test(selText || parent.textContent || "");
+      parent.querySelectorAll("span").forEach(function(sp) {
+        if (sel.containsNode(sp, true)) {
+          sp.style.color = warna;
+          if (isMatanText) sp.setAttribute("data-matan", "1");
+          else sp.removeAttribute("data-matan");
+        }
+      });
+      if (parent.tagName === "SPAN") {
+        parent.style.color = warna;
+        if (isMatanText) parent.setAttribute("data-matan", "1");
+        else parent.removeAttribute("data-matan");
+      }
+    }
+  }
+  catatRiwayatUndoKitab();
+  jadwalkanSimpanDokumenKitab();
+}
 
 
 function terapkanGayaTeksKitab(jenis) {
