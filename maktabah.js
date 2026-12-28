@@ -32,9 +32,41 @@ function mzRailAnalisisCepat(jenis) {
     return;
   }
 
-  if (typeof window.jalankanAnalisisKataKitab === "function") {
-    window.jalankanAnalisisKataKitab(jenis);
-  }
+  const promptMap = {
+    terjemah: "Terjemahkan teks Arab berikut ke bahasa Indonesia yang jelas, rapi, dan sesuai makna kitab turats:\n\n" + window.kataAnalisisAktif,
+    nahwu: "Uraikan analisis Nahwu (i'rab) dan Shorof (shighat, wazan, bina', akar kata) untuk teks Arab berikut secara ringkas dan jelas:\n\n" + window.kataAnalisisAktif,
+    kamus: "Jelaskan arti Mu'jam / Kamus (akar kata, makna bahasa & istilah fiqh/turats) untuk teks Arab berikut:\n\n" + window.kataAnalisisAktif,
+    syarah: "Berikan Syarah / penjelasan maksud ibarah kitab berikut dalam bahasa Indonesia yang mudah dipahami:\n\n" + window.kataAnalisisAktif
+  };
+  box.innerHTML = "<p style='color:var(--pk-accent);font-weight:700;margin-top:8px;'>⏳ AI sedang menganalisis (" + escapeHTML(jenis) + ")...</p>";
+  const workerUrl = (window.MZ_API_BRIDGE && window.MZ_API_BRIDGE.WORKER_URL) || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+  fetch(workerUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action: "diskusiLanjutanIlmiah",
+      args: [promptMap[jenis] || promptMap.terjemah, [], "turats", "gemini"]
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    const resObj = (data && "result" in data) ? data.result : data;
+    const teksJwb = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text));
+    if (teksJwb) {
+      box.innerHTML = "<div class='markdown-output' style='margin-top:8px;line-height:1.65;'>" + (typeof renderMarkdown === "function" ? renderMarkdown(teksJwb) : escapeHTML(teksJwb)) + "</div>";
+    } else if (typeof window.jalankanAnalisisKataKitab === "function") {
+      window.jalankanAnalisisKataKitab(jenis);
+    } else {
+      box.innerHTML = "<p style='color:var(--pk-accent);margin-top:8px;'>Tidak ada jawaban dari server AI.</p>";
+    }
+  })
+  .catch(function() {
+    if (typeof window.jalankanAnalisisKataKitab === "function") {
+      window.jalankanAnalisisKataKitab(jenis);
+    } else {
+      box.innerHTML = "<p style='color:#c0392b;margin-top:8px;'>Gagal terhubung ke layanan AI.</p>";
+    }
+  });
   drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 window.mzRailAnalisisCepat = mzRailAnalisisCepat;
@@ -259,6 +291,49 @@ window.addEventListener("resize", function() {
   mzDockAiHubToReaderRail();
 });
 
+
+function mzIsColorRed(colorStr) {
+  const c = String(colorStr || "").toLowerCase().trim();
+  if (!c) return false;
+  if (c.includes("red") || c.includes("#a00000") || c.includes("#8b0000") || c.includes("#b91c1c") || c.includes("#dc2626") || c.includes("#ff0000")) return true;
+  const m = c.match(/rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (m) return Number(m[1]) >= 130 && Number(m[2]) <= 80 && Number(m[3]) <= 80;
+  return false;
+}
+
+function mzRefreshKotakMatan() {
+  const isi = document.getElementById("isiHalamanArab");
+  const kotak = document.querySelector(".mz-kotak-matan, [data-mz-kotak-matan]");
+  const pemisah = document.querySelector(".mz-garis-pemisah-matan");
+  if (!isi) return;
+
+  // Kumpulkan hanya teks berwarna merah yang berada di dalam tanda kurung (...)
+  const kandidat = [];
+  isi.querySelectorAll("span, font, b, strong").forEach(function(el) {
+    const col = el.style.color || el.getAttribute("color") || "";
+    const txt = (el.textContent || "").trim();
+    if (!txt) return;
+    if (mzIsColorRed(col) && /\([^)]+\)/.test(txt)) {
+      kandidat.push(txt);
+    }
+  });
+
+  // Fallback jika tidak ada tanda kurung sama sekali: sembunyikan kotak matan agar Bismillah/Muqoddimah hitam tidak muncul
+  const targetBox = kotak || (pemisah && pemisah.previousElementSibling);
+  if (targetBox) {
+    if (!kandidat.length) {
+      targetBox.style.display = "none";
+      if (pemisah) pemisah.style.display = "none";
+    } else {
+      targetBox.style.display = "";
+      if (pemisah) pemisah.style.display = "";
+      const pMatan = targetBox.querySelector("p");
+      if (pMatan) pMatan.textContent = kandidat.join("  •  ");
+    }
+  }
+}
+window.mzRefreshKotakMatan = mzRefreshKotakMatan;
+
 function mzSyncTopEditorBtns() {
   const bSrc = document.getElementById("tombolEditorKitab");
   const sSrc = document.getElementById("tombolSimpanManualKitab");
@@ -278,6 +353,7 @@ function mzSyncTopEditorBtns() {
   if (typeof mzSyncLandscapeRibbonDock === "function") mzSyncLandscapeRibbonDock();
   if (typeof mzDockAiHubToReaderRail === "function") mzDockAiHubToReaderRail();
   if (typeof mzUpdateNuskhahBadge === "function") mzUpdateNuskhahBadge();
+  if (typeof mzRefreshKotakMatan === "function") mzRefreshKotakMatan();
   if (sSrc && sTop) sTop.style.display = sSrc.style.display;
   if (rSrc && rTop) rTop.style.display = rSrc.style.display;
 }
@@ -1313,6 +1389,7 @@ function bukaFiturKitab(jenis) {
       <div class="mz-reader-body">
         <aside class="mz-reader-rail mz-reader-rail-left" aria-label="Navigasi dan Editor Kitab">
           <div class="mz-rail-sticky-top">
+            <div class="mz-rail-kitab-title" id="mzRailKitabTitle" title="${judul}">${judul}</div>
             <div class="mz-rail-grid2">
               <button type="button" class="mz-rail-btn is-primary" onclick="tutupRuangBacaKitab()">
                 <span>←</span><span>Kembali</span>
@@ -3041,6 +3118,7 @@ function sisipkanShapeKitab(jenisShape) {
   const htmlShape = `<div class="mz-shape-box" style="width:100%;min-height:54px;">${mentahShape}${buatHtmlPeganganShape()}</div>`;
   pulihkanSeleksiKitab();
   document.execCommand("insertHTML", false, htmlShape + '<p class="mz-paragraf-kitab" dir="rtl" style="text-align:justify;margin-bottom:10px;"><br></p>');
+  if (typeof mzRefreshKotakMatan === "function") mzRefreshKotakMatan();
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
 }
@@ -3213,9 +3291,10 @@ function terapkanWarnaTeksKitab(warna) {
       const hex = String(warna || "").toLowerCase();
       const isRed = /#a00000|#b91c1c|#dc2626|#ef4444|#ff0000|#8b0000|red/.test(hex);
       const isMatanText = isRed && /\(.*\)|\(.*\)/.test(selText || parent.textContent || "");
-      parent.querySelectorAll("span").forEach(function(sp) {
+      parent.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
         if (sel.containsNode(sp, true)) {
-          sp.style.color = warna;
+          sp.style.setProperty("color", warna, "important");
+          if (sp.tagName === "FONT") sp.removeAttribute("color");
           if (isMatanText) sp.setAttribute("data-matan", "1");
           else sp.removeAttribute("data-matan");
         }
