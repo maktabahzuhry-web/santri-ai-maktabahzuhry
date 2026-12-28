@@ -3391,7 +3391,7 @@ body.in-subpage:not(.in-settings) #pageView {
     0 18px 42px rgba(0, 0, 0, 0.28) !important;
 }
 
-body.in-subpage:not(.in-settings) #btnPageBack {
+body.in-subpage:not(.in-settings):not(.in-maktabah) #btnPageBack {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -3518,7 +3518,7 @@ body.in-subpage:not(.in-settings) .mz-btn-3d-gold,
 body.in-subpage:not(.in-settings) .mz-btn-history,
 body.in-subpage:not(.in-settings) .mz-btn-nav-page,
 body.in-subpage:not(.in-settings) .mz-reader-back-btn,
-body.in-subpage:not(.in-settings) #pageContent button:not(.mz-menu-tab):not(.pk-jrv-tab):not(.pk-jrv-tool):not(.pk-chat-icon-btn):not(.pk-chat-acts button) {
+body.in-subpage:not(.in-settings):not(.in-maktabah) #pageContent button:not(.mz-menu-tab):not(.pk-jrv-tab):not(.pk-jrv-tool):not(.pk-chat-icon-btn):not(.pk-chat-acts button) {
   border-radius: 999px !important;
   padding: 8px 14px !important;
   font-size: 12px !important;
@@ -3715,7 +3715,7 @@ body.in-subpage #pageContent .mz-corner {
 }
 
 
-/* 27. MAKTABAH EXPLORER 3 PANEL TERKUNCI (v42) */
+/* 27. MAKTABAH EXPLORER 3 PANEL TERKUNCI & SAMPUL KITAB (v43) */
 html:has(body.in-maktabah),
 body.in-maktabah {
   height: 100dvh !important;
@@ -3726,8 +3726,13 @@ body.in-maktabah {
   overscroll-behavior: none !important;
 }
 body.in-maktabah .hero,
+body.in-subpage.in-maktabah #btnPageBack,
 body.in-maktabah #btnPageBack {
   display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 body.in-maktabah main {
   flex: 1 1 auto !important;
@@ -3781,10 +3786,10 @@ body.in-maktabah footer {
   justify-content: space-between !important;
   gap: 10px !important;
   padding: 7px 12px !important;
-  border-radius: 14px !important;
+  border-radius: 13px !important;
   border: 1px solid var(--pk-border-strong) !important;
   background: var(--pk-surface-2) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 10px rgba(0, 0, 0, 0.1) !important;
 }
 .mz-exp-title-group {
   display: flex !important;
@@ -3794,13 +3799,13 @@ body.in-maktabah footer {
 }
 .mz-exp-badge {
   flex-shrink: 0 !important;
-  padding: 4px 10px !important;
+  padding: 3px 9px !important;
   border-radius: 999px !important;
   font-size: 10px !important;
   font-weight: 800 !important;
   letter-spacing: 0.08em !important;
   border: 1px solid var(--pk-border-strong) !important;
-  background: color-mix(in srgb, var(--pk-accent) 16%, transparent) !important;
+  background: color-mix(in srgb, var(--pk-accent) 14%, transparent) !important;
   color: var(--pk-accent) !important;
 }
 .mz-exp-title-group h2 {
@@ -3839,15 +3844,14 @@ body.in-maktabah footer {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
 }
 
-/* Command bar ala Windows 11 File Explorer di bawah judul */
+/* Command bar Explorer seragam & rata (bukan tombol coklat besar) */
 .mz-exp-cmdbar {
   flex-shrink: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  flex-wrap: nowrap !important;
   gap: 8px !important;
-  padding: 6px 10px !important;
+  padding: 5px 10px !important;
   border-radius: 12px !important;
   border: 1px solid var(--pk-border) !important;
   background: var(--pk-surface-2) !important;
@@ -3856,35 +3860,53 @@ body.in-maktabah footer {
 .mz-exp-cmds {
   display: flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 3px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+.mz-exp-cmds::-webkit-scrollbar { display: none !important; }
+.mz-exp-cmd-sep {
+  width: 1px !important;
+  height: 20px !important;
+  margin: 0 4px !important;
+  background: var(--pk-border-strong) !important;
+  opacity: 0.45 !important;
   flex-shrink: 0 !important;
 }
-body.in-maktabah #pageContent .mz-exp-cmd {
+.mz-exp-cmd {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  justify-content: center !important;
+  gap: 5px !important;
   height: 34px !important;
-  padding: 0 11px !important;
-  border-radius: 9px !important;
-  border: 1px solid var(--pk-border) !important;
-  background: color-mix(in srgb, var(--pk-surface) 88%, var(--pk-accent) 6%) !important;
+  min-width: 66px !important;
+  padding: 0 9px !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
   color: var(--pk-ink) !important;
   font-size: 11.5px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   box-shadow: none !important;
   cursor: pointer !important;
   white-space: nowrap !important;
-  transition: background 0.14s ease, border-color 0.14s ease !important;
+  flex-shrink: 0 !important;
+  transition: background 0.12s ease, border-color 0.12s ease !important;
 }
-body.in-maktabah #pageContent .mz-exp-cmd:hover {
-  border-color: var(--pk-accent) !important;
-  background: color-mix(in srgb, var(--pk-accent) 16%, var(--pk-surface)) !important;
+.mz-exp-cmd:hover {
+  background: color-mix(in srgb, var(--pk-accent) 13%, transparent) !important;
+  border-color: color-mix(in srgb, var(--pk-accent) 30%, transparent) !important;
 }
-body.in-maktabah #pageContent .mz-exp-cmd.is-muted {
-  opacity: 0.62 !important;
+.mz-exp-cmd.is-muted {
+  opacity: 0.48 !important;
 }
 .mz-exp-cmd-ico {
-  font-size: 14px !important;
+  font-size: 15px !important;
+  width: 18px !important;
+  height: 18px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   line-height: 1 !important;
 }
 .mz-exp-crumb-wrap {
@@ -3896,6 +3918,7 @@ body.in-maktabah #pageContent .mz-exp-cmd.is-muted {
   color: var(--pk-ink-2) !important;
   overflow: hidden !important;
   white-space: nowrap !important;
+  flex-shrink: 1 !important;
 }
 .mz-exp-crumb-wrap strong {
   color: var(--pk-accent) !important;
@@ -3903,7 +3926,7 @@ body.in-maktabah #pageContent .mz-exp-cmd.is-muted {
 .mz-exp-crumb-book {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  max-width: 190px !important;
+  max-width: 180px !important;
 }
 
 /* Grid 3 Panel Explorer */
@@ -3911,7 +3934,7 @@ body.in-maktabah #pageContent .mz-exp-cmd.is-muted {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   display: grid !important;
-  grid-template-columns: 205px minmax(220px, 0.92fr) minmax(300px, 1.38fr) !important;
+  grid-template-columns: 215px minmax(230px, 0.95fr) minmax(300px, 1.35fr) !important;
   gap: 8px !important;
   overflow: hidden !important;
 }
@@ -3924,7 +3947,7 @@ body.in-maktabah #pageContent .mz-exp-cmd.is-muted {
   border: 1px solid var(--pk-border) !important;
   background: var(--pk-surface-2) !important;
   overflow: hidden !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06) !important;
 }
 .mz-exp-pane-head {
   flex-shrink: 0 !important;
@@ -3934,7 +3957,7 @@ body.in-maktabah #pageContent .mz-exp-cmd.is-muted {
   letter-spacing: 0.07em !important;
   color: var(--pk-ink-2) !important;
   border-bottom: 1px solid var(--pk-border) !important;
-  background: color-mix(in srgb, var(--pk-surface) 65%, transparent) !important;
+  background: color-mix(in srgb, var(--pk-surface) 60%, transparent) !important;
 }
 .mz-exp-nav-scroll,
 .mz-exp-list-scroll,
@@ -3948,60 +3971,86 @@ body.in-maktabah #pageContent .mz-exp-cmd.is-muted {
   padding: 6px !important;
 }
 
-/* Pane Kiri: Folder Tree */
-.mz-exp-nav-group-label {
+/* Header grup folder + tombol + tambah folder */
+.mz-exp-nav-group-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 4px 6px 3px 8px !important;
   font-size: 9.5px !important;
   font-weight: 800 !important;
   letter-spacing: 0.08em !important;
   color: var(--pk-ink-2) !important;
-  opacity: 0.78 !important;
-  padding: 6px 8px 3px !important;
+  opacity: 0.85 !important;
 }
-body.in-maktabah #pageContent .mz-exp-nav-item {
+.mz-exp-add-folder-btn {
+  width: 20px !important;
+  height: 20px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: transparent !important;
+  color: var(--pk-accent) !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+.mz-exp-add-folder-btn:hover {
+  background: color-mix(in srgb, var(--pk-accent) 16%, transparent) !important;
+}
+
+/* Pane Kiri: Tampilan Folder Murni (BUKAN tombol pill) */
+.mz-exp-nav-item {
   width: 100% !important;
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 7px 8px !important;
-  margin-bottom: 2px !important;
-  border-radius: 8px !important;
+  padding: 6px 8px !important;
+  margin-bottom: 1px !important;
+  border-radius: 7px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
   color: var(--pk-ink) !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
   text-align: left !important;
   box-shadow: none !important;
   cursor: pointer !important;
+  user-select: none !important;
 }
-body.in-maktabah #pageContent .mz-exp-nav-item:hover {
+.mz-exp-nav-item:hover {
   background: color-mix(in srgb, var(--pk-accent) 10%, transparent) !important;
 }
-body.in-maktabah #pageContent .mz-exp-nav-item.active {
-  background: color-mix(in srgb, var(--pk-accent) 18%, transparent) !important;
-  border-color: color-mix(in srgb, var(--pk-accent) 42%, transparent) !important;
+.mz-exp-nav-item.active {
+  background: color-mix(in srgb, var(--pk-accent) 15%, transparent) !important;
   color: var(--pk-accent) !important;
+  font-weight: 700 !important;
   box-shadow: inset 3px 0 0 var(--pk-accent) !important;
 }
 .mz-exp-folder-ico {
   position: relative !important;
   flex-shrink: 0 !important;
-  width: 20px !important;
-  height: 14px !important;
-  margin-top: 3px !important;
+  width: 22px !important;
+  height: 15px !important;
+  margin-top: 2px !important;
   border-radius: 2px 4px 4px 4px !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 92%, #fff), var(--pk-accent)) !important;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 88%, #fff), var(--pk-accent)) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16) !important;
 }
 .mz-exp-folder-ico::before {
   content: "" !important;
   position: absolute !important;
   top: -3px !important;
   left: 0 !important;
-  width: 9px !important;
+  width: 10px !important;
   height: 4px !important;
   border-radius: 2px 2px 0 0 !important;
-  background: color-mix(in srgb, var(--pk-accent) 78%, #000) !important;
+  background: color-mix(in srgb, var(--pk-accent) 76%, #000) !important;
 }
 .mz-exp-folder-all::after {
   content: "★" !important;
@@ -4022,42 +4071,65 @@ body.in-maktabah #pageContent .mz-exp-nav-item.active {
 }
 .mz-exp-nav-badge {
   flex-shrink: 0 !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  padding: 1px 6px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--pk-accent) 12%, transparent) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
   color: var(--pk-ink-2) !important;
+  opacity: 0.78 !important;
 }
 
-/* Pane Tengah: Daftar Kitab */
-body.in-maktabah #pageContent .mz-exp-file-row {
+/* Pane Tengah: Tampilan File Kitab Murni (BUKAN tombol pill) */
+.mz-exp-file-row {
   width: 100% !important;
   display: flex !important;
   align-items: center !important;
-  gap: 9px !important;
-  padding: 8px 10px !important;
-  margin-bottom: 4px !important;
-  border-radius: 10px !important;
+  gap: 10px !important;
+  padding: 7px 10px !important;
+  margin-bottom: 2px !important;
+  border-radius: 8px !important;
   border: 1px solid transparent !important;
-  background: color-mix(in srgb, var(--pk-surface) 55%, transparent) !important;
+  background: transparent !important;
   color: var(--pk-ink) !important;
   text-align: left !important;
   box-shadow: none !important;
   cursor: pointer !important;
+  user-select: none !important;
 }
-body.in-maktabah #pageContent .mz-exp-file-row:hover {
-  border-color: color-mix(in srgb, var(--pk-accent) 45%, transparent) !important;
-  background: color-mix(in srgb, var(--pk-accent) 10%, var(--pk-surface)) !important;
+.mz-exp-file-row:hover {
+  background: color-mix(in srgb, var(--pk-accent) 9%, transparent) !important;
 }
-body.in-maktabah #pageContent .mz-exp-file-row.active {
-  border-color: var(--pk-accent) !important;
-  background: color-mix(in srgb, var(--pk-accent) 16%, var(--pk-surface)) !important;
+.mz-exp-file-row.active {
+  background: color-mix(in srgb, var(--pk-accent) 16%, transparent) !important;
+  border-color: color-mix(in srgb, var(--pk-accent) 40%, transparent) !important;
 }
-.mz-exp-file-ico {
+/* Ikon dokumen file CSS murni */
+.mz-exp-file-doc {
+  position: relative !important;
   flex-shrink: 0 !important;
-  font-size: 20px !important;
-  line-height: 1 !important;
+  width: 22px !important;
+  height: 28px !important;
+  border-radius: 3px 6px 3px 3px !important;
+  border: 1.5px solid var(--pk-accent) !important;
+  background: var(--pk-surface) !important;
+}
+.mz-exp-file-doc::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  width: 7px !important;
+  height: 7px !important;
+  background: color-mix(in srgb, var(--pk-accent) 45%, var(--pk-surface)) !important;
+  border-bottom-left-radius: 2px !important;
+}
+.mz-exp-file-doc::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 4px !important;
+  right: 4px !important;
+  top: 11px !important;
+  height: 2px !important;
+  background: var(--pk-accent) !important;
+  box-shadow: 0 5px 0 var(--pk-accent), 0 10px 0 color-mix(in srgb, var(--pk-accent) 55%, transparent) !important;
 }
 .mz-exp-file-meta {
   display: flex !important;
@@ -4067,7 +4139,7 @@ body.in-maktabah #pageContent .mz-exp-file-row.active {
 }
 .mz-exp-file-meta strong {
   font-size: 12.5px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   color: var(--pk-ink) !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -4081,7 +4153,7 @@ body.in-maktabah #pageContent .mz-exp-file-row.active {
   white-space: nowrap !important;
 }
 
-/* Pane Kanan: Preview Details */
+/* Pane Kanan: Sampul Kitab Premium + Upload PNG/SVG */
 .mz-exp-empty,
 .mz-exp-empty-preview {
   display: flex !important;
@@ -4095,80 +4167,134 @@ body.in-maktabah #pageContent .mz-exp-file-row.active {
   color: var(--pk-ink-2) !important;
   height: 100% !important;
 }
-.mz-exp-empty-ico {
-  font-size: 32px !important;
-  opacity: 0.85 !important;
-}
-.mz-exp-empty-preview strong {
-  font-size: 13.5px !important;
-  color: var(--pk-ink) !important;
-}
+.mz-exp-empty-ico { font-size: 32px !important; opacity: 0.85 !important; }
+.mz-exp-empty-preview strong { font-size: 13.5px !important; color: var(--pk-ink) !important; }
+
 .mz-exp-preview-card {
   display: flex !important;
   flex-direction: column !important;
-  gap: 12px !important;
-  padding: 8px !important;
-}
-.mz-exp-preview-hero {
-  display: flex !important;
   align-items: center !important;
   gap: 12px !important;
-  padding: 12px !important;
-  border-radius: 12px !important;
-  border: 1px solid var(--pk-border) !important;
-  background: color-mix(in srgb, var(--pk-surface) 72%, transparent) !important;
+  padding: 10px 8px !important;
 }
-.mz-exp-preview-bigico {
-  font-size: 40px !important;
-  line-height: 1 !important;
-  flex-shrink: 0 !important;
+.mz-exp-cover-stage {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 9px !important;
+  width: 100% !important;
 }
-.mz-exp-preview-heading h3 {
-  margin: 0 0 4px !important;
-  font-size: 15px !important;
-  line-height: 1.25 !important;
+.mz-exp-cover-frame {
+  width: min(210px, 78%) !important;
+  aspect-ratio: 3 / 4.1 !important;
+  border-radius: 6px 14px 14px 6px !important;
+  overflow: hidden !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  box-shadow:
+    inset 6px 0 12px rgba(0, 0, 0, 0.22),
+    -4px 0 0 color-mix(in srgb, var(--pk-accent) 45%, #000),
+    0 14px 28px rgba(0, 0, 0, 0.22) !important;
+}
+.mz-exp-cover-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+.mz-exp-cover-default {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 18px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 8px !important;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--pk-accent) 82%, #000) 0%, color-mix(in srgb, var(--pk-accent) 45%, #000) 100%) !important;
+  color: #fff6e0 !important;
+  border: 4px double rgba(255, 232, 179, 0.55) !important;
+  box-sizing: border-box !important;
+}
+.mz-exp-cover-orn {
+  font-size: 9.5px !important;
+  letter-spacing: 0.14em !important;
+  opacity: 0.85 !important;
+}
+.mz-exp-cover-title {
+  font-family: "Cinzel", serif !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+}
+.mz-exp-cover-line {
+  width: 48px !important;
+  height: 1.5px !important;
+  background: rgba(255, 232, 179, 0.7) !important;
+}
+.mz-exp-cover-author {
+  font-size: 10.5px !important;
+  line-height: 1.35 !important;
+  opacity: 0.9 !important;
+}
+.mz-exp-cover-footer {
+  margin-top: auto !important;
+  font-size: 9px !important;
+  letter-spacing: 0.12em !important;
+  opacity: 0.7 !important;
+}
+.mz-exp-cover-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+}
+.mz-exp-cover-upload-btn,
+.mz-exp-cover-reset-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
   color: var(--pk-ink) !important;
-}
-.mz-exp-preview-tag {
-  display: inline-block !important;
   font-size: 11px !important;
   font-weight: 700 !important;
-  padding: 2px 9px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--pk-accent) 16%, transparent) !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+.mz-exp-cover-upload-btn:hover,
+.mz-exp-cover-reset-btn:hover {
+  border-color: var(--pk-accent) !important;
   color: var(--pk-accent) !important;
 }
 .mz-exp-meta-grid {
+  width: 100% !important;
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 8px !important;
+  gap: 6px !important;
 }
 .mz-exp-meta-item {
-  padding: 8px 10px !important;
-  border-radius: 10px !important;
+  padding: 7px 10px !important;
+  border-radius: 9px !important;
   border: 1px solid var(--pk-border) !important;
-  background: color-mix(in srgb, var(--pk-surface) 58%, transparent) !important;
+  background: color-mix(in srgb, var(--pk-surface) 55%, transparent) !important;
 }
 .mz-exp-meta-item small {
   display: block !important;
-  font-size: 10px !important;
+  font-size: 9.5px !important;
   text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
   color: var(--pk-ink-2) !important;
-  margin-bottom: 2px !important;
+  margin-bottom: 1px !important;
 }
 .mz-exp-meta-item strong {
-  font-size: 12.5px !important;
+  font-size: 12px !important;
   color: var(--pk-ink) !important;
   word-break: break-word !important;
-}
-.mz-exp-preview-hint {
-  font-size: 11.5px !important;
-  line-height: 1.4 !important;
-  color: var(--pk-ink-2) !important;
-  padding: 8px 10px !important;
-  border-radius: 10px !important;
-  border: 1px dashed var(--pk-border-strong) !important;
 }
 .mz-exp-subbar {
   display: flex !important;
@@ -4178,26 +4304,39 @@ body.in-maktabah #pageContent .mz-exp-file-row.active {
   font-size: 12.5px !important;
   color: var(--pk-ink) !important;
 }
-body.in-maktabah #daftarKitab .agent-card {
-  margin-top: 8px !important;
-  padding: 12px !important;
+.mz-exp-toast {
+  position: fixed !important;
+  bottom: 24px !important;
+  left: 50% !important;
+  transform: translateX(-50%) translateY(16px) !important;
+  padding: 8px 16px !important;
+  border-radius: 999px !important;
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  z-index: 99999 !important;
+  transition: opacity 0.2s ease, transform 0.2s ease !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28) !important;
+}
+.mz-exp-toast.show {
+  opacity: 1 !important;
+  transform: translateX(-50%) translateY(0) !important;
 }
 
-/* Tablet Portrait (640px - 959px): 3 panel tetap terlihat terkunci */
+/* Tablet Portrait (640px - 959px) */
 @media (max-width: 959px) and (min-width: 640px) {
   .mz-exp-grid {
-    grid-template-columns: 168px 1fr !important;
-    grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.15fr) !important;
+    grid-template-columns: 175px 1fr !important;
+    grid-template-rows: minmax(0, 0.72fr) minmax(0, 1.28fr) !important;
   }
-  .mz-exp-nav {
-    grid-row: 1 / 3 !important;
-  }
-  .mz-exp-crumb-wrap {
-    display: none !important;
-  }
+  .mz-exp-nav { grid-row: 1 / 3 !important; }
+  .mz-exp-crumb-wrap { display: none !important; }
 }
 
-/* Mode HP (<= 639px): tetap terkunci 100dvh tanpa geser halaman */
+/* Mode HP (<= 639px) */
 @media (max-width: 639px) {
   body.in-maktabah #pageView {
     width: calc(100% - 10px) !important;
@@ -4207,34 +4346,21 @@ body.in-maktabah #daftarKitab .agent-card {
   }
   .mz-exp-badge,
   .mz-exp-title-group p,
-  .mz-exp-crumb-wrap {
-    display: none !important;
-  }
-  .mz-exp-cmdbar {
-    padding: 5px !important;
-  }
-  .mz-exp-cmds {
-    width: 100% !important;
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 4px !important;
-  }
-  body.in-maktabah #pageContent .mz-exp-cmd {
-    justify-content: center !important;
-    padding: 0 4px !important;
+  .mz-exp-crumb-wrap { display: none !important; }
+  .mz-exp-cmd {
+    min-width: 52px !important;
+    padding: 0 6px !important;
     font-size: 10px !important;
     gap: 3px !important;
     height: 32px !important;
   }
   .mz-exp-grid {
     grid-template-columns: 1fr !important;
-    grid-template-rows: auto minmax(0, 0.8fr) minmax(0, 1.2fr) !important;
+    grid-template-rows: auto minmax(0, 0.72fr) minmax(0, 1.28fr) !important;
     gap: 6px !important;
   }
   .mz-exp-nav .mz-exp-pane-head,
-  .mz-exp-nav-group-label {
-    display: none !important;
-  }
+  .mz-exp-nav-group-head { display: none !important; }
   .mz-exp-nav-scroll {
     display: flex !important;
     flex-direction: row !important;
@@ -4243,7 +4369,7 @@ body.in-maktabah #daftarKitab .agent-card {
     overflow-y: hidden !important;
     padding: 5px !important;
   }
-  body.in-maktabah #pageContent .mz-exp-nav-item {
+  .mz-exp-nav-item {
     width: auto !important;
     flex-shrink: 0 !important;
     margin: 0 !important;
@@ -4251,7 +4377,8 @@ body.in-maktabah #daftarKitab .agent-card {
     font-size: 11px !important;
     gap: 5px !important;
   }
-  .mz-exp-meta-grid {
-    grid-template-columns: 1fr !important;
+  .mz-exp-cover-frame {
+    width: min(145px, 60%) !important;
   }
+  .mz-exp-meta-grid { grid-template-columns: 1fr !important; }
 }
