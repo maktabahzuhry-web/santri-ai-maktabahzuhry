@@ -20,6 +20,164 @@ function mzRailBukaKamus() {
 window.mzRailBukaKamus = mzRailBukaKamus;
 
 
+
+const MZ_NUSKHAH_KEY = "mzai_nuskhah_notes_v1";
+const MZ_NUSKHAH_AUTHOR_KEY = "mzai_nuskhah_author_v1";
+
+function mzGetCurrentNuskhahPageKey() {
+  const kid = String(window.idKitabHalamanAktif || (kitabTerpilih && kitabTerpilih.ID_KITAB) || "kitab");
+  const idx = (typeof window.indexHalamanAktif === "number" ? window.indexHalamanAktif : 0) + 1;
+  return kid + "::hal_" + idx;
+}
+
+function mzUpdateNuskhahBadge() {
+  const el = document.getElementById("mzNaskahCount");
+  if (!el) return;
+  const all = mzLoadJson(MZ_NUSKHAH_KEY, {});
+  const list = all[mzGetCurrentNuskhahPageKey()] || [];
+  el.textContent = String(list.length);
+}
+window.mzUpdateNuskhahBadge = mzUpdateNuskhahBadge;
+
+function mzTambahCatatanNaskah() {
+  let selText = "";
+  try { selText = String(window.getSelection ? window.getSelection() : "").trim(); } catch (_) {}
+  const lastAuthor = (localStorage.getItem(MZ_NUSKHAH_AUTHOR_KEY) || "").trim();
+  const pageKey = mzGetCurrentNuskhahPageKey();
+
+  mzShowModal({
+    title: "Catatan Perbedaan Naskah / Komentar",
+    bodyHtml: `
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <input type="text" id="mzNaskahAuthor" class="mz-exp-modal-input" placeholder="Nama Anda / Kontributor..." value="${escapeHTML(lastAuthor)}">
+        <select id="mzNaskahType" class="mz-exp-modal-input">
+          <option value="Perbedaan Naskah (وفي نسخة)">Perbedaan Naskah (وفي نسخة)</option>
+          <option value="Komentar / Syarah">Komentar / Syarah</option>
+          <option value="Ralat / Koreksi Teks">Ralat / Koreksi Teks</option>
+          <option value="Catatan Kaki">Catatan Kaki</option>
+        </select>
+        <textarea id="mzNaskahQuote" dir="rtl" class="mz-exp-modal-input" rows="2" placeholder="Kutipan teks Arab yang berbeda (opsional)...">${escapeHTML(selText)}</textarea>
+        <textarea id="mzNaskahBody" class="mz-exp-modal-input" rows="3" placeholder="Tulis versi naskah lain, komentar, atau referensi..."></textarea>
+      </div>
+    `,
+    okText: "Simpan Catatan",
+    onOk: function() {
+      const author = (document.getElementById("mzNaskahAuthor")?.value || "").trim() || "Santri";
+      const jenis = (document.getElementById("mzNaskahType")?.value || "Komentar / Syarah").trim();
+      const quote = (document.getElementById("mzNaskahQuote")?.value || "").trim();
+      const body = (document.getElementById("mzNaskahBody")?.value || "").trim();
+      if (!body) { mzShowToast("Isi catatan tidak boleh kosong."); return; }
+      try { localStorage.setItem(MZ_NUSKHAH_AUTHOR_KEY, author); } catch (_) {}
+      const all = mzLoadJson(MZ_NUSKHAH_KEY, {});
+      if (!Array.isArray(all[pageKey])) all[pageKey] = [];
+      all[pageKey].unshift({
+        id: "N_" + Date.now(),
+        author: author,
+        jenis: jenis,
+        quote: quote,
+        body: body,
+        waktu: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+      });
+      mzSaveJson(MZ_NUSKHAH_KEY, all);
+      mzCloseModal();
+      mzUpdateNuskhahBadge();
+      mzShowToast("Catatan naskah berhasil disimpan.");
+    }
+  });
+}
+window.mzTambahCatatanNaskah = mzTambahCatatanNaskah;
+
+function mzHapusCatatanNaskah(noteId) {
+  const pageKey = mzGetCurrentNuskhahPageKey();
+  const all = mzLoadJson(MZ_NUSKHAH_KEY, {});
+  if (!Array.isArray(all[pageKey])) return;
+  all[pageKey] = all[pageKey].filter(function(n) { return n.id !== noteId; });
+  mzSaveJson(MZ_NUSKHAH_KEY, all);
+  mzUpdateNuskhahBadge();
+  mzBukaPanelCatatanNaskah();
+}
+window.mzHapusCatatanNaskah = mzHapusCatatanNaskah;
+
+function mzEksporCatatanNaskah() {
+  const all = mzLoadJson(MZ_NUSKHAH_KEY, {});
+  const blob = new Blob([JSON.stringify(all, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "catatan-naskah-maktabah.json";
+  a.click();
+  setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+  mzShowToast("File catatan diekspor (JSON).");
+}
+window.mzEksporCatatanNaskah = mzEksporCatatanNaskah;
+
+function mzImporCatatanNaskah(inp) {
+  if (!inp || !inp.files || !inp.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = function() {
+    try {
+      const incoming = JSON.parse(String(reader.result || "{}"));
+      const current = mzLoadJson(MZ_NUSKHAH_KEY, {});
+      Object.keys(incoming).forEach(function(k) {
+        if (!Array.isArray(incoming[k])) return;
+        const curList = Array.isArray(current[k]) ? current[k] : [];
+        const existingIds = new Set(curList.map(function(x) { return x.id; }));
+        incoming[k].forEach(function(item) {
+          if (item && item.id && !existingIds.has(item.id)) curList.push(item);
+        });
+        current[k] = curList;
+      });
+      mzSaveJson(MZ_NUSKHAH_KEY, current);
+      mzUpdateNuskhahBadge();
+      mzBukaPanelCatatanNaskah();
+      mzShowToast("Catatan berhasil digabungkan!");
+    } catch (_) {
+      mzShowToast("Format file JSON tidak valid.");
+    }
+  };
+  reader.readAsText(inp.files[0]);
+}
+window.mzImporCatatanNaskah = mzImporCatatanNaskah;
+
+function mzBukaPanelCatatanNaskah() {
+  const pageKey = mzGetCurrentNuskhahPageKey();
+  const all = mzLoadJson(MZ_NUSKHAH_KEY, {});
+  const list = all[pageKey] || [];
+  const itemsHtml = list.length
+    ? list.map(function(n) {
+        return `
+          <div class="mz-naskah-item">
+            <div class="mz-naskah-meta">
+              <span class="mz-naskah-pill">${escapeHTML(n.jenis || "Catatan")}</span>
+              <strong>${escapeHTML(n.author || "Santri")}</strong>
+              <small>${escapeHTML(n.waktu || "")}</small>
+              <button type="button" class="mz-naskah-del" onclick="mzHapusCatatanNaskah('${escapeHTML(n.id)}')" title="Hapus">🗑</button>
+            </div>
+            ${n.quote ? `<div class="mz-naskah-quote" dir="rtl">${escapeHTML(n.quote)}</div>` : ""}
+            <div class="mz-naskah-body">${escapeHTML(n.body || "")}</div>
+          </div>
+        `;
+      }).join("")
+    : `<div class="mz-naskah-empty">Belum ada catatan perbedaan naskah atau komentar di halaman ini. Klik <b>+ Naskah</b> untuk menambahkan.</div>`;
+
+  mzShowModal({
+    title: "Catatan Naskah & Komentar (" + list.length + ")",
+    bodyHtml: `
+      <div class="mz-naskah-toolbar">
+        <button type="button" class="mz-exp-modal-btn is-cancel" onclick="mzEksporCatatanNaskah()">⬇ Ekspor JSON</button>
+        <label class="mz-exp-modal-btn is-cancel" style="display:inline-flex;align-items:center;cursor:pointer;">
+          ⬆ Impor JSON
+          <input type="file" accept=".json,application/json" style="display:none" onchange="mzImporCatatanNaskah(this)">
+        </label>
+      </div>
+      <div class="mz-naskah-list">${itemsHtml}</div>
+    `,
+    okText: "+ Tambah Catatan",
+    cancelText: "Tutup",
+    onOk: function() { mzTambahCatatanNaskah(); }
+  });
+}
+window.mzBukaPanelCatatanNaskah = mzBukaPanelCatatanNaskah;
+
 function mzSyncLandscapeRibbonDock() {
   const isLand = window.matchMedia && window.matchMedia("(min-width: 960px) and (orientation: landscape)").matches;
   const slot = document.getElementById("mzRailRibbonSlot");
@@ -78,6 +236,7 @@ function mzSyncTopEditorBtns() {
   if (indSrc && indRail) indRail.textContent = indSrc.textContent.trim();
   if (typeof mzSyncLandscapeRibbonDock === "function") mzSyncLandscapeRibbonDock();
   if (typeof mzDockAiHubToReaderRail === "function") mzDockAiHubToReaderRail();
+  if (typeof mzUpdateNuskhahBadge === "function") mzUpdateNuskhahBadge();
   if (sSrc && sTop) sTop.style.display = sSrc.style.display;
   if (rSrc && rTop) rTop.style.display = rSrc.style.display;
 }
@@ -1159,6 +1318,16 @@ function bukaFiturKitab(jenis) {
             </button>
             <button type="button" class="mz-rail-btn" onclick="MZEditorTools && MZEditorTools.eksporCetakPDF(window.judulKitabAktif||'Halaman Kitab', (document.getElementById('isiHalamanArab')||{}).innerHTML||'')">
               <span>📄</span><span>PDF</span>
+            </button>
+          </div>
+          <div class="mz-rail-divider"></div>
+          <div class="mz-rail-label">NUSKHAH &amp; KOMENTAR</div>
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn" onclick="mzTambahCatatanNaskah()" title="Tambah Catatan Perbedaan Naskah / Komentar">
+              <span>📝</span><span>+ Naskah</span>
+            </button>
+            <button type="button" class="mz-rail-btn" id="mzBtnLihatNaskah" onclick="mzBukaPanelCatatanNaskah()" title="Lihat Catatan & Komentar Halaman Ini">
+              <span>💬</span><span>Catatan <b id="mzNaskahCount">0</b></span>
             </button>
           </div>
           <div id="mzRailRibbonSlot" class="mz-rail-ribbon-slot"></div>
