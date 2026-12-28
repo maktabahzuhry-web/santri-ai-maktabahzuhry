@@ -3372,3 +3372,177 @@ footer {
   cursor: pointer !important;
   flex-shrink: 0 !important;
 }
+
+/* =====================================================================
+   25. TAMPILAN PREMIUM 3D ISI SUBHALAMAN (GAYA PENGATURAN v40)
+       - Berlaku saat Maktabah, Ibarah, Bahtsul Masail, Penelitian, & Arsip dibuka
+       - Menu utama (#homeView) TETAP utuh seperti semula
+   ===================================================================== */
+body.in-subpage:not(.in-settings) #pageView {
+  width: calc(100% - 20px) !important;
+  max-width: 1360px !important;
+  margin: 10px auto 16px !important;
+  padding: 14px 16px 18px !important;
+  border-radius: 20px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.25),
+    0 18px 42px rgba(0, 0, 0, 0.28) !important;
+}
+
+body.in-subpage:not(.in-settings) #btnPageBack {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 98px !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  margin: 0 0 12px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 18%, var(--pk-btn-bg)), var(--pk-btn-bg)) !important;
+  color: var(--pk-btn-text) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.35),
+    0 3px 0 color-mix(in srgb, var(--pk-accent) 38%, #000),
+    0 6px 14px rgba(0, 0, 0, 0.24) !important;
+  transition: transform 0.14s ease !important;
+}
+body.in-subpage:not(.in-settings) #btnPageBack:hover { transform: translateY(-1px) !important; }
+body.in-subpage:not(.in-settings) #btnPageBack:active { transform: translateY(1px) !important; }
+
+/* Header Subhalaman Ringkas & Rapi (seperti bilah judul Pengaturan) */
+body.in-subpage:not(.in-settings) .bahtsul-header {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  padding: 12px 16px !important;
+  margin: 0 0 14px !important;
+  border-radius: 15px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 8px 20px rgba(0, 0, 0, 0.18) !important;
+}
+body.in-subpage:not(.in-settings) .bahtsul-header h2,
+body.in-subpage:not(.in-settings) .bahtsul-header h3 {
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  margin: 0 0 4px !important;
+  color: var(--pk-accent) !important;
+}
+body.in-subpage:not(.in-settings) .bahtsul-header p {
+  font-size: 12.5px !important;
+  margin: 0 !important;
+  color: var(--pk-ink-2) !important;
+}
+
+/* Bilah Tab Menu Maktabah & Modul Lainnya: kapsul 3D persis Pengaturan */
+body.in-subpage:not(.in-settings) .mz-menu-bar {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 0 14px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+body.in-subpage:not(.in-settings) .mz-menu-tab {
+  padding: 10px 12px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--pk-border) !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink-2) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+body.in-subpage:not(.in-settings) .mz-menu-tab.active,
+body.in-subpage:not(.in-settings) .mz-menu-tab:hover {
+  transform: translateY(-2px) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 24%, var(--pk-btn-bg)), var(--pk-btn-bg)) !important;
+  color: var(--pk-btn-text) !important;
+  border-color: color-mix(in srgb, #ffffff 32%, var(--pk-border-strong)) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.38),
+    0 4px 0 color-mix(in srgb, var(--pk-accent) 38%, #000),
+    0 10px 20px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Panel & Kartu di dalam 5 Subhalaman: 3D presisi rata kanan-kiri */
+body.in-subpage:not(.in-settings) .question-box,
+body.in-subpage:not(.in-settings) .mz-kitab-frame,
+body.in-subpage:not(.in-settings) .mz-menu-content {
+  border-radius: 18px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  padding: 16px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 26px rgba(0, 0, 0, 0.2) !important;
+}
+
+body.in-subpage:not(.in-settings) .agent-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: 12px !important;
+  margin-top: 12px !important;
+}
+body.in-subpage:not(.in-settings) .agent-card {
+  border-radius: 15px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  background: var(--pk-surface-2) !important;
+  padding: 14px !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.22),
+    0 4px 0 color-mix(in srgb, var(--pk-border-strong) 45%, #000),
+    0 10px 22px rgba(0, 0, 0, 0.2) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+body.in-subpage:not(.in-settings) .agent-card:hover {
+  transform: translateY(-2px) !important;
+}
+
+/* Tombol Aksi 3D Seragam & Kompak (bukan tombol besar) */
+body.in-subpage:not(.in-settings) .mz-btn-3d-emerald,
+body.in-subpage:not(.in-settings) .mz-btn-3d-gold,
+body.in-subpage:not(.in-settings) .mz-btn-history,
+body.in-subpage:not(.in-settings) .mz-btn-nav-page,
+body.in-subpage:not(.in-settings) .mz-reader-back-btn,
+body.in-subpage:not(.in-settings) #pageContent button:not(.mz-menu-tab):not(.pk-jrv-tab):not(.pk-jrv-tool):not(.pk-chat-icon-btn):not(.pk-chat-acts button) {
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  border: 1.5px solid color-mix(in srgb, #ffffff 26%, var(--pk-border-strong)) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pk-accent) 18%, var(--pk-btn-bg)), var(--pk-btn-bg)) !important;
+  color: var(--pk-btn-text) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+    0 3px 0 color-mix(in srgb, var(--pk-accent) 36%, #000),
+    0 6px 14px rgba(0, 0, 0, 0.22) !important;
+  transition: transform 0.14s ease !important;
+}
+body.in-subpage:not(.in-settings) #pageContent button:active {
+  transform: translateY(1px) !important;
+}
+
+@media (max-width: 639px) {
+  body.in-subpage:not(.in-settings) #pageView {
+    padding: 12px !important;
+    width: calc(100% - 12px) !important;
+  }
+  body.in-subpage:not(.in-settings) .agent-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
