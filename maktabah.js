@@ -1768,13 +1768,28 @@ function tutupRuangBacaKitab() {
   document.body.style.overflow = "";
   const overlay = document.getElementById("ruangBacaKitabFullscreen");
   if (overlay) overlay.remove();
+  try { window.AndroidLauncher && window.AndroidLauncher.hideEmbeddedAi && window.AndroidLauncher.hideEmbeddedAi(); } catch (e) {}
   document.body.classList.remove("mz-aihub-rail-docked");
   const pAi = document.getElementById("pkAiHubPanel");
-  if (pAi && !pAi.classList.contains("is-full")) {
+  if (pAi) {
+    // Selalu reset inline geometry sisa rail Baca Kitab agar CSS .is-full / mini berlaku bersih
     pAi.style.left = ""; pAi.style.top = ""; pAi.style.width = ""; pAi.style.height = "";
     pAi.style.right = ""; pAi.style.bottom = "";
+    if (pAi.classList.contains("is-full") && !pAi.hidden) {
+      document.body.classList.add("aihub-split-full");
+    } else {
+      document.body.classList.remove("aihub-split-full");
+    }
   }
   pilihKitabKembali();
+  if (pAi && !pAi.hidden && typeof window.pkAiHubSyncNative === "function") {
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        window.pkAiHubSyncNative();
+      });
+    });
+    setTimeout(function() { window.pkAiHubSyncNative(); }, 220);
+  }
 }
 
 
