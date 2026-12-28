@@ -336,10 +336,18 @@ function mzRefreshKotakMatan() {
   if (targetBox) {
     if (!kandidat.length) {
       targetBox.style.display = "none";
-      if (pemisah) pemisah.style.display = "none";
+      targetBox.classList.add("is-hidden");
+      if (pemisah) {
+        pemisah.style.display = "none";
+        pemisah.classList.add("is-hidden");
+      }
     } else {
       targetBox.style.display = "";
-      if (pemisah) pemisah.style.display = "";
+      targetBox.classList.remove("is-hidden");
+      if (pemisah) {
+        pemisah.style.display = "flex";
+        pemisah.classList.remove("is-hidden");
+      }
       const pMatan = targetBox.querySelector("p");
       if (pMatan) {
         pMatan.textContent = kandidat
@@ -1949,17 +1957,12 @@ function prosesTampilanMatanDanSyarah() {
         ${escapeHTML(teksMatanGabungan)}
       </p>
     </div>
-    <div class="mz-garis-pemisah-matan" contenteditable="false" style="
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 14px 0 18px;
-      color: #8a6933;
-      user-select: none;
-    ">
-      <span style="flex:1;height:3px;border-top:1.5px solid #a00000;border-bottom:1px solid #8a6933;"></span>
-      <span style="font-size:13px;font-weight:bold;color:#795b32;">۞ الشَّرْحُ ۞</span>
-      <span style="flex:1;height:3px;border-top:1.5px solid #a00000;border-bottom:1px solid #8a6933;"></span>
+    <div class="mz-garis-pemisah-matan" contenteditable="false">
+      <span class="mz-syarah-line mz-syarah-line-left" aria-hidden="true"></span>
+      <span class="mz-syarah-ornament" aria-hidden="true">❖</span>
+      <span class="mz-syarah-badge">۞ الشَّرْحُ ۞</span>
+      <span class="mz-syarah-ornament" aria-hidden="true">❖</span>
+      <span class="mz-syarah-line mz-syarah-line-right" aria-hidden="true"></span>
     </div>
   `;
   isi.insertAdjacentHTML("afterbegin", htmlMatanAtas);

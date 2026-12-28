@@ -5665,3 +5665,89 @@ body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) select {
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
+
+/* =========================================================
+   39. PEMISAH SYARAH ORNAMEN RATA TENGAH (v56)
+   Selalu tampil di tengah halaman yang memiliki matan,
+   dengan garis ganda gradasi & ornamen sesuai 4 tema x 2 mode.
+========================================================= */
+.mz-blok-matan-atas.is-hidden,
+.mz-garis-pemisah-matan.is-hidden {
+  display: none !important;
+}
+
+.mz-garis-pemisah-matan {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 16px auto 20px !important;
+  padding: 0 6px !important;
+  box-sizing: border-box !important;
+  direction: ltr !important;
+  text-align: center !important;
+  user-select: none !important;
+}
+
+.mz-garis-pemisah-matan > .mz-syarah-line,
+.mz-garis-pemisah-matan > span:first-child,
+.mz-garis-pemisah-matan > span:last-child {
+  flex: 1 1 auto !important;
+  min-width: 28px !important;
+  height: 4px !important;
+  display: block !important;
+  border-top: 1.5px solid #a00000 !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--pk-accent, #8a6933) 78%, transparent) !important;
+  opacity: 0.9 !important;
+}
+
+.mz-garis-pemisah-matan > .mz-syarah-line-left,
+.mz-garis-pemisah-matan > span:first-child {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pk-accent, #8a6933) 14%, transparent)) !important;
+  border-radius: 99px 0 0 99px !important;
+}
+
+.mz-garis-pemisah-matan > .mz-syarah-line-right,
+.mz-garis-pemisah-matan > span:last-child {
+  background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--pk-accent, #8a6933) 14%, transparent)) !important;
+  border-radius: 0 99px 99px 0 !important;
+}
+
+.mz-garis-pemisah-matan > .mz-syarah-ornament {
+  flex: 0 0 auto !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  color: var(--pk-accent, #8a6933) !important;
+  opacity: 0.92 !important;
+}
+
+.mz-garis-pemisah-matan > .mz-syarah-badge {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 3px 16px !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--pk-accent, #8a6933) 55%, transparent) !important;
+  background: color-mix(in srgb, var(--pk-accent, #8a6933) 9%, transparent) !important;
+  color: color-mix(in srgb, var(--pk-accent, #795b32) 85%, #4a2d16) !important;
+  font-family: "Amiri", "Scheherazade New", serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.mode-dark .mz-garis-pemisah-matan > .mz-syarah-badge {
+  color: var(--pk-accent, #e4c786) !important;
+  background: color-mix(in srgb, var(--pk-accent, #e4c786) 14%, transparent) !important;
+}
+
+html.mode-dark .mz-garis-pemisah-matan > .mz-syarah-line,
+html.mode-dark .mz-garis-pemisah-matan > span:first-child,
+html.mode-dark .mz-garis-pemisah-matan > span:last-child {
+  border-top-color: color-mix(in srgb, #e05a5a 78%, var(--pk-accent, #e4c786)) !important;
+}
