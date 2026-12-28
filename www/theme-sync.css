@@ -5255,3 +5255,117 @@ body.aihub-split-full #ruangBacaKitabFullscreen .mz-rail-btn {
   padding: 0 4px !important;
   height: 33px !important;
 }
+
+
+/* 33. v49: RIBBON BERANDA/SISIPKAN DI RAIL KIRI, AI HUB MINI DI RAIL KANAN, & WARNA INPUT TEMA */
+
+/* 1. Perbaiki lebar & padding rail kanan-kiri agar tidak terpotong */
+@media (min-width: 960px) and (orientation: landscape) {
+  #ruangBacaKitabFullscreen .mz-reader-rail {
+    flex: 0 0 222px !important;
+    width: 222px !important;
+    padding: 8px 8px !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .mz-rail-ribbon-slot {
+    margin-top: 6px !important;
+    width: 100% !important;
+  }
+  .mz-rail-aihub-slot {
+    flex: 1 1 auto !important;
+    min-height: 220px !important;
+    margin-top: 6px !important;
+    width: 100% !important;
+    border-radius: 12px !important;
+    border: 1px dashed var(--pk-border) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Susun ulang panel Beranda / Sisipkan rapi 2 kolom di dalam Rail Kiri */
+  #mzRailRibbonSlot .mz-menu-content {
+    margin: 0 !important;
+    padding: 8px 6px !important;
+    border-radius: 11px !important;
+    border: 1px solid var(--pk-border-strong) !important;
+    background: var(--pk-surface-2) !important;
+  }
+  #mzRailRibbonSlot .mz-toolbar-row,
+  #mzRailRibbonSlot .mz-grid-sisipkan-main,
+  #mzRailRibbonSlot [class*="mz-grid-"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+  #mzRailRibbonSlot select,
+  #mzRailRibbonSlot input[type="color"] {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+  #mzRailRibbonSlot button {
+    width: 100% !important;
+    height: 32px !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    border-radius: 8px !important;
+  }
+}
+
+/* 2. Tombol, Dropdown, Input angka & Warna di Beranda / Sisipkan 100% mengikuti 4 tema × 2 mode (bukan hijau gelap) */
+#ruangBacaKitabFullscreen .mz-menu-content select,
+#ruangBacaKitabFullscreen .mz-menu-content input[type="number"],
+#ruangBacaKitabFullscreen .mz-menu-content input[type="text"],
+#ruangBacaKitabFullscreen .mz-menu-content input[type="color"] {
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+#ruangBacaKitabFullscreen .mz-menu-content button {
+  background: var(--pk-btn-bg) !important;
+  color: var(--pk-btn-text) !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+}
+
+/* 3. Jendela Asisten AI diperkecil rapi & tajam saat berada di kotak kanan halaman Baca Kitab */
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) {
+  border-radius: 12px !important;
+  border: 1.5px solid var(--pk-border-strong) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24) !important;
+  max-width: 220px !important;
+  min-width: 190px !important;
+  font-size: 10.5px !important;
+}
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-jrv-head {
+  padding: 5px 7px !important;
+  font-size: 10px !important;
+}
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-jrv-head strong {
+  font-size: 10px !important;
+}
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-jrv-full-btn {
+  padding: 2px 6px !important;
+  font-size: 9px !important;
+}
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-jrv-tabs {
+  gap: 2px !important;
+  padding: 3px 4px !important;
+}
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-jrv-tab {
+  font-size: 8.5px !important;
+  padding: 4px 2px !important;
+  letter-spacing: 0 !important;
+}
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-jrv-select-wrap {
+  padding: 3px 4px !important;
+}
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-chat-msg,
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) .pk-chat-input,
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) button,
+body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) select {
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+}

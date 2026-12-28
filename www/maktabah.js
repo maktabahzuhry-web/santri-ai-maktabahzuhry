@@ -19,6 +19,47 @@ function mzRailBukaKamus() {
 }
 window.mzRailBukaKamus = mzRailBukaKamus;
 
+
+function mzSyncLandscapeRibbonDock() {
+  const isLand = window.matchMedia && window.matchMedia("(min-width: 960px) and (orientation: landscape)").matches;
+  const slot = document.getElementById("mzRailRibbonSlot");
+  const nav = document.getElementById("navigasiHalaman");
+  const box = document.getElementById("toolbarBerandaKitab");
+  if (!box) return;
+  if (isLand && slot) {
+    if (box.parentNode !== slot) slot.appendChild(box);
+  } else if (nav && box.parentNode !== nav) {
+    nav.appendChild(box);
+  }
+}
+window.mzSyncLandscapeRibbonDock = mzSyncLandscapeRibbonDock;
+
+function mzDockAiHubToReaderRail() {
+  const panel = document.getElementById("pkAiHubPanel");
+  const reader = document.getElementById("ruangBacaKitabFullscreen");
+  const slot = document.getElementById("mzRailAiHubSlot");
+  const isLand = window.matchMedia && window.matchMedia("(min-width: 960px) and (orientation: landscape)").matches;
+  if (!panel) return;
+  const inReaderLand = Boolean(reader && slot && isLand && !panel.classList.contains("is-full"));
+  document.body.classList.toggle("mz-aihub-rail-docked", inReaderLand);
+  if (inReaderLand && !panel.hidden) {
+    const rect = slot.getBoundingClientRect();
+    panel.style.left = Math.round(rect.left) + "px";
+    panel.style.top = Math.round(rect.top) + "px";
+    panel.style.width = Math.max(196, Math.round(rect.width)) + "px";
+    panel.style.height = Math.max(220, Math.round(window.innerHeight - rect.top - 8)) + "px";
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+  } else if (!reader && document.body.classList.contains("mz-aihub-rail-docked")) {
+    document.body.classList.remove("mz-aihub-rail-docked");
+  }
+}
+window.mzDockAiHubToReaderRail = mzDockAiHubToReaderRail;
+window.addEventListener("resize", function() {
+  mzSyncLandscapeRibbonDock();
+  mzDockAiHubToReaderRail();
+});
+
 function mzSyncTopEditorBtns() {
   const bSrc = document.getElementById("tombolEditorKitab");
   const sSrc = document.getElementById("tombolSimpanManualKitab");
@@ -35,6 +76,8 @@ function mzSyncTopEditorBtns() {
   const indSrc = document.querySelector("#navigasiHalaman .mz-page-indicator");
   const indRail = document.getElementById("mzRailPageIndicator");
   if (indSrc && indRail) indRail.textContent = indSrc.textContent.trim();
+  if (typeof mzSyncLandscapeRibbonDock === "function") mzSyncLandscapeRibbonDock();
+  if (typeof mzDockAiHubToReaderRail === "function") mzDockAiHubToReaderRail();
   if (sSrc && sTop) sTop.style.display = sSrc.style.display;
   if (rSrc && rTop) rTop.style.display = rSrc.style.display;
 }
@@ -1118,6 +1161,7 @@ function bukaFiturKitab(jenis) {
               <span>📄</span><span>PDF</span>
             </button>
           </div>
+          <div id="mzRailRibbonSlot" class="mz-rail-ribbon-slot"></div>
         </aside>
 
       <div class="mz-reader-stage" id="stageBacaKitab">
@@ -1181,6 +1225,7 @@ function bukaFiturKitab(jenis) {
           <button type="button" class="mz-rail-btn is-full" onclick="simpanBookmarkCatatanKitab()">
             <span>🔖</span><span>Bookmark &amp; Ta'liq</span>
           </button>
+          <div id="mzRailAiHubSlot" class="mz-rail-aihub-slot"></div>
         </aside>
       </div>
 
@@ -1260,6 +1305,12 @@ function tutupRuangBacaKitab() {
   document.body.style.overflow = "";
   const overlay = document.getElementById("ruangBacaKitabFullscreen");
   if (overlay) overlay.remove();
+  document.body.classList.remove("mz-aihub-rail-docked");
+  const pAi = document.getElementById("pkAiHubPanel");
+  if (pAi && !pAi.classList.contains("is-full")) {
+    pAi.style.left = ""; pAi.style.top = ""; pAi.style.width = ""; pAi.style.height = "";
+    pAi.style.right = ""; pAi.style.bottom = "";
+  }
   pilihKitabKembali();
 }
 
