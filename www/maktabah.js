@@ -203,9 +203,9 @@ function mzDockAiHubToReaderRail() {
   if (inReaderLand && !panel.hidden) {
     const rect = slot.getBoundingClientRect();
     panel.style.left = Math.round(rect.left) + "px";
-    panel.style.top = Math.round(rect.top) + "px";
-    panel.style.width = Math.max(196, Math.round(rect.width)) + "px";
-    panel.style.height = Math.max(220, Math.round(window.innerHeight - rect.top - 8)) + "px";
+    panel.style.top = "0px";
+    panel.style.width = Math.round(rect.width) + "px";
+    panel.style.height = "100dvh";
     panel.style.right = "auto";
     panel.style.bottom = "auto";
   } else if (!reader && document.body.classList.contains("mz-aihub-rail-docked")) {
@@ -1330,6 +1330,37 @@ function bukaFiturKitab(jenis) {
               <span>💬</span><span>Catatan <b id="mzNaskahCount">0</b></span>
             </button>
           </div>
+          <div class="mz-rail-divider"></div>
+          <button type="button" class="mz-rail-btn is-primary is-full" onclick="window.pkAiHubToggle && window.pkAiHubToggle()">
+            <span>✦</span><span>AI Hub</span>
+          </button>
+          <div class="mz-rail-label">ANALISIS AI</div>
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('terjemah')">
+              <span>🌐</span><span>Terjemah</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('nahwu')">
+              <span>📐</span><span>Nahwu</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('kamus')">
+              <span>📚</span><span>Mu'jam</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('syarah')">
+              <span>💡</span><span>Syarah</span>
+            </button>
+          </div>
+          <div class="mz-rail-label" style="margin-top:4px;">KAMUS &amp; CATATAN</div>
+          <div class="mz-rail-grid2">
+            <button type="button" class="mz-rail-btn" onclick="mzRailBukaKamus()">
+              <span>🔎</span><span>Kamus</span>
+            </button>
+            <button type="button" class="mz-rail-btn" onclick="simpanKataTerpilihKeKamus(null,null)">
+              <span>📖</span><span>+ Draf</span>
+            </button>
+          </div>
+          <button type="button" class="mz-rail-btn is-full" onclick="simpanBookmarkCatatanKitab()">
+            <span>🔖</span><span>Bookmark &amp; Ta'liq</span>
+          </button>
           <div id="mzRailRibbonSlot" class="mz-rail-ribbon-slot"></div>
         </aside>
 
@@ -1357,41 +1388,8 @@ function bukaFiturKitab(jenis) {
         </div>
       </div>
 
-        <aside class="mz-reader-rail mz-reader-rail-right" aria-label="Alat AI dan Kamus">
-          <button type="button" class="mz-rail-btn is-primary is-full" onclick="window.pkAiHubToggle && window.pkAiHubToggle()">
-            <span>✦</span><span>AI Hub</span>
-          </button>
-
-          <div class="mz-rail-label">ANALISIS AI</div>
-          <div class="mz-rail-grid2">
-            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('terjemah')">
-              <span>🌐</span><span>Terjemah</span>
-            </button>
-            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('nahwu')">
-              <span>📐</span><span>Nahwu</span>
-            </button>
-            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('kamus')">
-              <span>📚</span><span>Mu'jam</span>
-            </button>
-            <button type="button" class="mz-rail-btn" onclick="mzRailAnalisisCepat('syarah')">
-              <span>💡</span><span>Syarah</span>
-            </button>
-          </div>
-
-          <div class="mz-rail-divider"></div>
-          <div class="mz-rail-label">KAMUS &amp; CATATAN</div>
-          <div class="mz-rail-grid2">
-            <button type="button" class="mz-rail-btn" onclick="mzRailBukaKamus()">
-              <span>🔎</span><span>Kamus</span>
-            </button>
-            <button type="button" class="mz-rail-btn" onclick="simpanKataTerpilihKeKamus(null,null)">
-              <span>📖</span><span>+ Draf</span>
-            </button>
-          </div>
-          <button type="button" class="mz-rail-btn is-full" onclick="simpanBookmarkCatatanKitab()">
-            <span>🔖</span><span>Bookmark &amp; Ta'liq</span>
-          </button>
-          <div id="mzRailAiHubSlot" class="mz-rail-aihub-slot"></div>
+        <aside class="mz-reader-rail mz-reader-rail-right is-aihub-only" aria-label="Asisten AI">
+          <div id="mzRailAiHubSlot" class="mz-rail-aihub-slot is-fullheight"></div>
         </aside>
       </div>
 
