@@ -45,3 +45,41 @@ if os.path.exists(gradle_path):
         with open(gradle_path, "w", encoding="utf-8") as gf:
             gf.write(g)
         print("Added androidx.browser:browser:1.8.0 to android/app/build.gradle.")
+
+# Apply Auto Version & Permanent Keystore (if PK_KEYSTORE_PATH env is set)
+if os.path.exists(gradle_path):
+    with open(gradle_path, "r", encoding="utf-8") as gf:
+        g = gf.read()
+    vcode = os.environ.get("PK_VERSION_CODE", "").strip()
+    vname = os.environ.get("PK_VERSION_NAME", "").strip()
+    if vcode.isdigit():
+        import re as _re
+        g = _re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", g)
+    if vname:
+        import re as _re
+        g = _re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', g)
+
+    if os.environ.get("PK_KEYSTORE_PATH") and "pkPermanent" not in g:
+        signing_block = """
+    signingConfigs {
+        pkPermanent {
+            if (System.getenv("PK_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("PK_KEYSTORE_PATH"))
+                storePassword System.getenv("PK_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("PK_KEY_ALIAS")
+                keyPassword System.getenv("PK_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (System.getenv("PK_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.pkPermanent
+            }
+        }
+"""
+        if "    buildTypes {" in g:
+            g = g.replace("    buildTypes {", signing_block, 1)
+            print("Injected pkPermanent signingConfig into android/app/build.gradle.")
+    with open(gradle_path, "w", encoding="utf-8") as gf:
+        gf.write(g)
