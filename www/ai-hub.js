@@ -179,21 +179,36 @@
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
+  let lastNativeKey = "google";
+  let lastNativeUrl = "";
+  let syncRafId = 0;
+
   function syncNativeRect(key, url) {
+    if (key) lastNativeKey = String(key);
+    if (typeof url === "string" && url) lastNativeUrl = url;
     const bodyEl = document.getElementById("pkJrvBody");
     const panel = document.getElementById("pkAiHubPanel");
     if (!bodyEl || !panel || panel.hidden || !hasNativeEmbedded() || ddOpen) return;
+    if (activeTab !== "google" && activeTab !== "apps") return;
     const r = bodyEl.getBoundingClientRect();
     if (r.width < 20 || r.height < 20) return;
     try {
       window.AndroidLauncher.showEmbeddedAiForKey(
-        String(key || "google"),
-        String(url || ""),
+        String(key || lastNativeKey || "google"),
+        String(url || lastNativeUrl || ""),
         r.left, r.top, r.width, r.height,
         window.innerWidth || 1024,
         window.innerHeight || 768
       );
     } catch (e) {}
+  }
+
+  function scheduleNativeSync() {
+    if (syncRafId) return;
+    syncRafId = requestAnimationFrame(function() {
+      syncRafId = 0;
+      syncNativeRect(lastNativeKey, lastNativeUrl);
+    });
   }
 
   function buildCustomDropdown(triggerIcon, triggerLabel, badgeText, badgeOk, items, onPickFn) {
@@ -549,11 +564,14 @@
         const maxT = Math.max(0, window.innerHeight - el.offsetHeight);
         el.style.left = Math.min(maxL, Math.max(0, origLeft + dx)) + "px";
         el.style.top = Math.min(maxT, Math.max(0, origTop + dy)) + "px";
+        scheduleNativeSync();
       });
       const stopDrag = function() {
         dragging = false;
         head.style.cursor = "grab";
+        syncNativeRect(lastNativeKey, lastNativeUrl);
       };
+      window.addEventListener("resize", scheduleNativeSync);
       head.addEventListener("pointerup", stopDrag);
       head.addEventListener("pointercancel", stopDrag);
     })(panel);
@@ -737,12 +755,32 @@
     if (!m) return;
     try { navigator.clipboard && navigator.clipboard.writeText(m.text); } catch (e) {}
   };
+  let nativeSpeakingId = null;
   window.pkAiChatSpeak = function (id) {
     const m = loadChats().find(x => x.id === id);
-    if (!m || !window.speechSynthesis) return;
+    if (!m) return;
+    const cleanText = String(m.text || "").replace(/[#*_`~>]/g, "").replace(/\s+/g, " ").trim();
+    if (!cleanText) return;
+    // Prioritaskan TTS native Android di APK
+    if (window.AndroidLauncher && typeof window.AndroidLauncher.speakJarvis === "function") {
+      try {
+        if (nativeSpeakingId === id && typeof window.AndroidLauncher.stopJarvisSpeak === "function") {
+          window.AndroidLauncher.stopJarvisSpeak();
+          nativeSpeakingId = null;
+          return;
+        }
+        if (typeof window.AndroidLauncher.stopJarvisSpeak === "function") {
+          window.AndroidLauncher.stopJarvisSpeak();
+        }
+        nativeSpeakingId = id;
+        window.AndroidLauncher.speakJarvis(cleanText);
+        return;
+      } catch (e) {}
+    }
+    if (!window.speechSynthesis) return;
     try {
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(m.text);
+      const u = new SpeechSynthesisUtterance(cleanText);
       u.lang = "id-ID";
       window.speechSynthesis.speak(u);
     } catch (e) {}
@@ -788,8 +826,56 @@
     pendingAttachment = null;
     renderHubContent();
   };
+  let nativeVoiceActive = false;
+  window.onJarvisVoiceResult = function (txt) {
+    nativeVoiceActive = false;
+    activeRecognition = null;
+    const inp = document.getElementById("pkChatInput");
+    if (inp && txt) {
+      inp.value = (inp.value ? inp.value + " " : "") + String(txt).trim();
+      inp.focus();
+    }
+    const btn = document.getElementById("pkChatMicBtn");
+    if (btn) btn.classList.remove("is-live");
+  };
+  window.onJarvisVoicePartial = function (txt) {
+    const inp = document.getElementById("pkChatInput");
+    if (inp && txt) inp.placeholder = "Mendengar: " + String(txt).trim();
+  };
+  window.onJarvisVoiceState = function (state, msg) {
+    const btn = document.getElementById("pkChatMicBtn");
+    const inp = document.getElementById("pkChatInput");
+    if (state === "listening") {
+      nativeVoiceActive = true;
+      if (btn) btn.classList.add("is-live");
+      if (inp) inp.placeholder = msg || "Silakan bicara...";
+    } else if (state === "error" || state === "idle") {
+      nativeVoiceActive = false;
+      activeRecognition = null;
+      if (btn) btn.classList.remove("is-live");
+      if (inp) inp.placeholder = (state === "error" && msg) ? msg : "Tulis pesan / ibarah...";
+    }
+  };
+
   window.pkAiChatToggleVoice = function () {
     try {
+      // Prioritaskan SpeechRecognizer native Android di APK
+      if (window.AndroidLauncher && typeof window.AndroidLauncher.startJarvisVoice === "function") {
+        if (nativeVoiceActive && typeof window.AndroidLauncher.stopJarvisVoice === "function") {
+          window.AndroidLauncher.stopJarvisVoice();
+          nativeVoiceActive = false;
+          const btn = document.getElementById("pkChatMicBtn");
+          if (btn) btn.classList.remove("is-live");
+          return;
+        }
+        nativeVoiceActive = true;
+        const btn = document.getElementById("pkChatMicBtn");
+        if (btn) btn.classList.add("is-live");
+        const inp = document.getElementById("pkChatInput");
+        if (inp) inp.placeholder = "Silakan bicara sekarang...";
+        window.AndroidLauncher.startJarvisVoice();
+        return;
+      }
       if (activeRecognition) {
         activeRecognition.stop();
         activeRecognition = null;

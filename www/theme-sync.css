@@ -5751,3 +5751,139 @@ html.mode-dark .mz-garis-pemisah-matan > span:first-child,
 html.mode-dark .mz-garis-pemisah-matan > span:last-child {
   border-top-color: color-mix(in srgb, #e05a5a 78%, var(--pk-accent, #e4c786)) !important;
 }
+
+/* =========================================================
+   40. KANVAS KERTAS DEFAULT (JAWA TERANG) PERMANEN (v59)
+   Khusus halaman teks naskah kitab, arsip hasil Bahtsul Masail,
+   dan artikel jurnal / hasil penelitian — tidak ikut 4 tema & 2 mode.
+========================================================= */
+html body.in-subpage .mz-kitab-frame,
+html.mode-dark body.in-subpage .mz-kitab-frame,
+html body #ruangBacaKitabFullscreen .mz-kitab-frame,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-frame {
+  background: radial-gradient(circle at 50% 50%, #fbf6ea 0%, #f4ead5 75%, #ecdfc4 100%) !important;
+  color: #29251e !important;
+  border: 1.5px solid rgba(154, 120, 62, 0.58) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    inset 0 0 28px rgba(138, 105, 51, 0.08),
+    0 12px 30px rgba(0, 0, 0, 0.28) !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-kitab-inner-border,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-inner-border {
+  border-color: rgba(154, 120, 62, 0.55) !important;
+  background: transparent !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-kitab-content-box,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-content-box {
+  border-color: rgba(154, 120, 62, 0.35) !important;
+  background: transparent !important;
+  color: #29251e !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-corner,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-corner {
+  border-color: #9a783e !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-kitab-header-ornament,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-header-ornament,
+html body #ruangBacaKitabFullscreen .mz-kitab-header-ornament span,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-kitab-header-ornament span {
+  color: #795b32 !important;
+  border-bottom-color: rgba(154, 120, 62, 0.28) !important;
+}
+
+/* Jangan pakai !important pada span/font agar warna merah matan & editan pengguna tetap tampil */
+html body #ruangBacaKitabFullscreen #isiHalamanArab,
+html.mode-dark body #ruangBacaKitabFullscreen #isiHalamanArab {
+  color: #29251e !important;
+  background: transparent !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-blok-matan-atas,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-blok-matan-atas {
+  background: rgba(160, 0, 0, 0.05) !important;
+  border-color: rgba(160, 0, 0, 0.26) !important;
+  color: #a00000 !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-badge,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-badge {
+  color: #6f4e25 !important;
+  border-color: rgba(138, 105, 51, 0.55) !important;
+  background: rgba(138, 105, 51, 0.1) !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-ornament,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-ornament {
+  color: #8a6933 !important;
+}
+
+html body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-line,
+html.mode-dark body #ruangBacaKitabFullscreen .mz-garis-pemisah-matan > .mz-syarah-line {
+  border-top-color: #a00000 !important;
+  border-bottom-color: rgba(138, 105, 51, 0.78) !important;
+}
+
+/* Arsip hasil Bahtsul Masail & ruang baca artikel jurnal Penelitian */
+html body.in-subpage #bacaArsip:not(:empty),
+html.mode-dark body.in-subpage #bacaArsip:not(:empty),
+html body.in-subpage #bacaArsip .agent-card,
+html.mode-dark body.in-subpage #bacaArsip .agent-card,
+html body.in-subpage #bacaArsip .question-box,
+html.mode-dark body.in-subpage #bacaArsip .question-box,
+html body.in-subpage #discussionResult .agent-card,
+html.mode-dark body.in-subpage #discussionResult .agent-card,
+html body.in-subpage #discussionResult .question-box,
+html.mode-dark body.in-subpage #discussionResult .question-box,
+html body.in-subpage #isiPembacaArtikel,
+html.mode-dark body.in-subpage #isiPembacaArtikel,
+html body.in-subpage #hasilPenelitianIlmiah .agent-card,
+html.mode-dark body.in-subpage #hasilPenelitianIlmiah .agent-card,
+html body.in-subpage #hasilPenelitianIlmiah .question-box,
+html.mode-dark body.in-subpage #hasilPenelitianIlmiah .question-box {
+  background: radial-gradient(circle at 50% 50%, #fbf6ea 0%, #f4ead5 75%, #ecdfc4 100%) !important;
+  color: #29251e !important;
+  border: 1.5px solid rgba(154, 120, 62, 0.55) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    inset 0 0 22px rgba(138, 105, 51, 0.07),
+    0 10px 24px rgba(0, 0, 0, 0.16) !important;
+}
+
+html body.in-subpage #bacaArsip p,
+html body.in-subpage #bacaArsip li,
+html body.in-subpage #bacaArsip .markdown-output,
+html body.in-subpage #discussionResult .agent-card p,
+html body.in-subpage #discussionResult .agent-card li,
+html body.in-subpage #discussionResult .markdown-output,
+html body.in-subpage #isiPembacaArtikel p,
+html body.in-subpage #isiPembacaArtikel li,
+html body.in-subpage #isiPembacaArtikel .markdown-output,
+html body.in-subpage #hasilPenelitianIlmiah .agent-card p,
+html body.in-subpage #hasilPenelitianIlmiah .agent-card li,
+html body.in-subpage #hasilPenelitianIlmiah .markdown-output {
+  color: #29251e !important;
+}
+
+html body.in-subpage #bacaArsip h1,
+html body.in-subpage #bacaArsip h2,
+html body.in-subpage #bacaArsip h3,
+html body.in-subpage #bacaArsip h4,
+html body.in-subpage #bacaArsip strong,
+html body.in-subpage #discussionResult .agent-card h3,
+html body.in-subpage #discussionResult .agent-card h4,
+html body.in-subpage #discussionResult .agent-card strong,
+html body.in-subpage #isiPembacaArtikel h1,
+html body.in-subpage #isiPembacaArtikel h2,
+html body.in-subpage #isiPembacaArtikel h3,
+html body.in-subpage #isiPembacaArtikel h4,
+html body.in-subpage #isiPembacaArtikel strong,
+html body.in-subpage #hasilPenelitianIlmiah .agent-card h3,
+html body.in-subpage #hasilPenelitianIlmiah .agent-card h4,
+html body.in-subpage #hasilPenelitianIlmiah .agent-card strong {
+  color: #5d3f1b !important;
+}
