@@ -277,7 +277,7 @@
           </div>
         </div>
         ${fileTag}
-        <div class="pk-chat-text">${escapeHtml(m.text).replace(/\n/g, "<br>")}</div>
+        <div class="pk-chat-text">${(!isUser && typeof window.mzCleanRenderAiOutput === "function") ? window.mzCleanRenderAiOutput(m.text) : escapeHtml(m.text).replace(/\n/g, "<br>")}</div>
       </div>`;
     }).join("");
   }
@@ -436,14 +436,19 @@
             }
           }
         } catch (e) {}
+        const activeEng = (typeof window.mzGetActiveEngine === "function")
+          ? window.mzGetActiveEngine()
+          : (engineObj.keyId || engineObj.id || "gemini");
+        const directPrompt = "ATURAN: Jawab langsung ke inti (to the point), singkat, padat, tanpa basa-basi, tanpa simbol # atau *. Gunakan tabel jika membandingkan poin.\n\n" + promptText;
         const payloadObj = {
           action: "diskusiLanjutanIlmiah",
           args: [{
-            pertanyaanAwal: promptText,
+            pertanyaanAwal: directPrompt,
             jawabanAwal: "",
             referensi: [],
             riwayat: recent,
-            pertanyaanDiskusi: promptText
+            pertanyaanDiskusi: directPrompt,
+            aiConfig: { style: "ringkas", modelUtama: activeEng }
           }]
         };
         if (mzToken) payloadObj.token = mzToken;
