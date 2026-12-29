@@ -295,6 +295,33 @@
 
   function triggerDownload(content, filename, mime) {
     var blob = new Blob([content], { type: mime });
+    // Di dalam APK Android WebView, <a download="blob:..."> sering diabaikan.
+    // Gunakan bridge native AndroidLauncher.saveBlobDataUrl agar langsung masuk
+    // ke Downloads/Santri AI_Maktabah Zuhry/<Subfolder>/!
+    if (window.AndroidLauncher && typeof window.AndroidLauncher.saveBlobDataUrl === "function") {
+      try {
+        var reader = new FileReader();
+        reader.onloadend = function () {
+          try {
+            var dataUrl = String(reader.result || "");
+            var rawRes = window.AndroidLauncher.saveBlobDataUrl(dataUrl, filename, mime);
+            var parsed = null;
+            try { parsed = JSON.parse(rawRes); } catch (e) {}
+            if (parsed && parsed.ok) {
+              setStatus("✅ Tersimpan di HP: " + (parsed.savedPath || ("Downloads/Santri AI_Maktabah Zuhry/" + filename)));
+            } else {
+              setStatus("⚠ Gagal simpan ke penyimpanan HP: " + ((parsed && parsed.error) || rawRes || "tidak diketahui"));
+            }
+          } catch (err) {
+            setStatus("⚠ Gagal panggil penyimpanan APK: " + (err.message || err));
+          }
+        };
+        reader.readAsDataURL(blob);
+        return;
+      } catch (e) {}
+    }
+
+    // Fallback browser web / desktop
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
