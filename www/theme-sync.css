@@ -3391,7 +3391,7 @@ body.in-subpage:not(.in-settings) #pageView {
     0 18px 42px rgba(0, 0, 0, 0.28) !important;
 }
 
-body.in-subpage:not(.in-settings):not(.in-maktabah) #btnPageBack {
+body.in-subpage:not(.in-settings):not(.in-maktabah):not(.in-ibarah) #btnPageBack {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -6728,4 +6728,33 @@ body.in-ibarah #pageContent {
 .mz-ib-bottom-btn.is-accent {
   background: var(--pk-btn-bg);
   color: var(--pk-btn-text);
+}
+
+/* =========================================================
+   47. RAPATKAN RUANG KOSONG ATAS PENCARIAN IBARAT (v69)
+========================================================= */
+body.in-subpage.in-ibarah #btnPageBack,
+body.in-ibarah #pageView > #btnPageBack,
+body.in-ibarah #btnPageBack {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+body.in-subpage.in-ibarah #pageView,
+body.in-ibarah #pageView {
+  padding-top: 8px !important;
+  margin-top: 6px !important;
+}
+body.in-subpage.in-ibarah main {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+body.in-ibarah .mz-ibarah-shell {
+  padding-top: 4px !important;
+}
+body.in-ibarah .mz-ib-topbar {
+  margin-top: 0 !important;
 }
