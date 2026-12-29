@@ -1,6 +1,6 @@
 window.MZ_CONFIG = {
   APP_NAME: "Santri AI — Maktabah Zuhry",
-  VERSION: "1.1.0-pwa",
+  VERSION: "3.6.0",
 
   // Worker utama Santri AI (sudah terhubung ke brankaz-mz & HF Datasets)
   WORKER_API_URL: "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev",

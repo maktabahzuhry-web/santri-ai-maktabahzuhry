@@ -230,8 +230,20 @@ function verifikasiEntriKamusUI(id) {
   const st = document.getElementById("statusKamus");
   if (window.google && google.script && google.script.run && typeof google.script.run.verifikasiEntriKamusDrive === "function") {
     google.script.run
-      .withSuccessHandler(function() { if (st) st.textContent = "Entri kamus diverifikasi & tersimpan di Google Drive."; })
-      .withFailureHandler(function(e) { if (st) st.textContent = "Gagal simpan status verifikasi: " + (e.message || e); })
+      .withSuccessHandler(function(res) {
+        if (res && res.updated === false) {
+          target.status = "Draf";
+          renderDaftarKamus();
+          if (st) st.textContent = res.pesan || "Entri tidak ditemukan di Google Drive; status dikembalikan ke Draf.";
+          return;
+        }
+        if (st) st.textContent = "Entri kamus diverifikasi & tersimpan di Google Drive.";
+      })
+      .withFailureHandler(function(e) {
+        target.status = "Draf";
+        renderDaftarKamus();
+        if (st) st.textContent = "Gagal simpan status verifikasi: " + (e.message || e);
+      })
       .verifikasiEntriKamusDrive(id, (function() {
         try {
           const p = JSON.parse(localStorage.getItem("mzai_profil_pengguna_v1") || "{}");
@@ -374,7 +386,7 @@ window.tutupDrawerKamus = tutupDrawerKamus;
       readerBar.insertBefore(btn, readerBar.firstChild);
     }
     // 2. Di Pencarian Ibarat (#hasilIbarat / #statusIbarat)
-    const ibarahArea = document.getElementById("hasilIbarat") || document.getElementById("statusIbarat") || document.getElementById("hasilIbarah");
+    const ibarahArea = document.getElementById("hasilIbarat") || document.getElementById("statusIbarat");
     if (ibarahArea && ibarahArea.parentNode && !document.getElementById("mzBtnKamusIbarah")) {
       const b = document.createElement("button");
       b.id = "mzBtnKamusIbarah";
