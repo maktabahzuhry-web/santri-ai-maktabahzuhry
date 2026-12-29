@@ -99,6 +99,172 @@
     return (prefix || "DOC") + "_" + stamp + "_" + (idx + 1) + "_" + rand;
   }
 
+  function mapPdfFontFamily(rawName, isArabic) {
+    var s = String(rawName || "").toLowerCase();
+    if (isArabic) return "'Amiri', 'Traditional Arabic', 'Times New Roman', serif";
+    if (/mono|courier|consolas|code/.test(s)) return "'Courier New', Courier, monospace";
+    if (/sans|arial|helvetica|calibri|roboto|inter|verdana|tahoma|gothic/.test(s)) {
+      return "'Plus Jakarta Sans', Arial, Helvetica, sans-serif";
+    }
+    return "'Times New Roman', Georgia, serif";
+  }
+
+  function teksDominanArab(str) {
+    var s = String(str || "");
+    var arab = (s.match(/[\u0600-\u06FF]/g) || []).length;
+    var latin = (s.match(/[A-Za-z]/g) || []).length;
+    return arab > 0 && arab >= latin;
+  }
+
+  function getPdfModeTerpilih() {
+    var el = document.getElementById("mzConvPdfMode");
+    var val = el ? String(el.value || "presisi") : "presisi";
+    if (val === "replika" || val === "presisi" || val === "ringkas") return val;
+    return "presisi";
+  }
+
+  async function renderPdfPageImage(page, targetMaxWidth, quality) {
+    var baseVp = page.getViewport({ scale: 1 });
+    var scale = Math.min(2, Math.max(0.8, (targetMaxWidth || 1080) / Math.max(1, baseVp.width)));
+    var vp = page.getViewport({ scale: scale });
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(vp.width));
+    canvas.height = Math.max(1, Math.round(vp.height));
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    var dataUrl = "";
+    try {
+      dataUrl = canvas.toDataURL("image/webp", quality || 0.78);
+      if (!/^data:image\/webp/i.test(dataUrl)) {
+        dataUrl = canvas.toDataURL("image/jpeg", quality || 0.78);
+      }
+    } catch (e) {
+      dataUrl = canvas.toDataURL("image/jpeg", quality || 0.78);
+    }
+    return dataUrl;
+  }
+
+  async function cekAdaGambarDiHalaman(page) {
+    try {
+      if (typeof page.getOperatorList !== "function" || !window.pdfjsLib || !window.pdfjsLib.OPS) return false;
+      var ops = await page.getOperatorList();
+      var OPS = window.pdfjsLib.OPS;
+      var targets = [
+        OPS.paintImageXObject,
+        OPS.paintInlineImageXObject,
+        OPS.paintJpegXObject,
+        OPS.paintImageMaskXObject
+      ].filter(Boolean);
+      for (var i = 0; i < ops.fnArray.length; i++) {
+        if (targets.indexOf(ops.fnArray[i]) >= 0) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function renderPotonganAtasPdf(page, ratioHeight, targetMaxWidth, quality) {
+    var baseVp = page.getViewport({ scale: 1 });
+    var scale = Math.min(1.8, Math.max(0.9, (targetMaxWidth || 900) / Math.max(1, baseVp.width)));
+    var vp = page.getViewport({ scale: scale });
+    var fullCanvas = document.createElement("canvas");
+    fullCanvas.width = Math.max(1, Math.round(vp.width));
+    fullCanvas.height = Math.max(1, Math.round(vp.height));
+    var fctx = fullCanvas.getContext("2d");
+    fctx.fillStyle = "#ffffff";
+    fctx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
+    await page.render({ canvasContext: fctx, viewport: vp }).promise;
+
+    var cropH = Math.max(40, Math.round(fullCanvas.height * (ratioHeight || 0.2)));
+    var crop = document.createElement("canvas");
+    crop.width = fullCanvas.width;
+    crop.height = cropH;
+    crop.getContext("2d").drawImage(fullCanvas, 0, 0, crop.width, cropH, 0, 0, crop.width, cropH);
+    try {
+      var webp = crop.toDataURL("image/webp", quality || 0.78);
+      if (/^data:image\/webp/i.test(webp)) return webp;
+    } catch (e) {}
+    return crop.toDataURL("image/jpeg", quality || 0.78);
+  }
+
+  function renderHtmlDariBlokLayout(pg) {
+    var pageW = Math.max(200, Number(pg.lebarHalaman) || 595);
+    var pageH = Math.max(200, Number(pg.tinggiHalaman) || 842);
+    var mLeft = Number(pg.marginKiri) || 40;
+    var mRight = Number(pg.marginKanan) || 40;
+
+    // Mode Replika 1:1 (Gambar halaman asli + layer teks transparan bisa diseleksi & dicari)
+    if (pg.gambarLatar) {
+      var overlay = "";
+      if (Array.isArray(pg.blokLayout) && pg.blokLayout.length) {
+        overlay = pg.blokLayout.map(function (b) {
+          var topPct = b.yTop != null ? ((b.yTop / pageH) * 100).toFixed(2) : null;
+          var leftPct = b.x != null ? ((b.x / pageW) * 100).toFixed(2) : null;
+          if (topPct == null || leftPct == null) return "";
+          var wPct = b.lebar ? ((b.lebar / pageW) * 100).toFixed(2) + "%" : "auto";
+          return '<div style="position:absolute;top:' + topPct + '%;left:' + leftPct + '%;width:' + wPct +
+            ';color:transparent;font-size:' + Math.max(7, Math.round(Number(b.ukuranFont) || 11)) + 'px;line-height:1.1;white-space:pre-wrap;">' +
+            escapeHtmlSafe(b.teks || "") + '</div>';
+        }).join("");
+      }
+      return (
+        '<div style="position:relative;width:100%;max-width:' + Math.round(pageW * 1.15) + 'px;margin:0 auto 14px;background:#fff;border:1px solid #d5cfc2;border-radius:6px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,0.08);">' +
+          '<img src="' + pg.gambarLatar + '" alt="Halaman ' + (pg.nomor || 1) + '" style="display:block;width:100%;height:auto;">' +
+          '<div style="position:absolute;inset:0;pointer-events:auto;user-select:text;">' + overlay + '</div>' +
+          '<div style="position:absolute;bottom:4px;right:8px;background:rgba(0,0,0,0.55);color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;">Hal. ' + (pg.nomor || 1) + '</div>' +
+        '</div>'
+      );
+    }
+
+    // Mode Presisi Terstruktur (Teks + Format + Rata Kanan-Kiri + Menjorok + Potongan Logo/Kop)
+    var padLR = Math.max(12, Math.min(48, Math.round((mLeft + mRight) / 2.2)));
+    var kopHtml = pg.gambarKop
+      ? '<div style="margin:-14px -' + padLR + 'px 10px;border-bottom:1px solid #e6dfd1;"><img src="' + pg.gambarKop + '" alt="Kop / Logo" style="display:block;width:100%;height:auto;"></div>'
+      : "";
+    var blocksHtml = "";
+    if (Array.isArray(pg.blokLayout) && pg.blokLayout.length) {
+      blocksHtml = pg.blokLayout.map(function (b) {
+        var isRtl = b.arah === "rtl" || teksDominanArab(b.teks || "");
+        var align = b.rata || (isRtl ? "right" : "left");
+        var fs = Math.max(9, Math.min(34, Number(b.ukuranFont) || 12));
+        var indentPx = b.indent ? Math.max(18, Math.min(48, Number(b.indentPx) || 26)) : 0;
+        var fontFam = b.fontFamily || mapPdfFontFamily(b.font || "", isRtl);
+        var mt = b.jenis === "judul" ? 10 : (b.paragrafBaru ? 7 : 2);
+        var mb = b.jenis === "judul" ? 5 : 2;
+        var borderStyle = (b.jenis === "header" || b.jenis === "footer")
+          ? "color:#64748b;font-size:" + Math.max(9, fs - 1) + "px;"
+          : "color:#111827;";
+        var inner = "";
+        if (Array.isArray(b.spans) && b.spans.length) {
+          inner = b.spans.map(function (sp) {
+            var fw = sp.tebal ? "700" : "400";
+            var fst = sp.miring ? "italic" : "normal";
+            var sfs = Number(sp.ukuran) || fs;
+            return '<span style="font-weight:' + fw + ';font-style:' + fst + ';font-size:' + sfs + 'px;">' +
+              escapeHtmlSafe(sp.teks || "") + '</span>';
+          }).join(" ");
+        } else {
+          inner = escapeHtmlSafe(b.teks || "");
+        }
+        return '<p dir="' + (isRtl ? "rtl" : "ltr") + '" style="margin:' + mt + 'px 0 ' + mb + 'px;text-align:' + align +
+          ';text-indent:' + indentPx + 'px;font-family:' + fontFam + ';font-size:' + fs +
+          'px;line-height:1.65;font-weight:' + (b.tebal ? "700" : "400") + ';font-style:' + (b.miring ? "italic" : "normal") +
+          ';' + borderStyle + '">' + inner + '</p>';
+      }).join("");
+    } else {
+      blocksHtml = '<div dir="auto" style="white-space:pre-wrap;line-height:1.7;color:#111827;font-family:\'Times New Roman\',serif;font-size:13px;">' +
+        escapeHtmlSafe(pg.teks || "") + '</div>';
+    }
+    return (
+      '<div style="background:#fff;color:#111827;border:1px solid #d5cfc2;border-radius:6px;padding:18px ' + padLR + 'px;margin:0 auto 14px;max-width:' + Math.round(pageW * 1.15) + 'px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">' +
+        kopHtml +
+        blocksHtml +
+        '<div style="text-align:right;font-size:10px;color:#64748b;border-top:1px dashed #e2e8f0;margin-top:10px;padding-top:4px;">Halaman ' + (pg.nomor || 1) + '</div>' +
+      '</div>'
+    );
+  }
+
   function setStatus(msg) {
     var el = document.getElementById("mzConvStatus");
     if (el) el.textContent = msg;
@@ -149,18 +315,22 @@
       if (!window.MZEditorTools || typeof window.MZEditorTools.muatDokumenPdf !== "function") {
         throw new Error("PDF.js belum siap (pastikan editor-tools.js termuat).");
       }
+      var pdfMode = getPdfModeTerpilih();
       var pdf = await window.MZEditorTools.muatDokumenPdf(file);
       var pages = [];
       var allText = [];
       for (var p = 1; p <= pdf.numPages; p++) {
-        setStatus("⏳ Mengekstrak tata letak PDF " + name + " halaman " + p + "/" + pdf.numPages + "...");
+        var labelMode = pdfMode === "replika"
+          ? "sama persis (gambar + teks)"
+          : (pdfMode === "presisi" ? "rapi dengan format & logo" : "teks ringkas");
+        setStatus("⏳ Membaca PDF " + name + " halaman " + p + "/" + pdf.numPages + " (" + labelMode + ")...");
         var page = await pdf.getPage(p);
         var vp = page.getViewport({ scale: 1 });
         var tc = await page.getTextContent();
         var styles = tc.styles || {};
         var rawItems = (tc.items || []).filter(function (it) { return it && String(it.str || "").trim(); });
 
-        // Kelompokkan item ke dalam baris berdasarkan koordinat Y
+        // Kelompokkan potongan teks ke dalam baris berdasarkan posisi vertikal (Y)
         var lines = [];
         rawItems.forEach(function (it) {
           var tr = it.transform || [1, 0, 0, 1, 0, 0];
@@ -169,17 +339,28 @@
           var fs = Math.max(6, Math.round(Math.hypot(tr[0] || 0, tr[1] || 0) || Math.abs(tr[3] || 0) || 11));
           var styleInfo = styles[it.fontName] || {};
           var fname = String((it.fontName || "") + " " + (styleInfo.fontFamily || ""));
-          var isBold = /bold|black|heavy|semibold|demi/i.test(fname);
+          var isBold = /bold|black|heavy|semibold|demi|\b[789]00\b/i.test(fname);
+          var isItalic = /italic|oblique|slanted/i.test(fname);
 
           var lineObj = null;
           for (var li = lines.length - 1; li >= 0; li--) {
-            if (Math.abs(lines[li].y - y) <= Math.max(3, fs * 0.4)) {
+            if (Math.abs(lines[li].y - y) <= Math.max(3, fs * 0.42)) {
               lineObj = lines[li];
               break;
             }
           }
           if (!lineObj) {
-            lineObj = { y: y, minX: x, maxX: x + (it.width || 0), fontSize: fs, boldCount: 0, totalCount: 0, items: [] };
+            lineObj = {
+              y: y,
+              minX: x,
+              maxX: x + (it.width || 0),
+              fontSize: fs,
+              boldCount: 0,
+              italicCount: 0,
+              totalCount: 0,
+              primaryFont: styleInfo.fontFamily || it.fontName || "",
+              items: []
+            };
             lines.push(lineObj);
           }
           lineObj.minX = Math.min(lineObj.minX, x);
@@ -187,67 +368,133 @@
           lineObj.fontSize = Math.max(lineObj.fontSize, fs);
           lineObj.totalCount++;
           if (isBold) lineObj.boldCount++;
-          lineObj.items.push({ x: x, str: it.str });
+          if (isItalic) lineObj.italicCount++;
+          lineObj.items.push({
+            x: x,
+            str: it.str,
+            tebal: isBold,
+            miring: isItalic,
+            ukuran: fs,
+            font: styleInfo.fontFamily || it.fontName || ""
+          });
         });
 
-        // Urutkan baris dari atas ke bawah (koordinat Y PDF mengecil ke bawah)
+        // Urutkan baris dari atas ke bawah
         lines.sort(function (a, b) { return b.y - a.y; });
 
-        // Hitung ukuran font body & margin kiri dominan
+        // Hitung ukuran huruf utama & margin kiri/kanan halaman
         var fsCount = {};
         var minXs = [];
+        var maxXs = [];
         lines.forEach(function (ln) {
           fsCount[ln.fontSize] = (fsCount[ln.fontSize] || 0) + 1;
           minXs.push(Math.round(ln.minX));
+          maxXs.push(Math.round(ln.maxX));
         });
         var bodyFs = 11, maxFsFreq = 0;
         Object.keys(fsCount).forEach(function (k) {
           if (fsCount[k] > maxFsFreq) { maxFsFreq = fsCount[k]; bodyFs = Number(k); }
         });
         minXs.sort(function (a, b) { return a - b; });
+        maxXs.sort(function (a, b) { return a - b; });
         var leftMargin = minXs.length ? minXs[Math.floor(minXs.length * 0.15)] : 40;
+        var rightEdge = maxXs.length ? maxXs[Math.floor(maxXs.length * 0.85)] : (vp.width - 40);
+        var rightMargin = Math.max(12, Math.round(vp.width - rightEdge));
+        var contentWidth = Math.max(120, rightEdge - leftMargin);
 
-        // Bangun blok layout (header, footer, judul tebal, paragraf menjorok)
         var blokLayout = [];
         var pageTextLines = [];
         lines.forEach(function (ln, idx) {
-          ln.items.sort(function (a, b) { return a.x - b.x; });
+          var sampleStr = ln.items.map(function (z) { return z.str; }).join(" ");
+          var isRtl = teksDominanArab(sampleStr);
+          ln.items.sort(function (a, b) { return isRtl ? (b.x - a.x) : (a.x - b.x); });
           var teksBaris = ln.items.map(function (z) { return z.str; }).join(" ").replace(/\s+/g, " ").trim();
           if (!teksBaris) return;
 
           var isBoldLine = ln.boldCount >= Math.max(1, Math.ceil(ln.totalCount * 0.6));
+          var isItalicLine = ln.italicCount >= Math.max(1, Math.ceil(ln.totalCount * 0.6));
           var isHeader = ln.y > vp.height * 0.91 && ln.fontSize <= bodyFs + 1;
           var isFooter = ln.y < vp.height * 0.08 && ln.fontSize <= bodyFs + 1;
           var isTitle = !isHeader && !isFooter && (ln.fontSize >= bodyFs + 2 || (isBoldLine && teksBaris.length < 110));
-          var isIndent = !isHeader && !isFooter && !isTitle && (ln.minX - leftMargin >= 14);
+          var indentOffset = isRtl ? (rightEdge - ln.maxX) : (ln.minX - leftMargin);
+          var isIndent = !isHeader && !isFooter && !isTitle && indentOffset >= 12;
           var prevGap = idx > 0 ? (lines[idx - 1].y - ln.y) : 0;
-          var newPara = idx > 0 && (isIndent || isTitle || prevGap > bodyFs * 1.9);
+          var newPara = idx > 0 && (isIndent || isTitle || prevGap > bodyFs * 1.85);
 
           var jenis = isHeader ? "header" : (isFooter ? "footer" : (isTitle ? "judul" : "paragraf"));
+          var lineW = Math.max(0, ln.maxX - ln.minX);
           var centerApprox = (ln.minX + ln.maxX) / 2;
-          var isCentered = Math.abs(centerApprox - vp.width / 2) < vp.width * 0.08 && (ln.maxX - ln.minX) < vp.width * 0.72;
+          var isCentered = Math.abs(centerApprox - vp.width / 2) < vp.width * 0.08 && lineW < vp.width * 0.72;
+          var isJustified = !isCentered && !isTitle && !isHeader && !isFooter &&
+            lineW >= contentWidth * 0.86 && Math.abs(ln.minX - leftMargin) <= 14 && (rightEdge - ln.maxX) <= 18;
+          var isRight = !isCentered && !isJustified && (isRtl || ((ln.minX - leftMargin) > contentWidth * 0.35 && (rightEdge - ln.maxX) <= 18));
+          var rata = isCentered ? "center" : (isJustified ? "justify" : (isRight ? "right" : "left"));
 
-          blokLayout.push({
+          var blok = {
             jenis: jenis,
             tebal: Boolean(isBoldLine || isTitle),
+            miring: Boolean(isItalicLine),
             indent: isIndent,
-            rata: isCentered ? "center" : "left",
+            indentPx: isIndent ? Math.round(indentOffset) : 0,
+            paragrafBaru: Boolean(newPara),
+            rata: rata,
+            arah: isRtl ? "rtl" : "ltr",
             ukuranFont: ln.fontSize,
+            fontFamily: mapPdfFontFamily(ln.primaryFont, isRtl),
+            x: Math.round(ln.minX),
+            yTop: Math.round(Math.max(0, vp.height - ln.y - ln.fontSize)),
+            lebar: Math.round(lineW),
             teks: teksBaris
-          });
+          };
+
+          if (pdfMode !== "ringkas") {
+            blok.spans = ln.items
+              .filter(function (z) { return String(z.str || "").trim(); })
+              .map(function (z) {
+                return {
+                  teks: String(z.str || "").trim(),
+                  tebal: Boolean(z.tebal),
+                  miring: Boolean(z.miring),
+                  ukuran: z.ukuran
+                };
+              });
+          }
+
+          blokLayout.push(blok);
 
           if (newPara) pageTextLines.push("");
           pageTextLines.push((isIndent ? "    " : "") + teksBaris);
         });
 
         var pageText = pageTextLines.join("\n").trim();
-        if (pageText || blokLayout.length) {
-          pages.push({
-            nomor: p,
-            teks: pageText,
-            teksGundul: hapusHarakat(pageText),
-            blokLayout: blokLayout
-          });
+        var pageObj = {
+          nomor: p,
+          modeKonversi: pdfMode,
+          lebarHalaman: Math.round(vp.width),
+          tinggiHalaman: Math.round(vp.height),
+          marginKiri: Math.round(leftMargin),
+          marginKanan: rightMargin,
+          teks: pageText,
+          teksGundul: hapusHarakat(pageText),
+          blokLayout: blokLayout
+        };
+
+        if (pdfMode === "replika") {
+          try {
+            pageObj.gambarLatar = await renderPdfPageImage(page, 1080, 0.78);
+          } catch (eImg) {}
+        } else if (pdfMode === "presisi" && p === 1) {
+          // Ambil potongan bagian atas (kop/logo) di halaman 1 bila halaman memiliki gambar/logo
+          var adaGambar = await cekAdaGambarDiHalaman(page);
+          if (adaGambar) {
+            try {
+              pageObj.gambarKop = await renderPotonganAtasPdf(page, 0.2, 920, 0.8);
+            } catch (eKop) {}
+          }
+        }
+
+        if (pageText || blokLayout.length || pageObj.gambarLatar) {
+          pages.push(pageObj);
           allText.push("--- Halaman " + p + " ---\n" + pageText);
         }
       }
@@ -440,6 +687,35 @@
     if (ta) {
       ta.value = st.dokumen.length ? JSON.stringify(buildExportEnvelope(st.dokumen), null, 2) : "";
     }
+    var vis = document.getElementById("mzConvVisualPreview");
+    if (vis) {
+      if (!st.dokumen.length) {
+        vis.innerHTML = '<div style="padding:14px;text-align:center;color:#64748b;font-size:12px;">Belum ada dokumen untuk ditampilkan. Pilih file PDF / DOCX / lainnya terlebih dahulu.</div>';
+      } else {
+        vis.innerHTML = st.dokumen.map(function (d) {
+          var halHtml = (d.halaman || []).slice(0, 12).map(renderHtmlDariBlokLayout).join("");
+          var sisa = Math.max(0, (d.halaman || []).length - 12);
+          return '<div style="margin-bottom:16px;">' +
+            '<div style="font-weight:700;font-size:12px;margin-bottom:8px;color:var(--pk-accent,#7d3616);">📘 ' + escapeHtmlSafe(d.judul) + ' (' + (d.totalHalaman || 0) + ' halaman)</div>' +
+            halHtml +
+            (sisa > 0 ? '<div style="text-align:center;font-size:11px;color:#64748b;padding:6px;">+ ' + sisa + ' halaman lainnya tersimpan di dalam file JSON.</div>' : "") +
+          '</div>';
+        }).join("");
+      }
+    }
+  }
+
+  function mzConvSwitchPreview(tab) {
+    var vis = document.getElementById("mzConvVisualPreview");
+    var ta = document.getElementById("mzConvPreview");
+    var bVis = document.getElementById("mzConvTabVis");
+    var bJson = document.getElementById("mzConvTabJson");
+    var showVis = tab === "visual";
+    if (vis) vis.style.display = showVis ? "block" : "none";
+    if (ta) ta.style.display = showVis ? "none" : "block";
+    if (bVis) bVis.style.opacity = showVis ? "1" : "0.65";
+    if (bJson) bJson.style.opacity = showVis ? "0.65" : "1";
+    if (showVis) refreshPreview();
   }
 
   function bacaFormMeta() {
@@ -733,10 +1009,19 @@
     return (
       '<div id="panelKonverterDokumen" class="mz-exp-ocr-clean">' +
         '<div class="mz-exp-ocr-desc">' +
-          'Konversi <strong>semua file dokumen</strong> (termasuk <strong>batch multi-file .docx</strong>) ke <strong>JSON Database</strong>, TXT, MD, HTML, Word (.doc), CSV, atau PDF. Anda juga bisa <strong>upload file .json</strong> untuk langsung ditambahkan ke database.' +
+          'Ubah file <strong>PDF, Word (.docx), TXT, atau lainnya</strong> menjadi <strong>data JSON</strong> (dan bisa juga disimpan sebagai TXT, MD, HTML, Word, CSV, atau PDF). Anda juga bisa <strong>mengunggah file .json</strong> untuk langsung masuk ke aplikasi.' +
+        '</div>' +
+        '<div style="margin:6px 0 8px;padding:8px 10px;border:1px solid rgba(228,199,134,0.35);border-radius:8px;background:rgba(0,0,0,0.12);">' +
+          '<label for="mzConvPdfMode" style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;color:var(--pk-accent,#e4c786);">Pilih Bentuk Hasil PDF:</label>' +
+          '<select id="mzConvPdfMode" style="width:100%;padding:7px 9px;border-radius:6px;border:1px solid rgba(228,199,134,0.4);background:rgba(255,255,255,0.94);color:#111827;font-size:12px;">' +
+            '<option value="presisi" selected>Rapi &amp; Bisa Diedit (tulisan tebal, menjorok, rata kanan-kiri, logo ikut)</option>' +
+            '<option value="replika">Sama Persis Seperti Aslinya (gambar halaman + teks, ukuran lebih besar)</option>' +
+            '<option value="ringkas">Teks Ringkas Saja (paling hemat ruang untuk kitab tebal)</option>' +
+          '</select>' +
+          '<div style="font-size:10.5px;opacity:0.82;margin-top:4px;line-height:1.4;">Tip: pilih <strong>Sama Persis</strong> jika ada banyak logo, tabel, atau desain khusus. Pilih <strong>Rapi &amp; Bisa Diedit</strong> jika ingin ringan &amp; mudah disalin.</div>' +
         '</div>' +
         '<div class="mz-exp-ocr-inputs">' +
-          '<input id="mzConvJudul" type="text" placeholder="Judul / nama file keluaran (opsional)...">' +
+          '<input id="mzConvJudul" type="text" placeholder="Judul / nama file hasil (opsional)...">' +
           '<input id="mzConvKategori" type="text" placeholder="Kategori" value="' + (mode === "penelitian" ? "Penelitian" : "Fikih") + '">' +
         '</div>' +
         '<div class="mz-exp-ocr-inputs" style="grid-template-columns:1fr;">' +
@@ -765,7 +1050,12 @@
           '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'html\')">🌐 HTML</button>' +
           '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'pdf\')">🖨️ PDF</button>' +
         '</div>' +
-        '<textarea id="mzConvPreview" dir="auto" placeholder="Pratinjau hasil JSON, atau tempel teks biasa di sini lalu klik Ubah Teks ke JSON..." class="mz-exp-ocr-textarea"></textarea>' +
+        '<div class="mz-exp-ocr-row mz-exp-ocr-row-2" style="margin-bottom:6px;">' +
+          '<button id="mzConvTabVis" type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvSwitchPreview(\'visual\')">👁️ Lihat Tampilan</button>' +
+          '<button id="mzConvTabJson" type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" style="opacity:0.65;" onclick="mzConvSwitchPreview(\'json\')">{} Lihat Data JSON</button>' +
+        '</div>' +
+        '<div id="mzConvVisualPreview" style="display:none;max-height:360px;overflow:auto;padding:10px;border-radius:8px;border:1px solid rgba(228,199,134,0.35);background:#f3f0e8;margin-bottom:8px;"></div>' +
+        '<textarea id="mzConvPreview" dir="auto" placeholder="Pratinjau data JSON, atau tempel teks biasa di sini lalu klik Ubah Teks ke JSON..." class="mz-exp-ocr-textarea"></textarea>' +
         '<div class="mz-exp-ocr-row mz-exp-ocr-row-3">' +
           '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvDariTeksManual()">🧩 Ubah Teks ke JSON</button>' +
           '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvImporKeDatabase()">💾 Simpan ke Aplikasi</button>' +
@@ -832,6 +1122,7 @@
   window.mzConvMuatFiles = mzConvMuatFiles;
   window.mzConvDariTeksManual = mzConvDariTeksManual;
   window.mzConvExport = mzConvExport;
+  window.mzConvSwitchPreview = mzConvSwitchPreview;
   window.mzConvImporKeDatabase = mzConvImporKeDatabase;
   window.mzConvSimpanJsonKeDrive = mzConvSimpanJsonKeDrive;
 })();
