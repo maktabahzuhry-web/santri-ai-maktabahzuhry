@@ -6797,3 +6797,152 @@ body.in-ibarah .mz-ib-bottom-bar {
   padding: 2px 0 0 !important;
   margin: 0 !important;
 }
+
+/* =========================================================
+   49. PREVIEW INFO KITAB ELEGAN TANPA KOTAK + EDIT INFO (v72)
+========================================================= */
+.mz-exp-cover-edit-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--pk-border-strong) !important;
+  background: color-mix(in srgb, var(--pk-accent) 16%, transparent) !important;
+  color: var(--pk-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+.mz-exp-editorial-info {
+  width: 100%;
+  max-width: 560px;
+  margin: 14px auto 4px;
+  padding: 6px 10px 4px;
+  text-align: center;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.mz-exp-ed-title {
+  margin: 0 0 4px !important;
+  font-family: "Cinzel", "Amiri", Georgia, serif !important;
+  font-size: clamp(16px, 2vw, 21px) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: var(--pk-accent) !important;
+  letter-spacing: 0.02em;
+}
+
+.mz-exp-ed-author {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--pk-ink);
+  opacity: 0.92;
+  margin-bottom: 10px;
+}
+
+.mz-exp-ed-line {
+  width: 72%;
+  max-width: 320px;
+  height: 1px;
+  margin: 0 auto 10px;
+  background: linear-gradient(90deg, transparent, var(--pk-border-strong), transparent);
+}
+
+.mz-exp-ed-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pk-ink-2);
+}
+
+.mz-exp-ed-facts i {
+  font-style: normal;
+  color: var(--pk-accent);
+  opacity: 0.85;
+}
+
+/* Form Edit Info ringkas di bawah pratinjau */
+.mz-exp-meta-editor {
+  width: 100%;
+  max-width: 560px;
+  margin: 12px auto 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--pk-border-strong);
+  background: color-mix(in srgb, var(--pk-surface) 65%, transparent);
+  box-sizing: border-box;
+}
+
+.mz-exp-ed-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+@media (max-width: 560px) {
+  .mz-exp-ed-grid { grid-template-columns: 1fr; }
+}
+
+.mz-exp-ed-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pk-accent);
+}
+
+.mz-exp-ed-grid input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--pk-border-strong);
+  background: rgba(255,255,255,.92);
+  color: #1f1b16;
+  font-size: 12.5px;
+}
+
+body[data-submode="dark"] .mz-exp-ed-grid input {
+  background: rgba(15,23,28,.9);
+  color: #f3ede0;
+}
+
+.mz-exp-ed-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mz-exp-ed-save,
+.mz-exp-ed-cancel {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--pk-border-strong);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mz-exp-ed-save {
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+}
+
+.mz-exp-ed-cancel {
+  background: transparent;
+  color: var(--pk-ink);
+}

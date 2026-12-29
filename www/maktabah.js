@@ -1281,10 +1281,76 @@ function tampilkanKatalogKitab(data, kategori) {
 }
 
 
+const MZ_BOOK_META_KEY = "mzai_book_meta_v1";
+
+function mzApplyBookMetaOverride(kitab) {
+  if (!kitab || typeof mzLoadJson !== "function" || typeof mzGetBookKey !== "function") return kitab;
+  try {
+    const map = mzLoadJson(MZ_BOOK_META_KEY, {});
+    const ov = map[mzGetBookKey(kitab)];
+    if (ov && typeof ov === "object") {
+      Object.assign(kitab, ov);
+    }
+  } catch (e) {}
+  return kitab;
+}
+
+window.mzToggleEditInfoKitab = function() {
+  const box = document.getElementById("mzExpMetaEditor");
+  if (!box) return;
+  const open = box.style.display === "none" || !box.style.display;
+  box.style.display = open ? "block" : "none";
+  if (open) {
+    const inp = document.getElementById("mzEdJudul");
+    if (inp) inp.focus();
+  }
+};
+
+window.mzSimpanEditInfoKitab = function() {
+  if (!kitabTerpilih) return;
+  const key = mzGetBookKey(kitabTerpilih);
+  const patch = {
+    JUDUL_KITAB: (document.getElementById("mzEdJudul")?.value || "").trim() || kitabTerpilih.JUDUL_KITAB || "Tanpa Judul",
+    PENGARANG: (document.getElementById("mzEdPengarang")?.value || "").trim(),
+    PENERBIT: (document.getElementById("mzEdPenerbit")?.value || "").trim(),
+    TAHUN_TERBIT: (document.getElementById("mzEdTahun")?.value || "").trim(),
+    JUMLAH_JILID: (document.getElementById("mzEdJilid")?.value || "").trim() || "1",
+    KATEGORI: (document.getElementById("mzEdKategori")?.value || "").trim() || kitabTerpilih.KATEGORI || ""
+  };
+  Object.assign(kitabTerpilih, patch);
+  const map = mzLoadJson(MZ_BOOK_META_KEY, {});
+  map[key] = Object.assign({}, map[key] || {}, patch);
+  try { localStorage.setItem(MZ_BOOK_META_KEY, JSON.stringify(map)); } catch (e) {}
+
+  // Sinkronkan juga jika merupakan kitab buatan sendiri (mzai_custom_books_v1)
+  try {
+    const customList = JSON.parse(localStorage.getItem("mzai_custom_books_v1") || "[]");
+    const ci = customList.findIndex(function(c) { return String(c.ID_KITAB) === String(kitabTerpilih.ID_KITAB); });
+    if (ci !== -1) {
+      customList[ci] = Object.assign({}, customList[ci], patch);
+      localStorage.setItem("mzai_custom_books_v1", JSON.stringify(customList));
+    }
+  } catch (e) {}
+
+  const data = window.koleksiSedangDitampilkan || [];
+  const idx = data.indexOf(kitabTerpilih);
+  // Perbarui tampilan daftar tengah bila ada
+  const row = idx !== -1 ? document.querySelector(`.mz-exp-file-row[data-pilih-kitab="${idx}"]`) : null;
+  if (row) {
+    const tEl = row.querySelector("strong, .mz-exp-file-title");
+    if (tEl) tEl.textContent = patch.JUDUL_KITAB;
+    const sEl = row.querySelector("small, .mz-exp-file-sub");
+    if (sEl) sEl.textContent = (patch.PENGARANG || "-") + " · " + (patch.JUMLAH_JILID || 1) + " jilid";
+  }
+  if (typeof mzShowToast === "function") mzShowToast("Informasi kitab disimpan.");
+  pilihKitab(idx !== -1 ? idx : 0);
+};
+
 function pilihKitab(index) {
   const data = window.koleksiSedangDitampilkan || [];
   kitabTerpilih = data[index];
   if (!kitabTerpilih) return;
+  mzApplyBookMetaOverride(kitabTerpilih);
 
   const list = document.getElementById("daftarKitabList");
   if (list) {
@@ -1325,15 +1391,38 @@ function pilihKitab(index) {
             🖼️ Unggah Sampul (PNG / SVG)
             <input type="file" accept=".png,.svg,image/png,image/svg+xml" style="display:none" onchange="mzUnggahSampulKitab(this)">
           </label>
+          <button type="button" class="mz-exp-cover-edit-btn" onclick="mzToggleEditInfoKitab()" title="Edit atau tambah informasi kitab">✎ Edit Info</button>
           ${customCover ? `<button type="button" class="mz-exp-cover-reset-btn" onclick="mzResetSampulKitab()">Reset</button>` : ""}
         </div>
       </div>
 
-      <div class="mz-exp-meta-grid">
-        <div class="mz-exp-meta-item"><small>Judul Kitab</small><strong>${escapeHTML(kitabTerpilih.JUDUL_KITAB || "-")}</strong></div>
-        <div class="mz-exp-meta-item"><small>Pengarang</small><strong>${escapeHTML(kitabTerpilih.PENGARANG || "-")}</strong></div>
-        <div class="mz-exp-meta-item"><small>Penerbit</small><strong>${escapeHTML(kitabTerpilih.PENERBIT || "-")}</strong></div>
-        <div class="mz-exp-meta-item"><small>Tahun · Jilid</small><strong>${escapeHTML(kitabTerpilih.TAHUN_TERBIT || "-")} · ${escapeHTML(kitabTerpilih.JUMLAH_JILID || 0)} jilid</strong></div>
+      <div class="mz-exp-editorial-info">
+        <h4 class="mz-exp-ed-title">${escapeHTML(kitabTerpilih.JUDUL_KITAB || "Tanpa Judul")}</h4>
+        <div class="mz-exp-ed-author">${escapeHTML(kitabTerpilih.PENGARANG || "Pengarang belum diisi")}</div>
+        <div class="mz-exp-ed-line"></div>
+        <div class="mz-exp-ed-facts">
+          <span>${escapeHTML(kitabTerpilih.PENERBIT || "Penerbit -")}</span>
+          <i aria-hidden="true">·</i>
+          <span>${escapeHTML(kitabTerpilih.TAHUN_TERBIT || "Tahun -")}</span>
+          <i aria-hidden="true">·</i>
+          <span>${escapeHTML(kitabTerpilih.JUMLAH_JILID || 1)} Jilid</span>
+          ${kitabTerpilih.KATEGORI ? `<i aria-hidden="true">·</i><span>${escapeHTML(kitabTerpilih.KATEGORI)}</span>` : ""}
+        </div>
+      </div>
+
+      <div class="mz-exp-meta-editor" id="mzExpMetaEditor" style="display:none;">
+        <div class="mz-exp-ed-grid">
+          <label><span>Judul Kitab</span><input id="mzEdJudul" type="text" value="${escapeHTML(kitabTerpilih.JUDUL_KITAB || "")}"></label>
+          <label><span>Pengarang / Muallif</span><input id="mzEdPengarang" type="text" value="${escapeHTML(kitabTerpilih.PENGARANG || "")}"></label>
+          <label><span>Penerbit</span><input id="mzEdPenerbit" type="text" value="${escapeHTML(kitabTerpilih.PENERBIT || "")}"></label>
+          <label><span>Tahun Terbit</span><input id="mzEdTahun" type="text" value="${escapeHTML(kitabTerpilih.TAHUN_TERBIT || "")}"></label>
+          <label><span>Jumlah Jilid</span><input id="mzEdJilid" type="number" min="1" value="${escapeHTML(String(kitabTerpilih.JUMLAH_JILID || 1))}"></label>
+          <label><span>Kategori / Fan</span><input id="mzEdKategori" type="text" value="${escapeHTML(kitabTerpilih.KATEGORI || "")}"></label>
+        </div>
+        <div class="mz-exp-ed-actions">
+          <button type="button" class="mz-exp-ed-save" onclick="mzSimpanEditInfoKitab()">💾 Simpan Perubahan</button>
+          <button type="button" class="mz-exp-ed-cancel" onclick="mzToggleEditInfoKitab()">Batal</button>
+        </div>
       </div>
     </div>
   `;
