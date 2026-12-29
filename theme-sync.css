@@ -9009,201 +9009,315 @@ body[data-submode="light"] .mz-pn-lic-pill { color: #15803d; }
   .mz-pn-slide-card { padding: 22px 20px; min-height: 50vh; }
 }
 
-
 /* =====================================================================
-   V100 — LUXURY 3D PREMIUM RESEARCH STUDIO (PENELITIAN)
-   Berlaku harmonis pada 4 tema (jarvis/jawa/arab/jepang) x dark/light.
+   V101 — LUXURY 3D RESEARCH STUDIO + FIX KLIK PANEL, KONTRAS & LAYOUT
+   Berlaku harmonis di 4 tema (jarvis/jawa/arab/jepang) x dark/light.
    Tidak mengubah #homeView .grid.
    ===================================================================== */
 
-#penelitianView,
-#isiModulPenelitian {
-  --mz-lux-accent: var(--gold, #c9a148);
-  --mz-lux-accent-soft: rgba(201, 161, 72, 0.16);
-  --mz-lux-accent-glow: rgba(201, 161, 72, 0.34);
-  --mz-lux-glass: rgba(18, 24, 34, 0.72);
-  --mz-lux-panel: linear-gradient(155deg, rgba(255,255,255,0.065), rgba(255,255,255,0.015));
-  --mz-lux-edge: rgba(255, 255, 255, 0.12);
-  --mz-lux-shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --mz-lux-shadow-md: 0 14px 32px rgba(0, 0, 0, 0.32), 0 3px 10px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --mz-lux-shadow-lg: 0 26px 56px rgba(0, 0, 0, 0.42), 0 8px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.20);
-  --mz-lux-ambient:
-    radial-gradient(900px 420px at 12% -6%, rgba(201, 161, 72, 0.14), transparent 62%),
-    radial-gradient(760px 380px at 92% 8%, rgba(86, 148, 255, 0.09), transparent 60%);
+/* FIX UTAMA #1: pastikan panel 3-kolom benar-benar tersembunyi saat tombol
+   Pusat Riset / Lab Analisis / Referensi / Pustaka / Draf / Matriks /
+   Cari Online / Multi-AI / Peta Riset / Publikasi / Studio / Backup diklik */
+.mz-exp-grid.mz-pn-grid-hidden {
+  display: none !important;
 }
 
-/* Harmonisasi 4 tema × 2 mode */
-body[data-theme="jarvis"] #penelitianView,
-body[data-theme="jarvis"] #isiModulPenelitian {
+.mz-pn-lux-root {
+  --mz-lux-accent: #e0b85a;
+  --mz-lux-accent-soft: rgba(224, 184, 90, 0.16);
+  --mz-lux-accent-glow: rgba(224, 184, 90, 0.34);
+  --mz-lux-ink: #f4f1e6;
+  --mz-lux-ink-muted: rgba(235, 229, 210, 0.78);
+  --mz-lux-glass: rgba(12, 24, 20, 0.78);
+  --mz-lux-panel: linear-gradient(155deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02));
+  --mz-lux-card: rgba(14, 28, 24, 0.72);
+  --mz-lux-edge: rgba(224, 184, 90, 0.28);
+  --mz-lux-input-bg: rgba(8, 18, 15, 0.88);
+  --mz-lux-shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --mz-lux-shadow-md: 0 14px 32px rgba(0, 0, 0, 0.36), 0 3px 10px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  --mz-lux-shadow-lg: 0 26px 56px rgba(0, 0, 0, 0.46), 0 8px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  --mz-lux-ambient:
+    radial-gradient(900px 420px at 12% -6%, rgba(224, 184, 90, 0.16), transparent 62%),
+    radial-gradient(760px 380px at 92% 8%, rgba(39, 174, 120, 0.14), transparent 60%);
+  /* Sinkron token lokal --pk-text agar konten inline tidak pernah gelap di dark mode */
+  --pk-text: var(--mz-lux-ink);
+  --pk-ink: var(--mz-lux-ink);
+  --pk-ink-2: var(--mz-lux-ink-muted);
+  color: var(--mz-lux-ink);
+  background-image: var(--mz-lux-ambient);
+  border-radius: 18px;
+}
+
+/* Harmonisasi 4 tema */
+body[data-theme="jarvis"] .mz-pn-lux-root {
   --mz-lux-accent: #56c2ff;
-  --mz-lux-accent-soft: rgba(86, 194, 255, 0.15);
+  --mz-lux-accent-soft: rgba(86, 194, 255, 0.16);
   --mz-lux-accent-glow: rgba(86, 194, 255, 0.38);
+  --mz-lux-glass: rgba(10, 18, 32, 0.80);
+  --mz-lux-card: rgba(14, 24, 42, 0.72);
+  --mz-lux-edge: rgba(86, 194, 255, 0.30);
+  --mz-lux-input-bg: rgba(8, 15, 28, 0.90);
   --mz-lux-ambient:
     radial-gradient(880px 420px at 10% -8%, rgba(86, 194, 255, 0.16), transparent 62%),
     radial-gradient(760px 380px at 92% 6%, rgba(124, 92, 255, 0.12), transparent 62%);
 }
-body[data-theme="jawa"] #penelitianView,
-body[data-theme="jawa"] #isiModulPenelitian {
+body[data-theme="jawa"] .mz-pn-lux-root {
   --mz-lux-accent: #d9a74a;
   --mz-lux-accent-soft: rgba(217, 167, 74, 0.16);
   --mz-lux-accent-glow: rgba(217, 167, 74, 0.38);
+  --mz-lux-glass: rgba(26, 19, 13, 0.82);
+  --mz-lux-card: rgba(34, 25, 17, 0.72);
+  --mz-lux-edge: rgba(217, 167, 74, 0.30);
+  --mz-lux-input-bg: rgba(22, 16, 10, 0.90);
   --mz-lux-ambient:
     radial-gradient(900px 420px at 12% -6%, rgba(217, 167, 74, 0.18), transparent 62%),
     radial-gradient(760px 380px at 90% 10%, rgba(140, 88, 42, 0.14), transparent 60%);
 }
-body[data-theme="arab"] #penelitianView,
-body[data-theme="arab"] #isiModulPenelitian {
+body[data-theme="arab"] .mz-pn-lux-root {
   --mz-lux-accent: #e0b85a;
   --mz-lux-accent-soft: rgba(224, 184, 90, 0.16);
   --mz-lux-accent-glow: rgba(224, 184, 90, 0.38);
+  --mz-lux-glass: rgba(9, 24, 19, 0.82);
+  --mz-lux-card: rgba(12, 31, 24, 0.74);
+  --mz-lux-edge: rgba(224, 184, 90, 0.32);
+  --mz-lux-input-bg: rgba(8, 22, 17, 0.92);
   --mz-lux-ambient:
     radial-gradient(900px 420px at 12% -6%, rgba(39, 174, 120, 0.16), transparent 62%),
     radial-gradient(760px 380px at 92% 8%, rgba(224, 184, 90, 0.16), transparent 60%);
 }
-body[data-theme="jepang"] #penelitianView,
-body[data-theme="jepang"] #isiModulPenelitian {
+body[data-theme="jepang"] .mz-pn-lux-root {
   --mz-lux-accent: #d86c6c;
   --mz-lux-accent-soft: rgba(216, 108, 108, 0.15);
   --mz-lux-accent-glow: rgba(216, 108, 108, 0.34);
+  --mz-lux-glass: rgba(24, 18, 20, 0.82);
+  --mz-lux-card: rgba(32, 24, 26, 0.74);
+  --mz-lux-edge: rgba(216, 108, 108, 0.28);
+  --mz-lux-input-bg: rgba(20, 15, 17, 0.90);
   --mz-lux-ambient:
     radial-gradient(880px 420px at 12% -6%, rgba(216, 108, 108, 0.14), transparent 62%),
     radial-gradient(760px 380px at 90% 10%, rgba(226, 198, 148, 0.13), transparent 60%);
 }
 
-body[data-submode="light"] #penelitianView,
-body[data-submode="light"] #isiModulPenelitian {
-  --mz-lux-glass: rgba(255, 252, 245, 0.80);
-  --mz-lux-panel: linear-gradient(155deg, rgba(255,255,255,0.94), rgba(246,242,232,0.82));
-  --mz-lux-edge: rgba(160, 130, 74, 0.22);
+/* Harmonisasi mode LIGHT */
+body[data-submode="light"] .mz-pn-lux-root {
+  --mz-lux-ink: #1e2420;
+  --mz-lux-ink-muted: #4b554f;
+  --mz-lux-glass: rgba(255, 252, 245, 0.86);
+  --mz-lux-panel: linear-gradient(155deg, rgba(255,255,255,0.96), rgba(246,242,232,0.88));
+  --mz-lux-card: rgba(255, 255, 255, 0.92);
+  --mz-lux-edge: rgba(160, 130, 74, 0.26);
+  --mz-lux-input-bg: #ffffff;
   --mz-lux-shadow-sm: 0 5px 14px rgba(32, 26, 14, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --mz-lux-shadow-md: 0 12px 26px rgba(32, 26, 14, 0.12), 0 3px 8px rgba(32, 26, 14, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.98);
   --mz-lux-shadow-lg: 0 22px 46px rgba(32, 26, 14, 0.16), 0 6px 16px rgba(32, 26, 14, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --pk-text: var(--mz-lux-ink);
+  --pk-ink: var(--mz-lux-ink);
+  --pk-ink-2: var(--mz-lux-ink-muted);
 }
 
-/* 1. Ambient Studio Backdrop */
-#isiModulPenelitian .mz-exp-root {
-  background-image: var(--mz-lux-ambient);
-  border-radius: 18px;
-}
-
-/* 2. Frosted Glass Command Bar */
-#isiModulPenelitian .mz-exp-cmdbar {
-  background: var(--mz-lux-glass);
+/* FIX #2: Command bar rapi tanpa terpotong (...apus | ...Sem) */
+.mz-pn-lux-root .mz-exp-cmdbar {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  padding: 8px 10px !important;
+  background: var(--mz-lux-glass) !important;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--mz-lux-edge);
-  border-radius: 16px;
-  box-shadow: var(--mz-lux-shadow-md);
+  border: 1px solid var(--mz-lux-edge) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--mz-lux-shadow-md) !important;
+}
+.mz-pn-lux-root .mz-exp-cmds {
+  width: 100% !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  gap: 6px !important;
+  padding: 2px 2px 5px !important;
+  scrollbar-width: thin;
+}
+.mz-pn-lux-root .mz-exp-crumb-wrap {
+  width: 100% !important;
+  padding: 2px 4px 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--mz-lux-ink-muted) !important;
+}
+.mz-pn-lux-root .mz-exp-crumb-wrap strong {
+  color: var(--mz-lux-accent) !important;
 }
 
-/* 3. Tactile 3D Command Buttons */
-#isiModulPenelitian .mz-exp-cmd {
+/* Tombol Command Bar 3D Taktil */
+.mz-pn-lux-root .mz-exp-cmd {
   position: relative;
-  border-radius: 12px;
-  border: 1px solid var(--mz-lux-edge);
-  background: var(--mz-lux-panel);
-  box-shadow: var(--mz-lux-shadow-sm);
+  flex-shrink: 0 !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--mz-lux-edge) !important;
+  background: var(--mz-lux-panel) !important;
+  color: var(--mz-lux-ink) !important;
+  box-shadow: var(--mz-lux-shadow-sm) !important;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.2s ease,
               border-color 0.2s ease,
               background 0.2s ease;
   will-change: transform;
 }
-#isiModulPenelitian .mz-exp-cmd:hover {
+.mz-pn-lux-root .mz-exp-cmd:hover {
   transform: translateY(-2px);
-  border-color: var(--mz-lux-accent);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.24),
+  border-color: var(--mz-lux-accent) !important;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.26),
               0 0 0 1px var(--mz-lux-accent-soft),
-              inset 0 1px 0 rgba(255, 255, 255, 0.22);
+              inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
-#isiModulPenelitian .mz-exp-cmd:active {
-  transform: translateY(1px) scale(0.98);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.26), inset 0 2px 6px rgba(0, 0, 0, 0.14);
+.mz-pn-lux-root .mz-exp-cmd:active {
+  transform: translateY(1px) scale(0.97);
 }
-#isiModulPenelitian .mz-exp-cmd.is-active {
-  border-color: var(--mz-lux-accent);
-  background: linear-gradient(145deg, var(--mz-lux-accent-soft), rgba(255,255,255,0.06));
-  box-shadow: 0 10px 24px var(--mz-lux-accent-glow),
-              inset 0 1px 0 rgba(255, 255, 255, 0.28);
+.mz-pn-lux-root .mz-exp-cmd.is-active {
+  border-color: var(--mz-lux-accent) !important;
+  background: linear-gradient(145deg, var(--mz-lux-accent-soft), rgba(255,255,255,0.08)) !important;
+  color: var(--mz-lux-accent) !important;
+  box-shadow: 0 8px 22px var(--mz-lux-accent-glow),
+              inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
-/* 4. Elevated 3D Explorer Panes */
-#isiModulPenelitian .mz-exp-pane {
-  background: var(--mz-lux-panel);
+/* Panel Explorer 3D */
+.mz-pn-lux-root .mz-exp-pane {
+  background: var(--mz-lux-panel) !important;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--mz-lux-edge);
-  border-radius: 16px;
-  box-shadow: var(--mz-lux-shadow-md);
+  border: 1px solid var(--mz-lux-edge) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--mz-lux-shadow-md) !important;
   overflow: hidden;
 }
-#isiModulPenelitian .mz-exp-pane-head {
-  border-bottom: 1px solid var(--mz-lux-edge);
-  background: linear-gradient(180deg, rgba(255,255,255,0.07), transparent);
+.mz-pn-lux-root .mz-exp-pane-head {
+  border-bottom: 1px solid var(--mz-lux-edge) !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), transparent) !important;
+  color: var(--mz-lux-accent) !important;
 }
 
-/* 5. Floating Folder & Article Cards with 3D Lift */
-#isiModulPenelitian .mz-exp-nav-item {
-  border-radius: 11px;
-  border: 1px solid transparent;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+/* FIX #3: Tombol "+ Folder Baru" lebar penuh & rapi */
+.mz-pn-lux-root .mz-exp-add-folder-btn {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 34px !important;
+  padding: 7px 10px !important;
+  white-space: nowrap !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  border: 1px dashed var(--mz-lux-accent) !important;
+  background: var(--mz-lux-accent-soft) !important;
+  color: var(--mz-lux-accent) !important;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
-#isiModulPenelitian .mz-exp-nav-item:hover {
+.mz-pn-lux-root .mz-exp-add-folder-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px var(--mz-lux-accent-glow);
+}
+
+/* Folder Nav Items */
+.mz-pn-lux-root .mz-exp-nav-item {
+  border-radius: 11px !important;
+  border: 1px solid transparent !important;
+  color: var(--mz-lux-ink) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.mz-pn-lux-root .mz-exp-nav-item:hover {
   transform: translateX(3px);
-  border-color: var(--mz-lux-edge);
+  border-color: var(--mz-lux-edge) !important;
   box-shadow: var(--mz-lux-shadow-sm);
 }
-#isiModulPenelitian .mz-exp-nav-item.is-active {
-  border-color: var(--mz-lux-accent);
-  background: linear-gradient(135deg, var(--mz-lux-accent-soft), rgba(255,255,255,0.04));
-  box-shadow: 0 6px 16px var(--mz-lux-accent-glow), inset 3px 0 0 var(--mz-lux-accent);
+.mz-pn-lux-root .mz-exp-nav-item.active,
+.mz-pn-lux-root .mz-exp-nav-item.is-active {
+  border-color: var(--mz-lux-accent) !important;
+  background: linear-gradient(135deg, var(--mz-lux-accent-soft), rgba(255,255,255,0.05)) !important;
+  color: var(--mz-lux-ink) !important;
+  box-shadow: 0 6px 16px var(--mz-lux-accent-glow), inset 3px 0 0 var(--mz-lux-accent) !important;
 }
 
-#isiModulPenelitian .mz-exp-file-row {
+/* FIX #4: Kontras teks JELAS & TAJAM di daftar artikel (tengah) + efek 3D */
+.mz-pn-lux-root .mz-exp-list-item,
+.mz-pn-lux-root .mz-exp-file-row {
   position: relative;
-  border-radius: 13px;
-  border: 1px solid var(--mz-lux-edge);
-  background: var(--mz-lux-panel);
-  box-shadow: var(--mz-lux-shadow-sm);
-  margin-bottom: 7px;
+  padding: 11px 12px !important;
+  margin-bottom: 8px !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--mz-lux-edge) !important;
+  background: var(--mz-lux-card) !important;
+  color: var(--mz-lux-ink) !important;
+  box-shadow: var(--mz-lux-shadow-sm) !important;
+  cursor: pointer;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.2s ease,
               border-color 0.2s ease;
 }
-#isiModulPenelitian .mz-exp-file-row:hover {
-  transform: translateY(-2px) translateX(2px);
-  border-color: var(--mz-lux-accent);
-  box-shadow: var(--mz-lux-shadow-md);
+.mz-pn-lux-root .mz-exp-list-item *,
+.mz-pn-lux-root .mz-exp-file-row * {
+  color: inherit;
 }
-#isiModulPenelitian .mz-exp-file-row.is-active,
-#isiModulPenelitian .mz-exp-file-row.is-selected {
-  border-color: var(--mz-lux-accent);
-  background: linear-gradient(135deg, var(--mz-lux-accent-soft), rgba(255,255,255,0.05));
-  box-shadow: 0 10px 26px var(--mz-lux-accent-glow), inset 4px 0 0 var(--mz-lux-accent);
+.mz-pn-lux-root .mz-exp-list-item:hover,
+.mz-pn-lux-root .mz-exp-file-row:hover {
+  transform: translateY(-2px) translateX(2px);
+  border-color: var(--mz-lux-accent) !important;
+  box-shadow: var(--mz-lux-shadow-md) !important;
+}
+.mz-pn-lux-root .mz-exp-list-item.active,
+.mz-pn-lux-root .mz-exp-list-item.is-active,
+.mz-pn-lux-root .mz-exp-file-row.active,
+.mz-pn-lux-root .mz-exp-file-row.is-active {
+  border-color: var(--mz-lux-accent) !important;
+  background: linear-gradient(135deg, var(--mz-lux-accent-soft), var(--mz-lux-card)) !important;
+  box-shadow: 0 10px 26px var(--mz-lux-accent-glow), inset 4px 0 0 var(--mz-lux-accent) !important;
 }
 
-/* 6. 3D Hardcover Journal Pedestal */
-#isiModulPenelitian .mz-exp-cover-stage {
+/* FIX #5: Kontras teks & dropdown Status Baca di panel pratinjau (kanan) */
+.mz-pn-lux-root .mz-pn-meta,
+.mz-pn-lux-root .mz-exp-meta-grid {
+  color: var(--mz-lux-ink) !important;
+}
+.mz-pn-lux-root .mz-pn-meta > div span,
+.mz-pn-lux-root .mz-exp-meta-item small {
+  color: var(--mz-lux-ink-muted) !important;
+}
+.mz-pn-lux-root .mz-pn-meta > div strong,
+.mz-pn-lux-root .mz-exp-meta-item strong {
+  color: var(--mz-lux-ink) !important;
+}
+.mz-pn-lux-root .mz-pn-status-sel {
+  background: var(--mz-lux-input-bg) !important;
+  color: var(--mz-lux-ink) !important;
+  border: 1px solid var(--mz-lux-accent) !important;
+  border-radius: 9px !important;
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  box-shadow: var(--mz-lux-shadow-sm);
+}
+
+/* Sampul Jurnal 3D (Hardcover Pedestal) */
+.mz-pn-lux-root .mz-exp-cover-stage {
   perspective: 1100px;
-  position: relative;
   padding-top: 10px;
   padding-bottom: 14px;
 }
-#isiModulPenelitian .mz-exp-cover-frame {
+.mz-pn-lux-root .mz-exp-cover-frame {
   transform: rotateY(-5deg) rotateX(2deg);
   transform-style: preserve-3d;
-  border-radius: 10px 16px 16px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px 16px 16px 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   box-shadow:
     -6px 0 10px rgba(0, 0, 0, 0.26) inset,
     18px 22px 42px rgba(0, 0, 0, 0.44),
-    0 6px 16px var(--mz-lux-accent-glow);
+    0 6px 16px var(--mz-lux-accent-glow) !important;
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.38s ease;
   position: relative;
   overflow: hidden;
 }
-#isiModulPenelitian .mz-exp-cover-frame::before {
+.mz-pn-lux-root .mz-exp-cover-frame::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -9211,57 +9325,58 @@ body[data-submode="light"] #isiModulPenelitian {
   pointer-events: none;
   z-index: 2;
 }
-#isiModulPenelitian .mz-exp-cover-frame:hover {
+.mz-pn-lux-root .mz-exp-cover-frame:hover {
   transform: rotateY(0deg) rotateX(0deg) translateY(-5px) scale(1.015);
   box-shadow:
     -4px 0 8px rgba(0, 0, 0, 0.22) inset,
     0 28px 56px rgba(0, 0, 0, 0.48),
-    0 8px 24px var(--mz-lux-accent-glow);
+    0 8px 24px var(--mz-lux-accent-glow) !important;
 }
 
-/* 7. Luxury Reading Preview & Community Cards */
-#isiModulPenelitian .mz-exp-preview-card,
-#isiModulPenelitian .mz-exp-editorial-info,
-#isiModulPenelitian .mz-pn-pub-card {
-  border-radius: 16px;
-  border: 1px solid var(--mz-lux-edge);
-  background: var(--mz-lux-panel);
-  box-shadow: var(--mz-lux-shadow-md);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+/* Panel Inline Tool (Pusat Riset, Pustaka, Draf, Matriks, Online, Multi-AI, Peta, Publikasi, Studio, Backup) */
+.mz-pn-lux-root .mz-pn-inline-tool {
+  min-height: 440px;
 }
-#isiModulPenelitian .mz-pn-pub-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--mz-lux-accent);
-  box-shadow: var(--mz-lux-shadow-lg);
+.mz-pn-lux-root .mz-pn-inline-body {
+  background: var(--mz-lux-card) !important;
+  color: var(--mz-lux-ink) !important;
+}
+.mz-pn-lux-root .mz-pn-pub-card {
+  border-radius: 15px !important;
+  border: 1px solid var(--mz-lux-edge) !important;
+  background: var(--mz-lux-panel) !important;
+  color: var(--mz-lux-ink) !important;
+  box-shadow: var(--mz-lux-shadow-md) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.mz-pn-lux-root .mz-pn-pub-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--mz-lux-accent) !important;
+  box-shadow: var(--mz-lux-shadow-lg) !important;
 }
 
-/* 8. Premium Action Buttons inside Penelitian */
-#isiModulPenelitian .mz-exp-cover-edit-btn,
+/* Tombol Aksi Premium */
+.mz-pn-lux-root .mz-exp-cover-edit-btn,
 .mz-exp-modal .mz-exp-cover-edit-btn {
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 8px 20px var(--mz-lux-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  border-radius: 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 8px 20px var(--mz-lux-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
-#isiModulPenelitian .mz-exp-cover-edit-btn:hover,
+.mz-pn-lux-root .mz-exp-cover-edit-btn:hover,
 .mz-exp-modal .mz-exp-cover-edit-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 26px var(--mz-lux-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
-#isiModulPenelitian .mz-exp-cover-reset-btn,
+.mz-pn-lux-root .mz-exp-cover-reset-btn,
 .mz-exp-modal .mz-exp-cover-reset-btn {
-  border-radius: 10px;
-  border: 1px solid var(--mz-lux-edge);
-  box-shadow: var(--mz-lux-shadow-sm);
-  transition: transform 0.16s ease, border-color 0.16s ease;
-}
-#isiModulPenelitian .mz-exp-cover-reset-btn:hover,
-.mz-exp-modal .mz-exp-cover-reset-btn:hover {
-  transform: translateY(-1px);
-  border-color: var(--mz-lux-accent);
+  border-radius: 10px !important;
+  border: 1px solid var(--mz-lux-edge) !important;
+  background: var(--mz-lux-panel) !important;
+  color: var(--mz-lux-ink) !important;
+  box-shadow: var(--mz-lux-shadow-sm) !important;
 }
 
-/* 9. Double-Framed Floating Luxury Modals */
+/* Modal mewah berbingkai ganda */
 .mz-exp-modal-bg,
 .mz-exp-modal-backdrop {
   backdrop-filter: blur(8px);
@@ -9269,34 +9384,29 @@ body[data-submode="light"] #isiModulPenelitian {
 }
 .mz-exp-modal,
 .mz-exp-modal-card {
-  border-radius: 20px;
-  border: 1px solid var(--mz-lux-edge, rgba(201,161,72,0.35));
-  box-shadow: 0 30px 72px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border-radius: 20px !important;
+  border: 1px solid rgba(224, 184, 90, 0.35) !important;
+  box-shadow: 0 30px 72px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
 }
 
-/* 10. Refined 3D Slide Sidang Card */
+/* Slide Sidang 3D */
 .mz-pn-slide-card {
   box-shadow: 0 32px 72px rgba(0,0,0,0.62), 0 0 0 1px rgba(232,201,122,0.28), inset 0 1px 0 rgba(255,255,255,0.18);
 }
 
-/* Aksesibilitas & kenyamanan perangkat low-motion */
+/* Responsif & low-motion */
 @media (prefers-reduced-motion: reduce) {
-  #isiModulPenelitian .mz-exp-cmd,
-  #isiModulPenelitian .mz-exp-file-row,
-  #isiModulPenelitian .mz-exp-cover-frame,
-  #isiModulPenelitian .mz-exp-nav-item,
-  #isiModulPenelitian .mz-pn-pub-card {
+  .mz-pn-lux-root .mz-exp-cmd,
+  .mz-pn-lux-root .mz-exp-list-item,
+  .mz-pn-lux-root .mz-exp-file-row,
+  .mz-pn-lux-root .mz-exp-cover-frame,
+  .mz-pn-lux-root .mz-exp-nav-item,
+  .mz-pn-lux-root .mz-pn-pub-card {
     transition: none !important;
     transform: none !important;
   }
 }
-
-/* Optimalisasi layar sentuh HP */
 @media (max-width: 720px) {
-  #isiModulPenelitian .mz-exp-cover-frame {
-    transform: none;
-  }
-  #isiModulPenelitian .mz-exp-pane {
-    border-radius: 14px;
-  }
+  .mz-pn-lux-root .mz-exp-cover-frame { transform: none; }
+  .mz-pn-lux-root .mz-exp-pane { border-radius: 14px !important; }
 }
