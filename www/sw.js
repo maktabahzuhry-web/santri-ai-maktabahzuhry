@@ -1,4 +1,4 @@
-const CACHE_NAME = "santri-ai-v123";
+const CACHE_NAME = "santri-ai-v127";
 const ASSETS = [
   "./",
   "./index.html",
@@ -18,6 +18,7 @@ const ASSETS = [
   "./pengaturan.js",
   "./kamus.js",
   "./riset-pro.js",
+  "./pdf-studio.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"

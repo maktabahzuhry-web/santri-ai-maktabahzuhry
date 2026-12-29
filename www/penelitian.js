@@ -1368,6 +1368,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               🗄️ Upload JSON
               <input type="file" accept=".json,application/json" style="display:none;" onchange="mzPnImporFileKeForm(this)">
             </label>
+            <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnIsiOtomatisDenganAI()" title="AI membaca isi/abstrak lalu mengisi Judul, Penulis, Jurnal, Tahun, DOI, Kata Kunci otomatis">🤖 Isi Identitas via AI</button>
             <button type="button" class="mz-exp-cover-edit-btn" style="flex:1;" onclick="mzPnSimpanArtikelBaru()">💾 Simpan Artikel</button>
           </div>
         </div>
@@ -1447,7 +1448,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         if (!txt && isiEl && !isiEl.value.trim()) {
           isiEl.value = "(PDF tidak mengandung teks terbaca — coba foto/OCR halaman PDF)";
         }
-        setSt(txt ? ("✅ PDF berhasil diekstrak (" + txt.length.toLocaleString("id-ID") + " karakter).") : "⚠ PDF tidak berisi teks terbaca (kemungkinan hasil scan gambar).");
+        window._mzPnPendingPdfFile = file;
+        setSt(txt ? ("✅ PDF berhasil diekstrak (" + txt.length.toLocaleString("id-ID") + " karakter). Tampilan PDF asli ikut tertaut!") : "⚠ PDF tidak berisi teks terbaca (kemungkinan hasil scan gambar).");
       } else if ((/^image\//i.test(file.type) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name)) && window.MZEditorTools && typeof window.MZEditorTools.ocrKeTarget === "function") {
         setSt("⏳ Menjalankan OCR pada gambar...");
         const txt = await window.MZEditorTools.ocrKeTarget(file, "mzPnNewIsi", { lang: "ara+ind+eng", statusEl: stEl });
@@ -1464,6 +1466,72 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
   };
 
+  function mzPnOpenPdfDb() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error("IndexedDB tidak tersedia.")); return; }
+      const req = window.indexedDB.open("SantriAI_ArticlePDF_DB", 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains("pdfs")) req.result.createObjectStore("pdfs");
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  async function mzPnSavePdfBlob(id, blob) {
+    const db = await mzPnOpenPdfDb();
+    return new Promise(function (resolve, reject) {
+      const tx = db.transaction("pdfs", "readwrite");
+      tx.objectStore("pdfs").put(blob, id);
+      tx.oncomplete = function () { resolve(true); };
+      tx.onerror = function () { reject(tx.error); };
+    });
+  }
+  async function mzPnGetPdfBlob(id) {
+    const db = await mzPnOpenPdfDb();
+    return new Promise(function (resolve, reject) {
+      const tx = db.transaction("pdfs", "readonly");
+      const req = tx.objectStore("pdfs").get(id);
+      req.onsuccess = function () { resolve(req.result || null); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  window.mzPnIsiOtomatisDenganAI = async function () {
+    const isi = (document.getElementById("mzPnNewIsi")?.value || "").trim();
+    const abs = (document.getElementById("mzPnNewAbs")?.value || "").trim();
+    const jdl = (document.getElementById("mzPnNewJudul")?.value || "").trim();
+    const stEl = document.getElementById("mzPnImportFileStatus");
+    const sumber = (isi || abs || jdl).slice(0, 3800);
+    if (!sumber || sumber.length < 15) {
+      if (stEl) stEl.textContent = "Tempel teks artikel, hasil ekstrak PDF, atau header jurnal terlebih dahulu.";
+      alert("Isi atau unggah teks PDF artikel terlebih dahulu agar AI bisa membaca identitasnya.");
+      return;
+    }
+    if (stEl) stEl.textContent = "⏳ AI sedang membaca & mengisi identitas jurnal otomatis...";
+    try {
+      const prompt = "Ekstrak identitas jurnal akademik dari teks berikut dan jawab HANYA dalam format JSON valid tanpa markdown/backtick dengan kunci persis ini: " +
+        '{"judul":"","penulis":"","jurnal":"","tahun":"","vol":"","doi":"","kataKunci":"","abstrak":""}. ' +
+        "Jika ada bagian yang tidak tertulis, kosongkan stringnya. Jangan mengarang data.\n\nTEKS:\n" + sumber;
+      const raw = await callAiWorker(prompt);
+      const cleaned = String(raw || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error("Respons AI bukan JSON valid.");
+      const meta = JSON.parse(jsonMatch[0]);
+      if (meta.judul && document.getElementById("mzPnNewJudul")) document.getElementById("mzPnNewJudul").value = String(meta.judul).trim();
+      if (meta.penulis && document.getElementById("mzPnNewPenulis")) document.getElementById("mzPnNewPenulis").value = String(meta.penulis).trim();
+      if (meta.jurnal && document.getElementById("mzPnNewJurnal")) document.getElementById("mzPnNewJurnal").value = String(meta.jurnal).trim();
+      if (meta.tahun && document.getElementById("mzPnNewTahun")) document.getElementById("mzPnNewTahun").value = String(meta.tahun).trim();
+      if (meta.vol && document.getElementById("mzPnNewVol")) document.getElementById("mzPnNewVol").value = String(meta.vol).trim();
+      if (meta.doi && document.getElementById("mzPnNewDoi")) document.getElementById("mzPnNewDoi").value = String(meta.doi).trim();
+      if (meta.kataKunci && document.getElementById("mzPnNewKey")) document.getElementById("mzPnNewKey").value = String(meta.kataKunci).trim();
+      if (meta.abstrak && document.getElementById("mzPnNewAbs") && !abs) document.getElementById("mzPnNewAbs").value = String(meta.abstrak).trim();
+      if (stEl) stEl.textContent = "✅ Identitas jurnal berhasil diisi otomatis oleh AI! Periksa kembali sebelum menyimpan.";
+      toast("Identitas artikel diisi otomatis oleh AI!");
+    } catch (err) {
+      if (stEl) stEl.textContent = "⚠ Gagal mengisi via AI: " + (err.message || err);
+    }
+  };
+
   window.mzPnSimpanArtikelBaru = function () {
     const judul = (document.getElementById("mzPnNewJudul")?.value || "").trim();
     const penulis = (document.getElementById("mzPnNewPenulis")?.value || "").trim() || "Penulis";
@@ -1476,6 +1544,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       tahun: (document.getElementById("mzPnNewTahun")?.value || "").trim() || String(new Date().getFullYear()),
       vol: (document.getElementById("mzPnNewVol")?.value || "").trim(),
       doi: (document.getElementById("mzPnNewDoi")?.value || "").trim(),
+      pdfUrl: (window.mzPnDoiLastState && window.mzPnDoiLastState.pdfUrl) || "",
+      hasLocalPdf: Boolean(window._mzPnPendingPdfFile),
       kategori: document.getElementById("mzPnNewKat")?.value || "Metodologi & Umum",
       kataKunci: (document.getElementById("mzPnNewKey")?.value || "").trim(),
       abstrak: (document.getElementById("mzPnNewAbs")?.value || "").trim(),
@@ -1484,6 +1554,12 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const list = loadArticles();
     list.unshift(item);
     saveArticles(list);
+    if (window._mzPnPendingPdfFile) {
+      const pendingBlob = window._mzPnPendingPdfFile;
+      window._mzPnPendingPdfFile = null;
+      mzPnSavePdfBlob(item.id, pendingBlob).catch(function () {});
+    }
+    window.mzPnDoiLastState = null;
     artAktifId = item.id;
     folderAktif = item.kategori;
     const modal = document.getElementById("mzPnNewArtModal");
@@ -1531,6 +1607,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       .map(function (p) {
         const clean = p.trim();
         if (!clean) return "";
+        if (/^===\s*.+?\s*===/.test(clean)) return `<h3>${esc(clean.replace(/=/g, "").trim())}</h3>`;
         if (/^\d+\.\s+/.test(clean) && clean.length < 90) return `<h3>${esc(clean)}</h3>`;
         return `<p>${esc(clean).replace(/\n/g, "<br>")}</p>`;
       }).join("");
@@ -1539,6 +1616,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       <div class="mz-pn-reader-bar">
         <button type="button" class="mz-exp-back-btn" onclick="document.getElementById('mzArtikelReaderOverlay').remove()">← Kembali</button>
         <div class="mz-pn-reader-title">${esc(art.judul)}</div>
+        ${(art.hasLocalPdf || art.pdfUrl || (/\.pdf(\?|$)/i.test(String(art.url || "")))) ? `<button type="button" class="mz-exp-cover-edit-btn" id="mzPnBtnOpenPdfMode" title="Buka tampilan PDF asli (bisa blok &amp; kutip langsung)">📕 PDF Asli</button>` : ""}
         <button type="button" class="mz-exp-cover-reset-btn" id="mzPnBtnSaveQuote" title="Simpan kalimat yang diblok sebagai kutipan">🟡 Kutip</button>
         <button type="button" class="mz-exp-cover-reset-btn" id="mzPnBtnToggleQuotes" title="Daftar kutipan &amp; catatan">📝</button>
         <button type="button" class="mz-exp-cover-reset-btn" id="mzPnBtnToggleArtAI" title="Ringkas IMRAD &amp; Tanya AI">✦ AI</button>
@@ -1633,6 +1711,23 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     `;
     document.body.appendChild(ov);
     applyCfg();
+
+    const pdfBtn = ov.querySelector("#mzPnBtnOpenPdfMode");
+    if (pdfBtn) {
+      pdfBtn.onclick = async function () {
+        if (!window.MZPdfStudio) { alert("PDF Studio belum termuat."); return; }
+        if (art.hasLocalPdf) {
+          const blob = await mzPnGetPdfBlob(art.id).catch(function () { return null; });
+          if (blob) { window.MZPdfStudio.muatBlob(blob, art.judul + ".pdf"); return; }
+        }
+        const remotePdf = art.pdfUrl || (/\.pdf(\?|$)/i.test(String(art.url || "")) ? art.url : "");
+        if (remotePdf) {
+          window.MZPdfStudio.muatUrl(remotePdf, art.judul + ".pdf");
+          return;
+        }
+        alert("File PDF asli tidak ditemukan untuk artikel ini.");
+      };
+    }
 
     if (typeof window.mzPnRenderQuotesForArticle === "function") {
       window.mzPnActiveReaderArt = art;
@@ -1791,6 +1886,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <button type="button" class="mz-exp-cmd" id="mzPnCmdConv" onclick="mzBukaPanelKonverter && mzBukaPanelKonverter('penelitian')" title="Konverter Dokumen (DOCX/PDF/TXT/MD/CSV ↔ JSON Database)">
               <span class="mz-exp-cmd-ico" aria-hidden="true">🔄</span>
               <span>Konverter</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdPdfStudio" onclick="window.MZPdfStudio && window.MZPdfStudio.buka()" title="PDF Studio Mandiri — Baca PDF Asli, Blok Teks, Kutip, Tanya AI, Gabung/Pisah PDF">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📕</span>
+              <span>PDF Studio</span>
             </button>
             <span class="mz-exp-cmd-sep" aria-hidden="true"></span>
             <button type="button" class="mz-exp-cmd" id="mzPnCmdSalin" onclick="mzPnSalinSitasi('apa')" title="Salin Sitasi APA">
@@ -3134,25 +3233,55 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const h = (window.__mzPnOnlineHits || [])[idx];
     if (!h) return;
     const list = loadJson(KUNCI_ARTIKEL, []);
+    const rawUrl = String(h.url || "");
+    const directPdf = h.pdfUrl || (/\.pdf(\?|$)/i.test(rawUrl) ? rawUrl : "");
+    const targetFolder = (typeof folderAktif === "string" && folderAktif && folderAktif !== "__ALL__" && folderAktif !== "Semua Artikel")
+      ? folderAktif
+      : "Metodologi & Umum";
     const item = {
       id: "art_gl_" + Date.now() + "_" + idx,
       judul: h.judul || "Tanpa Judul",
       penulis: h.penulis || "Penulis",
       jurnal: h.jurnal || "-",
       tahun: String(h.tahun || ""),
+      vol: h.volHal || "",
       volHal: h.volHal || "",
       doi: h.doi || "",
-      url: h.url || "",
-      kategori: "Metodologi & Umum",
+      url: rawUrl,
+      pdfUrl: directPdf,
+      kategori: targetFolder,
       kataKunci: h.sumberApi || "global",
-      abstrak: h.abstrak || "Diimpor dari " + (h.sumberApi || "Pencarian Global") + (h.url ? " (" + h.url + ")" : ""),
-      isi: h.abstrak || ("Sumber artikel: " + (h.url || (h.doi ? "https://doi.org/" + h.doi : "-")) + "\n\nTambahkan teks lengkap atau lampirkan PDF asli melalui panel Pratinjau."),
+      abstrak: h.abstrak || "Diimpor dari " + (h.sumberApi || "Pencarian Global") + (rawUrl ? " (" + rawUrl + ")" : ""),
+      isi: h.abstrak || ("Sumber artikel: " + (rawUrl || (h.doi ? "https://doi.org/" + h.doi : "-")) + "\n\nKlik tombol 'PDF Asli' di ruang baca bila tersedia Open Access, atau unggah PDF lokal."),
       dibuatPada: new Date().toISOString()
     };
     list.unshift(item);
     saveJson(KUNCI_ARTIKEL, list);
     if (typeof window.mzPnSyncIDB === "function") window.mzPnSyncIDB();
-    toast("Tersimpan ke pustaka (" + (h.sumberApi || "Global") + "): " + item.judul);
+    toast("Tersimpan ke folder " + targetFolder + " (" + (h.sumberApi || "Global") + "): " + item.judul);
+
+    // Lengkapi tautan PDF Open Access & abstrak otomatis di latar belakang lewat OpenAlex bila ada DOI
+    if (item.doi && (!item.pdfUrl || !h.abstrak)) {
+      fetch("https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(item.doi))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (w) {
+          if (!w) return;
+          const oaPdf = (w.best_oa_location && w.best_oa_location.pdf_url) ||
+            (w.primary_location && w.primary_location.is_oa && w.primary_location.pdf_url) || "";
+          const absText = (!h.abstrak && w.abstract_inverted_index && typeof reconstructOpenAlexAbstract === "function")
+            ? reconstructOpenAlexAbstract(w.abstract_inverted_index)
+            : "";
+          if (!oaPdf && !absText) return;
+          const cur = loadJson(KUNCI_ARTIKEL, []);
+          const found = cur.find(function (a) { return a.id === item.id; });
+          if (!found) return;
+          if (oaPdf && !found.pdfUrl) found.pdfUrl = oaPdf;
+          if (absText) { found.abstrak = absText; if (!found.isi || found.isi.indexOf("Sumber artikel:") === 0) found.isi = absText; }
+          saveJson(KUNCI_ARTIKEL, cur);
+          if (typeof window.mzPnSyncIDB === "function") window.mzPnSyncIDB();
+        })
+        .catch(function () {});
+    }
   };
 
   function renderBackupPanel(bodyEl) {
