@@ -295,6 +295,33 @@
 
   function triggerDownload(content, filename, mime) {
     var blob = new Blob([content], { type: mime });
+    // Di dalam APK Android WebView, <a download="blob:..."> sering diabaikan.
+    // Gunakan bridge native AndroidLauncher.saveBlobDataUrl agar langsung masuk
+    // ke Downloads/Santri AI_Maktabah Zuhry/<Subfolder>/!
+    if (window.AndroidLauncher && typeof window.AndroidLauncher.saveBlobDataUrl === "function") {
+      try {
+        var reader = new FileReader();
+        reader.onloadend = function () {
+          try {
+            var dataUrl = String(reader.result || "");
+            var rawRes = window.AndroidLauncher.saveBlobDataUrl(dataUrl, filename, mime);
+            var parsed = null;
+            try { parsed = JSON.parse(rawRes); } catch (e) {}
+            if (parsed && parsed.ok) {
+              setStatus("✅ Tersimpan di HP: " + (parsed.savedPath || ("Downloads/Santri AI_Maktabah Zuhry/" + filename)));
+            } else {
+              setStatus("⚠ Gagal simpan ke penyimpanan HP: " + ((parsed && parsed.error) || rawRes || "tidak diketahui"));
+            }
+          } catch (err) {
+            setStatus("⚠ Gagal panggil penyimpanan APK: " + (err.message || err));
+          }
+        };
+        reader.readAsDataURL(blob);
+        return;
+      } catch (e) {}
+    }
+
+    // Fallback browser web / desktop
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
@@ -385,7 +412,7 @@
         sumberFile: "input_manual.txt",
         idx: 0
       }, raw)];
-      setStatus("✅ Teks manual dibungkus menjadi 1 dokumen JSON.");
+      setStatus("✅ Teks berhasil diubah menjadi format JSON.");
     }
     refreshPreview();
   }
@@ -484,28 +511,85 @@
     }
   }
 
-  function mzConvImporKeDatabase() {
+  // Penyimpanan besar memakai IndexedDB (kapasitas ratusan MB - GB, bebas batas ~5 MB localStorage)
+  function openConverterIdb() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error("IndexedDB tidak didukung di perangkat ini."));
+      var req = window.indexedDB.open("SantriAI_DocConverter_DB", 1);
+      req.onupgradeneeded = function (ev) {
+        var db = ev.target.result;
+        if (!db.objectStoreNames.contains("dokumen")) {
+          db.createObjectStore("dokumen", { keyPath: "id" });
+        }
+      };
+      req.onsuccess = function (ev) { resolve(ev.target.result); };
+      req.onerror = function () { reject(req.error || new Error("Gagal membuka IndexedDB.")); };
+    });
+  }
+
+  function saveDocsToIdb(docs) {
+    return openConverterIdb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("dokumen", "readwrite");
+        var store = tx.objectStore("dokumen");
+        docs.forEach(function (d) {
+          if (d && d.id) store.put(d);
+        });
+        tx.oncomplete = function () {
+          var countReq = db.transaction("dokumen", "readonly").objectStore("dokumen").count();
+          countReq.onsuccess = function () { resolve(countReq.result || docs.length); };
+          countReq.onerror = function () { resolve(docs.length); };
+        };
+        tx.onerror = function () { reject(tx.error || new Error("Gagal menyimpan ke IndexedDB.")); };
+      });
+    });
+  }
+
+  function loadAllDocsFromIdb() {
+    return openConverterIdb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("dokumen", "readonly");
+        var req = tx.objectStore("dokumen").getAll();
+        req.onsuccess = function () { resolve(req.result || []); };
+        req.onerror = function () { reject(req.error || new Error("Gagal membaca IndexedDB.")); };
+      });
+    });
+  }
+
+  async function mzConvImporKeDatabase() {
     var st = getState();
     if (!st.dokumen.length) {
-      setStatus("Belum ada data dokumen/JSON. Unggah file .json / .docx terlebih dahulu.");
+      setStatus("Belum ada data dokumen/JSON. Unggah file .json / .docx / .pdf terlebih dahulu.");
       return;
     }
+    setStatus("⏳ Menyimpan ke penyimpanan besar aplikasi (IndexedDB)...");
     try {
-      var existing = [];
-      try { existing = JSON.parse(localStorage.getItem(DB_STORAGE_KEY) || "[]") || []; } catch (e) { existing = []; }
-      var seen = {};
-      existing.forEach(function (d) { if (d && d.id) seen[d.id] = true; });
-      var added = 0;
-      st.dokumen.forEach(function (d) {
-        if (!d.id || !seen[d.id]) {
-          existing.unshift(d);
-          if (d.id) seen[d.id] = true;
-          added++;
-        }
-      });
-      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(existing));
+      var totalStored = await saveDocsToIdb(st.dokumen);
 
-      // Sinkronkan juga ke katalog Penelitian jika mode penelitian
+      // Simpan indeks metadata ringan saja di localStorage (tidak melebihi kuota 5 MB)
+      try {
+        var metaIdx = [];
+        try { metaIdx = JSON.parse(localStorage.getItem(DB_STORAGE_KEY + "_index") || "[]") || []; } catch (e) { metaIdx = []; }
+        var seen = {};
+        metaIdx.forEach(function (m) { if (m && m.id) seen[m.id] = true; });
+        st.dokumen.forEach(function (d) {
+          if (d && d.id && !seen[d.id]) {
+            metaIdx.unshift({
+              id: d.id,
+              judul: d.judul,
+              pengarang: d.pengarang,
+              kategori: d.kategori,
+              jenis: d.jenis,
+              totalHalaman: d.totalHalaman,
+              dibuatPada: d.dibuatPada
+            });
+            seen[d.id] = true;
+          }
+        });
+        localStorage.setItem(DB_STORAGE_KEY + "_index", JSON.stringify(metaIdx));
+      } catch (e) {}
+
+      // Sinkronkan ringkasan ke katalog Penelitian bila mode penelitian (dengan aman bila kuota penuh)
       if (st.mode === "penelitian") {
         try {
           var pnKey = "mz_penelitian_articles_v1";
@@ -523,7 +607,7 @@
                   kategori: d.kategori || "Umum",
                   folder: d.kategori || "Umum",
                   abstrak: (d.teksLengkap || "").slice(0, 260),
-                  isi: d.teksLengkap || "",
+                  isi: (d.teksLengkap || "").slice(0, 20000),
                   status: "Belum Dibaca"
                 });
               }
@@ -533,9 +617,9 @@
         } catch (e) {}
       }
 
-      setStatus("✅ Berhasil ditambahkan ke database lokal (" + added + " dokumen baru; total tersimpan: " + existing.length + ").");
+      setStatus("✅ Berhasil disimpan di aplikasi (IndexedDB: " + st.dokumen.length + " dokumen baru; total tersimpan: " + totalStored + "). Bebas batas 5 MB!");
     } catch (err) {
-      setStatus("❌ Gagal menyimpan ke database lokal (cek kapasitas penyimpanan browser): " + (err.message || err));
+      setStatus("❌ Gagal menyimpan ke aplikasi: " + (err.message || err));
     }
   }
 
@@ -592,11 +676,11 @@
           '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'html\')">🌐 HTML</button>' +
           '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'pdf\')">🖨️ PDF</button>' +
         '</div>' +
-        '<textarea id="mzConvPreview" dir="auto" placeholder="Pratinjau JSON database atau tempel teks/JSON manual lalu klik Bungkus JSON..." class="mz-exp-ocr-textarea"></textarea>' +
+        '<textarea id="mzConvPreview" dir="auto" placeholder="Pratinjau hasil JSON, atau tempel teks biasa di sini lalu klik Ubah Teks ke JSON..." class="mz-exp-ocr-textarea"></textarea>' +
         '<div class="mz-exp-ocr-row mz-exp-ocr-row-3">' +
-          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvDariTeksManual()">🧩 Bungkus JSON</button>' +
-          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvImporKeDatabase()">➕ Tambah ke DB</button>' +
-          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvSimpanJsonKeDrive()">☁️ Simpan Drive</button>' +
+          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvDariTeksManual()">🧩 Ubah Teks ke JSON</button>' +
+          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvImporKeDatabase()">💾 Simpan ke Aplikasi</button>' +
+          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvSimpanJsonKeDrive()">☁️ Simpan ke Drive</button>' +
         '</div>' +
       '</div>'
     );
@@ -651,6 +735,7 @@
       try { return JSON.parse(localStorage.getItem(DB_STORAGE_KEY) || "[]") || []; }
       catch (e) { return []; }
     },
+    getLocalDatabaseAsync: loadAllDocsFromIdb,
     buatHtmlPanelKonverter: buatHtmlPanelKonverter,
     bukaPanel: mzBukaPanelKonverter
   };
