@@ -18,9 +18,12 @@
   const MAX_CUSTOM = 4;
 
   const ENGINE_LIST = [
-    { id: "gemini", label: "Gemini" },
+    { id: "gemini", label: "Gemini AI" },
+    { id: "openrouter", label: "OpenRouter" },
+    { id: "cohere", label: "Cohere" },
     { id: "groq", label: "Groq" },
-    { id: "openrouter", label: "OpenRouter" }
+    { id: "cloudflare", label: "Cloudflare AI" },
+    { id: "pollinations", label: "Pollinations AI" }
   ];
 
   // Deskripsi karakter lengkap 2 paragraf untuk membedakan watak & keahlian keenam agen
@@ -28,6 +31,7 @@
     {
       id: "ahmad",
       nama: "AHMAD",
+      ringkas: "Pemimpin forum yang hangat, bijaksana, adil menjaga alur, dan merangkum hasil akhir secara jernih.",
       gelar: "Sang Moderator",
       engine: "gemini",
       app: "gemini",
@@ -37,6 +41,7 @@
     {
       id: "rojih",
       nama: "ROJIH",
+      ringkas: "Faqih senior empat mazhab yang tegas menyebut hukum ringkas beserta syarat dan illat praktisnya.",
       gelar: "Kiai Ahli Fikih",
       engine: "gemini",
       app: "chatgpt",
@@ -46,6 +51,7 @@
     {
       id: "dhiya",
       nama: "DHIYA'",
+      ringkas: "Peneliti turats teliti yang memverifikasi redaksi Arab asli, nahwu-sharaf, muallif, jilid, dan halaman.",
       gelar: "Kiai Peneliti Turats",
       engine: "gemini",
       app: "perplexity",
@@ -55,6 +61,7 @@
     {
       id: "zain",
       nama: "ZAIN",
+      ringkas: "Analis dalil tajam di bidang tafsir ahkam, sanad-matan hadis, nasikh-mansukh, dan kekuatan istidlal.",
       gelar: "Kiai Analis Dalil",
       engine: "groq",
       app: "claude",
@@ -64,6 +71,7 @@
     {
       id: "umar",
       nama: "UMAR",
+      ringkas: "Ahli mantiq & munazharah yang kritis menguji premis, celah logika, dan menyusun sanggahan ilmiah.",
       gelar: "Kiai Ahli Nalar",
       engine: "openrouter",
       app: "chatgpt",
@@ -73,6 +81,7 @@
     {
       id: "ali",
       nama: "ALI",
+      ringkas: "Pentarjih & mushohih matang yang menimbang dalil serta maqashid untuk menetapkan pendapat terkuat.",
       gelar: "Kiai Ahli Tarjih",
       engine: "gemini",
       app: "gemini",
@@ -130,6 +139,7 @@
         isCore: true,
         nama: d.nama,
         gelar: d.gelar,
+        ringkas: d.ringkas,
         watak: (typeof ovKarakter[d.id] === "string" && ovKarakter[d.id].trim()) ? ovKarakter[d.id].trim() : d.watak,
         engine: ENGINE_LIST.some(function (e) { return e.id === ai.engine; }) ? ai.engine : d.engine,
         app: ai.app || d.app
@@ -228,9 +238,7 @@
     }
 
     wrap.innerHTML = all.map(function (a, idx) {
-      const paras = a.watak.split(/\n\s*\n/).map(function (p) {
-        return `<p class="mz-bm-agent-desc">${escapeHTML(p.trim())}</p>`;
-      }).join("");
+      const ringkasTxt = a.ringkas || (String(a.watak || "").split(/(?<=[.!?])\s+/)[0] || "").slice(0, 125);
       const numStr = (idx + 1 < 10 ? "0" : "") + (idx + 1);
       return `
         <article class="mz-bm-agent-card ${a.isCore ? "" : "is-custom"}">
@@ -240,30 +248,30 @@
             ${a.isCore ? "" : `<button type="button" class="mz-bm-del-btn" title="Hapus peserta" onclick="mzBmHapusPeserta('${escapeHTML(a.id)}')">✕</button>`}
           </div>
           <div class="mz-bm-agent-role">${escapeHTML(a.gelar)}${a.isCore ? "" : " · Tambahan"}</div>
-          <div class="mz-bm-agent-paras">${paras}</div>
-          <div class="mz-bm-card-ai-pick">
-            <label>
-              <span>Mesin AI</span>
-              <select onchange="mzBmSetAgentAI('${escapeHTML(a.id)}', 'engine', this.value)">
-                ${ENGINE_LIST.map(function (e) {
-                  return `<option value="${e.id}" ${e.id === a.engine ? "selected" : ""}>${e.label}</option>`;
-                }).join("")}
-              </select>
-            </label>
-            <label>
-              <span>Aplikasi AI</span>
-              <select onchange="mzBmSetAgentAI('${escapeHTML(a.id)}', 'app', this.value)">
-                ${apps.map(function (ap) {
-                  return `<option value="${escapeHTML(ap.id)}" ${ap.id === a.app ? "selected" : ""}>${escapeHTML(ap.name)}</option>`;
-                }).join("")}
-              </select>
-            </label>
-          </div>
+          <p class="mz-bm-agent-desc">${escapeHTML(ringkasTxt)}</p>
           <div class="mz-bm-card-foot">
             <button type="button" class="mz-bm-btn-xs" onclick="mzBmToggleEditSatu('${escapeHTML(a.id)}')">✎ Edit Karakter</button>
           </div>
           <div class="mz-bm-inline-ed" id="mzBmInlineEd_${escapeHTML(a.id)}" style="display:none;">
-            <textarea id="mzBmInlineTa_${escapeHTML(a.id)}" rows="5">${escapeHTML(a.watak)}</textarea>
+            <div class="mz-bm-card-ai-pick">
+              <label>
+                <span>Mesin AI</span>
+                <select id="mzBmInlineEng_${escapeHTML(a.id)}" onchange="mzBmSetAgentAI('${escapeHTML(a.id)}', 'engine', this.value)">
+                  ${ENGINE_LIST.map(function (e) {
+                    return `<option value="${e.id}" ${e.id === a.engine ? "selected" : ""}>${e.label}</option>`;
+                  }).join("")}
+                </select>
+              </label>
+              <label>
+                <span>Aplikasi AI</span>
+                <select id="mzBmInlineApp_${escapeHTML(a.id)}" onchange="mzBmSetAgentAI('${escapeHTML(a.id)}', 'app', this.value)">
+                  ${apps.map(function (ap) {
+                    return `<option value="${escapeHTML(ap.id)}" ${ap.id === a.app ? "selected" : ""}>${escapeHTML(ap.name)}</option>`;
+                  }).join("")}
+                </select>
+              </label>
+            </div>
+            <textarea id="mzBmInlineTa_${escapeHTML(a.id)}" rows="6" placeholder="Deskripsi karakter lengkap (2 paragraf)...">${escapeHTML(a.watak)}</textarea>
             <div class="mz-bm-inline-ed-acts">
               <button type="button" class="mz-bm-btn-xs is-accent" onclick="mzBmSimpanSatu('${escapeHTML(a.id)}')">Simpan</button>
               <button type="button" class="mz-bm-btn-xs" onclick="mzBmToggleEditSatu('${escapeHTML(a.id)}')">Batal</button>
@@ -359,8 +367,9 @@
           </button>
         </section>
 
-        <!-- Tombol Simpan & Ekspor mewah 3 kolom rata kanan-kiri -->
+        <!-- Tombol Simpan & Ekspor mewah 4 kolom rata kanan-kiri -->
         <section class="mz-bm-export-bar">
+          <button type="button" class="mz-bm-export-btn" onclick="simpanBahtsulKeArsip()">🗂 Simpan ke Arsip</button>
           <button type="button" class="mz-bm-export-btn" onclick="simpanHasilBahtsulKeDrive()">☁ Simpan ke Drive</button>
           <button type="button" class="mz-bm-export-btn" onclick="eksporPdfBahtsul()">📄 Ekspor PDF</button>
           <button type="button" class="mz-bm-export-btn" onclick="eksporWordBahtsul()">📝 Ekspor Word</button>
@@ -408,8 +417,17 @@
 
   window.mzBmSimpanSatu = function (agentId) {
     const ta = document.getElementById("mzBmInlineTa_" + agentId);
+    const engSel = document.getElementById("mzBmInlineEng_" + agentId);
+    const appSel = document.getElementById("mzBmInlineApp_" + agentId);
     const val = (ta ? ta.value : "").trim();
     if (!val) { alert("Karakter tidak boleh kosong."); return; }
+    if (engSel || appSel) {
+      const aiMap = loadJson(KUNCI_PILIHAN_AI_AGEN, {});
+      aiMap[agentId] = aiMap[agentId] || {};
+      if (engSel) aiMap[agentId].engine = engSel.value;
+      if (appSel) aiMap[agentId].app = appSel.value;
+      saveJson(KUNCI_PILIHAN_AI_AGEN, aiMap);
+    }
     const isCore = DEFAULT_CORE_AGENTS.some(function (d) { return d.id === agentId; });
     if (isCore) {
       const ov = loadJson(KUNCI_KARAKTER_INTI, {});
@@ -622,6 +640,33 @@ TUGAS: ${instruksi}`;
     }
 
     if (btn) { btn.disabled = false; btn.textContent = "✦ MULAI MUSYAWARAH ULANG (6 SESI)"; }
+  };
+
+
+  window.simpanBahtsulKeArsip = function () {
+    const masalah = (document.getElementById("masalah")?.value || "Musyawarah Bahtsul Masail").trim();
+    const turns = window.mzBahtsulSesiTerakhir || [];
+    const statusEl = document.getElementById("statusBahtsulBar");
+    if (!turns.length) {
+      if (statusEl) statusEl.textContent = "Belum ada hasil musyawarah untuk disimpan ke Arsip.";
+      return;
+    }
+    const list = loadJson("mzai_arsip_lokal_v1", []);
+    const item = {
+      id: "arsip_bm_" + Date.now(),
+      judul: masalah.slice(0, 90),
+      kategori: "Musyawarah Antar AI",
+      sumber: "Bahtsul Masail AI",
+      tanggal: new Date().toLocaleString("id-ID"),
+      iso: new Date().toISOString(),
+      masalah: masalah,
+      isiTeks: turns.map(function (t) { return "[" + (t.nama || t.speaker) + "]\n" + (t.isi || t.message); }).join("\n\n"),
+      isiHtml: bangunHtmlTranskripBahtsul()
+    };
+    list.unshift(item);
+    saveJson("mzai_arsip_lokal_v1", list.slice(0, 120));
+    if (statusEl) statusEl.textContent = "✓ Tersimpan di Arsip Musyawarah (Menu 4 → Musyawarah Antar AI).";
+    if (typeof mzShowToast === "function") mzShowToast("Hasil musyawarah tersimpan di Arsip!");
   };
 
   window.simpanHasilBahtsulKeDrive = function () {
