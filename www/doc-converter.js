@@ -396,8 +396,10 @@
       setStatus("Belum ada dokumen yang dimuat. Unggah file DOCX/PDF/TXT/JSON terlebih dahulu.");
       return;
     }
-    var base = (document.getElementById("mzConvJudul")?.value || st.sumberNama || "Maktabah_Zuhry_DB")
+    var prefixMenu = st.mode === "penelitian" ? "Penelitian_" : "Maktabah_";
+    var rawBase = (document.getElementById("mzConvJudul")?.value || st.sumberNama || "Dokumen")
       .trim().replace(/[\\/:*?"<>|]+/g, "_");
+    var base = rawBase.toLowerCase().indexOf(prefixMenu.toLowerCase()) === 0 ? rawBase : (prefixMenu + rawBase);
     var docs = st.dokumen;
 
     if (format === "json") {
@@ -548,7 +550,7 @@
       return;
     }
     var judul = (document.getElementById("mzConvJudul")?.value || st.sumberNama || "Maktabah_Zuhry_DB").trim();
-    var folder = st.mode === "penelitian" ? "Penelitian_JSON" : "Database_JSON";
+    var folder = st.mode === "penelitian" ? "Penelitian" : "Maktabah";
     var statusEl = document.getElementById("mzConvStatus");
     window.MZEditorTools.simpanJsonKeDrive(folder, judul, buildExportEnvelope(st.dokumen), statusEl);
   }
