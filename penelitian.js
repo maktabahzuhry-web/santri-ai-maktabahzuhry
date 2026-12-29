@@ -1092,6 +1092,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </div>
             <small id="mzPnEdDoiStatus" style="font-weight:500;opacity:.75;"></small>
           </label>
+          <label>Link PDF / URL Jurnal (tersembunyi di kartu)<input id="mzPnEdPdfUrl" type="url" placeholder="https://.../artikel.pdf" value="${esc(art.pdfUrl || art.url || "")}"></label>
           <label>Folder<select id="mzPnEdKat">${fOpts}</select></label>
           <label>Kata Kunci<input id="mzPnEdKey" value="${esc(art.kataKunci)}"></label>
           <label>Abstrak / Ringkasan<textarea id="mzPnEdAbs" rows="4">${esc(art.abstrak)}</textarea></label>
@@ -1275,6 +1276,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       tahun: (document.getElementById("mzPnEdTahun")?.value || "").trim(),
       vol: (document.getElementById("mzPnEdVol")?.value || "").trim(),
       doi: (document.getElementById("mzPnEdDoi")?.value || "").trim(),
+      pdfUrl: (document.getElementById("mzPnEdPdfUrl")?.value || "").trim(),
+      url: (document.getElementById("mzPnEdPdfUrl")?.value || "").trim(),
       kategori: document.getElementById("mzPnEdKat")?.value || art.kategori,
       kataKunci: (document.getElementById("mzPnEdKey")?.value || "").trim(),
       abstrak: (document.getElementById("mzPnEdAbs")?.value || "").trim(),
@@ -1731,7 +1734,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const pdfBtn = ov.querySelector("#mzPnBtnOpenPdfMode");
     if (pdfBtn) {
       pdfBtn.onclick = async function () {
-        if (!window.MZPdfStudio) { alert("PDF Studio belum termuat."); return; }
+        if (!window.MZPdfStudio) { alert("Halaman Baca belum termuat."); return; }
         if (art.hasLocalPdf) {
           const blob = await mzPnGetPdfBlob(art.id).catch(function () { return null; });
           if (blob) { window.MZPdfStudio.muatBlob(blob, art.judul + ".pdf"); return; }
@@ -1902,10 +1905,6 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <button type="button" class="mz-exp-cmd" id="mzPnCmdConv" onclick="mzBukaPanelKonverter && mzBukaPanelKonverter('penelitian')" title="Konverter Dokumen (DOCX/PDF/TXT/MD/CSV ↔ JSON Database)">
               <span class="mz-exp-cmd-ico" aria-hidden="true">🔄</span>
               <span>Konverter</span>
-            </button>
-            <button type="button" class="mz-exp-cmd" id="mzPnCmdPdfStudio" onclick="window.MZPdfStudio && window.MZPdfStudio.buka()" title="PDF Studio Mandiri — Baca PDF Asli, Blok Teks, Kutip, Tanya AI, Gabung/Pisah PDF">
-              <span class="mz-exp-cmd-ico" aria-hidden="true">📕</span>
-              <span>PDF Studio</span>
             </button>
             <span class="mz-exp-cmd-sep" aria-hidden="true"></span>
             <button type="button" class="mz-exp-cmd" id="mzPnCmdSalin" onclick="mzPnSalinSitasi('apa')" title="Salin Sitasi APA">
