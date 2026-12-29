@@ -1,0 +1,647 @@
+/* ============================================================================
+   SANTRI AI — MAKTABAH ZUHRY
+   doc-converter.js — Konverter Dokumen Lengkap & Import/Export Database JSON
+   - Input  : .docx (batch/multi-file via Mammoth.js), .pdf (PDF.js), .txt, .md,
+              .html, .htm, .csv, .json
+   - Output : .json (skema Maktabah Zuhry DB), .txt, .md, .html, .doc (Word RTL),
+              .csv, Cetak/PDF
+   - Import : Upload file .json -> Tambah langsung ke Database lokal & Google Drive
+============================================================================ */
+(function () {
+  var DB_STORAGE_KEY = "mz_custom_json_db_v1";
+  var LAST_CONVERTED_KEY = "__mzDocConvState";
+
+  function getState() {
+    if (!window[LAST_CONVERTED_KEY]) {
+      window[LAST_CONVERTED_KEY] = {
+        mode: "maktabah",
+        dokumen: [],
+        sumberNama: ""
+      };
+    }
+    return window[LAST_CONVERTED_KEY];
+  }
+
+  function escapeHtmlSafe(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function hapusHarakat(text) {
+    if (window.MZEditorTools && typeof window.MZEditorTools.hapusHarakat === "function") {
+      return window.MZEditorTools.hapusHarakat(String(text || ""));
+    }
+    return String(text || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "");
+  }
+
+  function deteksiBahasa(text) {
+    var hasArab = /[\u0600-\u06FF]/.test(text);
+    var hasLatin = /[A-Za-z]{4,}/.test(text);
+    if (hasArab && hasLatin) return "Campuran";
+    if (hasArab) return "Arab";
+    return "Indonesia";
+  }
+
+  function splitHalaman(rawText) {
+    var txt = String(rawText || "").replace(/\r\n/g, "\n").trim();
+    if (!txt) return [];
+    // Deteksi penanda halaman eksplisit (--- Halaman X --- atau form feed \f)
+    var chunks = txt.split(/\f|\n\s*---+\s*Halaman\s+\d+\s*---+\s*\n/i)
+      .map(function (c) { return c.trim(); })
+      .filter(Boolean);
+    if (chunks.length > 1) {
+      return chunks.map(function (c, idx) {
+        return { nomor: idx + 1, teks: c, teksGundul: hapusHarakat(c) };
+      });
+    }
+    // Jika satu blok panjang, pecah per ~1800 karakter pada batas paragraf
+    var paras = txt.split(/\n{2,}/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var pages = [];
+    var buf = "";
+    for (var i = 0; i < paras.length; i++) {
+      var candidate = buf ? (buf + "\n\n" + paras[i]) : paras[i];
+      if (candidate.length > 1800 && buf) {
+        pages.push({ nomor: pages.length + 1, teks: buf, teksGundul: hapusHarakat(buf) });
+        buf = paras[i];
+      } else {
+        buf = candidate;
+      }
+    }
+    if (buf) pages.push({ nomor: pages.length + 1, teks: buf, teksGundul: hapusHarakat(buf) });
+    return pages;
+  }
+
+  function loadCdnScript(src, globalCheck) {
+    if (globalCheck()) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector('script[data-mz-cdn="' + src + '"]');
+      if (existing) {
+        existing.addEventListener("load", function () { resolve(); });
+        existing.addEventListener("error", function () { reject(new Error("Gagal memuat library dari CDN.")); });
+        return;
+      }
+      var s = document.createElement("script");
+      s.src = src;
+      s.setAttribute("data-mz-cdn", src);
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("Gagal memuat: " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function makeId(prefix, idx) {
+    var stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+    var rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+    return (prefix || "DOC") + "_" + stamp + "_" + (idx + 1) + "_" + rand;
+  }
+
+  function setStatus(msg) {
+    var el = document.getElementById("mzConvStatus");
+    if (el) el.textContent = msg;
+  }
+
+  function buildDocObject(meta, rawText, pagesOverride) {
+    var text = String(rawText || "").trim();
+    var pages = Array.isArray(pagesOverride) && pagesOverride.length ? pagesOverride : splitHalaman(text);
+    return {
+      id: meta.id || makeId(meta.jenis === "artikel" ? "ART" : "KTB", meta.idx || 0),
+      judul: String(meta.judul || "Dokumen Tanpa Judul").trim(),
+      pengarang: String(meta.pengarang || "").trim(),
+      kategori: String(meta.kategori || "Umum").trim(),
+      jenis: meta.jenis || "kitab",
+      sumberFile: String(meta.sumberFile || "").trim(),
+      bahasa: deteksiBahasa(text),
+      totalHalaman: pages.length,
+      halaman: pages,
+      teksLengkap: text,
+      dibuatPada: meta.dibuatPada || new Date().toISOString()
+    };
+  }
+
+  async function extractSingleFile(file, idx, opts) {
+    var name = file.name || ("dokumen_" + (idx + 1));
+    var ext = (name.split(".").pop() || "").toLowerCase();
+    var baseTitle = name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+    var baseMeta = {
+      judul: opts.judulDefault && opts.totalFiles === 1 ? opts.judulDefault : baseTitle,
+      pengarang: opts.pengarang || "",
+      kategori: opts.kategori || "Umum",
+      jenis: opts.jenis || "kitab",
+      sumberFile: name,
+      idx: idx
+    };
+
+    if (ext === "docx") {
+      await loadCdnScript(
+        "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js",
+        function () { return Boolean(window.mammoth); }
+      );
+      var buf = await file.arrayBuffer();
+      var res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      return [buildDocObject(baseMeta, (res && res.value) || "")];
+    }
+
+    if (ext === "pdf") {
+      if (!window.MZEditorTools || typeof window.MZEditorTools.muatDokumenPdf !== "function") {
+        throw new Error("PDF.js belum siap (pastikan editor-tools.js termuat).");
+      }
+      var pdf = await window.MZEditorTools.muatDokumenPdf(file);
+      var pages = [];
+      var allText = [];
+      for (var p = 1; p <= pdf.numPages; p++) {
+        setStatus("⏳ Mengekstrak PDF " + name + " halaman " + p + "/" + pdf.numPages + "...");
+        var page = await pdf.getPage(p);
+        var tc = await page.getTextContent();
+        var line = (tc.items || []).map(function (it) { return it.str || ""; }).join(" ").replace(/\s+/g, " ").trim();
+        if (line) {
+          pages.push({ nomor: p, teks: line, teksGundul: hapusHarakat(line) });
+          allText.push("--- Halaman " + p + " ---\n" + line);
+        }
+      }
+      return [buildDocObject(baseMeta, allText.join("\n\n"), pages)];
+    }
+
+    if (ext === "json") {
+      var rawJson = await file.text();
+      var parsed = JSON.parse(rawJson);
+      return normalizeImportedJson(parsed, baseMeta);
+    }
+
+    if (ext === "html" || ext === "htm") {
+      var rawHtml = await file.text();
+      var doc = new DOMParser().parseFromString(rawHtml, "text/html");
+      var plain = (doc.body && (doc.body.innerText || doc.body.textContent)) || rawHtml;
+      return [buildDocObject(baseMeta, plain)];
+    }
+
+    if (ext === "csv") {
+      var csvText = await file.text();
+      return parseCsvToDocs(csvText, baseMeta);
+    }
+
+    // Default: .txt, .md, atau teks polos lain
+    var txt = await file.text();
+    return [buildDocObject(baseMeta, txt)];
+  }
+
+  function normalizeImportedJson(parsed, baseMeta) {
+    var list = [];
+    if (Array.isArray(parsed)) {
+      list = parsed;
+    } else if (parsed && Array.isArray(parsed.dokumen)) {
+      list = parsed.dokumen;
+    } else if (parsed && Array.isArray(parsed.data)) {
+      list = parsed.data;
+    } else if (parsed && typeof parsed === "object") {
+      list = [parsed];
+    }
+
+    return list.map(function (item, idx) {
+      if (typeof item === "string") {
+        return buildDocObject({
+          judul: baseMeta.judul + " #" + (idx + 1),
+          pengarang: baseMeta.pengarang,
+          kategori: baseMeta.kategori,
+          jenis: baseMeta.jenis,
+          sumberFile: baseMeta.sumberFile,
+          idx: idx
+        }, item);
+      }
+      var teks = item.teksLengkap || item.text || item.TEKS || item.isi || item.ISI || item.ibarat || item.IBARAT || "";
+      var pages = Array.isArray(item.halaman) ? item.halaman : null;
+      if (!teks && pages && pages.length) {
+        teks = pages.map(function (pg) {
+          return typeof pg === "string" ? pg : (pg.teks || pg.text || "");
+        }).join("\n\n");
+      }
+      return buildDocObject({
+        id: item.id || item.id_kitab || item.ID_KITAB,
+        judul: item.judul || item.JUDUL || item.judul_kitab || item.JUDUL_KITAB || item.kitab || item.KITAB || (baseMeta.judul + " #" + (idx + 1)),
+        pengarang: item.pengarang || item.PENGARANG || item.penulis || baseMeta.pengarang || "",
+        kategori: item.kategori || item.KATEGORI || item.bab || baseMeta.kategori || "Umum",
+        jenis: item.jenis || baseMeta.jenis || "kitab",
+        sumberFile: item.sumberFile || baseMeta.sumberFile || "",
+        dibuatPada: item.dibuatPada || item.created_at,
+        idx: idx
+      }, teks, pages);
+    }).filter(function (d) { return Boolean(d.teksLengkap || (d.halaman && d.halaman.length) || d.judul); });
+  }
+
+  function parseCsvToDocs(csvText, baseMeta) {
+    var rows = csvText.replace(/\r\n/g, "\n").split("\n").filter(function (r) { return r.trim(); });
+    if (rows.length < 2) return [buildDocObject(baseMeta, csvText)];
+    var splitLine = function (line) {
+      var out = [], cur = "", inQ = false;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === "," && !inQ) {
+          out.push(cur); cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    };
+    var headers = splitLine(rows[0]).map(function (h) { return h.trim().toLowerCase(); });
+    var docs = [];
+    for (var r = 1; r < rows.length; r++) {
+      var cols = splitLine(rows[r]);
+      var obj = {};
+      headers.forEach(function (h, i) { obj[h] = (cols[i] || "").trim(); });
+      docs.push(buildDocObject({
+        id: obj.id || obj.id_kitab,
+        judul: obj.judul || obj.judul_kitab || obj.kitab || (baseMeta.judul + " #" + r),
+        pengarang: obj.pengarang || obj.penulis || baseMeta.pengarang,
+        kategori: obj.kategori || baseMeta.kategori,
+        jenis: baseMeta.jenis,
+        sumberFile: baseMeta.sumberFile,
+        idx: r - 1
+      }, obj.teks || obj.text || obj.isi || cols.join(" ")));
+    }
+    return docs;
+  }
+
+  function buildExportEnvelope(dokumen) {
+    return {
+      format: "maktabah-zuhry-db",
+      versi: "1.0",
+      dieksportPada: new Date().toISOString(),
+      totalDokumen: dokumen.length,
+      dokumen: dokumen
+    };
+  }
+
+  function triggerDownload(content, filename, mime) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function csvCell(v) {
+    var s = String(v == null ? "" : v);
+    if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function refreshPreview() {
+    var st = getState();
+    var ta = document.getElementById("mzConvPreview");
+    var countEl = document.getElementById("mzConvCount");
+    var totalHal = st.dokumen.reduce(function (acc, d) { return acc + (d.totalHalaman || 0); }, 0);
+    if (countEl) {
+      countEl.textContent = st.dokumen.length
+        ? (st.dokumen.length + " dokumen · " + totalHal + " halaman siap dikonversi / diimpor")
+        : "Belum ada file dimuat.";
+    }
+    if (ta) {
+      ta.value = st.dokumen.length ? JSON.stringify(buildExportEnvelope(st.dokumen), null, 2) : "";
+    }
+  }
+
+  function bacaFormMeta() {
+    return {
+      judulDefault: (document.getElementById("mzConvJudul")?.value || "").trim(),
+      pengarang: (document.getElementById("mzConvPengarang")?.value || "").trim(),
+      kategori: (document.getElementById("mzConvKategori")?.value || "Umum").trim(),
+      jenis: getState().mode === "penelitian" ? "artikel" : "kitab"
+    };
+  }
+
+  async function mzConvMuatFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    var files = Array.prototype.slice.call(fileList);
+    var meta = bacaFormMeta();
+    meta.totalFiles = files.length;
+    var st = getState();
+    var hasil = [];
+    try {
+      for (var i = 0; i < files.length; i++) {
+        setStatus("⏳ Memproses (" + (i + 1) + "/" + files.length + "): " + files[i].name + "...");
+        var extracted = await extractSingleFile(files[i], i, meta);
+        hasil = hasil.concat(extracted);
+      }
+      st.dokumen = hasil;
+      st.sumberNama = files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "") : ("Batch_" + files.length + "_Dokumen");
+      refreshPreview();
+      setStatus("✅ Selesai! " + hasil.length + " dokumen berhasil dibaca dan diubah ke format database JSON.");
+    } catch (err) {
+      setStatus("❌ Gagal konversi: " + (err.message || err));
+    }
+  }
+
+  function mzConvDariTeksManual() {
+    var ta = document.getElementById("mzConvPreview");
+    var raw = (ta ? ta.value : "").trim();
+    if (!raw) {
+      setStatus("Tempel teks atau JSON terlebih dahulu di kotak pratinjau.");
+      return;
+    }
+    var meta = bacaFormMeta();
+    var st = getState();
+    try {
+      var parsed = JSON.parse(raw);
+      st.dokumen = normalizeImportedJson(parsed, {
+        judul: meta.judulDefault || "Impor_JSON",
+        pengarang: meta.pengarang,
+        kategori: meta.kategori,
+        jenis: meta.jenis,
+        sumberFile: "input_manual.json"
+      });
+      setStatus("✅ JSON valid (" + st.dokumen.length + " dokumen).");
+    } catch (e) {
+      st.dokumen = [buildDocObject({
+        judul: meta.judulDefault || "Dokumen_Manual",
+        pengarang: meta.pengarang,
+        kategori: meta.kategori,
+        jenis: meta.jenis,
+        sumberFile: "input_manual.txt",
+        idx: 0
+      }, raw)];
+      setStatus("✅ Teks manual dibungkus menjadi 1 dokumen JSON.");
+    }
+    refreshPreview();
+  }
+
+  function mzConvExport(format) {
+    var st = getState();
+    if (!st.dokumen.length) {
+      setStatus("Belum ada dokumen yang dimuat. Unggah file DOCX/PDF/TXT/JSON terlebih dahulu.");
+      return;
+    }
+    var base = (document.getElementById("mzConvJudul")?.value || st.sumberNama || "Maktabah_Zuhry_DB")
+      .trim().replace(/[\\/:*?"<>|]+/g, "_");
+    var docs = st.dokumen;
+
+    if (format === "json") {
+      triggerDownload(JSON.stringify(buildExportEnvelope(docs), null, 2), base + ".json", "application/json;charset=utf-8");
+      setStatus("✅ File JSON database berhasil diunduh: " + base + ".json");
+      return;
+    }
+    if (format === "txt") {
+      var txt = docs.map(function (d) {
+        return "=== " + d.judul + (d.pengarang ? " (" + d.pengarang + ")" : "") + " ===\n" +
+          d.teksLengkap;
+      }).join("\n\n\n");
+      triggerDownload(txt, base + ".txt", "text/plain;charset=utf-8");
+      setStatus("✅ File TXT berhasil diunduh: " + base + ".txt");
+      return;
+    }
+    if (format === "md") {
+      var md = docs.map(function (d) {
+        return "# " + d.judul + "\n" +
+          (d.pengarang ? "- **Pengarang**: " + d.pengarang + "\n" : "") +
+          "- **Kategori**: " + d.kategori + "\n\n" +
+          d.teksLengkap;
+      }).join("\n\n---\n\n");
+      triggerDownload(md, base + ".md", "text/markdown;charset=utf-8");
+      setStatus("✅ File Markdown berhasil diunduh: " + base + ".md");
+      return;
+    }
+    if (format === "csv") {
+      var lines = ["id,judul,pengarang,kategori,halaman,teks,teks_gundul"];
+      docs.forEach(function (d) {
+        (d.halaman || []).forEach(function (pg) {
+          lines.push([
+            csvCell(d.id),
+            csvCell(d.judul),
+            csvCell(d.pengarang),
+            csvCell(d.kategori),
+            csvCell(pg.nomor),
+            csvCell(pg.teks),
+            csvCell(pg.teksGundul)
+          ].join(","));
+        });
+      });
+      triggerDownload("\uFEFF" + lines.join("\n"), base + ".csv", "text/csv;charset=utf-8");
+      setStatus("✅ File CSV (siap Excel/Supabase) berhasil diunduh: " + base + ".csv");
+      return;
+    }
+    if (format === "html" || format === "doc") {
+      var body = docs.map(function (d) {
+        var dir = d.bahasa === "Arab" ? "rtl" : "auto";
+        return '<section style="margin-bottom:28px;">' +
+          '<h2>' + escapeHtmlSafe(d.judul) + '</h2>' +
+          '<p style="color:#555;font-size:13px;">' + escapeHtmlSafe([d.pengarang, d.kategori].filter(Boolean).join(" · ")) + '</p>' +
+          '<div dir="' + dir + '" style="white-space:pre-wrap;line-height:2;font-size:15px;">' + escapeHtmlSafe(d.teksLengkap) + '</div>' +
+          '</section>';
+      }).join("");
+      var html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>' + escapeHtmlSafe(base) +
+        '</title><style>body{font-family:"Amiri","Times New Roman",serif;max-width:820px;margin:24px auto;padding:0 16px;color:#1a1a1a;}</style></head><body>' +
+        body + '</body></html>';
+      if (format === "doc") {
+        triggerDownload("\uFEFF" + html, base + ".doc", "application/msword;charset=utf-8");
+        setStatus("✅ File Word (.doc) berhasil diunduh: " + base + ".doc");
+      } else {
+        triggerDownload(html, base + ".html", "text/html;charset=utf-8");
+        setStatus("✅ File HTML berhasil diunduh: " + base + ".html");
+      }
+      return;
+    }
+    if (format === "pdf") {
+      var w = window.open("", "_blank");
+      if (!w) { setStatus("Popup diblokir browser — izinkan popup untuk cetak PDF."); return; }
+      var pBody = docs.map(function (d) {
+        var dir = d.bahasa === "Arab" ? "rtl" : "auto";
+        return '<section style="page-break-after:always;"><h2>' + escapeHtmlSafe(d.judul) + '</h2>' +
+          '<div dir="' + dir + '" style="white-space:pre-wrap;line-height:2;font-size:14pt;">' + escapeHtmlSafe(d.teksLengkap) + '</div></section>';
+      }).join("");
+      w.document.open();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtmlSafe(base) +
+        '</title></head><body style="font-family:Amiri,serif;padding:24px;">' + pBody +
+        '<script>setTimeout(function(){window.print();},400);</script></body></html>');
+      w.document.close();
+      setStatus("✅ Jendela cetak PDF dibuka.");
+    }
+  }
+
+  function mzConvImporKeDatabase() {
+    var st = getState();
+    if (!st.dokumen.length) {
+      setStatus("Belum ada data dokumen/JSON. Unggah file .json / .docx terlebih dahulu.");
+      return;
+    }
+    try {
+      var existing = [];
+      try { existing = JSON.parse(localStorage.getItem(DB_STORAGE_KEY) || "[]") || []; } catch (e) { existing = []; }
+      var seen = {};
+      existing.forEach(function (d) { if (d && d.id) seen[d.id] = true; });
+      var added = 0;
+      st.dokumen.forEach(function (d) {
+        if (!d.id || !seen[d.id]) {
+          existing.unshift(d);
+          if (d.id) seen[d.id] = true;
+          added++;
+        }
+      });
+      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(existing));
+
+      // Sinkronkan juga ke katalog Penelitian jika mode penelitian
+      if (st.mode === "penelitian") {
+        try {
+          var pnKey = "mz_penelitian_articles_v1";
+          var pnRaw = localStorage.getItem(pnKey);
+          var pnList = pnRaw ? JSON.parse(pnRaw) : null;
+          if (Array.isArray(pnList)) {
+            st.dokumen.forEach(function (d) {
+              if (!pnList.some(function (a) { return (a.judul || a.JUDUL) === d.judul; })) {
+                pnList.unshift({
+                  id: d.id,
+                  judul: d.judul,
+                  penulis: d.pengarang || "Impor JSON",
+                  jurnal: d.sumberFile || "Database JSON",
+                  tahun: new Date().getFullYear(),
+                  kategori: d.kategori || "Umum",
+                  folder: d.kategori || "Umum",
+                  abstrak: (d.teksLengkap || "").slice(0, 260),
+                  isi: d.teksLengkap || "",
+                  status: "Belum Dibaca"
+                });
+              }
+            });
+            localStorage.setItem(pnKey, JSON.stringify(pnList));
+          }
+        } catch (e) {}
+      }
+
+      setStatus("✅ Berhasil ditambahkan ke database lokal (" + added + " dokumen baru; total tersimpan: " + existing.length + ").");
+    } catch (err) {
+      setStatus("❌ Gagal menyimpan ke database lokal (cek kapasitas penyimpanan browser): " + (err.message || err));
+    }
+  }
+
+  function mzConvSimpanJsonKeDrive() {
+    var st = getState();
+    if (!st.dokumen.length) {
+      setStatus("Belum ada dokumen untuk disimpan ke Google Drive.");
+      return;
+    }
+    if (!window.MZEditorTools || typeof window.MZEditorTools.simpanJsonKeDrive !== "function") {
+      setStatus("Bridge Google Drive (MZEditorTools) belum tersedia.");
+      return;
+    }
+    var judul = (document.getElementById("mzConvJudul")?.value || st.sumberNama || "Maktabah_Zuhry_DB").trim();
+    var folder = st.mode === "penelitian" ? "Penelitian_JSON" : "Database_JSON";
+    var statusEl = document.getElementById("mzConvStatus");
+    window.MZEditorTools.simpanJsonKeDrive(folder, judul, buildExportEnvelope(st.dokumen), statusEl);
+  }
+
+  function buatHtmlPanelKonverter(mode) {
+    getState().mode = mode === "penelitian" ? "penelitian" : "maktabah";
+    return (
+      '<div id="panelKonverterDokumen" class="mz-exp-ocr-clean">' +
+        '<div class="mz-exp-ocr-desc">' +
+          'Konversi <strong>semua file dokumen</strong> (termasuk <strong>batch multi-file .docx</strong>) ke <strong>JSON Database</strong>, TXT, MD, HTML, Word (.doc), CSV, atau PDF. Anda juga bisa <strong>upload file .json</strong> untuk langsung ditambahkan ke database.' +
+        '</div>' +
+        '<div class="mz-exp-ocr-inputs">' +
+          '<input id="mzConvJudul" type="text" placeholder="Judul / nama file keluaran (opsional)...">' +
+          '<input id="mzConvKategori" type="text" placeholder="Kategori" value="' + (mode === "penelitian" ? "Penelitian" : "Fikih") + '">' +
+        '</div>' +
+        '<div class="mz-exp-ocr-inputs" style="grid-template-columns:1fr;">' +
+          '<input id="mzConvPengarang" type="text" placeholder="Pengarang / Penulis (opsional)...">' +
+        '</div>' +
+        '<div class="mz-exp-ocr-row mz-exp-ocr-row-2">' +
+          '<label class="mz-exp-ocr-btn">' +
+            '<span>📥</span><span>Pilih DOCX / PDF / TXT / MD / CSV</span>' +
+            '<input type="file" multiple accept=".docx,.pdf,.txt,.md,.html,.htm,.csv,.json" style="display:none" onchange="mzConvMuatFiles(this.files); this.value=\'\';">' +
+          '</label>' +
+          '<label class="mz-exp-ocr-btn">' +
+            '<span>🗄️</span><span>Upload JSON ke Database</span>' +
+            '<input type="file" multiple accept=".json,application/json" style="display:none" onchange="mzConvMuatFiles(this.files); this.value=\'\';">' +
+          '</label>' +
+        '</div>' +
+        '<div id="mzConvStatus" class="mz-exp-ocr-status">Status: Siap menerima file DOCX, PDF, TXT, MD, HTML, CSV, atau JSON.</div>' +
+        '<div id="mzConvCount" style="font-size:11.5px;font-weight:700;color:var(--pk-accent,#7d3616);margin:2px 0 6px;">Belum ada file dimuat.</div>' +
+        '<div class="mz-exp-ocr-row mz-exp-ocr-row-4" style="margin-bottom:6px;">' +
+          '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'json\')">{} JSON</button>' +
+          '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'txt\')">📄 TXT</button>' +
+          '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'md\')">📝 MD</button>' +
+          '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'csv\')">📊 CSV</button>' +
+        '</div>' +
+        '<div class="mz-exp-ocr-row mz-exp-ocr-row-3" style="margin-bottom:6px;">' +
+          '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'doc\')">📘 Word (.doc)</button>' +
+          '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'html\')">🌐 HTML</button>' +
+          '<button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="mzConvExport(\'pdf\')">🖨️ PDF</button>' +
+        '</div>' +
+        '<textarea id="mzConvPreview" dir="auto" placeholder="Pratinjau JSON database atau tempel teks/JSON manual lalu klik Bungkus JSON..." class="mz-exp-ocr-textarea"></textarea>' +
+        '<div class="mz-exp-ocr-row mz-exp-ocr-row-3">' +
+          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvDariTeksManual()">🧩 Bungkus JSON</button>' +
+          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvImporKeDatabase()">➕ Tambah ke DB</button>' +
+          '<button type="button" class="mz-exp-ocr-btn" onclick="mzConvSimpanJsonKeDrive()">☁️ Simpan Drive</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function mzBukaPanelKonverter(mode) {
+    var targetMode = mode === "penelitian" ? "penelitian" : "maktabah";
+    if (targetMode === "penelitian") {
+      if (typeof window.mzPnTutupPanelInline === "function") window.mzPnTutupPanelInline();
+      var prev = document.getElementById("mzPnPreviewScroll");
+      var pTitle = document.getElementById("mzPnPreviewTitle");
+      if (!prev) return;
+      if (pTitle) pTitle.textContent = "KONVERTER DOKUMEN & JSON";
+      prev.innerHTML =
+        '<div class="mz-exp-ocr-header">' +
+          '<h3>KONVERTER DOKUMEN &amp; JSON</h3>' +
+          '<div class="mz-exp-ocr-subtitle">DOCX / PDF / TXT / MD / CSV ↔ Database JSON</div>' +
+        '</div>' +
+        buatHtmlPanelKonverter("penelitian");
+      var btnPn = document.getElementById("mzPnCmdConv");
+      if (btnPn) {
+        document.querySelectorAll("#mzPnRoot .mz-exp-cmd.is-active, .mz-pn-explorer .mz-exp-cmd.is-active").forEach(function (b) {
+          b.classList.remove("is-active");
+        });
+        btnPn.classList.add("is-active");
+      }
+      return;
+    }
+
+    var daftar = document.getElementById("daftarKitab");
+    var mTitle = document.getElementById("mzExpPreviewTitle");
+    if (!daftar) return;
+    if (mTitle) mTitle.textContent = "KONVERTER DOKUMEN & JSON";
+    daftar.innerHTML =
+      '<div class="mz-exp-ocr-header">' +
+        '<h3>KONVERTER DOKUMEN &amp; JSON</h3>' +
+        '<div class="mz-exp-ocr-subtitle">DOCX / PDF / TXT / MD / CSV ↔ Database JSON</div>' +
+      '</div>' +
+      buatHtmlPanelKonverter("maktabah");
+    var btnMk = document.getElementById("mzExpCmdConv");
+    if (btnMk) {
+      document.querySelectorAll(".mz-exp-cmd.is-active").forEach(function (b) {
+        b.classList.remove("is-active");
+      });
+      btnMk.classList.add("is-active");
+    }
+  }
+
+  window.MZDocConverter = {
+    DB_STORAGE_KEY: DB_STORAGE_KEY,
+    getLocalDatabase: function () {
+      try { return JSON.parse(localStorage.getItem(DB_STORAGE_KEY) || "[]") || []; }
+      catch (e) { return []; }
+    },
+    buatHtmlPanelKonverter: buatHtmlPanelKonverter,
+    bukaPanel: mzBukaPanelKonverter
+  };
+  window.mzBukaPanelKonverter = mzBukaPanelKonverter;
+  window.mzConvMuatFiles = mzConvMuatFiles;
+  window.mzConvDariTeksManual = mzConvDariTeksManual;
+  window.mzConvExport = mzConvExport;
+  window.mzConvImporKeDatabase = mzConvImporKeDatabase;
+  window.mzConvSimpanJsonKeDrive = mzConvSimpanJsonKeDrive;
+})();
