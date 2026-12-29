@@ -2073,7 +2073,137 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     toast("Kutipan dimasukkan ke Tinjauan Pustaka Draf Karya!");
   };
 
-  /* ---- 2. DOI AUTO-FILL (CrossRef) ---- */
+  /* ---- 2. DOI AUTO-FILL (CrossRef + OpenAlex + DataCite + Daftar Pustaka + PDF Open Access) ---- */
+  function reconstructOpenAlexAbstract(inv) {
+    if (!inv || typeof inv !== "object") return "";
+    const pairs = [];
+    Object.keys(inv).forEach(function (word) {
+      const positions = inv[word];
+      if (Array.isArray(positions)) {
+        positions.forEach(function (pos) {
+          pairs.push([Number(pos), word]);
+        });
+      }
+    });
+    pairs.sort(function (a, b) { return a[0] - b[0]; });
+    return pairs.map(function (p) { return p[1]; }).join(" ").replace(/\s+/g, " ").trim();
+  }
+
+  function formatCrossRefReferences(refs) {
+    if (!Array.isArray(refs) || !refs.length) return "";
+    return refs.slice(0, 60).map(function (r, idx) {
+      if (r.unstructured) return (idx + 1) + ". " + stripTags(String(r.unstructured)).trim();
+      const parts = [];
+      if (r.author) parts.push(String(r.author).trim());
+      if (r.year) parts.push("(" + String(r.year).trim() + ")");
+      if (r["article-title"]) parts.push('"' + stripTags(String(r["article-title"])).trim() + '"');
+      if (r["journal-title"]) parts.push(stripTags(String(r["journal-title"])).trim());
+      if (r.volume) parts.push("Vol. " + r.volume);
+      if (r.issue) parts.push("No. " + r.issue);
+      if (r["first-page"]) parts.push("hlm. " + r["first-page"]);
+      if (r.DOI) parts.push("https://doi.org/" + String(r.DOI).trim());
+      return parts.length ? ((idx + 1) + ". " + parts.join(". ")) : "";
+    }).filter(Boolean).join("\n");
+  }
+
+  function rapikanStrukturArtikel(rawText, meta, daftarPustaka) {
+    let text = String(rawText || "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    const headingPatterns = [
+      { re: /^\s*(?:\d+\.?\s*|[IVX]+\.\s*)?(PENDAHULUAN|INTRODUCTION|LATAR BELAKANG)\s*$/gim, label: "\n=== PENDAHULUAN ===" },
+      { re: /^\s*(?:\d+\.?\s*|[IVX]+\.\s*)?(METODE(?: PENELITIAN)?|METODOLOGI|METHODOLOGY|METHODS?)\s*$/gim, label: "\n=== METODE PENELITIAN ===" },
+      { re: /^\s*(?:\d+\.?\s*|[IVX]+\.\s*)?(HASIL(?: DAN| &)? PEMBAHASAN|PEMBAHASAN|RESULTS?(?: AND DISCUSSION)?|DISCUSSION|ANALISIS)\s*$/gim, label: "\n=== PEMBAHASAN ===" },
+      { re: /^\s*(?:\d+\.?\s*|[IVX]+\.\s*)?(PENUTUP|KESIMPULAN|SIMPULAN|CONCLUSION(?:S)?)\s*$/gim, label: "\n=== PENUTUP & KESIMPULAN ===" },
+      { re: /^\s*(?:\d+\.?\s*|[IVX]+\.\s*)?(DAFTAR PUSTAKA|REFERENSI|BIBLIOGRAFI|REFERENCES)\s*$/gim, label: "\n=== DAFTAR PUSTAKA ===" }
+    ];
+    headingPatterns.forEach(function (hp) {
+      text = text.replace(hp.re, hp.label);
+    });
+    const headerLines = [];
+    if (meta && meta.journal) headerLines.push(meta.journal.toUpperCase() + (meta.vol ? " | " + meta.vol : "") + (meta.year ? " (" + meta.year + ")" : ""));
+    if (meta && meta.title) headerLines.push(meta.title);
+    if (meta && meta.authors) headerLines.push("Penulis: " + meta.authors);
+    if (meta && meta.doi) headerLines.push("DOI: https://doi.org/" + meta.doi);
+    const header = headerLines.length ? (headerLines.join("\n") + "\n" + "=".repeat(36) + "\n\n") : "";
+    const absSection = (meta && meta.abs && !/ABSTRAK/i.test(text.slice(0, 400)))
+      ? ("=== ABSTRAK ===\n" + meta.abs + "\n\n")
+      : "";
+    const refSection = (daftarPustaka && !/=== DAFTAR PUSTAKA ===/i.test(text))
+      ? ("\n\n=== DAFTAR PUSTAKA ===\n" + daftarPustaka)
+      : "";
+    return (header + absSection + text + refSection).trim();
+  }
+
+  window.mzPnDoiLastState = null;
+
+  window.mzPnTarikPdfDariDoi = async function (pdfUrl) {
+    const st = document.getElementById("mzPnDoiStatus");
+    const isiEl = document.getElementById("mzPnNewIsi");
+    if (!pdfUrl) return;
+    if (!window.MZEditorTools || typeof window.MZEditorTools.muatDokumenPdf !== "function") {
+      if (st) st.textContent = "PDF.js belum siap. Silakan unduh PDF lalu klik Ekstrak PDF/TXT.";
+      return;
+    }
+    if (st) st.textContent = "⏳ Mengunduh PDF Open Access gratis...";
+    let blob = null;
+    try {
+      const rDirect = await fetch(pdfUrl, { redirect: "follow" });
+      if (rDirect.ok) {
+        const b = await rDirect.blob();
+        if (b && b.size > 1024 && (/pdf/i.test(b.type || "") || /\.pdf(\?|$)/i.test(pdfUrl))) {
+          blob = b;
+        }
+      }
+    } catch (e) {}
+
+    if (!blob) {
+      try {
+        if (st) st.textContent = "⏳ Situs jurnal membatasi akses langsung, mencoba lewat Worker...";
+        const cfg = window.MZ_CONFIG || {};
+        const workerBase = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+        const mzToken = (function () { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return ""; } })();
+        const headers = { "Content-Type": "application/json" };
+        if (mzToken) headers["X-App-Token"] = mzToken;
+        const rProxy = await fetch(workerBase + "/api/fetch-pdf", {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ url: pdfUrl })
+        });
+        if (!rProxy.ok) {
+          const errJson = await rProxy.json().catch(function () { return null; });
+          throw new Error((errJson && errJson.error) || ("HTTP " + rProxy.status));
+        }
+        blob = await rProxy.blob();
+      } catch (err) {
+        if (st) {
+          st.innerHTML = "⚠ Gagal menarik PDF otomatis: " + esc(err.message || err) +
+            ' — <a href="' + esc(pdfUrl) + '" target="_blank" rel="noopener" style="color:var(--pk-accent);font-weight:700;">Buka PDF Manual</a> lalu unggah lewat tombol Ekstrak PDF/TXT.';
+        }
+        return;
+      }
+    }
+
+    try {
+      if (st) st.textContent = "⏳ Membaca & merapikan isi artikel (Pendahuluan, Pembahasan, Penutup, Daftar Pustaka)...";
+      const fileObj = new File([blob], "artikel_doi.pdf", { type: "application/pdf" });
+      const pdf = await window.MZEditorTools.muatDokumenPdf(fileObj);
+      const chunks = [];
+      const maxPages = Math.min(pdf.numPages, 40);
+      for (let p = 1; p <= maxPages; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        const pageTxt = (tc.items || []).map(function (it) { return it.str + (it.hasEOL ? "\n" : " "); }).join("");
+        chunks.push(pageTxt.trim());
+      }
+      const last = window.mzPnDoiLastState || {};
+      const formatted = rapikanStrukturArtikel(chunks.join("\n\n"), last.meta || {}, last.refs || "");
+      if (isiEl) isiEl.value = formatted;
+      if (st) st.textContent = "✓ Berhasil! " + maxPages + " halaman artikel sudah masuk & dirapikan otomatis.";
+      toast("Isi artikel Open Access berhasil ditarik!");
+    } catch (ePdf) {
+      if (st) st.textContent = "⚠ PDF berhasil diunduh tapi gagal dibaca: " + (ePdf.message || ePdf);
+    }
+  };
+
   window.mzPnFetchDoiKeForm = async function () {
     const raw = (document.getElementById("mzPnNewDoi")?.value || "").trim();
     const st = document.getElementById("mzPnDoiStatus");
@@ -2089,17 +2219,59 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
 
     const fillForm = function (data, sourceName) {
-      if (data.title) document.getElementById("mzPnNewJudul").value = stripTags(data.title);
-      if (data.authors) document.getElementById("mzPnNewPenulis").value = data.authors;
-      if (data.journal) document.getElementById("mzPnNewJurnal").value = data.journal;
-      if (data.year) document.getElementById("mzPnNewTahun").value = String(data.year);
-      if (data.vol) document.getElementById("mzPnNewVol").value = data.vol;
-      if (data.abs) document.getElementById("mzPnNewAbs").value = data.abs;
-      if (st) st.textContent = "✓ Metadata berhasil diisi otomatis dari " + sourceName + "!";
+      if (data.title && document.getElementById("mzPnNewJudul")) document.getElementById("mzPnNewJudul").value = stripTags(data.title);
+      if (data.authors && document.getElementById("mzPnNewPenulis")) document.getElementById("mzPnNewPenulis").value = data.authors;
+      if (data.journal && document.getElementById("mzPnNewJurnal")) document.getElementById("mzPnNewJurnal").value = data.journal;
+      if (data.year && document.getElementById("mzPnNewTahun")) document.getElementById("mzPnNewTahun").value = String(data.year);
+      if (data.vol && document.getElementById("mzPnNewVol")) document.getElementById("mzPnNewVol").value = data.vol;
+      if (data.keywords && document.getElementById("mzPnNewKey")) document.getElementById("mzPnNewKey").value = data.keywords;
+      if (data.abs && document.getElementById("mzPnNewAbs")) document.getElementById("mzPnNewAbs").value = data.abs;
+
+      const isiEl = document.getElementById("mzPnNewIsi");
+      if (isiEl && (!isiEl.value.trim() || data.refs)) {
+        const templateParts = [];
+        if (data.journal || data.vol || data.year) {
+          templateParts.push((data.journal || "JURNAL ILMIAH").toUpperCase() + (data.vol ? " | " + data.vol : "") + (data.year ? " (" + data.year + ")" : ""));
+        }
+        if (data.title) templateParts.push(stripTags(data.title));
+        if (data.authors) templateParts.push("Penulis: " + data.authors);
+        templateParts.push("DOI: https://doi.org/" + doi);
+        templateParts.push("====================================");
+        if (data.abs) templateParts.push("\n=== ABSTRAK ===\n" + data.abs);
+        if (data.refs) templateParts.push("\n=== DAFTAR PUSTAKA ===\n" + data.refs);
+        if (!isiEl.value.trim()) {
+          isiEl.value = templateParts.join("\n");
+        } else if (data.refs && !/DAFTAR PUSTAKA/i.test(isiEl.value)) {
+          isiEl.value = isiEl.value.trim() + "\n\n=== DAFTAR PUSTAKA ===\n" + data.refs;
+        }
+      }
+
+      window.mzPnDoiLastState = {
+        meta: Object.assign({}, data, { doi: doi }),
+        refs: data.refs || "",
+        pdfUrl: data.pdfUrl || ""
+      };
+
+      if (st) {
+        const extras = [];
+        if (data.abs) extras.push("Abstrak");
+        if (data.keywords) extras.push("Kata Kunci");
+        if (data.refs) extras.push("Daftar Pustaka");
+        let msg = "✓ Terisi otomatis dari " + sourceName + (extras.length ? " (termasuk " + extras.join(", ") + ")." : ".");
+        if (data.pdfUrl) {
+          st.innerHTML = esc(msg) +
+            ' <button type="button" class="mz-exp-cover-edit-btn" style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;" onclick="mzPnTarikPdfDariDoi(\'' + esc(data.pdfUrl).replace(/'/g, "&#39;") + '\')">📥 Tarik Isi Artikel Otomatis (Gratis/Open Access)</button>';
+        } else {
+          st.textContent = msg + " (Isi PDF penuh tidak tersedia gratis via DOI; unggah lewat tombol Ekstrak PDF/TXT bila diperlukan.)";
+        }
+      }
     };
 
-    if (st) st.textContent = "⏳ Mengambil metadata DOI (" + doi + ")...";
-    // 1. CrossRef
+    if (st) st.textContent = "⏳ Mengambil metadata, abstrak, daftar pustaka, dan cek PDF gratis (" + doi + ")...";
+    let merged = { title: "", authors: "", journal: "", year: "", vol: "", abs: "", keywords: "", refs: "", pdfUrl: "" };
+    let sources = [];
+
+    // 1. CrossRef (metadata + abstrak + daftar pustaka + link PDF)
     try {
       const res = await fetch("https://api.crossref.org/works/" + encodeURIComponent(doi));
       if (res.ok) {
@@ -2109,42 +2281,59 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         if (m.volume) volParts.push("Vol. " + m.volume);
         if (m.issue) volParts.push("No. " + m.issue);
         if (m.page) volParts.push("hlm. " + m.page);
-        fillForm({
-          title: Array.isArray(m.title) ? m.title[0] : (m.title || ""),
-          authors: Array.isArray(m.author) ? m.author.map(function (a) { return [a.given, a.family].filter(Boolean).join(" "); }).join(", ") : "",
-          journal: Array.isArray(m["container-title"]) ? m["container-title"][0] : "",
-          year: (m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0]) || "",
-          vol: volParts.join(", "),
-          abs: m.abstract ? stripTags(m.abstract) : ""
-        }, "CrossRef");
-        return;
+        merged.title = Array.isArray(m.title) ? m.title[0] : (m.title || "");
+        merged.authors = Array.isArray(m.author) ? m.author.map(function (a) { return [a.given, a.family].filter(Boolean).join(" "); }).join(", ") : "";
+        merged.journal = Array.isArray(m["container-title"]) ? m["container-title"][0] : "";
+        merged.year = (m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0]) || "";
+        merged.vol = volParts.join(", ");
+        merged.abs = m.abstract ? stripTags(m.abstract) : "";
+        if (Array.isArray(m.subject) && m.subject.length) merged.keywords = m.subject.slice(0, 6).join(", ");
+        if (Array.isArray(m.reference) && m.reference.length) merged.refs = formatCrossRefReferences(m.reference);
+        if (Array.isArray(m.link)) {
+          const pdfLinkObj = m.link.find(function (l) { return /pdf/i.test(String(l["content-type"] || "")) && l.URL; });
+          if (pdfLinkObj) merged.pdfUrl = pdfLinkObj.URL;
+        }
+        sources.push("CrossRef");
       }
     } catch (e) {}
 
-    // 2. Fallback OpenAlex (mencakup banyak jurnal Indonesia & DataCite)
+    // 2. OpenAlex (lengkapi abstrak inverted index, kata kunci, dan tautan PDF Open Access!)
     try {
       const resOA = await fetch("https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(doi));
       if (resOA.ok) {
         const w = await resOA.json();
-        const authors = Array.isArray(w.authorships)
-          ? w.authorships.map(function (a) { return a && a.author && a.author.display_name; }).filter(Boolean).join(", ")
-          : "";
-        const bib = w.biblio || {};
-        const volParts = [];
-        if (bib.volume) volParts.push("Vol. " + bib.volume);
-        if (bib.issue) volParts.push("No. " + bib.issue);
-        if (bib.first_page) volParts.push("hlm. " + bib.first_page + (bib.last_page ? "-" + bib.last_page : ""));
-        fillForm({
-          title: w.title || w.display_name || "",
-          authors: authors,
-          journal: (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || "",
-          year: w.publication_year || "",
-          vol: volParts.join(", "),
-          abs: ""
-        }, "OpenAlex");
-        return;
+        if (!merged.title) merged.title = w.title || w.display_name || "";
+        if (!merged.authors && Array.isArray(w.authorships)) {
+          merged.authors = w.authorships.map(function (a) { return a && a.author && a.author.display_name; }).filter(Boolean).join(", ");
+        }
+        if (!merged.journal) merged.journal = (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || "";
+        if (!merged.year) merged.year = w.publication_year || "";
+        if (!merged.vol) {
+          const bib = w.biblio || {};
+          const volParts = [];
+          if (bib.volume) volParts.push("Vol. " + bib.volume);
+          if (bib.issue) volParts.push("No. " + bib.issue);
+          if (bib.first_page) volParts.push("hlm. " + bib.first_page + (bib.last_page ? "-" + bib.last_page : ""));
+          merged.vol = volParts.join(", ");
+        }
+        if (!merged.abs && w.abstract_inverted_index) {
+          merged.abs = reconstructOpenAlexAbstract(w.abstract_inverted_index);
+        }
+        if (!merged.keywords && Array.isArray(w.keywords) && w.keywords.length) {
+          merged.keywords = w.keywords.slice(0, 6).map(function (k) { return k.display_name; }).filter(Boolean).join(", ");
+        }
+        const oaPdf = (w.best_oa_location && w.best_oa_location.pdf_url) ||
+          (w.primary_location && w.primary_location.is_oa && w.primary_location.pdf_url) ||
+          (w.open_access && w.open_access.oa_url && /\.pdf(\?|$)/i.test(w.open_access.oa_url) ? w.open_access.oa_url : "");
+        if (oaPdf) merged.pdfUrl = oaPdf;
+        sources.push("OpenAlex");
       }
     } catch (e) {}
+
+    if (sources.length) {
+      fillForm(merged, sources.join(" + "));
+      return;
+    }
 
     // 3. Fallback DataCite (Zenodo, repositori kampus, dll.)
     try {
@@ -2159,7 +2348,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           journal: attr.publisher || "",
           year: attr.publicationYear || "",
           vol: "",
-          abs: desc ? stripTags(desc) : ""
+          keywords: Array.isArray(attr.subjects) ? attr.subjects.slice(0, 6).map(function (s) { return s.subject; }).filter(Boolean).join(", ") : "",
+          abs: desc ? stripTags(desc) : "",
+          refs: "",
+          pdfUrl: ""
         }, "DataCite");
         return;
       }
