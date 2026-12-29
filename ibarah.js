@@ -684,12 +684,17 @@
         (katData || []).forEach(function (k) {
           if (k && k.ID_KITAB) kitabMap[String(k.ID_KITAB)] = k;
         });
+        let metaOv = {};
+        try { metaOv = JSON.parse(localStorage.getItem("mzai_book_meta_v1") || "{}"); } catch (e) {}
         dbResults = (dbData || []).map(function (it) {
           const k = kitabMap[String(it.idKitab)] || {};
+          const ov = metaOv["id:" + String(it.idKitab)] || metaOv[String(it.idKitab)] || metaOv["title:" + String(it.judul || "").toLowerCase().trim()] || {};
           return Object.assign({}, it, {
-            pengarang: it.pengarang || k.PENGARANG || k.MUALLIF || "",
-            penerbit: it.penerbit || k.PENERBIT || k.PUBLISHER || "",
-            tahun: it.tahun || k.TAHUN_TERBIT || k.TAHUN || "",
+            judul: ov.JUDUL_KITAB || it.judul || k.JUDUL_KITAB || "",
+            pengarang: ov.PENGARANG || it.pengarang || k.PENGARANG || k.MUALLIF || "",
+            penerbit: ov.PENERBIT || it.penerbit || k.PENERBIT || k.PUBLISHER || "",
+            tahun: ov.TAHUN_TERBIT || it.tahun || k.TAHUN_TERBIT || k.TAHUN || "",
+            jilid: ov.JUMLAH_JILID || it.jilid || k.JUMLAH_JILID || "",
             halaman: it.halaman || it.page || ""
           });
         });
