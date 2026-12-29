@@ -48,7 +48,7 @@ function mzRailAnalisisCepat(jenis) {
   const payloadObj = {
     action: "diskusiLanjutanIlmiah",
     args: [{
-      pertanyaanAwal: directPrompt,
+      pertanyaanAwal: "",
       jawabanAwal: "",
       referensi: [],
       riwayat: [],
@@ -63,11 +63,23 @@ function mzRailAnalisisCepat(jenis) {
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payloadObj)
   })
-  .then(function(r) { return r.json(); })
+  .then(async function(r) {
+    const data = await r.json().catch(function() { return null; });
+    if (!r.ok) {
+      throw new Error((data && data.error) || ("HTTP " + r.status));
+    }
+    return data;
+  })
   .then(function(data) {
-    const resObj = (data && "result" in data) ? data.result : data;
+    if (!data || data.ok === false) {
+      throw new Error((data && data.error) || "Permintaan ke Worker gagal.");
+    }
+    const resObj = ("result" in data) ? data.result : data;
+    if (resObj && typeof resObj === "object" && resObj.berhasil === false) {
+      throw new Error(resObj.error || resObj.jawaban || "Server AI gagal memproses permintaan.");
+    }
     const teksJwb = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text));
-    if (teksJwb) {
+    if (teksJwb && !/^gagal (dari brankaz-mz|mendapatkan respons ai)/i.test(String(teksJwb).trim())) {
       box.innerHTML = "<div class='markdown-output' style='margin-top:8px;line-height:1.65;'>" + (typeof window.mzCleanRenderAiOutput === "function" ? window.mzCleanRenderAiOutput(teksJwb) : (typeof renderMarkdown === "function" ? renderMarkdown(teksJwb) : escapeHTML(teksJwb))) + "</div>";
     } else if (typeof window.jalankanAnalisisKataKitab === "function") {
       window.jalankanAnalisisKataKitab(jenis);

@@ -987,7 +987,7 @@
       var payload = {
         action: "diskusiLanjutanIlmiah",
         args: [{
-          pertanyaanAwal: polishPrompt,
+          pertanyaanAwal: "",
           jawabanAwal: "",
           referensi: [],
           riwayat: [],

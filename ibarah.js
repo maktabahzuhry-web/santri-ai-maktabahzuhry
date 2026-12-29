@@ -325,7 +325,7 @@
     const payload = {
       action: "diskusiLanjutanIlmiah",
       args: [{
-        pertanyaanAwal: promptText,
+        pertanyaanAwal: "",
         jawabanAwal: "",
         referensi: [],
         riwayat: Array.isArray(riwayatArr) ? riwayatArr : [],
