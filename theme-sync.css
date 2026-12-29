@@ -8302,3 +8302,43 @@ body[data-submode="dark"] .mz-bm-band-master-head .is-kontra { color: #f87171; }
 .mz-bm-flow-arrow { font-size: 13px; font-weight: 900; color: var(--pk-accent); line-height: 1; }
 .mz-bm-flow-verb { opacity: 0.85; }
 .mz-bm-flow-st { opacity: 0.72; font-size: 9px; }
+
+/* =========================================================
+   57. BAHTSUL MASAIL v83 — KARTU KHILAF 'ILLAT (BEDA BENTUK & WARNA)
+========================================================= */
+.mz-bm-session-card.is-khilaf-illat {
+  border: 2px dashed #a855f7 !important;
+  border-radius: 4px 20px 4px 20px !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(245, 158, 11, 0.10)) !important;
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.18) !important;
+}
+body[data-submode="light"] .mz-bm-session-card.is-khilaf-illat {
+  border-color: #7c3aed !important;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.09), rgba(217, 119, 6, 0.08)) !important;
+}
+.mz-bm-reply-flow.is-illat-banner {
+  display: block !important;
+  width: 100%;
+  border-radius: 4px 14px 4px 10px !important;
+  border: 1.5px solid #a855f7 !important;
+  background: linear-gradient(90deg, rgba(124, 58, 237, 0.24), rgba(245, 158, 11, 0.18)) !important;
+  padding: 6px 9px !important;
+  font-size: 10.5px !important;
+  line-height: 1.4;
+}
+.mz-bm-illat-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  margin-right: 4px;
+}
+.mz-bm-flow-inti {
+  font-style: italic;
+  font-weight: 700;
+  color: var(--pk-accent);
+}

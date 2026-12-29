@@ -507,7 +507,7 @@
     return results;
   };
 
-  // Ekspor PDF siap cetak (HTML -> window.print dengan layout RTL Pesantren)
+  // Pratinjau & Ekspor PDF DI DALAM APLIKASI (tanpa keluar browser / popup diblokir)
   T.eksporCetakPDF = function (judul, isiHtmlAtauTeks, opsi) {
     var cfg = opsi || {};
     var safeTitle = T.escapeHtml(judul || "Dokumen Santri AI");
@@ -517,34 +517,103 @@
       : "<pre style='white-space:pre-wrap;font-family:inherit;line-height:1.9;'>" +
         T.escapeHtml(isiHtmlAtauTeks || "") +
         "</pre>";
-    var w = window.open("", "_blank");
-    if (!w) {
-      alert("Izinkan popup browser untuk mencetak/menyimpan PDF.");
-      return;
-    }
-    w.document.write(
+
+    var fullDoc =
       '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>' + safeTitle + '</title>' +
       '<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">' +
       '<style>' +
-      'body{font-family:Georgia,Calibri,serif;color:#1b1a17;margin:28px 34px;line-height:1.85;font-size:13pt;}' +
+      'body{font-family:Georgia,Calibri,serif;color:#1b1a17;margin:24px auto;max-width:780px;padding:0 18px 40px;line-height:1.85;font-size:12.5pt;background:#fff;}' +
       '.header{border-bottom:2px solid #8a6933;padding-bottom:10px;margin-bottom:18px;text-align:center;}' +
-      '.header h1{margin:0;font-size:18pt;color:#1c3b2f;}' +
-      '.header p{margin:4px 0 0;font-size:10pt;color:#666;}' +
-      '[dir="rtl"],.arab{font-family:"Amiri",serif;font-size:18pt;line-height:2.2;direction:rtl;text-align:justify;}' +
-      '.turn{border:1px solid #d7c7a5;border-radius:8px;padding:12px 16px;margin:14px 0;page-break-inside:avoid;}' +
-      '.turn h3{margin:0 0 8px;color:#1c3b2f;font-size:13pt;}' +
+      '.header h1{margin:0;font-size:17pt;color:#1c3b2f;}' +
+      '.header p{margin:4px 0 0;font-size:9.5pt;color:#666;}' +
+      '[dir="rtl"],.arab{font-family:"Amiri",serif;font-size:17pt;line-height:2.2;direction:rtl;text-align:justify;}' +
+      '.turn{border:1px solid #d7c7a5;border-radius:8px;padding:12px 16px;margin:12px 0;page-break-inside:avoid;}' +
+      '.turn h3{margin:0 0 6px;color:#1c3b2f;font-size:12pt;}' +
       '.footer{margin-top:26px;font-size:9pt;color:#777;text-align:center;border-top:1px solid #ddd;padding-top:8px;}' +
-      '@media print{body{margin:16mm;}}' +
+      '@media print{body{margin:14mm;max-width:none;padding:0;}}' +
       '</style></head><body>' +
       '<div class="header"><h1>' + safeTitle + '</h1>' +
       '<p>Santri AI — Maktabah Zuhry &bull; ' + new Date().toLocaleString("id-ID") + '</p></div>' +
       bodyContent +
       '<div class="footer">Dicetak dari Santri AI — Maktabah Zuhry</div>' +
-      '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script>' +
-      '</body></html>'
-    );
-    w.document.close();
+      '</body></html>';
+
+    var existing = document.getElementById("mzInAppPdfViewer");
+    if (existing) existing.remove();
+
+    var overlay = document.createElement("div");
+    overlay.id = "mzInAppPdfViewer";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:#101715;color:#f5f1e6;";
+
+    var bar = document.createElement("div");
+    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;background:#172420;border-bottom:1.5px solid rgba(201,161,72,0.55);flex-shrink:0;padding-top:max(10px,env(safe-area-inset-top));";
+
+    var btnBack = document.createElement("button");
+    btnBack.type = "button";
+    btnBack.textContent = "← Kembali";
+    btnBack.style.cssText = "padding:8px 14px;border-radius:999px;border:1px solid #c9a148;background:#233731;color:#f7f2e4;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;";
+    btnBack.onclick = function () { overlay.remove(); };
+
+    var titleEl = document.createElement("div");
+    titleEl.textContent = judul || "Pratinjau Dokumen PDF";
+    titleEl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:13px;color:#e8c97a;";
+
+    var btnPrint = document.createElement("button");
+    btnPrint.type = "button";
+    btnPrint.textContent = "🖨 Cetak / PDF";
+    btnPrint.style.cssText = "padding:8px 12px;border-radius:999px;border:1px solid #c9a148;background:linear-gradient(135deg,#c9a148,#9c7322);color:#111;font-weight:800;font-size:11.5px;cursor:pointer;white-space:nowrap;";
+
+    var btnDl = document.createElement("button");
+    btnDl.type = "button";
+    btnDl.textContent = "⬇ Unduh";
+    btnDl.style.cssText = "padding:8px 12px;border-radius:999px;border:1px solid rgba(201,161,72,0.55);background:transparent;color:#f5f1e6;font-weight:700;font-size:11.5px;cursor:pointer;white-space:nowrap;";
+
+    var iframe = document.createElement("iframe");
+    iframe.style.cssText = "flex:1;width:100%;border:0;background:#fff;";
+    iframe.setAttribute("title", "Pratinjau PDF");
+    iframe.srcdoc = fullDoc;
+
+    btnPrint.onclick = function () {
+      try {
+        if (iframe.contentWindow && typeof iframe.contentWindow.print === "function") {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+          return;
+        }
+      } catch (e) {}
+      try {
+        window.print();
+      } catch (e2) {
+        alert("Perangkat tidak mendukung dialog cetak otomatis. Silakan tekan tombol Unduh.");
+      }
+    };
+
+    btnDl.onclick = function () {
+      try {
+        var safeName = String(judul || "dokumen-santri-ai").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "dokumen-santri-ai";
+        var blob = new Blob([fullDoc], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = safeName + ".html";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      } catch (e) {
+        alert("Gagal mengunduh file: " + (e.message || e));
+      }
+    };
+
+    bar.appendChild(btnBack);
+    bar.appendChild(titleEl);
+    bar.appendChild(btnPrint);
+    bar.appendChild(btnDl);
+    overlay.appendChild(bar);
+    overlay.appendChild(iframe);
+    document.body.appendChild(overlay);
   };
 
   // Ekspor Word (.doc) kompatibel Microsoft Word & WPS Office
