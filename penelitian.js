@@ -91,7 +91,7 @@
 })();
 
 window.MZAI_MODULES = window.MZAI_MODULES || {};
-window.MZAI_MODULES.penelitian = function(content) {
+window.mzRenderPenelitianLabLama = function(content) {
   content.innerHTML = `
     <div class="bahtsul-header">
       <h2>ASISTEN PENELITIAN</h2>
@@ -839,3 +839,798 @@ function toggleRisetProDiPenelitian() {
   }
 }
 window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
+
+
+/* =========================================================
+   PUSTAKA ARTIKEL & PENELITIAN (TAMPILAN SAMA PERSIS MAKTABAH)
+   v85 — 3-Pane Explorer untuk Artikel Jurnal + Pengaturan Baca Artikel
+========================================================= */
+(function initPenelitianExplorerV85() {
+  const KUNCI_ARTIKEL = "mzai_artikel_jurnal_v1";
+  const KUNCI_FOLDER = "mzai_penelitian_folders_v1";
+  const KUNCI_READER_CFG = "mzai_artikel_reader_cfg_v1";
+
+  const DEFAULT_FOLDERS = [
+    { key: "Fikih & Ushul", label: "Fikih & Ushul" },
+    { key: "Tafsir & Hadits", label: "Tafsir & Hadits" },
+    { key: "Pendidikan Islam", label: "Pendidikan Islam" },
+    { key: "Ekonomi Syariah", label: "Ekonomi Syariah" },
+    { key: "Sejarah & Pemikiran", label: "Sejarah & Pemikiran" },
+    { key: "Metodologi & Umum", label: "Metodologi & Umum" }
+  ];
+
+  const SEED_ARTIKEL = [
+    {
+      id: "art_seed_1",
+      judul: "Integrasi Maqashid al-Syariah dalam Fatwa Fikih Kontemporer",
+      penulis: "Dr. H. Ahmad Fauzi",
+      jurnal: "Jurnal Al-Ahkam",
+      tahun: "2024",
+      vol: "Vol. 34, No. 1, hlm. 45–68",
+      doi: "",
+      kategori: "Fikih & Ushul",
+      kataKunci: "maqashid syariah, fatwa, fikih kontemporer, maslahah",
+      abstrak: "Artikel ini mengkaji bagaimana prinsip maqashid al-syariah diterapkan secara proporsional oleh lembaga fatwa modern dalam merespons persoalan transaksi digital, bioetika, dan hukum keluarga tanpa meninggalkan kaidah ushul fikih klasik.",
+      isi: "1. Pendahuluan\n\nPerkembangan teknologi digital dan dinamika sosial menuntut ijtihad kolektif yang tetap berpijak pada otoritas nash dan kaidah ushul fikih. Maqashid al-syariah hadir bukan sebagai pengganti teks syar'i, melainkan sebagai kompas penimbangan kemaslahatan (tahqiq al-manath) ketika menghadapi persoalan baru.\n\n2. Metodologi\n\nPenelitian ini menggunakan pendekatan kualitatif-normatif dengan telaah komparatif terhadap dokumen fatwa kontemporer dan literatur turats klasik seperti al-Muwafaqat karya al-Syathibi.\n\n3. Hasil & Pembahasan\n\nTemuan menunjukkan bahwa penerapan maqashid yang tidak terkendali berisiko melonggarkan batas hukum qath'i, sedangkan pendekatan tekstual kaku sering mengabaikan dampak sosial. Titik temu terbaik tercapai melalui verifikasi 'illat hukum dan skala prioritas dharuriyat, hajiyat, serta tahsiniyat.\n\n4. Kesimpulan\n\nMaqashid al-syariah wajib dioperasionalkan dengan disiplin kaidah ushul agar fatwa kontemporer tetap sah secara metodologis sekaligus relevan bagi masyarakat."
+    },
+    {
+      id: "art_seed_2",
+      judul: "Metodologi Penelitian Pesantren: Memadukan Turats dan Pendekatan Empiris",
+      penulis: "Siti Rahmawati, M.Pd.",
+      jurnal: "Jurnal Pendidikan Islam Nusantara",
+      tahun: "2025",
+      vol: "Vol. 12, No. 2, hlm. 112–134",
+      doi: "",
+      kategori: "Pendidikan Islam",
+      kataKunci: "pesantren, metodologi, turats, riset empiris",
+      abstrak: "Kajian ini menawarkan model penelitian terpadu bagi akademisi pesantren dengan menggabungkan kritik teks klasik (bahtsul kutub) dan metode observasi lapangan modern agar karya ilmiah memiliki kedalaman normatif sekaligus validitas sosial.",
+      isi: "1. Latar Belakang\n\nTradisi keilmuan pesantren memiliki kekuatan luar biasa dalam pembacaan teks Arab klasik, namun sering menghadapi tantangan ketika harus menyajikan data lapangan dalam format jurnal bereputasi.\n\n2. Kerangka Terpadu\n\nModel integratif terdiri dari tiga tahap: (a) identifikasi masalah riil (tasawwur al-mas'alah), (b) pelacakan teks turats primer beserta perbandingan mazhab, dan (c) uji relevansi empiris melalui wawancara atau studi kasus.\n\n3. Kesimpulan\n\nSinergi antara disiplin turats dan metodologi empiris melahirkan riset keislaman yang orisinal, terukur, dan berdampak langsung bagi kebijakan pendidikan."
+    },
+    {
+      id: "art_seed_3",
+      judul: "Tinjauan Akad Murabahah pada Pembiayaan Digital Berbasis Aplikasi",
+      penulis: "M. Rizal Hakim, M.E.",
+      jurnal: "Jurnal Ekonomi & Perbankan Syariah",
+      tahun: "2024",
+      vol: "Vol. 19, No. 1, hlm. 77–95",
+      doi: "",
+      kategori: "Ekonomi Syariah",
+      kataKunci: "murabahah, fintech syariah, akad digital, qabdh",
+      abstrak: "Penelitian ini menganalisis keabsahan serah terima (qabdh hukmi) dan transparansi harga dalam pembiayaan murabahah digital ditinjau dari perspektif fikih muamalah klasik serta regulasi fatwa DSN-MUI.",
+      isi: "1. Pendahuluan\n\nDigitalisasi akad murabahah mempermudah akses pembiayaan mikro, tetapi menimbulkan pertanyaan terkait kejelasan kepemilikan barang sebelum dijual kembali dan validitas ijab-qabul elektronik.\n\n2. Analisis Fikih\n\nBerdasarkan prinsip muamalah, syarat sah murabahah meliputi kepemilikan objek oleh penjual, keterbukaan harga pokok serta margin keuntungan, dan ketiadaan unsur riba atau gharar.\n\n3. Kesimpulan\n\nPembiayaan murabahah digital sah selama mekanisme wakalah dijalankan terpisah dan bukti kepemilikan serta jadwal angsuran ditampilkan transparan sebelum persetujuan akad."
+    }
+  ];
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function loadJson(k, fb) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) return fb;
+      const p = JSON.parse(raw);
+      return p == null ? fb : p;
+    } catch (e) { return fb; }
+  }
+  function saveJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  function loadArticles() {
+    const raw = loadJson(KUNCI_ARTIKEL, null);
+    if (Array.isArray(raw)) return raw;
+    saveJson(KUNCI_ARTIKEL, SEED_ARTIKEL);
+    return SEED_ARTIKEL.slice();
+  }
+  function saveArticles(list) {
+    saveJson(KUNCI_ARTIKEL, list);
+  }
+  function loadFolders() {
+    const custom = loadJson(KUNCI_FOLDER, []);
+    const all = DEFAULT_FOLDERS.slice();
+    (Array.isArray(custom) ? custom : []).forEach(function (nm) {
+      if (nm && !all.some(function (x) { return x.key.toLowerCase() === nm.toLowerCase(); })) {
+        all.push({ key: nm, label: nm, isCustom: true });
+      }
+    });
+    return all;
+  }
+  function loadReaderCfg() {
+    return Object.assign({
+      font: "sans",
+      size: 16,
+      lineHeight: 1.75,
+      width: "standard",
+      paper: "light"
+    }, loadJson(KUNCI_READER_CFG, {}));
+  }
+  function saveReaderCfg(cfg) {
+    saveJson(KUNCI_READER_CFG, cfg);
+  }
+
+  function formatSitasi(art, gaya) {
+    if (!art) return "";
+    const pen = art.penulis || "Penulis Tidak Diketahui";
+    const thn = art.tahun || "t.t.";
+    const jdl = art.judul || "Tanpa Judul";
+    const jrn = art.jurnal || "Jurnal Penelitian";
+    const vol = art.vol ? (", " + art.vol) : "";
+    const doi = art.doi ? (" " + art.doi) : "";
+    if (gaya === "chicago") {
+      return pen + '. "' + jdl + '." ' + jrn + (art.vol ? " " + art.vol : "") + " (" + thn + ")." + doi;
+    }
+    if (gaya === "turabian") {
+      return pen + ". " + thn + '. "' + jdl + '." ' + jrn + vol + "." + doi;
+    }
+    return pen + " (" + thn + "). " + jdl + ". " + jrn + vol + "." + doi;
+  }
+
+  let artAktifId = null;
+  let folderAktif = "SEMUA";
+  let kataCari = "";
+
+  function getSelectedArticle() {
+    const list = loadArticles();
+    return list.find(function (a) { return a.id === artAktifId; }) || null;
+  }
+
+  function getFilteredArticles() {
+    const list = loadArticles();
+    return list.filter(function (a) {
+      const okFolder = folderAktif === "SEMUA" || (a.kategori || "Metodologi & Umum") === folderAktif;
+      if (!okFolder) return false;
+      if (!kataCari) return true;
+      const hay = [a.judul, a.penulis, a.jurnal, a.tahun, a.kataKunci, a.abstrak, a.isi].join(" ").toLowerCase();
+      return hay.indexOf(kataCari.toLowerCase()) !== -1;
+    });
+  }
+
+  function renderNavTree() {
+    const nav = document.getElementById("mzPnNavScroll");
+    if (!nav) return;
+    const list = loadArticles();
+    const folders = loadFolders();
+    let html = `
+      <div class="mz-exp-nav-item is-all${folderAktif === "SEMUA" ? " active" : ""}" role="button" tabindex="0" onclick="mzPnPilihFolder('SEMUA')">
+        <span>📚</span>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Semua Artikel</span>
+        <small style="opacity:.7;font-weight:700;">${list.length}</small>
+      </div>
+    `;
+    folders.forEach(function (f) {
+      const cnt = list.filter(function (a) { return (a.kategori || "Metodologi & Umum") === f.key; }).length;
+      const act = folderAktif === f.key ? " active" : "";
+      html += `
+        <div class="mz-exp-nav-item${act}" role="button" tabindex="0" onclick="mzPnPilihFolder('${esc(f.key).replace(/'/g, "&#39;")}')">
+          <span>${f.isCustom ? "🗂" : "📁"}</span>
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.label)}</span>
+          <small style="opacity:.7;font-weight:700;">${cnt}</small>
+        </div>
+      `;
+    });
+    html += `<button type="button" class="mz-exp-add-folder-btn" onclick="mzPnTambahFolder()" style="width:100%;margin-top:8px;">＋ Folder Baru</button>`;
+    nav.innerHTML = html;
+  }
+
+  function renderBreadcrumb() {
+    const bc = document.getElementById("mzPnBreadcrumb");
+    if (!bc) return;
+    const label = folderAktif === "SEMUA" ? "Semua Artikel" : folderAktif;
+    bc.innerHTML = `<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>${esc(label)}</strong>` +
+      (kataCari ? `<span class="mz-win11-sep">›</span><span>Cari: "${esc(kataCari)}"</span>` : "");
+  }
+
+  function renderArticleList() {
+    const wrap = document.getElementById("mzPnListScroll");
+    const head = document.getElementById("mzPnListTitle");
+    if (!wrap) return;
+    const filtered = getFilteredArticles();
+    if (head) head.textContent = "ISI FOLDER · " + (folderAktif === "SEMUA" ? "SEMUA ARTIKEL" : folderAktif.toUpperCase()) + " (" + filtered.length + ")";
+    if (!filtered.length) {
+      wrap.innerHTML = `<div class="mz-exp-empty">Belum ada artikel jurnal di folder ini.<br><small>Tekan <b>Artikel Baru</b> atau <b>OCR</b> untuk menambahkan.</small></div>`;
+      return;
+    }
+    wrap.innerHTML = filtered.map(function (a) {
+      const sel = a.id === artAktifId ? " active" : "";
+      const words = String(a.isi || "").trim().split(/\s+/).filter(Boolean).length;
+      return `
+        <div class="mz-exp-list-item${sel}" role="button" tabindex="0" onclick="mzPnPilihArtikel('${esc(a.id)}')">
+          <div style="font-weight:800;font-size:13px;line-height:1.35;margin-bottom:3px;">📄 ${esc(a.judul)}</div>
+          <div style="font-size:11px;opacity:.82;">${esc(a.penulis || "-")} · <b>${esc(a.jurnal || "Jurnal")}</b> (${esc(a.tahun || "-")})</div>
+          <div style="font-size:10px;opacity:.65;margin-top:2px;">${esc(a.kategori || "Umum")} · ${words} kata</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderPreview(editMode) {
+    const wrap = document.getElementById("mzPnPreviewScroll");
+    if (!wrap) return;
+    const art = getSelectedArticle();
+    if (!art) {
+      wrap.innerHTML = `
+        <div class="mz-exp-empty-preview">
+          <span class="mz-exp-empty-ico" aria-hidden="true">📑</span>
+          <strong>Belum ada artikel dipilih</strong>
+          <p>Pilih folder di kiri, lalu klik salah satu artikel jurnal di tengah untuk melihat sampul, metadata, abstrak, dan sitasi.</p>
+        </div>
+      `;
+      return;
+    }
+    if (editMode) {
+      const folders = loadFolders();
+      const fOpts = folders.map(function (f) {
+        return `<option value="${esc(f.key)}"${(art.kategori === f.key) ? " selected" : ""}>${esc(f.label)}</option>`;
+      }).join("");
+      wrap.innerHTML = `
+        <div class="mz-pn-edit-form">
+          <div style="font-weight:800;font-size:13px;color:var(--pk-accent);margin-bottom:8px;">✎ Edit Informasi Artikel</div>
+          <label>Judul Artikel<input id="mzPnEdJudul" value="${esc(art.judul)}"></label>
+          <label>Penulis<input id="mzPnEdPenulis" value="${esc(art.penulis)}"></label>
+          <label>Nama Jurnal / Prosiding<input id="mzPnEdJurnal" value="${esc(art.jurnal)}"></label>
+          <div style="display:grid;grid-template-columns:90px 1fr;gap:8px;">
+            <label>Tahun<input id="mzPnEdTahun" value="${esc(art.tahun)}"></label>
+            <label>Vol / No / Hal<input id="mzPnEdVol" value="${esc(art.vol)}"></label>
+          </div>
+          <label>DOI / Tautan<input id="mzPnEdDoi" value="${esc(art.doi)}"></label>
+          <label>Folder<select id="mzPnEdKat">${fOpts}</select></label>
+          <label>Kata Kunci<input id="mzPnEdKey" value="${esc(art.kataKunci)}"></label>
+          <label>Abstrak / Ringkasan<textarea id="mzPnEdAbs" rows="4">${esc(art.abstrak)}</textarea></label>
+          <label>Isi Artikel<textarea id="mzPnEdIsi" rows="6">${esc(art.isi)}</textarea></label>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button type="button" class="mz-exp-cover-edit-btn" style="flex:1;" onclick="mzPnSimpanEdit()">💾 Simpan</button>
+            <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnBatalEdit()">Batal</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div class="mz-exp-cover-stage">
+        <div class="mz-exp-cover-frame">
+          <div class="mz-exp-cover-default mz-pn-cover-journal">
+            <div class="mz-exp-cover-orn">✦ ${esc((art.kategori || "JURNAL").toUpperCase())} · ${esc(art.tahun || "")} ✦</div>
+            <div class="mz-exp-cover-title" style="font-size:13px;line-height:1.35;">${esc(art.judul)}</div>
+            <div class="mz-exp-cover-line"></div>
+            <div class="mz-exp-cover-author">${esc(art.penulis || "-")}</div>
+            <div class="mz-exp-cover-footer">${esc((art.jurnal || "ARTIKEL JURNAL").toUpperCase())}</div>
+          </div>
+        </div>
+        <div class="mz-exp-cover-actions">
+          <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnBukaReader('${esc(art.id)}')">📖 Baca Artikel</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnEditInfo()">✎ Edit Info</button>
+        </div>
+      </div>
+
+      <div class="mz-pn-meta-plain">
+        <div><span>Penulis</span><strong>${esc(art.penulis || "-")}</strong></div>
+        <div><span>Jurnal</span><strong>${esc(art.jurnal || "-")}</strong></div>
+        <div><span>Tahun / Vol</span><strong>${esc(art.tahun || "-")}${art.vol ? " · " + esc(art.vol) : ""}</strong></div>
+        <div><span>Folder</span><strong>${esc(art.kategori || "Umum")}</strong></div>
+        ${art.doi ? `<div><span>DOI / Link</span><strong>${esc(art.doi)}</strong></div>` : ""}
+        ${art.kataKunci ? `<div><span>Kata Kunci</span><strong>${esc(art.kataKunci)}</strong></div>` : ""}
+      </div>
+
+      <div class="mz-pn-abs-box">
+        <div class="mz-pn-abs-head">ABSTRAK / RINGKASAN</div>
+        <p>${esc(art.abstrak || "Belum ada abstrak.")}</p>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" class="mz-exp-cover-edit-btn" style="flex:1;" onclick="mzPnSalinSitasi('apa')">📋 Salin Sitasi APA</button>
+        <button type="button" class="mz-exp-cover-reset-btn" style="flex:1;" onclick="mzPnBukaLabAI()">✦ Analisis AI &amp; Riset</button>
+      </div>
+    `;
+  }
+
+  function refreshCmdState() {
+    const hasSel = Boolean(getSelectedArticle());
+    ["mzPnCmdBaca", "mzPnCmdSalin", "mzPnCmdPindah", "mzPnCmdUbah"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("is-muted", !hasSel);
+    });
+  }
+
+  window.mzPnPilihFolder = function (key) {
+    folderAktif = key || "SEMUA";
+    renderNavTree();
+    renderBreadcrumb();
+    renderArticleList();
+    refreshCmdState();
+  };
+
+  window.mzPnPilihArtikel = function (id) {
+    artAktifId = id;
+    renderArticleList();
+    renderPreview(false);
+    refreshCmdState();
+  };
+
+  window.mzPnToggleCari = function () {
+    const bar = document.getElementById("mzPnSearchBar");
+    if (!bar) return;
+    const open = bar.style.display === "none" || !bar.style.display;
+    bar.style.display = open ? "flex" : "none";
+    if (open) {
+      const inp = document.getElementById("mzPnSearchInput");
+      if (inp) inp.focus();
+    }
+  };
+
+  window.mzPnApplyCari = function (val) {
+    kataCari = String(val || "").trim();
+    renderBreadcrumb();
+    renderArticleList();
+  };
+
+  window.mzPnTambahFolder = function () {
+    const nm = (prompt("Nama folder penelitian baru:") || "").trim();
+    if (!nm) return;
+    const custom = loadJson(KUNCI_FOLDER, []);
+    if (!custom.some(function (x) { return x.toLowerCase() === nm.toLowerCase(); })) {
+      custom.push(nm);
+      saveJson(KUNCI_FOLDER, custom);
+    }
+    folderAktif = nm;
+    renderNavTree();
+    renderBreadcrumb();
+    renderArticleList();
+  };
+
+  window.mzPnHapusAksi = function () {
+    const art = getSelectedArticle();
+    if (art) {
+      if (!confirm('Hapus artikel "' + art.judul + '"?')) return;
+      saveArticles(loadArticles().filter(function (a) { return a.id !== art.id; }));
+      artAktifId = null;
+      renderNavTree();
+      renderArticleList();
+      renderPreview(false);
+      refreshCmdState();
+      return;
+    }
+    const custom = loadJson(KUNCI_FOLDER, []);
+    if (folderAktif !== "SEMUA" && custom.indexOf(folderAktif) !== -1) {
+      if (!confirm('Hapus folder manual "' + folderAktif + '"?')) return;
+      saveJson(KUNCI_FOLDER, custom.filter(function (x) { return x !== folderAktif; }));
+      folderAktif = "SEMUA";
+      renderNavTree();
+      renderBreadcrumb();
+      renderArticleList();
+    } else {
+      alert("Pilih artikel terlebih dahulu (atau pilih folder manual) untuk dihapus.");
+    }
+  };
+
+  window.mzPnEditInfo = function () {
+    if (!getSelectedArticle()) { alert("Pilih artikel terlebih dahulu."); return; }
+    renderPreview(true);
+  };
+  window.mzPnBatalEdit = function () { renderPreview(false); };
+  window.mzPnSimpanEdit = function () {
+    const art = getSelectedArticle();
+    if (!art) return;
+    const list = loadArticles();
+    const idx = list.findIndex(function (a) { return a.id === art.id; });
+    if (idx === -1) return;
+    list[idx] = Object.assign({}, list[idx], {
+      judul: (document.getElementById("mzPnEdJudul")?.value || art.judul).trim(),
+      penulis: (document.getElementById("mzPnEdPenulis")?.value || "").trim(),
+      jurnal: (document.getElementById("mzPnEdJurnal")?.value || "").trim(),
+      tahun: (document.getElementById("mzPnEdTahun")?.value || "").trim(),
+      vol: (document.getElementById("mzPnEdVol")?.value || "").trim(),
+      doi: (document.getElementById("mzPnEdDoi")?.value || "").trim(),
+      kategori: document.getElementById("mzPnEdKat")?.value || art.kategori,
+      kataKunci: (document.getElementById("mzPnEdKey")?.value || "").trim(),
+      abstrak: (document.getElementById("mzPnEdAbs")?.value || "").trim(),
+      isi: document.getElementById("mzPnEdIsi")?.value || ""
+    });
+    saveArticles(list);
+    renderNavTree();
+    renderArticleList();
+    renderPreview(false);
+    if (typeof mzShowToast === "function") mzShowToast("Informasi artikel berhasil diperbarui.");
+  };
+
+  window.mzPnPindahArtikel = function () {
+    const art = getSelectedArticle();
+    if (!art) { alert("Pilih artikel terlebih dahulu."); return; }
+    const folders = loadFolders().map(function (f) { return f.key; });
+    const target = (prompt("Pindahkan ke folder:\n" + folders.join(" | "), art.kategori || "Metodologi & Umum") || "").trim();
+    if (!target) return;
+    const list = loadArticles();
+    const idx = list.findIndex(function (a) { return a.id === art.id; });
+    if (idx !== -1) {
+      list[idx].kategori = target;
+      saveArticles(list);
+      const custom = loadJson(KUNCI_FOLDER, []);
+      if (!DEFAULT_FOLDERS.some(function (f) { return f.key === target; }) && custom.indexOf(target) === -1) {
+        custom.push(target);
+        saveJson(KUNCI_FOLDER, custom);
+      }
+      renderNavTree();
+      renderArticleList();
+      renderPreview(false);
+    }
+  };
+
+  window.mzPnSalinSitasi = function (gaya) {
+    const art = getSelectedArticle();
+    if (!art) { alert("Pilih artikel terlebih dahulu."); return; }
+    const txt = formatSitasi(art, gaya || "apa");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        if (typeof mzShowToast === "function") mzShowToast("Sitasi " + String(gaya || "APA").toUpperCase() + " disalin!");
+        else alert("Disalin:\n" + txt);
+      }).catch(function () { alert(txt); });
+    } else {
+      alert(txt);
+    }
+  };
+
+  window.mzPnArtikelBaruModal = function () {
+    const old = document.getElementById("mzPnNewArtModal");
+    if (old) old.remove();
+    const folders = loadFolders();
+    const fOpts = folders.map(function (f) {
+      return `<option value="${esc(f.key)}"${folderAktif === f.key ? " selected" : ""}>${esc(f.label)}</option>`;
+    }).join("");
+    const modal = document.createElement("div");
+    modal.id = "mzPnNewArtModal";
+    modal.className = "mz-pn-modal-backdrop";
+    modal.innerHTML = `
+      <div class="mz-pn-modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:15px;color:var(--pk-accent);">📄 Tambah Artikel Jurnal Baru</strong>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="document.getElementById('mzPnNewArtModal').remove()">✕</button>
+        </div>
+        <div class="mz-pn-edit-form">
+          <label>Judul Artikel *<input id="mzPnNewJudul" placeholder="Contoh: Hukum Transaksi Digital dalam Fikih Syafi'i"></label>
+          <label>Penulis *<input id="mzPnNewPenulis" placeholder="Nama penulis"></label>
+          <label>Nama Jurnal / Prosiding<input id="mzPnNewJurnal" placeholder="Contoh: Jurnal Al-Ahkam"></label>
+          <div style="display:grid;grid-template-columns:90px 1fr;gap:8px;">
+            <label>Tahun<input id="mzPnNewTahun" value="${new Date().getFullYear()}"></label>
+            <label>Vol / No / Hal<input id="mzPnNewVol" placeholder="Vol. 10, No. 1, hlm. 1–20"></label>
+          </div>
+          <label>DOI / URL<input id="mzPnNewDoi" placeholder="https://doi.org/..."></label>
+          <label>Folder<select id="mzPnNewKat">${fOpts}</select></label>
+          <label>Kata Kunci<input id="mzPnNewKey" placeholder="fikih, digital, muamalah"></label>
+          <label>Abstrak / Ringkasan<textarea id="mzPnNewAbs" rows="3" placeholder="Ringkasan singkat artikel..."></textarea></label>
+          <label>Isi Artikel / Hasil Ekstrak PDF<textarea id="mzPnNewIsi" rows="5" placeholder="Tempel teks artikel atau unggah file PDF/TXT di bawah..."></textarea></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <label class="mz-exp-cover-reset-btn" style="cursor:pointer;">
+              📄 Ekstrak PDF/TXT
+              <input type="file" accept=".pdf,.txt,image/*" style="display:none;" onchange="mzPnImporFileKeForm(this)">
+            </label>
+            <button type="button" class="mz-exp-cover-edit-btn" style="flex:1;" onclick="mzPnSimpanArtikelBaru()">💾 Simpan Artikel</button>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+  };
+
+  window.mzPnImporFileKeForm = async function (inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const isiEl = document.getElementById("mzPnNewIsi");
+    const jdlEl = document.getElementById("mzPnNewJudul");
+    if (jdlEl && !jdlEl.value.trim()) jdlEl.value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+    try {
+      if (file.type === "text/plain" || /\.txt$/i.test(file.name)) {
+        const txt = await file.text();
+        if (isiEl) isiEl.value = txt;
+      } else if (/\.pdf$/i.test(file.name) && window.MZEditorTools && window.MZEditorTools.ekstrakTeksPDF) {
+        if (isiEl) isiEl.value = "⏳ Sedang mengekstrak teks PDF...";
+        const txt = await window.MZEditorTools.ekstrakTeksPDF(file);
+        if (isiEl) isiEl.value = txt || "(PDF tidak mengandung teks terbaca)";
+      } else if (window.MZEditorTools && window.MZEditorTools.jalankanOCR) {
+        if (isiEl) isiEl.value = "⏳ Sedang menjalankan OCR...";
+        const res = await window.MZEditorTools.jalankanOCR(file);
+        if (isiEl) isiEl.value = (typeof res === "string" ? res : (res && res.text)) || "";
+      } else {
+        alert("Format file didukung: .txt, .pdf, atau gambar OCR.");
+      }
+    } catch (e) {
+      if (isiEl) isiEl.value = "Gagal membaca file: " + (e.message || e);
+    }
+  };
+
+  window.mzPnSimpanArtikelBaru = function () {
+    const judul = (document.getElementById("mzPnNewJudul")?.value || "").trim();
+    const penulis = (document.getElementById("mzPnNewPenulis")?.value || "").trim() || "Penulis";
+    if (!judul) { alert("Judul artikel wajib diisi."); return; }
+    const item = {
+      id: "art_" + Date.now(),
+      judul: judul,
+      penulis: penulis,
+      jurnal: (document.getElementById("mzPnNewJurnal")?.value || "").trim() || "Jurnal Penelitian",
+      tahun: (document.getElementById("mzPnNewTahun")?.value || "").trim() || String(new Date().getFullYear()),
+      vol: (document.getElementById("mzPnNewVol")?.value || "").trim(),
+      doi: (document.getElementById("mzPnNewDoi")?.value || "").trim(),
+      kategori: document.getElementById("mzPnNewKat")?.value || "Metodologi & Umum",
+      kataKunci: (document.getElementById("mzPnNewKey")?.value || "").trim(),
+      abstrak: (document.getElementById("mzPnNewAbs")?.value || "").trim(),
+      isi: document.getElementById("mzPnNewIsi")?.value || ""
+    };
+    const list = loadArticles();
+    list.unshift(item);
+    saveArticles(list);
+    artAktifId = item.id;
+    folderAktif = item.kategori;
+    const modal = document.getElementById("mzPnNewArtModal");
+    if (modal) modal.remove();
+    renderNavTree();
+    renderBreadcrumb();
+    renderArticleList();
+    renderPreview(false);
+    refreshCmdState();
+    if (typeof mzShowToast === "function") mzShowToast("Artikel jurnal berhasil ditambahkan!");
+  };
+
+  /* ---- RUANG BACA ARTIKEL JURNAL (PENGATURAN BACA BERBEDA DARI KITAB TURATS) ---- */
+  window.mzPnBukaReader = function (id) {
+    const art = id ? loadArticles().find(function (a) { return a.id === id; }) : getSelectedArticle();
+    if (!art) { alert("Pilih artikel jurnal terlebih dahulu."); return; }
+    artAktifId = art.id;
+    const old = document.getElementById("mzArtikelReaderOverlay");
+    if (old) old.remove();
+
+    const cfg = loadReaderCfg();
+    const ov = document.createElement("div");
+    ov.id = "mzArtikelReaderOverlay";
+    ov.className = "mz-pn-reader paper-" + cfg.paper;
+
+    const applyCfg = function () {
+      const c = loadReaderCfg();
+      ov.className = "mz-pn-reader paper-" + c.paper;
+      const body = ov.querySelector(".mz-pn-reader-article");
+      if (!body) return;
+      const fontMap = {
+        sans: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        serif: 'Georgia, "Times New Roman", serif',
+        calibri: 'Calibri, "Segoe UI", Arial, sans-serif'
+      };
+      const wMap = { focus: "680px", standard: "860px", full: "100%" };
+      body.style.fontFamily = fontMap[c.font] || fontMap.sans;
+      body.style.fontSize = c.size + "px";
+      body.style.lineHeight = String(c.lineHeight);
+      body.style.maxWidth = wMap[c.width] || "860px";
+    };
+
+    const isiPar = String(art.isi || art.abstrak || "Belum ada isi teks artikel.")
+      .split(/\n{2,}/)
+      .map(function (p) {
+        const clean = p.trim();
+        if (!clean) return "";
+        if (/^\d+\.\s+/.test(clean) && clean.length < 90) return `<h3>${esc(clean)}</h3>`;
+        return `<p>${esc(clean).replace(/\n/g, "<br>")}</p>`;
+      }).join("");
+
+    ov.innerHTML = `
+      <div class="mz-pn-reader-bar">
+        <button type="button" class="mz-exp-back-btn" onclick="document.getElementById('mzArtikelReaderOverlay').remove()">← Kembali</button>
+        <div class="mz-pn-reader-title">${esc(art.judul)}</div>
+        <button type="button" class="mz-exp-cover-reset-btn" id="mzPnBtnToggleCfg">⚙ Setelan Baca</button>
+        <button type="button" class="mz-exp-cover-edit-btn" id="mzPnBtnPrintArt">🖨 PDF</button>
+      </div>
+      <div class="mz-pn-reader-cfg" id="mzPnReaderCfgPanel" style="display:none;">
+        <div class="mz-pn-cfg-group">
+          <span>Font Akademik</span>
+          <select id="mzPnCfgFont">
+            <option value="sans"${cfg.font === "sans" ? " selected" : ""}>Sans Modern</option>
+            <option value="serif"${cfg.font === "serif" ? " selected" : ""}>Serif Jurnal</option>
+            <option value="calibri"${cfg.font === "calibri" ? " selected" : ""}>Calibri</option>
+          </select>
+        </div>
+        <div class="mz-pn-cfg-group">
+          <span>Ukuran (<b id="mzPnCfgSzLbl">${cfg.size}px</b>)</span>
+          <input type="range" id="mzPnCfgSize" min="13" max="22" step="1" value="${cfg.size}">
+        </div>
+        <div class="mz-pn-cfg-group">
+          <span>Spasi Baris</span>
+          <select id="mzPnCfgLh">
+            <option value="1.45"${Number(cfg.lineHeight) === 1.45 ? " selected" : ""}>Rapat (1.45)</option>
+            <option value="1.75"${Number(cfg.lineHeight) === 1.75 ? " selected" : ""}>Standar (1.75)</option>
+            <option value="2.05"${Number(cfg.lineHeight) === 2.05 ? " selected" : ""}>Lega (2.05)</option>
+          </select>
+        </div>
+        <div class="mz-pn-cfg-group">
+          <span>Lebar Kolom</span>
+          <select id="mzPnCfgW">
+            <option value="focus"${cfg.width === "focus" ? " selected" : ""}>Fokus (680px)</option>
+            <option value="standard"${cfg.width === "standard" ? " selected" : ""}>Standar (860px)</option>
+            <option value="full"${cfg.width === "full" ? " selected" : ""}>Penuh (100%)</option>
+          </select>
+        </div>
+        <div class="mz-pn-cfg-group">
+          <span>Kertas Baca</span>
+          <select id="mzPnCfgPaper">
+            <option value="light"${cfg.paper === "light" ? " selected" : ""}>Putih Jurnal</option>
+            <option value="sepia"${cfg.paper === "sepia" ? " selected" : ""}>Krem Hangat</option>
+            <option value="dark"${cfg.paper === "dark" ? " selected" : ""}>Gelap Malam</option>
+          </select>
+        </div>
+        <div class="mz-pn-cfg-group">
+          <span>Salin Sitasi</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnSalinSitasi('apa')">APA</button>
+            <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnSalinSitasi('chicago')">Chicago</button>
+            <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnSalinSitasi('turabian')">Turabian</button>
+          </div>
+        </div>
+      </div>
+      <div class="mz-pn-reader-scroll">
+        <article class="mz-pn-reader-article">
+          <header class="mz-pn-art-header">
+            <div class="mz-pn-art-kicker">${esc(art.jurnal || "JURNAL PENELITIAN")} · ${esc(art.tahun || "")}${art.vol ? " · " + esc(art.vol) : ""}</div>
+            <h1>${esc(art.judul)}</h1>
+            <div class="mz-pn-art-author">${esc(art.penulis || "-")}</div>
+            ${art.abstrak ? `<div class="mz-pn-art-abs"><b>Abstrak:</b> ${esc(art.abstrak)}</div>` : ""}
+          </header>
+          <div class="mz-pn-art-body">${isiPar}</div>
+          <footer class="mz-pn-art-cite">
+            <b>Referensi / Sitasi (APA 7):</b><br>${esc(formatSitasi(art, "apa"))}
+          </footer>
+        </article>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    applyCfg();
+
+    ov.querySelector("#mzPnBtnToggleCfg").onclick = function () {
+      const p = ov.querySelector("#mzPnReaderCfgPanel");
+      p.style.display = p.style.display === "none" ? "grid" : "none";
+    };
+    ov.querySelector("#mzPnBtnPrintArt").onclick = function () {
+      const htmlPrint =
+        '<div class="turn"><h3>' + esc(art.penulis || "-") + ' · ' + esc(art.jurnal || "") + ' (' + esc(art.tahun || "") + ')</h3>' +
+        (art.abstrak ? '<p><b>Abstrak:</b> ' + esc(art.abstrak) + '</p>' : '') +
+        isiPar +
+        '<p><b>Sitasi (APA 7):</b> ' + esc(formatSitasi(art, "apa")) + '</p></div>';
+      window.MZEditorTools && window.MZEditorTools.eksporCetakPDF(art.judul, htmlPrint, { isHtml: true });
+    };
+    const bindCfg = function (sel, key, transform) {
+      const el = ov.querySelector(sel);
+      if (!el) return;
+      el.addEventListener("input", function () {
+        const c = loadReaderCfg();
+        c[key] = transform ? transform(el.value) : el.value;
+        saveReaderCfg(c);
+        if (key === "size") {
+          const lb = ov.querySelector("#mzPnCfgSzLbl");
+          if (lb) lb.textContent = c.size + "px";
+        }
+        applyCfg();
+      });
+    };
+    bindCfg("#mzPnCfgFont", "font");
+    bindCfg("#mzPnCfgSize", "size", Number);
+    bindCfg("#mzPnCfgLh", "lineHeight", Number);
+    bindCfg("#mzPnCfgW", "width");
+    bindCfg("#mzPnCfgPaper", "paper");
+  };
+
+  window.mzPnBukaLabAI = function () {
+    const content = document.getElementById("pageContent");
+    if (!content || typeof window.mzRenderPenelitianLabLama !== "function") return;
+    document.body.classList.remove("in-maktabah");
+    content.innerHTML = `<div style="margin-bottom:10px;"><button type="button" class="mz-exp-back-btn" onclick="window.MZAI_MODULES.penelitian(document.getElementById('pageContent'))">← Kembali ke Pustaka Artikel</button></div><div id="mzPnLegacyLabWrap"></div>`;
+    window.mzRenderPenelitianLabLama(document.getElementById("mzPnLegacyLabWrap"));
+  };
+
+  window.MZAI_MODULES = window.MZAI_MODULES || {};
+  window.MZAI_MODULES.penelitian = function (content) {
+    document.body.classList.add("in-maktabah");
+    const btnOuterBack = document.getElementById("btnPageBack");
+    if (btnOuterBack) btnOuterBack.style.display = "none";
+
+    folderAktif = "SEMUA";
+    kataCari = "";
+    const list = loadArticles();
+    artAktifId = list.length ? list[0].id : null;
+
+    content.innerHTML = `
+      <div class="mz-exp-root">
+        <div class="mz-exp-topbar">
+          <div class="mz-exp-title-group">
+            <span class="mz-exp-badge">PENELITIAN</span>
+            <div>
+              <h2>PUSTAKA ARTIKEL &amp; PENELITIAN</h2>
+              <p>Perpustakaan Digital Artikel Jurnal &amp; Kajian Ilmiah</p>
+            </div>
+          </div>
+          <button type="button" class="mz-exp-back-btn" onclick="document.body.classList.remove('in-maktabah');handlePageBack()">← Kembali</button>
+        </div>
+
+        <div class="mz-exp-cmdbar">
+          <div class="mz-exp-cmds">
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdBaca" onclick="mzPnBukaReader()" title="Baca Artikel Jurnal">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📖</span>
+              <span>Baca</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdCari" onclick="mzPnToggleCari()" title="Cari Artikel Jurnal">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">🔎</span>
+              <span>Cari</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" onclick="mzPnArtikelBaruModal()" title="Tambah Artikel Jurnal Baru">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📄</span>
+              <span>Artikel Baru</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" onclick="mzPnArtikelBaruModal()" title="OCR / Ekstrak PDF Jurnal">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📷</span>
+              <span>OCR</span>
+            </button>
+            <span class="mz-exp-cmd-sep" aria-hidden="true"></span>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdSalin" onclick="mzPnSalinSitasi('apa')" title="Salin Sitasi APA">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📋</span>
+              <span>Salin</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdPindah" onclick="mzPnPindahArtikel()" title="Pindahkan Artikel ke Folder Lain">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📁</span>
+              <span>Pindah</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdUbah" onclick="mzPnEditInfo()" title="Ubah Metadata Artikel">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">✏️</span>
+              <span>Ubah</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" onclick="mzPnHapusAksi()" title="Hapus Artikel / Folder Manual">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">🗑️</span>
+              <span>Hapus</span>
+            </button>
+            <span class="mz-exp-cmd-sep" aria-hidden="true"></span>
+            <button type="button" class="mz-exp-cmd" onclick="mzPnBukaLabAI()" title="Pusat Penelitian AI, Komparasi &amp; Referensi">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">✦</span>
+              <span>AI Kajian</span>
+            </button>
+          </div>
+          <div class="mz-exp-crumb-wrap" id="mzPnBreadcrumb">
+            <span>🏠 Penelitian</span>
+            <span class="mz-win11-sep">›</span>
+            <strong>Semua Artikel</strong>
+          </div>
+        </div>
+
+        <div id="mzPnSearchBar" class="mz-pn-search-bar" style="display:none;">
+          <input id="mzPnSearchInput" type="search" placeholder="Cari judul, penulis, nama jurnal, tahun, kata kunci, atau abstrak..." oninput="mzPnApplyCari(this.value)">
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="document.getElementById('mzPnSearchInput').value='';mzPnApplyCari('');mzPnToggleCari()">Tutup</button>
+        </div>
+
+        <div class="mz-exp-grid">
+          <aside class="mz-exp-pane mz-exp-nav" aria-label="Folder Koleksi Artikel">
+            <div class="mz-exp-pane-head">FOLDER KOLEKSI</div>
+            <div class="mz-exp-nav-scroll" id="mzPnNavScroll"></div>
+          </aside>
+
+          <section class="mz-exp-pane mz-exp-list" aria-label="Daftar Artikel Jurnal">
+            <div class="mz-exp-pane-head">
+              <span id="mzPnListTitle">ISI FOLDER · SEMUA ARTIKEL</span>
+            </div>
+            <div class="mz-exp-list-scroll" id="mzPnListScroll"></div>
+          </section>
+
+          <aside class="mz-exp-pane mz-exp-preview" aria-label="Pratinjau Artikel Jurnal">
+            <div class="mz-exp-pane-head">
+              <span>PRATINJAU ARTIKEL JURNAL</span>
+            </div>
+            <div class="mz-exp-preview-scroll" id="mzPnPreviewScroll"></div>
+          </aside>
+        </div>
+      </div>
+    `;
+
+    renderNavTree();
+    renderBreadcrumb();
+    renderArticleList();
+    renderPreview(false);
+    refreshCmdState();
+  };
+})();
