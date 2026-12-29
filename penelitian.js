@@ -1125,7 +1125,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
         <button type="button" class="mz-exp-cover-edit-btn" style="flex:1;" onclick="mzPnSalinSitasi('apa')">📋 Salin Sitasi APA</button>
-        <button type="button" class="mz-exp-cover-reset-btn" style="flex:1;" onclick="mzPnBukaLabAI()">✦ Analisis AI &amp; Riset</button>
+        <button type="button" class="mz-exp-cover-reset-btn" style="flex:1;" onclick="mzPnBukaPanelInline('pusat')">🔬 Analisis AI &amp; Riset</button>
       </div>
     `;
   }
@@ -1519,12 +1519,51 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     bindCfg("#mzPnCfgPaper", "paper");
   };
 
-  window.mzPnBukaLabAI = function () {
-    const content = document.getElementById("pageContent");
-    if (!content || typeof window.mzRenderPenelitianLabLama !== "function") return;
-    document.body.classList.remove("in-maktabah");
-    content.innerHTML = `<div style="margin-bottom:10px;"><button type="button" class="mz-exp-back-btn" onclick="window.MZAI_MODULES.penelitian(document.getElementById('pageContent'))">← Kembali ke Pustaka Artikel</button></div><div id="mzPnLegacyLabWrap"></div>`;
-    window.mzRenderPenelitianLabLama(document.getElementById("mzPnLegacyLabWrap"));
+  function setActiveCmdBtn(mode) {
+    const map = {
+      koleksi: "mzPnCmdKoleksi",
+      pusat: "mzPnCmdPusat",
+      studio: "mzPnCmdLab",
+      referensi: "mzPnCmdRef"
+    };
+    Object.keys(map).forEach(function (k) {
+      const el = document.getElementById(map[k]);
+      if (el) el.classList.toggle("is-active", k === mode);
+    });
+  }
+
+  window.mzPnBukaPanelInline = function (modul) {
+    const grid = document.querySelector(".mz-exp-root .mz-exp-grid");
+    const searchBar = document.getElementById("mzPnSearchBar");
+    const wrap = document.getElementById("mzPnInlineToolWrap");
+    const titleEl = document.getElementById("mzPnInlineToolTitle");
+    const bc = document.getElementById("mzPnBreadcrumb");
+    if (!wrap) return;
+
+    const labels = {
+      pusat: "01. PUSAT PENELITIAN AI",
+      studio: "03. LABORATORIUM ANALISIS ILMIAH",
+      referensi: "04. MESIN REFERENSI & DAFTAR PUSTAKA"
+    };
+    if (grid) grid.style.display = "none";
+    if (searchBar) searchBar.style.display = "none";
+    wrap.style.display = "flex";
+    if (titleEl) titleEl.textContent = labels[modul] || "MODUL PENELITIAN";
+    if (bc) bc.innerHTML = `<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>${esc(labels[modul] || modul)}</strong>`;
+    setActiveCmdBtn(modul);
+
+    if (typeof window.bukaModulPenelitian === "function") {
+      window.bukaModulPenelitian(modul);
+    }
+  };
+
+  window.mzPnTutupPanelInline = function () {
+    const grid = document.querySelector(".mz-exp-root .mz-exp-grid");
+    const wrap = document.getElementById("mzPnInlineToolWrap");
+    if (wrap) wrap.style.display = "none";
+    if (grid) grid.style.display = "";
+    setActiveCmdBtn("koleksi");
+    renderBreadcrumb();
   };
 
   window.MZAI_MODULES = window.MZAI_MODULES || {};
@@ -1587,9 +1626,21 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               <span>Hapus</span>
             </button>
             <span class="mz-exp-cmd-sep" aria-hidden="true"></span>
-            <button type="button" class="mz-exp-cmd" onclick="mzPnBukaLabAI()" title="Pusat Penelitian AI, Komparasi &amp; Referensi">
-              <span class="mz-exp-cmd-ico" aria-hidden="true">✦</span>
-              <span>AI Kajian</span>
+            <button type="button" class="mz-exp-cmd is-active" id="mzPnCmdKoleksi" onclick="mzPnTutupPanelInline()" title="Daftar Pustaka Artikel">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">🗂</span>
+              <span>Koleksi</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdPusat" onclick="mzPnBukaPanelInline('pusat')" title="01. Pusat Penelitian AI">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">🔬</span>
+              <span>Pusat Riset</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdLab" onclick="mzPnBukaPanelInline('studio')" title="03. Laboratorium Analisis Ilmiah">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">⚖️</span>
+              <span>Lab Analisis</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdRef" onclick="mzPnBukaPanelInline('referensi')" title="04. Mesin Referensi">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📚</span>
+              <span>Referensi</span>
             </button>
           </div>
           <div class="mz-exp-crumb-wrap" id="mzPnBreadcrumb">
@@ -1624,6 +1675,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <div class="mz-exp-preview-scroll" id="mzPnPreviewScroll"></div>
           </aside>
         </div>
+
+        <section id="mzPnInlineToolWrap" class="mz-exp-pane mz-pn-inline-tool" style="display:none;" aria-label="Panel Riset Penelitian">
+          <div class="mz-exp-pane-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span id="mzPnInlineToolTitle">MODUL PENELITIAN</span>
+            <button type="button" class="mz-exp-cover-reset-btn" style="padding:3px 10px;font-size:11px;" onclick="mzPnTutupPanelInline()">← Kembali ke Koleksi Artikel</button>
+          </div>
+          <div id="areaPenelitian" class="mz-pn-inline-body"></div>
+        </section>
       </div>
     `;
 
