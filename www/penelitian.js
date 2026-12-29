@@ -1729,7 +1729,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               <span class="mz-exp-cmd-ico" aria-hidden="true">📄</span>
               <span>Artikel Baru</span>
             </button>
-            <button type="button" class="mz-exp-cmd" onclick="mzPnArtikelBaruModal()" title="OCR / Ekstrak PDF Jurnal">
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdOcr" onclick="mzPnBukaPanelOcr()" title="OCR / Pembaca Halaman AI (Foto &amp; PDF)">
               <span class="mz-exp-cmd-ico" aria-hidden="true">📷</span>
               <span>OCR</span>
             </button>
@@ -1850,7 +1850,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
           <aside class="mz-exp-pane mz-exp-preview" aria-label="Pratinjau Artikel Jurnal">
             <div class="mz-exp-pane-head">
-              <span>PRATINJAU ARTIKEL JURNAL</span>
+              <span id="mzPnPreviewTitle">PRATINJAU ARTIKEL JURNAL</span>
             </div>
             <div class="mz-exp-preview-scroll" id="mzPnPreviewScroll"></div>
           </aside>
@@ -6113,3 +6113,39 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
   };
 })();
+
+function mzPnBukaPanelOcr() {
+  if (typeof mzPnTutupPanelInline === "function") mzPnTutupPanelInline();
+  const prev = document.getElementById("mzPnPreviewScroll");
+  const pTitle = document.getElementById("mzPnPreviewTitle");
+  if (!prev) return;
+  if (pTitle) pTitle.textContent = "OCR / PEMBACA HALAMAN AI";
+
+  const activeArt = (typeof mzPnGetActiveArticle === "function")
+    ? mzPnGetActiveArticle()
+    : (window.mzPnSelectedArticle || null);
+  const judulAktif = (activeArt && (activeArt.judul || activeArt.JUDUL)) || "";
+
+  if (typeof window.buatHtmlPanelOcrKitabMaktabah === "function") {
+    prev.innerHTML =
+      '<div class="mz-exp-ocr-header">' +
+        '<h3>OCR / PEMBACA HALAMAN AI</h3>' +
+        '<div class="mz-exp-ocr-subtitle">' +
+          (judulAktif ? (typeof escapeHTML === "function" ? escapeHTML(judulAktif) : judulAktif) : "Upload Foto atau PDF Artikel / Kitab") +
+        '</div>' +
+      '</div>' +
+      window.buatHtmlPanelOcrKitabMaktabah();
+    const inpJudul = document.getElementById("ocrJudulKitab");
+    if (inpJudul && judulAktif) inpJudul.value = judulAktif;
+  } else {
+    prev.innerHTML = '<div class="mz-exp-empty-preview"><strong>Panel OCR belum siap</strong><p>Pastikan maktabah.js sudah termuat.</p></div>';
+  }
+  const btnOcr = document.getElementById("mzPnCmdOcr");
+  if (btnOcr) {
+    document.querySelectorAll("#mzPnRoot .mz-exp-cmd.is-active, .mz-pn-explorer .mz-exp-cmd.is-active").forEach(function(b) {
+      b.classList.remove("is-active");
+    });
+    btnOcr.classList.add("is-active");
+  }
+}
+window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
