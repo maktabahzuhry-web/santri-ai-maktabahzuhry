@@ -153,13 +153,102 @@
       var pages = [];
       var allText = [];
       for (var p = 1; p <= pdf.numPages; p++) {
-        setStatus("⏳ Mengekstrak PDF " + name + " halaman " + p + "/" + pdf.numPages + "...");
+        setStatus("⏳ Mengekstrak tata letak PDF " + name + " halaman " + p + "/" + pdf.numPages + "...");
         var page = await pdf.getPage(p);
+        var vp = page.getViewport({ scale: 1 });
         var tc = await page.getTextContent();
-        var line = (tc.items || []).map(function (it) { return it.str || ""; }).join(" ").replace(/\s+/g, " ").trim();
-        if (line) {
-          pages.push({ nomor: p, teks: line, teksGundul: hapusHarakat(line) });
-          allText.push("--- Halaman " + p + " ---\n" + line);
+        var styles = tc.styles || {};
+        var rawItems = (tc.items || []).filter(function (it) { return it && String(it.str || "").trim(); });
+
+        // Kelompokkan item ke dalam baris berdasarkan koordinat Y
+        var lines = [];
+        rawItems.forEach(function (it) {
+          var tr = it.transform || [1, 0, 0, 1, 0, 0];
+          var x = Number(tr[4] || 0);
+          var y = Number(tr[5] || 0);
+          var fs = Math.max(6, Math.round(Math.hypot(tr[0] || 0, tr[1] || 0) || Math.abs(tr[3] || 0) || 11));
+          var styleInfo = styles[it.fontName] || {};
+          var fname = String((it.fontName || "") + " " + (styleInfo.fontFamily || ""));
+          var isBold = /bold|black|heavy|semibold|demi/i.test(fname);
+
+          var lineObj = null;
+          for (var li = lines.length - 1; li >= 0; li--) {
+            if (Math.abs(lines[li].y - y) <= Math.max(3, fs * 0.4)) {
+              lineObj = lines[li];
+              break;
+            }
+          }
+          if (!lineObj) {
+            lineObj = { y: y, minX: x, maxX: x + (it.width || 0), fontSize: fs, boldCount: 0, totalCount: 0, items: [] };
+            lines.push(lineObj);
+          }
+          lineObj.minX = Math.min(lineObj.minX, x);
+          lineObj.maxX = Math.max(lineObj.maxX, x + (it.width || 0));
+          lineObj.fontSize = Math.max(lineObj.fontSize, fs);
+          lineObj.totalCount++;
+          if (isBold) lineObj.boldCount++;
+          lineObj.items.push({ x: x, str: it.str });
+        });
+
+        // Urutkan baris dari atas ke bawah (koordinat Y PDF mengecil ke bawah)
+        lines.sort(function (a, b) { return b.y - a.y; });
+
+        // Hitung ukuran font body & margin kiri dominan
+        var fsCount = {};
+        var minXs = [];
+        lines.forEach(function (ln) {
+          fsCount[ln.fontSize] = (fsCount[ln.fontSize] || 0) + 1;
+          minXs.push(Math.round(ln.minX));
+        });
+        var bodyFs = 11, maxFsFreq = 0;
+        Object.keys(fsCount).forEach(function (k) {
+          if (fsCount[k] > maxFsFreq) { maxFsFreq = fsCount[k]; bodyFs = Number(k); }
+        });
+        minXs.sort(function (a, b) { return a - b; });
+        var leftMargin = minXs.length ? minXs[Math.floor(minXs.length * 0.15)] : 40;
+
+        // Bangun blok layout (header, footer, judul tebal, paragraf menjorok)
+        var blokLayout = [];
+        var pageTextLines = [];
+        lines.forEach(function (ln, idx) {
+          ln.items.sort(function (a, b) { return a.x - b.x; });
+          var teksBaris = ln.items.map(function (z) { return z.str; }).join(" ").replace(/\s+/g, " ").trim();
+          if (!teksBaris) return;
+
+          var isBoldLine = ln.boldCount >= Math.max(1, Math.ceil(ln.totalCount * 0.6));
+          var isHeader = ln.y > vp.height * 0.91 && ln.fontSize <= bodyFs + 1;
+          var isFooter = ln.y < vp.height * 0.08 && ln.fontSize <= bodyFs + 1;
+          var isTitle = !isHeader && !isFooter && (ln.fontSize >= bodyFs + 2 || (isBoldLine && teksBaris.length < 110));
+          var isIndent = !isHeader && !isFooter && !isTitle && (ln.minX - leftMargin >= 14);
+          var prevGap = idx > 0 ? (lines[idx - 1].y - ln.y) : 0;
+          var newPara = idx > 0 && (isIndent || isTitle || prevGap > bodyFs * 1.9);
+
+          var jenis = isHeader ? "header" : (isFooter ? "footer" : (isTitle ? "judul" : "paragraf"));
+          var centerApprox = (ln.minX + ln.maxX) / 2;
+          var isCentered = Math.abs(centerApprox - vp.width / 2) < vp.width * 0.08 && (ln.maxX - ln.minX) < vp.width * 0.72;
+
+          blokLayout.push({
+            jenis: jenis,
+            tebal: Boolean(isBoldLine || isTitle),
+            indent: isIndent,
+            rata: isCentered ? "center" : "left",
+            ukuranFont: ln.fontSize,
+            teks: teksBaris
+          });
+
+          if (newPara) pageTextLines.push("");
+          pageTextLines.push((isIndent ? "    " : "") + teksBaris);
+        });
+
+        var pageText = pageTextLines.join("\n").trim();
+        if (pageText || blokLayout.length) {
+          pages.push({
+            nomor: p,
+            teks: pageText,
+            teksGundul: hapusHarakat(pageText),
+            blokLayout: blokLayout
+          });
+          allText.push("--- Halaman " + p + " ---\n" + pageText);
         }
       }
       return [buildDocObject(baseMeta, allText.join("\n\n"), pages)];
