@@ -8022,3 +8022,176 @@ body[data-submode="dark"] .mz-bm-add-full textarea {
   box-shadow: 0 0 22px #f4d37d, 0 10px 20px rgba(0,0,0,.45) !important;
   border-color: #fff2be !important;
 }
+
+/* =========================================================
+   55. AULA 3D REALISTIS, PIN KOMIK, SAIL & 3 KOLOM BERSEKAT (v80)
+========================================================= */
+.mz-bm-sail-acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.mz-bm-sail-msg {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pk-accent);
+}
+.mz-bm-hall-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 290px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--pk-accent);
+  box-shadow: 0 18px 34px rgba(0,0,0,.38);
+  background: #0d3a26;
+}
+.mz-bm-hall-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mz-bm-hall-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mz-bm-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  transition: transform .18s ease, z-index .18s ease;
+}
+.mz-bm-pin.is-speaking {
+  transform: translate(-50%, -58%) scale(1.1);
+  z-index: 30;
+}
+.mz-bm-pin-tag {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 8px 3px;
+  border-radius: 9px;
+  background: rgba(12, 46, 31, 0.9);
+  border: 1.5px solid #e6c675;
+  color: #fff8e7;
+  min-width: 68px;
+  box-shadow: 0 5px 12px rgba(0,0,0,.45);
+  text-align: center;
+  line-height: 1.15;
+}
+.mz-bm-pin.is-tarjih .mz-bm-pin-tag,
+.mz-bm-pin.is-mod .mz-bm-pin-tag {
+  background: rgba(255, 252, 244, 0.95);
+  color: #133c29;
+  border-color: #b8913a;
+}
+.mz-bm-pin.is-sail .mz-bm-pin-tag {
+  background: rgba(92, 54, 22, 0.94);
+  border-color: #f4d37d;
+}
+.mz-bm-pin.is-speaking .mz-bm-pin-tag {
+  box-shadow: 0 0 22px #ffe28a, 0 8px 18px rgba(0,0,0,.55);
+  border-color: #fff4c2;
+}
+.mz-bm-pin-num {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #d4aa4d;
+  color: #1a1306;
+  font-size: 9px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mz-bm-pin-tag strong {
+  font-family: "Cinzel", serif;
+  font-size: clamp(8.5px, 1.05vw, 11px);
+  letter-spacing: 0.03em;
+}
+.mz-bm-pin-tag small {
+  font-size: clamp(7.5px, 0.85vw, 9px);
+  opacity: 0.86;
+}
+.mz-bm-hall-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(260px, 50vw);
+  padding: 8px 11px;
+  border-radius: 13px;
+  background: #fffdf7;
+  color: #1f1b16;
+  border: 2px solid #c9a148;
+  font-size: 11px;
+  line-height: 1.38;
+  text-align: left;
+  box-shadow: 0 10px 24px rgba(0,0,0,.45);
+  pointer-events: none;
+}
+.mz-bm-hall-bubble.is-b-left { left: 0; transform: translateX(0); }
+.mz-bm-hall-bubble.is-b-right { left: auto; right: 0; transform: translateX(0); }
+.mz-bm-hall-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: #c9a148;
+}
+.mz-bm-hall-bubble strong { color: #6b4714; }
+.mz-bm-results-3col {
+  gap: 0 !important;
+  border: 1.5px solid var(--pk-border-strong);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--pk-surface-2);
+}
+.mz-bm-tr-col {
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 10px !important;
+  min-height: 160px;
+}
+.mz-bm-tr-col + .mz-bm-tr-col {
+  border-left: 2px solid color-mix(in srgb, var(--pk-accent) 55%, transparent) !important;
+}
+@media (max-width: 900px) {
+  .mz-bm-tr-col + .mz-bm-tr-col {
+    border-left: 0 !important;
+    border-top: 2px solid color-mix(in srgb, var(--pk-accent) 55%, transparent) !important;
+  }
+}
+.mz-bm-tr-col.is-pro .mz-bm-tr-head { color: #16a34a !important; }
+body[data-submode="dark"] .mz-bm-tr-col.is-pro .mz-bm-tr-head { color: #4ade80 !important; }
+.mz-bm-tr-col.is-kontra .mz-bm-tr-head { color: #dc2626 !important; }
+body[data-submode="dark"] .mz-bm-tr-col.is-kontra .mz-bm-tr-head { color: #f87171 !important; }
+.mz-bm-sesi-divider {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--pk-accent);
+  padding: 4px 6px;
+  margin: 4px 0 2px;
+  border-top: 1px dashed color-mix(in srgb, var(--pk-border-strong) 55%, transparent);
+  border-bottom: 1px dashed color-mix(in srgb, var(--pk-border-strong) 55%, transparent);
+  background: color-mix(in srgb, var(--pk-accent) 9%, transparent);
+  border-radius: 6px;
+}
