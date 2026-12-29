@@ -1461,37 +1461,62 @@ function buatHtmlPanelOcrKitabMaktabah() {
   return `
     <div id="panelOcrKitabMaktabah" class="mz-exp-ocr-clean">
       <div class="mz-exp-ocr-desc">
-        Foto halaman kitab dikonversi ke teks editable. Bandingkan dengan pratinjau foto asli, perbaiki jika perlu, lalu simpan ke Google Drive atau <strong>Indeks ke Pencarian Ibarat</strong>.
+        Konversi <strong>foto halaman</strong> maupun <strong>PDF kitab hasil scan</strong> menjadi teks editable. Mode <strong>Pembaca AI</strong> dan <strong>OCR</strong> saling melengkapi: gunakan AI untuk hasil foto/scan Arab yang rumit, atau OCR cepat tanpa kuota API.
       </div>
       <div class="mz-exp-ocr-inputs">
         <input id="ocrJudulKitab" type="text" placeholder="Judul kitab (mis. Fathul Qarib)...">
         <input id="ocrHalamanKitab" type="number" min="1" placeholder="Hal.">
       </div>
-      <div class="mz-exp-ocr-row mz-exp-ocr-row-2">
+      <div class="mz-ocr-mode-bar">
+        <label for="modeBacaOcrKitab">Mode Pembaca:</label>
+        <select id="modeBacaOcrKitab" class="mz-ocr-mode-select">
+          <option value="auto" selected>🤝 Auto (AI Vision + Fallback OCR)</option>
+          <option value="ai">🧠 Pembaca Halaman AI (Akurat untuk Scan/Arab)</option>
+          <option value="ocr">🔤 OCR Cepat (Tesseract / Teks PDF)</option>
+        </select>
+      </div>
+      <div class="mz-exp-ocr-row mz-exp-ocr-row-3">
         <label class="mz-exp-ocr-btn">
-          <span>📷</span><span>Ambil Foto Kamera</span>
-          <input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
+          <span>📷</span><span>Foto Kamera</span>
+          <input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0]); this.value='';">
         </label>
         <label class="mz-exp-ocr-btn">
-          <span>🖼️</span><span>Pilih Gambar Halaman</span>
-          <input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0])">
+          <span>🖼️</span><span>Gambar</span>
+          <input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="jalankanOcrFotoKitabMaktabah(this.files[0]); this.value='';">
         </label>
+        <label class="mz-exp-ocr-btn mz-exp-ocr-btn-pdf">
+          <span>📄</span><span>Upload PDF</span>
+          <input id="inputPdfOcrKitab" type="file" accept="application/pdf,.pdf" style="display:none" onchange="tanganiUploadPdfKitabMaktabah(this.files[0]); this.value='';">
+        </label>
+      </div>
+      <div id="mzPdfNavBar" class="mz-pdf-nav-bar" style="display:none;">
+        <div class="mz-pdf-nav-info">
+          <span id="mzPdfNamaFile">PDF</span>
+          <strong id="mzPdfInfoHal">Hal. 1 / 1</strong>
+        </div>
+        <div class="mz-pdf-nav-actions">
+          <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="geserHalamanPdfMaktabah(-1)">◀</button>
+          <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="bacaPdfHalamanAktifMaktabah()">🧠 Baca Hal. Ini</button>
+          <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="bacaPdfRentangMaktabah()">📑 Baca +5 Hal.</button>
+          <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="geserHalamanPdfMaktabah(1)">▶</button>
+        </div>
       </div>
       <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:8px;padding:8px;border-radius:10px;border:1px dashed var(--pk-border-strong);text-align:center;">
-        <div style="font-size:11.5px;color:var(--pk-accent);margin-bottom:6px;">Pratinjau Foto Asli (untuk mencocokkan hasil OCR)</div>
-        <img id="previewOcrKitab" alt="Pratinjau foto kitab" style="max-width:100%;max-height:200px;border-radius:8px;display:none;margin:0 auto;">
+        <div id="labelPreviewOcrKitab" style="font-size:11.5px;color:var(--pk-accent);margin-bottom:6px;">Pratinjau Halaman Asli (untuk mencocokkan hasil teks)</div>
+        <img id="previewOcrKitab" alt="Pratinjau halaman kitab" style="max-width:100%;max-height:220px;border-radius:8px;display:none;margin:0 auto;">
       </div>
-      <div id="statusOcrKitab" class="mz-exp-ocr-status">Status: Siap menerima foto halaman kitab.</div>
-      <div class="mz-exp-ocr-row mz-exp-ocr-row-4">
-        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan Spasi</button>
+      <div id="statusOcrKitab" class="mz-exp-ocr-status">Status: Siap menerima foto atau PDF halaman kitab.</div>
+      <div class="mz-exp-ocr-row mz-exp-ocr-row-5">
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="koreksiTeksOcrDenganAiMaktabah()">🧠 Koreksi AI</button>
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrKitab','statusOcrKitab')">🧹 Rapikan</button>
         <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrKitab','statusOcrKitab')">✨ Hapus Aneh</button>
-        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="toggleHarakatTeksOcrKitab()">◌ Hapus Harakat</button>
-        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="simpanKataTerpilihKeKamus('hasilOcrKitab','statusOcrKitab')">📖 + Draf Kamus</button>
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="toggleHarakatTeksOcrKitab()">◌ Harakat</button>
+        <button type="button" class="mz-exp-ocr-btn mz-exp-ocr-btn-sub" onclick="simpanKataTerpilihKeKamus('hasilOcrKitab','statusOcrKitab')">📖 + Kamus</button>
       </div>
-      <textarea id="hasilOcrKitab" dir="rtl" placeholder="Teks hasil OCR kitab akan muncul di sini dan bebas Anda seleksi/edit sebelum disimpan..." class="mz-exp-ocr-textarea"></textarea>
+      <textarea id="hasilOcrKitab" dir="rtl" placeholder="Teks hasil pembacaan AI atau OCR kitab akan muncul di sini dan bebas Anda seleksi/edit sebelum disimpan..." class="mz-exp-ocr-textarea"></textarea>
       <label class="mz-exp-ocr-check">
         <input id="cekVerifikasiOcrKitab" type="checkbox">
-        <span>Saya sudah memeriksa &amp; mengedit teks OCR ini (siap disimpan / diindeks)</span>
+        <span>Saya sudah memeriksa &amp; mengedit teks ini (siap disimpan / diindeks)</span>
       </label>
       <div class="mz-exp-ocr-row mz-exp-ocr-row-4">
         <button type="button" class="mz-exp-ocr-btn" onclick="MZEditorTools && MZEditorTools.salinTeks('hasilOcrKitab','statusOcrKitab')">📋 Salin</button>
@@ -4177,15 +4202,234 @@ function simpanOcrKitabKeDrive() {
    - Klik-Kata (Terjemah / I'rab), Toggle Harakat, Draf Kamus
    - Bookmark, Catatan Pinggir (Ta'liq), & Pin Offline (IndexedDB)
 ========================================================= */
-function jalankanOcrFotoKitabMaktabah(file) {
+window.__mzLastPagePreviewDataUrl = "";
+window.__mzPdfState = { doc: null, page: 1, total: 0, fileName: "" };
+
+function mzSetPreviewDataUrl(dataUrl, labelText) {
+  const img = document.getElementById("previewOcrKitab");
+  const lbl = document.getElementById("labelPreviewOcrKitab");
+  if (lbl && labelText) lbl.textContent = labelText;
+  window.__mzLastPagePreviewDataUrl = dataUrl || "";
+  if (img && dataUrl) {
+    img.src = dataUrl;
+    img.style.display = "block";
+    const wrap = img.closest(".mz-ocr-preview-wrap");
+    if (wrap) wrap.style.display = "block";
+  }
+}
+
+async function jalankanOcrFotoKitabMaktabah(file) {
   if (!file || !window.MZEditorTools) return;
-  window.MZEditorTools.tampilkanPreviewGambar(file, "previewOcrKitab");
+  const st = document.getElementById("statusOcrKitab");
+  const ta = document.getElementById("hasilOcrKitab");
   const cek = document.getElementById("cekVerifikasiOcrKitab");
+  const mode = (document.getElementById("modeBacaOcrKitab")?.value || "auto");
+  const judul = (document.getElementById("ocrJudulKitab")?.value || "").trim();
+  const hal = (document.getElementById("ocrHalamanKitab")?.value || "").trim();
   if (cek) cek.checked = false;
+
+  const pdfNav = document.getElementById("mzPdfNavBar");
+  if (pdfNav) pdfNav.style.display = "none";
+
+  window.MZEditorTools.tampilkanPreviewGambar(file, "previewOcrKitab");
+  let imgObj = null;
+  try {
+    imgObj = await window.MZEditorTools.fileKeDataUrl(file, 1800);
+    window.__mzLastPagePreviewDataUrl = imgObj.dataUrl;
+  } catch (e) {}
+
+  if ((mode === "ai" || mode === "auto") && imgObj && typeof window.MZEditorTools.bacaHalamanDenganAI === "function") {
+    if (st) st.textContent = "🧠 Pembaca Halaman AI sedang membaca foto halaman...";
+    try {
+      const resAi = await window.MZEditorTools.bacaHalamanDenganAI({
+        imageDataUrl: imgObj.dataUrl,
+        mimeType: imgObj.mimeType,
+        judulKitab: judul,
+        halaman: hal
+      });
+      if (resAi && resAi.ok && resAi.text) {
+        if (ta) ta.value = resAi.text;
+        if (st) st.textContent = "Selesai via " + (resAi.provider || "AI Vision") + "! Silakan periksa sebelum simpan/indeks.";
+        return;
+      }
+      if (mode === "ai") {
+        if (st) st.textContent = (resAi && resAi.message) || "Tambahkan API Key Gemini/OpenRouter di Pengaturan → Profil untuk mode Pembaca AI.";
+        return;
+      }
+      if (st) st.textContent = "Kunci AI Vision belum diatur, beralih otomatis ke OCR lokal (Tesseract.js)...";
+    } catch (errAi) {
+      if (mode === "ai") {
+        if (st) st.textContent = "Gagal baca dengan AI: " + (errAi.message || errAi);
+        return;
+      }
+      if (st) st.textContent = "AI Vision gagal (" + (errAi.message || errAi) + "), beralih ke OCR lokal...";
+    }
+  }
+
   window.MZEditorTools.ocrKeTarget(file, "hasilOcrKitab", {
     lang: "ara+ind",
     statusEl: "statusOcrKitab"
   });
+}
+
+async function tanganiUploadPdfKitabMaktabah(file) {
+  if (!file || !window.MZEditorTools) return;
+  const st = document.getElementById("statusOcrKitab");
+  const nav = document.getElementById("mzPdfNavBar");
+  const nm = document.getElementById("mzPdfNamaFile");
+  const halInp = document.getElementById("ocrHalamanKitab");
+  const cek = document.getElementById("cekVerifikasiOcrKitab");
+  if (cek) cek.checked = false;
+  if (st) st.textContent = "⏳ Memuat file PDF dengan PDF.js...";
+  try {
+    const pdfDoc = await window.MZEditorTools.muatDokumenPdf(file);
+    const startHal = Math.max(1, Math.min(pdfDoc.numPages, parseInt(halInp?.value, 10) || 1));
+    window.__mzPdfState = { doc: pdfDoc, page: startHal, total: pdfDoc.numPages, fileName: file.name || "Dokumen.pdf" };
+    if (nm) nm.textContent = "📄 " + window.__mzPdfState.fileName;
+    if (nav) nav.style.display = "flex";
+    const inpJudul = document.getElementById("ocrJudulKitab");
+    if (inpJudul && !inpJudul.value.trim()) {
+      inpJudul.value = (file.name || "").replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim();
+    }
+    await bacaPdfHalamanAktifMaktabah();
+  } catch (err) {
+    if (st) st.textContent = "Gagal membuka PDF: " + (err.message || err);
+  }
+}
+
+async function geserHalamanPdfMaktabah(delta) {
+  const s = window.__mzPdfState;
+  if (!s || !s.doc) return;
+  const target = Math.max(1, Math.min(s.total, s.page + (delta || 0)));
+  if (target === s.page) return;
+  s.page = target;
+  const halInp = document.getElementById("ocrHalamanKitab");
+  if (halInp) halInp.value = String(target);
+  await bacaPdfHalamanAktifMaktabah();
+}
+
+async function mzProsesSatuHalamanPdf(pageNum, appendMode) {
+  const s = window.__mzPdfState;
+  if (!s || !s.doc || !window.MZEditorTools) return "";
+  const st = document.getElementById("statusOcrKitab");
+  const ta = document.getElementById("hasilOcrKitab");
+  const infoHal = document.getElementById("mzPdfInfoHal");
+  const mode = (document.getElementById("modeBacaOcrKitab")?.value || "auto");
+  const judul = (document.getElementById("ocrJudulKitab")?.value || "").trim();
+
+  s.page = pageNum;
+  if (infoHal) infoHal.textContent = "Hal. " + pageNum + " / " + s.total;
+  if (st) st.textContent = "⏳ Merender PDF halaman " + pageNum + "/" + s.total + "...";
+
+  const rendered = await window.MZEditorTools.renderPdfPageKeGambar(s.doc, pageNum, { scale: 2.0, maxDim: 1800 });
+  mzSetPreviewDataUrl(rendered.dataUrl, "Pratinjau PDF Halaman " + pageNum + " / " + s.total);
+
+  let hasilTeks = "";
+  let sumber = "";
+
+  // Mode Pembaca AI atau Auto: kirim gambar halaman PDF (+ teks embedded sbg hint bila ada) ke AI Vision
+  if (mode === "ai" || mode === "auto") {
+    if (st) st.textContent = "🧠 Pembaca Halaman AI sedang membaca PDF halaman " + pageNum + "/" + s.total + "...";
+    try {
+      const resAi = await window.MZEditorTools.bacaHalamanDenganAI({
+        imageDataUrl: rendered.dataUrl,
+        mimeType: rendered.mimeType,
+        teksOcrAwal: rendered.embeddedText || "",
+        judulKitab: judul,
+        halaman: pageNum
+      });
+      if (resAi && resAi.ok && resAi.text) {
+        hasilTeks = resAi.text;
+        sumber = resAi.provider || "AI Vision";
+      } else if (mode === "ai") {
+        if (st) st.textContent = (resAi && resAi.message) || "Tambahkan API Key Gemini/OpenRouter di Pengaturan → Profil untuk Pembaca AI PDF.";
+        return "";
+      }
+    } catch (errAi) {
+      if (mode === "ai") {
+        if (st) st.textContent = "Gagal baca PDF via AI: " + (errAi.message || errAi);
+        return "";
+      }
+      if (st) st.textContent = "AI Vision belum siap (" + (errAi.message || errAi) + "), mencoba teks PDF / OCR...";
+    }
+  }
+
+  // Mode OCR atau fallback Auto: pakai teks embedded PDF bila cukup, jika PDF scan gunakan Tesseract.js
+  if (!hasilTeks) {
+    if (rendered.embeddedText && rendered.embeddedText.length >= 25) {
+      hasilTeks = rendered.embeddedText;
+      sumber = "Teks PDF (PDF.js)";
+    } else {
+      if (st) st.textContent = "🔤 PDF berupa foto/scan — menjalankan OCR lokal halaman " + pageNum + "...";
+      const blob = await (await fetch(rendered.dataUrl)).blob();
+      hasilTeks = await window.MZEditorTools.ocrKeTarget(blob, null, {
+        lang: "ara+ind",
+        statusEl: "statusOcrKitab"
+      });
+      sumber = "OCR Lokal (Tesseract.js)";
+    }
+  }
+
+  if (ta) {
+    if (appendMode) {
+      const prefix = ta.value.trim() ? (ta.value.trim() + "\n\n--- Halaman " + pageNum + " ---\n") : ("--- Halaman " + pageNum + " ---\n");
+      ta.value = prefix + (hasilTeks || "").trim();
+    } else {
+      ta.value = (hasilTeks || "").trim();
+    }
+  }
+  if (st) st.textContent = "Selesai halaman " + pageNum + "/" + s.total + " via " + sumber + ". Silakan periksa hasilnya.";
+  return hasilTeks;
+}
+
+async function bacaPdfHalamanAktifMaktabah() {
+  const s = window.__mzPdfState;
+  if (!s || !s.doc) return;
+  await mzProsesSatuHalamanPdf(s.page, false);
+}
+
+async function bacaPdfRentangMaktabah() {
+  const s = window.__mzPdfState;
+  if (!s || !s.doc) return;
+  const st = document.getElementById("statusOcrKitab");
+  const start = s.page;
+  const end = Math.min(s.total, start + 4);
+  for (let p = start; p <= end; p++) {
+    await mzProsesSatuHalamanPdf(p, p > start);
+  }
+  if (st) st.textContent = "Selesai membaca PDF halaman " + start + " s.d. " + end + " (dari " + s.total + ").";
+}
+
+async function koreksiTeksOcrDenganAiMaktabah() {
+  if (!window.MZEditorTools || typeof window.MZEditorTools.bacaHalamanDenganAI !== "function") return;
+  const ta = document.getElementById("hasilOcrKitab");
+  const st = document.getElementById("statusOcrKitab");
+  const judul = (document.getElementById("ocrJudulKitab")?.value || "").trim();
+  const hal = (document.getElementById("ocrHalamanKitab")?.value || "").trim();
+  const teksAwal = (ta ? ta.value : "").trim();
+  const imgUrl = window.__mzLastPagePreviewDataUrl || "";
+  if (!teksAwal && !imgUrl) {
+    if (st) st.textContent = "Unggah foto/PDF atau isi teks terlebih dahulu sebelum menjalankan Koreksi AI.";
+    return;
+  }
+  if (st) st.textContent = "🧠 AI sedang membaca ulang & merapikan teks...";
+  try {
+    const res = await window.MZEditorTools.bacaHalamanDenganAI({
+      imageDataUrl: imgUrl,
+      mimeType: "image/jpeg",
+      teksOcrAwal: teksAwal,
+      judulKitab: judul,
+      halaman: hal
+    });
+    if (res && res.ok && res.text) {
+      if (ta) ta.value = res.text;
+      if (st) st.textContent = "Teks berhasil dikoreksi oleh " + (res.provider || "AI") + "!";
+    } else if (st) {
+      st.textContent = (res && res.message) || "Tambahkan API Key Gemini/OpenRouter di Pengaturan → Profil untuk koreksi visual AI.";
+    }
+  } catch (err) {
+    if (st) st.textContent = "Gagal Koreksi AI: " + (err.message || err);
+  }
 }
 
 function toggleHarakatTeksOcrKitab() {
@@ -4305,6 +4549,11 @@ function simpanBookmarkCatatanKitab() {
 }
 
 window.jalankanOcrFotoKitabMaktabah = jalankanOcrFotoKitabMaktabah;
+window.tanganiUploadPdfKitabMaktabah = tanganiUploadPdfKitabMaktabah;
+window.geserHalamanPdfMaktabah = geserHalamanPdfMaktabah;
+window.bacaPdfHalamanAktifMaktabah = bacaPdfHalamanAktifMaktabah;
+window.bacaPdfRentangMaktabah = bacaPdfRentangMaktabah;
+window.koreksiTeksOcrDenganAiMaktabah = koreksiTeksOcrDenganAiMaktabah;
 window.kirimOcrKeEditorKitab = kirimOcrKeEditorKitab;
 window.simpanOcrKitabKeDrive = simpanOcrKitabKeDrive;
 window.toggleHarakatTeksOcrKitab = toggleHarakatTeksOcrKitab;
