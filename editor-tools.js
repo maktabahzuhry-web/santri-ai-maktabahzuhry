@@ -867,12 +867,64 @@
     var imageDataUrl = cfg.imageDataUrl || "";
     var mimeType = cfg.mimeType || "image/jpeg";
     var teksOcrAwal = (cfg.teksOcrAwal || "").trim();
+    var judulKitab = (cfg.judulKitab || "").trim();
+    var halaman = cfg.halaman || "";
     var keys = getUserKeysSafe();
     var geminiKey = String(keys.gemini || "").trim();
     var openRouterKey = String(keys.openrouter || "").trim();
     var promptText = buildVisionPrompt(cfg);
 
-    // 1. Gemini Vision direct (mendukung baca gambar scan Arab/Latin secara native)
+    // 1. PRIORITAS UTAMA: Cloudflare Worker -> brankaz-mz (tanpa perlu API Key di aplikasi)
+    var appCfg = window.MZ_CONFIG || {};
+    var workerUrl = String(appCfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
+    var mzToken = "";
+    try { mzToken = (localStorage.getItem("mz_api_token") || appCfg.API_TOKEN || "").trim(); } catch (e) {}
+
+    var workerError = "";
+    if (workerUrl && (imageDataUrl || teksOcrAwal)) {
+      try {
+        var workerPayload = {
+          action: "bacaHalamanKitabAI",
+          args: [{
+            imageDataUrl: imageDataUrl,
+            mimeType: mimeType,
+            teksOcrAwal: teksOcrAwal,
+            judulKitab: judulKitab,
+            halaman: halaman,
+            prompt: promptText
+          }]
+        };
+        if (mzToken) workerPayload.token = mzToken;
+        var wRes = await fetch(workerUrl, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(workerPayload)
+        });
+        var wRaw = await wRes.text();
+        var wData = null;
+        try { wData = JSON.parse(wRaw); } catch (e) {}
+        if (wRes.ok && wData && wData.ok !== false) {
+          var wResult = ("result" in wData) ? wData.result : wData;
+          if (wResult && wResult.berhasil !== false && (wResult.text || wResult.jawaban)) {
+            return {
+              ok: true,
+              provider: "Worker (" + (wResult.provider || "brankaz-mz") + ")",
+              text: String(wResult.text || wResult.jawaban).trim()
+            };
+          }
+          if (wResult && wResult.error) workerError = String(wResult.error);
+        } else if (wData && wData.error) {
+          workerError = String(wData.error);
+        } else {
+          workerError = "HTTP " + wRes.status;
+        }
+      } catch (eW) {
+        workerError = String((eW && eW.message) || eW);
+      }
+    }
+
+    // 2. Fallback opsional: Gemini Vision langsung bila user menyimpan API Key pribadi
     if (imageDataUrl && geminiKey) {
       var commaIdx = imageDataUrl.indexOf(",");
       var b64 = commaIdx >= 0 ? imageDataUrl.slice(commaIdx + 1) : imageDataUrl;
@@ -898,13 +950,10 @@
       var textG = dataG && dataG.candidates && dataG.candidates[0] &&
         dataG.candidates[0].content && dataG.candidates[0].content.parts &&
         dataG.candidates[0].content.parts[0] && dataG.candidates[0].content.parts[0].text;
-      if (!textG) {
-        throw new Error((dataG && dataG.error && dataG.error.message) || "Gemini Vision tidak mengembalikan teks.");
-      }
-      return { ok: true, provider: "Gemini Vision", text: String(textG).trim() };
+      if (textG) return { ok: true, provider: "Gemini Vision", text: String(textG).trim() };
     }
 
-    // 2. OpenRouter Vision direct (google/gemini-2.0-flash-001)
+    // 3. Fallback opsional: OpenRouter Vision langsung
     if (imageDataUrl && openRouterKey) {
       var resO = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -927,18 +976,11 @@
       var dataO = await resO.json();
       var textO = dataO && dataO.choices && dataO.choices[0] &&
         dataO.choices[0].message && dataO.choices[0].message.content;
-      if (!textO) {
-        throw new Error((dataO && dataO.error && dataO.error.message) || "OpenRouter Vision tidak mengembalikan teks.");
-      }
-      return { ok: true, provider: "OpenRouter Vision", text: String(textO).trim() };
+      if (textO) return { ok: true, provider: "OpenRouter Vision", text: String(textO).trim() };
     }
 
-    // 3. Fallback Worker teks (hanya jika sudah ada teks OCR/PDF awal untuk dikoreksi/dirapikan)
-    if (teksOcrAwal) {
-      var appCfg = window.MZ_CONFIG || {};
-      var workerUrl = String(appCfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
-      var mzToken = "";
-      try { mzToken = (localStorage.getItem("mz_api_token") || appCfg.API_TOKEN || "").trim(); } catch (e) {}
+    // 4. Fallback Worker teks lama (diskusiLanjutanIlmiah) bila hanya ada teks OCR untuk dirapikan
+    if (teksOcrAwal && workerUrl) {
       var polishPrompt = "Rapikan dan perbaiki kesalahan baca OCR pada teks kitab Arab/Indonesia berikut. " +
         "Pertahankan makna dan struktur asli, jangan menambah komentar pembuka/penutup, jangan memakai simbol markdown.\n\n" +
         teksOcrAwal.slice(0, 6000);
@@ -954,27 +996,26 @@
         }]
       };
       if (mzToken) payload.token = mzToken;
-      var wRes = await fetch(workerUrl, {
+      var wRes2 = await fetch(workerUrl, {
         method: "POST",
         redirect: "follow",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
-      var wRaw = await wRes.text();
-      var wData = null;
-      try { wData = JSON.parse(wRaw); } catch (e) {}
-      var resObj = (wData && "result" in wData) ? wData.result : wData;
-      var jwb = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text));
-      if (jwb && String(jwb).trim() && !/^gagal mendapatkan respons ai/i.test(String(jwb).trim())) {
-        return { ok: true, provider: "AI Koreksi Teks", text: String(jwb).trim() };
+      var wData2 = await wRes2.json().catch(function () { return null; });
+      var resObj2 = (wData2 && "result" in wData2) ? wData2.result : wData2;
+      var jwb2 = resObj2 && (typeof resObj2 === "string" ? resObj2 : (resObj2.jawaban || resObj2.hasil || resObj2.response || resObj2.text));
+      if (jwb2 && String(jwb2).trim() && !/^gagal mendapatkan respons ai/i.test(String(jwb2).trim())) {
+        return { ok: true, provider: "Worker Koreksi Teks", text: String(jwb2).trim() };
       }
-      throw new Error("Worker AI belum mengembalikan teks koreksi. Tambahkan API Key Gemini/OpenRouter di Pengaturan → Profil untuk Pembaca Halaman AI langsung.");
     }
 
     return {
       ok: false,
       needVisionKey: true,
-      message: "API Key Gemini atau OpenRouter belum diisi di Pengaturan → Profil. Untuk membaca gambar/PDF scan langsung dengan AI Vision, tambahkan API Key terlebih dahulu."
+      message: workerError
+        ? ("Worker belum mendukung Vision (" + workerError + "). Perbarui kode Worker Cloudflare Anda dengan action bacaHalamanKitabAI.")
+        : "Gagal membaca halaman dengan AI Vision."
     };
   };
 })();
