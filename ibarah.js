@@ -589,9 +589,10 @@
           <div id="mzIbarahConclusionBody" class="mz-ib-conclusion-body"></div>
         </section>
 
-        <!-- Tombol Simpulkan & Simpan PDF di paling bawah halaman -->
+        <!-- Tombol Simpulkan, Simpan Arsip & Simpan PDF di paling bawah halaman -->
         <footer class="mz-ib-bottom-bar">
-          <button type="button" class="mz-ib-bottom-btn" onclick="mzIbarahSimpulkan()">✦ Simpulkan Seluruh Riwayat</button>
+          <button type="button" class="mz-ib-bottom-btn" onclick="mzIbarahSimpulkan()">✦ Simpulkan Riwayat</button>
+          <button type="button" class="mz-ib-bottom-btn" onclick="mzIbarahSimpanArsip()">🗂 Simpan ke Arsip</button>
           <button type="button" class="mz-ib-bottom-btn is-accent" onclick="mzIbarahExportPdf()">📄 Simpan PDF Lengkap</button>
         </footer>
       </div>
@@ -907,6 +908,47 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
       body.innerHTML = `<div class="mz-ib-err">Gagal menyusun kesimpulan: ${escapeHTML(err.message)}</div>`;
     }
     scheduleExtSync();
+  };
+
+
+  window.mzIbarahSimpanArsip = function () {
+    const msgs = loadDiskusi();
+    const riwIbarat = loadRiwayatIbarat();
+    if (!aiIbarahText && !riwIbarat.length && !msgs.length) {
+      if (typeof mzShowToast === "function") mzShowToast("Belum ada hasil pencarian atau diskusi untuk diarsipkan.");
+      else alert("Belum ada hasil pencarian atau diskusi untuk diarsipkan.");
+      return;
+    }
+    const riwHtml = riwIbarat.length
+      ? riwIbarat.map(function (r, idx) {
+          return `<div class="turn"><h3>[${idx + 1}] ${escapeHTML(r.query || "-")} (${escapeHTML(r.agent || "")})</h3><div>${renderCleanAiHtml(r.text || "")}</div></div>`;
+        }).join("")
+      : (aiIbarahText ? `<div class="turn"><h3>Hasil Ibarat AI</h3><div>${renderCleanAiHtml(aiIbarahText)}</div></div>` : "");
+    const anHtml = Object.keys(analysisCache).map(function (k) {
+      return `<div class="turn"><h3>${escapeHTML(analysisCache[k].label)}</h3><div>${renderCleanAiHtml(analysisCache[k].text)}</div></div>`;
+    }).join("");
+    const diskHtml = msgs.map(function (m) {
+      return `<div class="turn"><h3>${m.role === "user" ? "Pengguna" : escapeHTML(m.agent || "Agen AI")} (${escapeHTML(m.time || "")})</h3><div>${m.role === "user" ? escapeHTML(m.text).replace(/\n/g, "<br>") : renderCleanAiHtml(m.text)}</div></div>`;
+    }).join("");
+    const concHtml = aiConclusionText ? `<div class="turn"><h3>Kesimpulan Akhir</h3><div>${renderCleanAiHtml(aiConclusionText)}</div></div>` : "";
+    const judul = (lastQuery || (riwIbarat[riwIbarat.length - 1]?.query) || "Diskusi Pencarian Ibarat").slice(0, 90);
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("mzai_arsip_lokal_v1") || "[]"); } catch (e) {}
+    list.unshift({
+      id: "arsip_ib_" + Date.now(),
+      judul: judul,
+      kategori: "Diskusi Keilmuan",
+      sumber: "Pencarian Ibarat & Diskusi",
+      tanggal: new Date().toLocaleString("id-ID"),
+      iso: new Date().toISOString(),
+      masalah: judul,
+      isiTeks: [aiIbarahText, msgs.map(function (m) { return (m.role === "user" ? "Pengguna: " : (m.agent || "AI") + ": ") + m.text; }).join("\n"), aiConclusionText].filter(Boolean).join("\n\n"),
+      isiHtml: riwHtml + anHtml + diskHtml + concHtml
+    });
+    try { localStorage.setItem("mzai_arsip_lokal_v1", JSON.stringify(list.slice(0, 120))); } catch (e) {}
+    const st = document.getElementById("statusIbarat");
+    if (st) st.textContent = "✓ Tersimpan di Arsip Musyawarah (Menu 4 → Diskusi Keilmuan).";
+    if (typeof mzShowToast === "function") mzShowToast("Hasil & diskusi tersimpan di Arsip!");
   };
 
   window.mzIbarahExportPdf = function () {

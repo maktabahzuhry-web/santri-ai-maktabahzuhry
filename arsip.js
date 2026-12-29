@@ -149,14 +149,74 @@ function muatDaftarDriveArsip() {
     .catch(function() {});
 }
 
+
+function mzRenderArsipLokal(filterKata, filterKategori) {
+  const area = document.getElementById("hasilArsip");
+  if (!area) return 0;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("mzai_arsip_lokal_v1") || "[]"); } catch (e) {}
+  const k = String(filterKata || "").toLowerCase().trim();
+  const cat = String(filterKategori || "").toLowerCase().trim();
+  const cocok = list.filter(function(it) {
+    const matchCat = !cat || String(it.kategori || "").toLowerCase() === cat;
+    const matchKata = !k || (String(it.judul || "") + " " + String(it.masalah || "") + " " + String(it.isiTeks || "")).toLowerCase().includes(k);
+    return matchCat && matchKata;
+  });
+  if (!cocok.length) return 0;
+
+  let wrap = document.getElementById("mzArsipLokalWrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = "mzArsipLokalWrap";
+    wrap.style.marginBottom = "14px";
+    area.prepend(wrap);
+  }
+  wrap.innerHTML = `<h4 style="color:var(--pk-accent,var(--gold));margin:6px 0 8px;font-family:Cinzel,serif;">ARSIP TERSIMPAN (${cocok.length})</h4>` +
+    cocok.map(function(it) {
+      return `<div class="agent-card" style="margin-bottom:10px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHTML(it.judul || "Tanpa Judul")}</strong>
+            <div style="font-size:11.5px;opacity:.8;margin-top:2px;">${escapeHTML(it.kategori || "")} · ${escapeHTML(it.sumber || "")} · ${escapeHTML(it.tanggal || "")}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="start-button" style="padding:5px 10px;font-size:11.5px;" onclick="mzBukaArsipLokal('${escapeHTML(it.id)}')">📖 Baca</button>
+            <button type="button" class="start-button" style="padding:5px 10px;font-size:11.5px;" onclick="mzHapusArsipLokal('${escapeHTML(it.id)}')">🗑</button>
+          </div>
+        </div>
+        <div id="mzIsiArsipLokal_${escapeHTML(it.id)}" style="display:none;margin-top:10px;padding:12px;border-radius:10px;background:radial-gradient(circle at 50% 50%, #fbf6ea 0%, #f4ead5 75%, #ecdfc4 100%);color:#29251e;border:1px solid #9a783e;line-height:1.7;">${it.isiHtml || escapeHTML(it.isiTeks || "").replace(/\n/g, "<br>")}</div>
+      </div>`;
+    }).join("");
+  return cocok.length;
+}
+window.mzBukaArsipLokal = function(id) {
+  const el = document.getElementById("mzIsiArsipLokal_" + id);
+  if (!el) return;
+  el.style.display = (el.style.display === "none" || !el.style.display) ? "block" : "none";
+};
+window.mzHapusArsipLokal = function(id) {
+  if (!confirm("Hapus arsip ini?")) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("mzai_arsip_lokal_v1") || "[]"); } catch (e) {}
+  list = list.filter(function(it) { return it.id !== id; });
+  try { localStorage.setItem("mzai_arsip_lokal_v1", JSON.stringify(list)); } catch (e) {}
+  const el = document.getElementById("mzIsiArsipLokal_" + id);
+  if (el && el.parentElement) el.parentElement.remove();
+};
+
 function pilihKategoriArsip(kategori) {
   const status = document.getElementById("statusArsip");
   if (status) {
     status.textContent = "Memuat arsip kategori " + kategori + "...";
   }
+  const jmlLokal = mzRenderArsipLokal("", kategori);
+  if (jmlLokal && status) status.textContent = "Menampilkan " + jmlLokal + " arsip tersimpan (" + kategori + ").";
+  mzRenderArsipLokal(kata, "");
   google.script.run
     .withSuccessHandler(function(hasil) {
       tampilkanHasilArsip(hasil);
+      mzRenderArsipLokal(kata, "");
+      mzRenderArsipLokal("", kategori);
     })
     .withFailureHandler(function(error) {
       if (status) status.textContent = "Terjadi kesalahan: " + error.message;

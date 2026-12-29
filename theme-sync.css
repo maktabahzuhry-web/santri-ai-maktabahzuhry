@@ -7659,3 +7659,23 @@ body[data-submode="dark"] .mz-bm-add-full textarea {
   color: var(--pk-ink-2);
   margin: -3px 0 6px;
 }
+
+/* =========================================================
+   52. TOMBOL SIMPAN KE ARSIP (BAHTSUL 4 KOLOM & IBARAT 3 KOLOM) (v76)
+========================================================= */
+.mz-bm-export-bar {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+@media (max-width: 720px) {
+  .mz-bm-export-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+.mz-ib-bottom-bar {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (max-width: 640px) {
+  .mz-ib-bottom-bar {
+    grid-template-columns: 1fr !important;
+  }
+}
