@@ -1647,7 +1647,9 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       multi: "mzPnCmdMulti",
       peta: "mzPnCmdPeta",
       publik: "mzPnCmdPublik",
-      studio_poster: "mzPnCmdStudio"
+      studio_poster: "mzPnCmdStudio",
+      statistik: "mzPnCmdStatistik",
+      angket: "mzPnCmdAngket"
     };
     Object.keys(map).forEach(function (k) {
       const el = document.getElementById(map[k]);
@@ -1668,9 +1670,9 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       studio: "03. LABORATORIUM ANALISIS ILMIAH",
       referensi: "04. MESIN REFERENSI & DAFTAR PUSTAKA"
     };
-    if (grid) grid.style.display = "none";
+    if (grid) { grid.classList.add("mz-pn-grid-hidden"); grid.style.setProperty("display", "none", "important"); }
     if (searchBar) searchBar.style.display = "none";
-    wrap.style.display = "flex";
+    wrap.style.setProperty("display", "flex", "important"); wrap.scrollTop = 0;
     if (titleEl) titleEl.textContent = labels[modul] || "MODUL PENELITIAN";
     if (bc) bc.innerHTML = `<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>${esc(labels[modul] || modul)}</strong>`;
     setActiveCmdBtn(modul);
@@ -1683,8 +1685,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   window.mzPnTutupPanelInline = function () {
     const grid = document.querySelector(".mz-exp-root .mz-exp-grid");
     const wrap = document.getElementById("mzPnInlineToolWrap");
-    if (wrap) wrap.style.display = "none";
-    if (grid) grid.style.display = "";
+    if (wrap) wrap.style.setProperty("display", "none", "important");
+    if (grid) { grid.classList.remove("mz-pn-grid-hidden"); grid.style.removeProperty("display"); }
     setActiveCmdBtn("koleksi");
     renderBreadcrumb();
   };
@@ -1701,7 +1703,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     artAktifId = list.length ? list[0].id : null;
 
     content.innerHTML = `
-      <div class="mz-exp-root">
+      <div class="mz-exp-root mz-pn-lux-root">
         <div class="mz-exp-topbar">
           <div class="mz-exp-title-group">
             <span class="mz-exp-badge">PENELITIAN</span>
@@ -1797,6 +1799,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <button type="button" class="mz-exp-cmd" id="mzPnCmdStudio" onclick="mzPnBukaV95Panel('studio_poster')" title="Studio Poster &amp; Kartu Kutipan Ilmiah (ala Canva)">
               <span class="mz-exp-cmd-ico" aria-hidden="true">🎨</span>
               <span>Studio</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdStatistik" onclick="mzPnBukaV103Panel('statistik')" title="Lab Statistik Offline (Deskriptif, Uji-t, N-Gain, Korelasi, Cronbach Alpha)">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📐</span>
+              <span>Statistik</span>
+            </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdAngket" onclick="mzPnBukaV103Panel('angket')" title="Pembuat Angket &amp; Validasi Ahli R&amp;D (Skala Likert + Ekspor CSV)">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">📋</span>
+              <span>Angket</span>
             </button>
             <button type="button" class="mz-exp-cmd" id="mzPnCmdBackup" onclick="mzPnBukaMegaPanel('backup')" title="Backup &amp; Restore JSON Pustaka">
               <span class="mz-exp-cmd-ico" aria-hidden="true">💾</span>
@@ -2107,11 +2117,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const bc = document.getElementById("mzPnBreadcrumb");
     if (!wrap || !bodyEl) return;
 
-    if (grid) grid.style.display = "none";
+    if (grid) { grid.classList.add("mz-pn-grid-hidden"); grid.style.setProperty("display", "none", "important"); }
     if (searchBar) searchBar.style.display = "none";
-    wrap.style.display = "flex";
+    wrap.style.setProperty("display", "flex", "important"); wrap.scrollTop = 0;
 
-    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio"].forEach(function (id) {
+    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio","mzPnCmdStatistik","mzPnCmdAngket"].forEach(function (id) {
       const el = document.getElementById(id);
       if (el) el.classList.toggle("is-active", (mode === "pustaka" && id === "mzPnCmdPustaka") || (mode === "draf" && id === "mzPnCmdDraf"));
     });
@@ -2232,6 +2242,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           <button type="button" onclick="mzPnBukaSlideSidang()">📽 Slide Sidang</button>
           <button type="button" onclick="mzPnCekKesamaanDraf()">🔍 Cek Mirip</button>
           <button type="button" onclick="mzPnCekSiapJurnal()">✅ Cek Jurnal</button>
+          <button type="button" onclick="mzPnEksporLatex()">🧾 Ekspor .tex</button>
+          <button type="button" onclick="mzPnCekSikapSitasiAI()">⚖️ Sikap Sitasi</button>
           <button type="button" onclick="mzPnSimpanSnapshot()">📌 Snapshot</button>
           <button type="button" onclick="mzPnResetDraf()">Reset</button>
         </div>
@@ -2473,11 +2485,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const bc = document.getElementById("mzPnBreadcrumb");
     if (!wrap || !bodyEl) return;
 
-    if (grid) grid.style.display = "none";
+    if (grid) { grid.classList.add("mz-pn-grid-hidden"); grid.style.setProperty("display", "none", "important"); }
     if (searchBar) searchBar.style.display = "none";
-    wrap.style.display = "flex";
+    wrap.style.setProperty("display", "flex", "important"); wrap.scrollTop = 0;
 
-    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio"].forEach(function (id) {
+    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio","mzPnCmdStatistik","mzPnCmdAngket"].forEach(function (id) {
       const el = document.getElementById(id);
       if (el) el.classList.toggle("is-active",
         (mode === "matriks" && id === "mzPnCmdMatriks") ||
@@ -2492,9 +2504,9 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       if (bc) bc.innerHTML = `<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>Matriks Sintesis</strong>`;
       renderMatriks(bodyEl);
     } else if (mode === "online") {
-      if (titleEl) titleEl.textContent = "PENCARIAN JURNAL ONLINE (CROSSREF)";
-      if (statusEl) statusEl.textContent = "CARI ARTIKEL ILMIAH DUNIA & SIMPAN LANGSUNG KE PUSTAKA";
-      if (bc) bc.innerHTML = `<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>Cari Jurnal Online</strong>`;
+      if (titleEl) titleEl.textContent = "SUPER PUSTAKA GLOBAL & GARUDA KEMDIKTISAINTEK";
+      if (statusEl) statusEl.textContent = "OPENALEX · CROSSREF · DOAJ OPEN ACCESS · TAUTAN RESMI GARUDA INDONESIA";
+      if (bc) bc.innerHTML = `<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>Super Pustaka Global &amp; Garuda</strong>`;
       renderCariOnline(bodyEl);
     } else if (mode === "backup") {
       if (titleEl) titleEl.textContent = "BACKUP, RESTORE & STATISTIK PUSTAKA";
@@ -2574,72 +2586,265 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   function renderCariOnline(bodyEl) {
     bodyEl.innerHTML = `
       <div class="mz-pn-pro-card">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal ilmiah (mis. maqashid syariah, fikih digital, pesantren)..." style="flex:1;min-width:200px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()">
-          <button type="button" class="is-gold" onclick="mzPnCariCrossRef()">🌐 Cari Jurnal</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI (mis. maqashid syariah, fikih AI, pesantren)..." style="flex:1;min-width:210px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()">
+          <button type="button" class="is-gold" onclick="mzPnCariCrossRef()">🌐 Cari Global</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnBukaGaruda()" title="Buka pencarian resmi di Garuda Kemdiktisaintek">🦅 Cari di Garuda</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnImporOaiOjs()" title="Impor metadata artikel dari endpoint OAI-PMH jurnal OJS kampus/pesantren">🏛 Impor OJS</button>
         </div>
-        <div id="mzPnOnlineResults" style="font-size:12.5px;opacity:.85;">Masukkan kata kunci untuk mencari metadata jurnal asli dari database global CrossRef.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:11.5px;">
+          <label style="display:inline-flex;align-items:center;gap:5px;">
+            <span>Sumber:</span>
+            <select id="mzPnOnlineSrc" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;">
+              <option value="all">Semua (OpenAlex + CrossRef + DOAJ)</option>
+              <option value="openalex">OpenAlex (Global + Indonesia)</option>
+              <option value="crossref">CrossRef (Registry DOI)</option>
+              <option value="doaj">DOAJ (Open Access)</option>
+            </select>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" id="mzPnOnlineIndo">
+            <span>🇮🇩 Fokus Afiliasi Indonesia</span>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:5px;">
+            <span>Mode Garuda:</span>
+            <select id="mzPnGarudaMode" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;">
+              <option value="">Umum</option>
+              <option value="title">Judul</option>
+              <option value="abstract">Abstrak</option>
+              <option value="author">Penulis</option>
+              <option value="doi">DOI</option>
+            </select>
+          </label>
+        </div>
+        <div id="mzPnOnlineStats" style="font-size:11px;opacity:.8;margin-bottom:8px;">
+          Terhubung langsung ke database <b>OpenAlex</b>, <b>CrossRef</b>, dan <b>DOAJ Open Access</b>, serta pintasan resmi <b>Garuda Kemdiktisaintek</b>.
+        </div>
+        <div id="mzPnOnlineResults" style="font-size:12.5px;opacity:.92;">Masukkan kata kunci lalu tekan <b>Cari Global</b> untuk mencari jutaan artikel ilmiah dunia &amp; Indonesia, atau tekan <b>Cari di Garuda</b> untuk membuka portal resmi Kemdiktisaintek.</div>
       </div>
     `;
   }
 
+  window.mzPnBukaGaruda = function () {
+    const q = (document.getElementById("mzPnOnlineQ")?.value || "").trim();
+    const mode = (document.getElementById("mzPnGarudaMode")?.value || "").trim();
+    if (!q) {
+      window.open("https://garuda.kemdiktisaintek.go.id/", "_blank", "noopener");
+      return;
+    }
+    const url = mode
+      ? "https://garuda.kemdiktisaintek.go.id/documents?select=" + encodeURIComponent(mode) + "&q=" + encodeURIComponent(q)
+      : "https://garuda.kemdiktisaintek.go.id/documents?q=" + encodeURIComponent(q);
+    window.open(url, "_blank", "noopener");
+  };
+
+  function rebuildOpenAlexAbstract(inv) {
+    if (!inv || typeof inv !== "object") return "";
+    const words = [];
+    Object.keys(inv).forEach(function (w) {
+      const posList = inv[w];
+      if (Array.isArray(posList)) {
+        posList.forEach(function (p) { words[p] = w; });
+      }
+    });
+    return words.filter(Boolean).join(" ").trim();
+  }
+
+  function normDoi(d) {
+    return String(d || "").trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "").toLowerCase();
+  }
+
+  async function fetchOpenAlex(q, indoOnly) {
+    let url = "https://api.openalex.org/works?per-page=10&search=" + encodeURIComponent(q);
+    if (indoOnly) url += "&filter=authorships.institutions.country_code:ID";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("OpenAlex HTTP " + res.status);
+    const data = await res.json();
+    const total = (data.meta && typeof data.meta.count === "number") ? data.meta.count : 0;
+    const hits = (data.results || []).map(function (w) {
+      const srcObj = (w.primary_location && w.primary_location.source) || {};
+      const oaUrl = (w.best_oa_location && (w.best_oa_location.pdf_url || w.best_oa_location.landing_page_url))
+        || (w.open_access && w.open_access.oa_url)
+        || (w.primary_location && w.primary_location.landing_page_url)
+        || "";
+      const authors = (w.authorships || []).map(function (a) { return a.author && a.author.display_name; }).filter(Boolean).join(", ");
+      const bib = w.biblio || {};
+      const vp = [];
+      if (bib.volume) vp.push("Vol. " + bib.volume);
+      if (bib.issue) vp.push("No. " + bib.issue);
+      if (bib.first_page) vp.push("hlm. " + bib.first_page + (bib.last_page ? "-" + bib.last_page : ""));
+      return {
+        sumberApi: "OpenAlex",
+        judul: stripTags(w.title || w.display_name || "Tanpa Judul"),
+        penulis: authors || "Penulis",
+        jurnal: srcObj.display_name || "-",
+        tahun: w.publication_year || "-",
+        volHal: vp.join(", "),
+        doi: normDoi(w.doi),
+        url: oaUrl || (w.doi ? "https://doi.org/" + normDoi(w.doi) : ""),
+        abstrak: rebuildOpenAlexAbstract(w.abstract_inverted_index),
+        sitasi: typeof w.cited_by_count === "number" ? w.cited_by_count : null
+      };
+    });
+    return { source: "OpenAlex", total: total, hits: hits };
+  }
+
+  async function fetchCrossRef(q) {
+    const res = await fetch("https://api.crossref.org/works?rows=10&query=" + encodeURIComponent(q));
+    if (!res.ok) throw new Error("CrossRef HTTP " + res.status);
+    const data = await res.json();
+    const total = (data.message && typeof data.message["total-results"] === "number") ? data.message["total-results"] : 0;
+    const hits = ((data.message && data.message.items) || []).map(function (m) {
+      const vp = [];
+      if (m.volume) vp.push("Vol. " + m.volume);
+      if (m.issue) vp.push("No. " + m.issue);
+      if (m.page) vp.push("hlm. " + m.page);
+      const yr = (m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0]) || "-";
+      const auth = Array.isArray(m.author) ? m.author.map(function (a) { return [a.given, a.family].filter(Boolean).join(" "); }).filter(Boolean).join(", ") : "";
+      const pdfLink = Array.isArray(m.link) ? (m.link.find(function (l) { return /pdf/i.test(l["content-type"] || ""); }) || {}).URL : "";
+      return {
+        sumberApi: "CrossRef",
+        judul: Array.isArray(m.title) ? stripTags(m.title[0]) : "Tanpa Judul",
+        penulis: auth || "Penulis",
+        jurnal: Array.isArray(m["container-title"]) ? m["container-title"][0] : "-",
+        tahun: yr,
+        volHal: vp.join(", "),
+        doi: normDoi(m.DOI),
+        url: pdfLink || (m.URL || (m.DOI ? "https://doi.org/" + normDoi(m.DOI) : "")),
+        abstrak: stripTags(m.abstract || ""),
+        sitasi: typeof m["is-referenced-by-count"] === "number" ? m["is-referenced-by-count"] : null
+      };
+    });
+    return { source: "CrossRef", total: total, hits: hits };
+  }
+
+  async function fetchDOAJ(q) {
+    const res = await fetch("https://doaj.org/api/search/articles/" + encodeURIComponent(q) + "?pageSize=10");
+    if (!res.ok) throw new Error("DOAJ HTTP " + res.status);
+    const data = await res.json();
+    const total = typeof data.total === "number" ? data.total : 0;
+    const hits = (data.results || []).map(function (r) {
+      const b = r.bibjson || {};
+      const j = b.journal || {};
+      const ids = Array.isArray(b.identifier) ? b.identifier : [];
+      const doiObj = ids.find(function (x) { return String(x.type || "").toLowerCase() === "doi"; });
+      const links = Array.isArray(b.link) ? b.link : [];
+      const ft = links.find(function (l) { return l.type === "fulltext"; }) || links[0] || {};
+      const vp = [];
+      if (j.volume) vp.push("Vol. " + j.volume);
+      if (j.number) vp.push("No. " + j.number);
+      if (b.start_page) vp.push("hlm. " + b.start_page + (b.end_page ? "-" + b.end_page : ""));
+      return {
+        sumberApi: "DOAJ",
+        judul: stripTags(b.title || "Tanpa Judul"),
+        penulis: Array.isArray(b.author) ? b.author.map(function (a) { return a.name; }).filter(Boolean).join(", ") : "Penulis",
+        jurnal: j.title || "-",
+        tahun: b.year || "-",
+        volHal: vp.join(", "),
+        doi: normDoi(doiObj ? doiObj.id : ""),
+        url: ft.url || (doiObj ? "https://doi.org/" + normDoi(doiObj.id) : ""),
+        abstrak: stripTags(b.abstract || ""),
+        sitasi: null
+      };
+    });
+    return { source: "DOAJ", total: total, hits: hits };
+  }
+
   window.mzPnCariCrossRef = async function () {
     const q = (document.getElementById("mzPnOnlineQ")?.value || "").trim();
+    const srcMode = (document.getElementById("mzPnOnlineSrc")?.value || "all");
+    const indoOnly = Boolean(document.getElementById("mzPnOnlineIndo")?.checked);
     const out = document.getElementById("mzPnOnlineResults");
+    const statsEl = document.getElementById("mzPnOnlineStats");
     if (!q || !out) return;
-    out.innerHTML = "⏳ Mencari artikel di database CrossRef...";
-    try {
-      const res = await fetch("https://api.crossref.org/works?rows=8&query=" + encodeURIComponent(q));
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const items = ((await res.json()).message || {}).items || [];
-      window.__mzPnOnlineHits = items;
-      if (!items.length) { out.innerHTML = "Tidak ditemukan hasil untuk kata kunci tersebut."; return; }
-      out.innerHTML = items.map(function (m, i) {
-        const title = Array.isArray(m.title) ? stripTags(m.title[0]) : "Tanpa Judul";
-        const auth = Array.isArray(m.author) ? m.author.map(function (a) { return [a.given, a.family].filter(Boolean).join(" "); }).slice(0, 3).join(", ") : "-";
-        const jrn = Array.isArray(m["container-title"]) ? m["container-title"][0] : "-";
-        const yr = (m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0]) || "-";
-        return `
-          <div class="mz-pn-online-card">
-            <div style="font-weight:800;font-size:13px;">${esc(title)}</div>
-            <div style="font-size:11.5px;opacity:.82;margin:3px 0;">${esc(auth)} · <b>${esc(jrn)}</b> (${esc(yr)})</div>
-            ${m.DOI ? `<div style="font-size:10.5px;opacity:.7;margin-bottom:6px;">DOI: ${esc(m.DOI)}</div>` : ""}
-            <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnSimpanOnlineHit(${i})">＋ Simpan ke Pustaka</button>
-          </div>
-        `;
-      }).join("");
-    } catch (e) {
-      out.innerHTML = "Gagal mencari online: " + esc(e.message || e);
+    out.innerHTML = "⏳ Mencari lintas database global &amp; Indonesia...";
+
+    const tasks = [];
+    if (srcMode === "all" || srcMode === "openalex") tasks.push(fetchOpenAlex(q, indoOnly));
+    if (srcMode === "all" || srcMode === "crossref") tasks.push(fetchCrossRef(q));
+    if (srcMode === "all" || srcMode === "doaj") tasks.push(fetchDOAJ(q));
+
+    const settled = await Promise.allSettled(tasks);
+    const combined = [];
+    const seen = new Set();
+    const summary = [];
+    let failedCount = 0;
+
+    settled.forEach(function (st) {
+      if (st.status === "fulfilled") {
+        const val = st.value;
+        summary.push("<b>" + esc(val.source) + "</b>: " + Number(val.total || 0).toLocaleString("id-ID") + " cocok");
+        val.hits.forEach(function (h) {
+          const key = h.doi || h.judul.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 64);
+          if (!key || seen.has(key)) return;
+          seen.add(key);
+          combined.push(h);
+        });
+      } else {
+        failedCount++;
+      }
+    });
+
+    if (statsEl) {
+      statsEl.innerHTML = (summary.length ? summary.join(" · ") : "Koneksi sumber gagal")
+        + (failedCount ? " · <span style='opacity:.75;'>" + failedCount + " sumber tidak terjangkau</span>" : "")
+        + " · Menampilkan <b>" + combined.length + "</b> hasil unik (bebas duplikat DOI).";
     }
+
+    window.__mzPnOnlineHits = combined;
+    if (!combined.length) {
+      out.innerHTML = `Tidak ditemukan hasil online. Coba kata kunci lain atau tekan <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnBukaGaruda()">🦅 Cari di Garuda</button>.`;
+      return;
+    }
+
+    out.innerHTML = combined.map(function (h, i) {
+      const absShort = h.abstrak ? (h.abstrak.length > 220 ? h.abstrak.slice(0, 220) + "…" : h.abstrak) : "";
+      return `
+        <div class="mz-pn-online-card" style="padding:11px 12px;margin-bottom:9px;border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.28));background:var(--mz-lux-card,rgba(0,0,0,.18));">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-bottom:3px;">
+            <span style="font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:99px;border:1px solid var(--mz-lux-accent,#c9a148);color:var(--mz-lux-accent,#e0b85a);">${esc(h.sumberApi.toUpperCase())}</span>
+            ${h.sitasi !== null ? `<span style="font-size:10.5px;opacity:.82;">💬 ${Number(h.sitasi).toLocaleString("id-ID")} sitasi</span>` : ""}
+          </div>
+          <div style="font-weight:800;font-size:13.5px;line-height:1.35;">${esc(h.judul)}</div>
+          <div style="font-size:11.5px;opacity:.84;margin:3px 0;">${esc(h.penulis)} · <b>${esc(h.jurnal)}</b> (${esc(h.tahun)})${h.volHal ? " · " + esc(h.volHal) : ""}</div>
+          ${absShort ? `<div style="font-size:11.5px;opacity:.78;line-height:1.45;margin:4px 0 6px;">${esc(absShort)}</div>` : ""}
+          ${h.doi ? `<div style="font-size:10.5px;opacity:.75;margin-bottom:6px;">DOI: ${esc(h.doi)}</div>` : ""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnSimpanOnlineHit(${i})">＋ Simpan ke Pustaka</button>
+            ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" class="mz-exp-cover-reset-btn" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;">📄 Buka PDF / Sumber</a>` : ""}
+            ${h.doi ? `<a href="https://garuda.kemdiktisaintek.go.id/documents?select=doi&q=${encodeURIComponent(h.doi)}" target="_blank" rel="noopener" class="mz-exp-cover-reset-btn" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;">🦅 Cek di Garuda</a>` : ""}
+            ${h.doi ? `<button type="button" class="mz-exp-cover-reset-btn" style="padding:5px 10px;font-size:11.5px;" onclick="mzPnCariSerupaS2('${esc(h.doi)}')">🔗 Paper Serupa</button>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
   };
 
   window.mzPnSimpanOnlineHit = function (idx) {
-    const m = (window.__mzPnOnlineHits || [])[idx];
-    if (!m) return;
+    const h = (window.__mzPnOnlineHits || [])[idx];
+    if (!h) return;
     const list = loadJson(KUNCI_ARTIKEL, []);
-    const vp = [];
-    if (m.volume) vp.push("Vol. " + m.volume);
-    if (m.issue) vp.push("No. " + m.issue);
-    if (m.page) vp.push("hlm. " + m.page);
     const item = {
-      id: "art_cr_" + Date.now() + "_" + idx,
-      judul: Array.isArray(m.title) ? stripTags(m.title[0]) : "Tanpa Judul",
-      penulis: Array.isArray(m.author) ? m.author.map(function (a) { return [a.given, a.family].filter(Boolean).join(" "); }).join(", ") : "Penulis",
-      jurnal: Array.isArray(m["container-title"]) ? m["container-title"][0] : "Jurnal",
-      tahun: String((m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0]) || ""),
-      vol: vp.join(", "),
-      doi: m.DOI ? ("https://doi.org/" + m.DOI) : "",
+      id: "art_gl_" + Date.now() + "_" + idx,
+      judul: h.judul || "Tanpa Judul",
+      penulis: h.penulis || "Penulis",
+      jurnal: h.jurnal || "-",
+      tahun: String(h.tahun || ""),
+      volHal: h.volHal || "",
+      doi: h.doi || "",
+      url: h.url || "",
       kategori: "Metodologi & Umum",
-      kataKunci: "",
-      abstrak: m.abstract ? stripTags(m.abstract) : "",
-      isi: m.abstract ? stripTags(m.abstract) : ""
+      kataKunci: h.sumberApi || "global",
+      abstrak: h.abstrak || "Diimpor dari " + (h.sumberApi || "Pencarian Global") + (h.url ? " (" + h.url + ")" : ""),
+      isi: h.abstrak || ("Sumber artikel: " + (h.url || (h.doi ? "https://doi.org/" + h.doi : "-")) + "\n\nTambahkan teks lengkap atau lampirkan PDF asli melalui panel Pratinjau."),
+      dibuatPada: new Date().toISOString()
     };
     list.unshift(item);
     saveJson(KUNCI_ARTIKEL, list);
-    toast("Artikel disimpan ke Perpustakaan Penelitian!");
+    if (typeof window.mzPnSyncIDB === "function") window.mzPnSyncIDB();
+    toast("Tersimpan ke pustaka (" + (h.sumberApi || "Global") + "): " + item.judul);
   };
 
-  /* ---- Backup, Restore & Statistik Pustaka ---- */
   function renderBackupPanel(bodyEl) {
     const arts = loadJson(KUNCI_ARTIKEL, []);
     const quotes = loadJson(KUNCI_KUTIPAN, []);
@@ -3044,11 +3249,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const bc = document.getElementById("mzPnBreadcrumb");
     if (!wrap || !bodyEl) return;
 
-    if (grid) grid.style.display = "none";
+    if (grid) { grid.classList.add("mz-pn-grid-hidden"); grid.style.setProperty("display", "none", "important"); }
     if (searchBar) searchBar.style.display = "none";
-    wrap.style.display = "flex";
+    wrap.style.setProperty("display", "flex", "important"); wrap.scrollTop = 0;
 
-    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio"].forEach(function (id) {
+    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio","mzPnCmdStatistik","mzPnCmdAngket"].forEach(function (id) {
       const el = document.getElementById(id);
       if (el) el.classList.toggle("is-active",
         (mode === "multi" && id === "mzPnCmdMulti") ||
@@ -3728,11 +3933,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const bc = document.getElementById("mzPnBreadcrumb");
     if (!wrap || !bodyEl) return;
 
-    if (grid) grid.style.display = "none";
+    if (grid) { grid.classList.add("mz-pn-grid-hidden"); grid.style.setProperty("display", "none", "important"); }
     if (searchBar) searchBar.style.display = "none";
-    wrap.style.display = "flex";
+    wrap.style.setProperty("display", "flex", "important"); wrap.scrollTop = 0;
 
-    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio"].forEach(function (id) {
+    ["mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef","mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline","mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik","mzPnCmdStudio","mzPnCmdStatistik","mzPnCmdAngket"].forEach(function (id) {
       const el = document.getElementById(id);
       if (el) el.classList.toggle("is-active",
         (mode === "publik" && id === "mzPnCmdPublik") ||
@@ -4604,5 +4809,1307 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     window.MZEditorTools.simpanJsonKeDrive("SMZ_Publikasi", "Publikasi_Komunitas_" + new Date().toISOString().slice(0, 10), payload, null)
       .then(function () { toast("Feed Publikasi tersinkron ke SMZ Drive (" + pubs.length + " karya)!"); })
       .catch(function (err) { toast("Gagal sinkron SMZ: " + (err.message || err)); });
+  };
+})();
+
+
+/* =========================================================
+   PENELITIAN v103: LAB STATISTIK OFFLINE & ANGKET R&D
+   1. Lab Statistik (Deskriptif, Uji-t Paired/Independen, N-Gain,
+      Korelasi Pearson + Regresi Linear, Cronbach's Alpha, Grafik Canvas)
+   2. Pembuat Angket & Validasi Ahli R&D (Skala Likert 1-4 / 1-5,
+      multi-responden offline, persentase kelayakan, ekspor CSV,
+      kirim matriks skor langsung ke Cronbach's Alpha)
+========================================================= */
+(function initPenelitianV103() {
+  const KUNCI_ANGKET = "mzai_penelitian_angket_v103";
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function loadJson(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; }
+  }
+  function saveJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function toast(m) {
+    if (typeof mzShowToast === "function") mzShowToast(m);
+    else alert(m);
+  }
+  function fmt(n, d) {
+    if (!Number.isFinite(n)) return "-";
+    return n.toFixed(d == null ? 3 : d);
+  }
+  function parseNums(txt) {
+    return String(txt || "")
+      .replace(/;/g, ",")
+      .split(/[\s,]+/)
+      .map(function (s) { return s.trim().replace(",", "."); })
+      .filter(Boolean)
+      .map(Number)
+      .filter(Number.isFinite);
+  }
+  function mean(arr) {
+    if (!arr.length) return NaN;
+    return arr.reduce(function (a, b) { return a + b; }, 0) / arr.length;
+  }
+  function variance(arr, sample) {
+    if (arr.length < (sample ? 2 : 1)) return NaN;
+    const m = mean(arr);
+    const ss = arr.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0);
+    return ss / (sample ? arr.length - 1 : arr.length);
+  }
+  function std(arr, sample) {
+    return Math.sqrt(variance(arr, sample !== false));
+  }
+  function median(arr) {
+    if (!arr.length) return NaN;
+    const s = arr.slice().sort(function (a, b) { return a - b; });
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+  function modes(arr) {
+    if (!arr.length) return "-";
+    const cnt = {};
+    let best = 0;
+    arr.forEach(function (x) {
+      const k = String(x);
+      cnt[k] = (cnt[k] || 0) + 1;
+      if (cnt[k] > best) best = cnt[k];
+    });
+    if (best <= 1) return "Tidak ada";
+    return Object.keys(cnt).filter(function (k) { return cnt[k] === best; }).slice(0, 4).join(", ");
+  }
+
+  // Regularized incomplete beta approximation for two-tailed Student-t p-value
+  function lnGamma(z) {
+    const p = [676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
+    z -= 1;
+    let x = 0.99999999999980993;
+    for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+    const t = z + p.length - 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  function betaCF(x, a, b) {
+    let c = 1, d = 1 - (a + b) * x / (a + 1);
+    if (Math.abs(d) < 1e-30) d = 1e-30;
+    d = 1 / d;
+    let h = d;
+    for (let m = 1; m <= 120; m++) {
+      let m2 = 2 * m;
+      let aa = m * (b - m) * x / ((a - 1 + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d;
+      const del = d * c;
+      h *= del;
+      if (Math.abs(del - 1) < 1e-10) break;
+    }
+    return h;
+  }
+  function regBeta(x, a, b) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betaCF(x, a, b) / a;
+    return 1 - bt * betaCF(1 - x, b, a) / b;
+  }
+  function tPValue2Tailed(tVal, df) {
+    if (!Number.isFinite(tVal) || !Number.isFinite(df) || df <= 0) return NaN;
+    const x = df / (df + tVal * tVal);
+    return Math.max(0, Math.min(1, regBeta(x, df / 2, 0.5)));
+  }
+
+  function clearAllCmdActive(activeId) {
+    [
+      "mzPnCmdKoleksi","mzPnCmdPusat","mzPnCmdLab","mzPnCmdRef",
+      "mzPnCmdPustaka","mzPnCmdDraf","mzPnCmdMatriks","mzPnCmdOnline",
+      "mzPnCmdBackup","mzPnCmdMulti","mzPnCmdPeta","mzPnCmdPublik",
+      "mzPnCmdStudio","mzPnCmdStatistik","mzPnCmdAngket"
+    ].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("is-active", id === activeId);
+    });
+  }
+
+  window.mzPnBukaV103Panel = function (mode) {
+    const grid = document.querySelector(".mz-exp-root .mz-exp-grid");
+    const searchBar = document.getElementById("mzPnSearchBar");
+    const wrap = document.getElementById("mzPnInlineToolWrap");
+    const titleEl = document.getElementById("mzPnInlineToolTitle");
+    const statusEl = document.getElementById("statusPenelitian");
+    const bodyEl = document.getElementById("isiModulPenelitian");
+    const bc = document.getElementById("mzPnBreadcrumb");
+    if (!wrap || !bodyEl) return;
+
+    if (grid) { grid.classList.add("mz-pn-grid-hidden"); grid.style.setProperty("display", "none", "important"); }
+    if (searchBar) searchBar.style.display = "none";
+    wrap.style.setProperty("display", "flex", "important");
+    wrap.scrollTop = 0;
+
+    if (mode === "statistik") {
+      clearAllCmdActive("mzPnCmdStatistik");
+      if (titleEl) titleEl.textContent = "LAB STATISTIK OFFLINE (JAMOVI LITE)";
+      if (statusEl) statusEl.textContent = "DESKRIPTIF · UJI-T · N-GAIN R&D · KORELASI & REGRESI · CRONBACH ALPHA";
+      if (bc) bc.innerHTML = '<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>Lab Statistik</strong>';
+      renderStatistikPanel(bodyEl);
+    } else if (mode === "angket") {
+      clearAllCmdActive("mzPnCmdAngket");
+      if (titleEl) titleEl.textContent = "PEMBUAT ANGKET & VALIDASI AHLI R&D";
+      if (statusEl) statusEl.textContent = "SKALA LIKERT 1-4 / 1-5 · REKAP KELAYAKAN OTOMATIS · EKSPOR CSV";
+      if (bc) bc.innerHTML = '<span>🏠 Penelitian</span><span class="mz-win11-sep">›</span><strong>Angket &amp; Validasi R&amp;D</strong>';
+      renderAngketPanel(bodyEl);
+    }
+  };
+
+  /* -------------------- 1. LAB STATISTIK -------------------- */
+  function renderStatistikPanel(bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="mz-pn-pro-card">
+        <div class="mz-pn-pro-toolbar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <select id="mzStatMode" onchange="mzPnStatSwitchMode()" style="max-width:260px;padding:6px 10px;border-radius:9px;">
+            <option value="deskriptif">1. Statistik Deskriptif (1 Kelompok)</option>
+            <option value="paired">2. Uji-t Berpasangan (Pre-test vs Post-test)</option>
+            <option value="indep">3. Uji-t Independen (Kontrol vs Eksperimen)</option>
+            <option value="ngain">4. N-Gain Score (Efektivitas R&amp;D)</option>
+            <option value="korelasi">5. Korelasi Pearson &amp; Regresi Linear</option>
+            <option value="alpha">6. Reliabilitas Cronbach's Alpha (Matriks CSV)</option>
+            <option value="anova">7. One-Way ANOVA (2+ Kelompok, pisah baris kosong)</option>
+            <option value="validitas">8. Validitas Butir (r-hitung vs r-tabel, Matriks CSV)</option>
+            <option value="normalitas">9. Uji Normalitas (Skewness, Kurtosis &amp; Jarque-Bera)</option>
+            <option value="mannwhitney">10. Uji Mann-Whitney U (Non-Parametrik 2 Kelompok)</option>
+          </select>
+          <label class="mz-exp-cover-reset-btn" style="cursor:pointer;padding:6px 10px;font-size:11.5px;">
+            📂 Impor CSV
+            <input type="file" accept=".csv,.txt" style="display:none;" onchange="mzPnStatImportCsv(this)">
+          </label>
+          <button type="button" class="is-gold" onclick="mzPnStatHitung()">⚡ Hitung &amp; Grafik</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnStatSalinHasil()">📋 Salin Tabel</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnStatUnduhGrafik()">🖼 Unduh Grafik</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnStatNarasiBab4()">✦ Narasi Bab IV</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:10px;">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+            <strong id="mzStatLblA">Data A / Pre-test / Nilai (pisahkan spasi, koma, atau enter)</strong>
+            <textarea id="mzStatA" rows="5" placeholder="Contoh: 60 65 70 68 72 64 58 75"></textarea>
+          </label>
+          <label id="mzStatWrapB" style="display:none;flex-direction:column;gap:4px;font-size:12px;">
+            <strong id="mzStatLblB">Data B / Post-test / Kelompok 2</strong>
+            <textarea id="mzStatB" rows="5" placeholder="Contoh: 82 86 90 85 88 80 78 92"></textarea>
+          </label>
+          <label id="mzStatWrapMax" style="display:none;flex-direction:column;gap:4px;font-size:12px;max-width:200px;">
+            <strong>Skor Ideal / Maksimum</strong>
+            <input id="mzStatMax" type="number" value="100" min="1" step="any">
+          </label>
+        </div>
+
+        <div id="mzStatOut" style="margin-top:8px;"></div>
+        <div style="margin-top:12px;overflow-x:auto;">
+          <canvas id="mzStatCanvas" width="640" height="240" style="width:100%;max-width:680px;border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.28));background:#0c1c17;display:none;"></canvas>
+        </div>
+      </div>
+    `;
+    window.mzPnStatSwitchMode();
+  }
+
+  window.mzPnStatSwitchMode = function () {
+    const mode = (document.getElementById("mzStatMode") || {}).value || "deskriptif";
+    const lblA = document.getElementById("mzStatLblA");
+    const lblB = document.getElementById("mzStatLblB");
+    const wrapB = document.getElementById("mzStatWrapB");
+    const wrapMax = document.getElementById("mzStatWrapMax");
+    if (mode === "deskriptif") {
+      if (lblA) lblA.textContent = "Data Nilai (pisahkan spasi, koma, atau enter)";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "paired") {
+      if (lblA) lblA.textContent = "Data Pre-test (X1)";
+      if (lblB) lblB.textContent = "Data Post-test (X2)";
+      if (wrapB) wrapB.style.display = "flex";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "indep") {
+      if (lblA) lblA.textContent = "Kelompok 1 (Kontrol)";
+      if (lblB) lblB.textContent = "Kelompok 2 (Eksperimen)";
+      if (wrapB) wrapB.style.display = "flex";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "ngain") {
+      if (lblA) lblA.textContent = "Data Pre-test";
+      if (lblB) lblB.textContent = "Data Post-test";
+      if (wrapB) wrapB.style.display = "flex";
+      if (wrapMax) wrapMax.style.display = "flex";
+    } else if (mode === "korelasi") {
+      if (lblA) lblA.textContent = "Variabel Bebas (X)";
+      if (lblB) lblB.textContent = "Variabel Terikat (Y)";
+      if (wrapB) wrapB.style.display = "flex";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "alpha") {
+      if (lblA) lblA.textContent = "Matriks Skor Responden × Butir (1 baris = 1 responden, pisah koma/tab/spasi)";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    }
+  };
+
+  window.mzPnStatImportCsv = async function (inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    const mode = (document.getElementById("mzStatMode") || {}).value || "deskriptif";
+    const elA = document.getElementById("mzStatA");
+    const elB = document.getElementById("mzStatB");
+    if (mode === "alpha") {
+      if (elA) elA.value = lines.join("\n");
+      toast("CSV matriks dimuat (" + lines.length + " baris).");
+    } else {
+      const colA = [], colB = [];
+      lines.forEach(function (line) {
+        const parts = line.split(/[,;\t]+/).map(function (s) { return s.trim(); });
+        const n1 = Number((parts[0] || "").replace(",", "."));
+        if (Number.isFinite(n1)) colA.push(n1);
+        if (parts.length > 1) {
+          const n2 = Number((parts[1] || "").replace(",", "."));
+          if (Number.isFinite(n2)) colB.push(n2);
+        }
+      });
+      if (elA) elA.value = colA.join(" ");
+      if (elB && colB.length) elB.value = colB.join(" ");
+      toast("CSV dimuat: Kolom A=" + colA.length + (colB.length ? ", Kolom B=" + colB.length : "") + " data.");
+    }
+    inputEl.value = "";
+  };
+
+  function drawBarChart(labels, values, title) {
+    const c = document.getElementById("mzStatCanvas");
+    if (!c) return;
+    c.style.display = "block";
+    const ctx = c.getContext("2d");
+    const W = c.width, H = c.height;
+    ctx.fillStyle = "#0c1c17";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#e8c97a";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(title, 20, 26);
+
+    const maxV = Math.max.apply(null, values.map(function (v) { return Math.abs(v); }).concat([1]));
+    const padL = 48, padR = 24, padT = 46, padB = 38;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    ctx.strokeStyle = "rgba(232,201,122,0.35)";
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + plotH);
+    ctx.lineTo(W - padR, padT + plotH);
+    ctx.stroke();
+
+    const step = plotW / Math.max(1, values.length);
+    const barW = Math.min(64, step * 0.62);
+    values.forEach(function (v, i) {
+      const h = (Math.max(0, v) / maxV) * plotH;
+      const x = padL + i * step + (step - barW) / 2;
+      const y = padT + plotH - h;
+      const grad = ctx.createLinearGradient(0, y, 0, padT + plotH);
+      grad.addColorStop(0, "#e8c97a");
+      grad.addColorStop(1, "#2a7f62");
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, barW, h);
+      ctx.fillStyle = "#f4f1e6";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(fmt(v, 2), x + barW / 2, Math.max(padT - 4, y - 5));
+      ctx.fillStyle = "rgba(244,241,230,0.8)";
+      ctx.font = "11px sans-serif";
+      ctx.fillText(labels[i], x + barW / 2, H - 14);
+    });
+    ctx.textAlign = "left";
+  }
+
+  function renderResultTable(title, rows, interp) {
+    const tr = rows.map(function (r) {
+      return `<tr><td style="padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12);"><b>${esc(r[0])}</b></td><td style="padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12);">${esc(r[1])}</td></tr>`;
+    }).join("");
+    window.__mzStatPlainText = title + "\n" + rows.map(function (r) { return r[0] + ": " + r[1]; }).join("\n") + (interp ? "\nInterpretasi: " + interp : "");
+    return `
+      <div style="border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.3));padding:12px;background:var(--mz-lux-card,rgba(0,0,0,.2));">
+        <div style="font-weight:800;color:var(--mz-lux-accent,#e0b85a);margin-bottom:8px;">${esc(title)}</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">${tr}</table>
+        ${interp ? `<div style="margin-top:8px;font-size:12px;line-height:1.45;opacity:.9;"><b>Interpretasi:</b> ${esc(interp)}</div>` : ""}
+      </div>
+    `;
+  }
+
+  window.mzPnStatHitung = function () {
+    const mode = (document.getElementById("mzStatMode") || {}).value || "deskriptif";
+    const out = document.getElementById("mzStatOut");
+    const rawA = (document.getElementById("mzStatA") || {}).value || "";
+    const rawB = (document.getElementById("mzStatB") || {}).value || "";
+    if (!out) return;
+
+    if (mode === "deskriptif") {
+      const a = parseNums(rawA);
+      if (a.length < 2) { out.innerHTML = "Masukkan minimal 2 angka valid."; return; }
+      const m = mean(a), sd = std(a, true), v = variance(a, true);
+      const minV = Math.min.apply(null, a), maxV = Math.max.apply(null, a);
+      out.innerHTML = renderResultTable("Hasil Statistik Deskriptif", [
+        ["Jumlah Data (N)", a.length],
+        ["Mean (Rata-rata)", fmt(m, 3)],
+        ["Median", fmt(median(a), 3)],
+        ["Modus", modes(a)],
+        ["Minimum / Maksimum", fmt(minV, 2) + " / " + fmt(maxV, 2)],
+        ["Rentang (Range)", fmt(maxV - minV, 2)],
+        ["Variansi Sampel (s²)", fmt(v, 3)],
+        ["Standar Deviasi (SD)", fmt(sd, 3)],
+        ["Standard Error (SE)", fmt(sd / Math.sqrt(a.length), 3)]
+      ], "Rata-rata data sebesar " + fmt(m, 2) + " dengan sebaran SD = " + fmt(sd, 2) + ".");
+      drawBarChart(["Min", "Median", "Mean", "Max", "SD"], [minV, median(a), m, maxV, sd], "Ringkasan Statistik Deskriptif");
+    } else if (mode === "paired") {
+      const a = parseNums(rawA), b = parseNums(rawB);
+      if (a.length < 2 || a.length !== b.length) {
+        out.innerHTML = "Data Pre-test dan Post-test harus berpasangan (jumlah sama, minimal 2 data).";
+        return;
+      }
+      const d = b.map(function (v, i) { return v - a[i]; });
+      const md = mean(d), sd = std(d, true), se = sd / Math.sqrt(d.length);
+      const tVal = se === 0 ? 0 : md / se;
+      const df = d.length - 1;
+      const pVal = tPValue2Tailed(tVal, df);
+      const cohenD = sd === 0 ? 0 : md / sd;
+      const sig = pVal < 0.05 ? "Signifikan (p < 0,05): terdapat perbedaan bermakna antara Pre-test dan Post-test." : "Tidak signifikan (p ≥ 0,05).";
+      out.innerHTML = renderResultTable("Hasil Uji-t Berpasangan (Paired Sample t-test)", [
+        ["N Pasangan", d.length],
+        ["Mean Pre-test", fmt(mean(a), 3)],
+        ["Mean Post-test", fmt(mean(b), 3)],
+        ["Selisih Rata-rata (Post - Pre)", fmt(md, 3)],
+        ["SD Selisih", fmt(sd, 3)],
+        ["Nilai t (df=" + df + ")", fmt(tVal, 3)],
+        ["p-value (2-tailed)", fmt(pVal, 4)],
+        ["Ukuran Efek (Cohen's d)", fmt(cohenD, 3)]
+      ], sig);
+      drawBarChart(["Pre-test", "Post-test", "Selisih"], [mean(a), mean(b), Math.max(0, md)], "Perbandingan Mean Pre-test vs Post-test");
+    } else if (mode === "indep") {
+      const a = parseNums(rawA), b = parseNums(rawB);
+      if (a.length < 2 || b.length < 2) { out.innerHTML = "Masing-masing kelompok minimal 2 data."; return; }
+      const m1 = mean(a), m2 = mean(b), v1 = variance(a, true), v2 = variance(b, true);
+      const n1 = a.length, n2 = b.length;
+      const se = Math.sqrt(v1 / n1 + v2 / n2);
+      const tVal = se === 0 ? 0 : (m2 - m1) / se;
+      const num = Math.pow(v1 / n1 + v2 / n2, 2);
+      const den = Math.pow(v1 / n1, 2) / (n1 - 1) + Math.pow(v2 / n2, 2) / (n2 - 1);
+      const df = den === 0 ? (n1 + n2 - 2) : num / den;
+      const pVal = tPValue2Tailed(tVal, df);
+      const sp = Math.sqrt(((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2));
+      const d = sp === 0 ? 0 : (m2 - m1) / sp;
+      const sig = pVal < 0.05 ? "Signifikan (p < 0,05): rata-rata kedua kelompok berbeda bermakna." : "Tidak signifikan (p ≥ 0,05).";
+      out.innerHTML = renderResultTable("Hasil Uji-t Independen (Welch's t-test)", [
+        ["N Kelompok 1 / 2", n1 + " / " + n2],
+        ["Mean Kelompok 1 (SD)", fmt(m1, 3) + " (" + fmt(Math.sqrt(v1), 2) + ")"],
+        ["Mean Kelompok 2 (SD)", fmt(m2, 3) + " (" + fmt(Math.sqrt(v2), 2) + ")"],
+        ["Selisih Mean (K2 - K1)", fmt(m2 - m1, 3)],
+        ["Nilai t (df=" + fmt(df, 1) + ")", fmt(tVal, 3)],
+        ["p-value (2-tailed)", fmt(pVal, 4)],
+        ["Cohen's d", fmt(d, 3)]
+      ], sig);
+      drawBarChart(["Kelompok 1", "Kelompok 2"], [m1, m2], "Perbandingan Mean Dua Kelompok");
+    } else if (mode === "ngain") {
+      const pre = parseNums(rawA), post = parseNums(rawB);
+      const maxS = Number((document.getElementById("mzStatMax") || {}).value || 100);
+      if (pre.length < 1 || pre.length !== post.length || !Number.isFinite(maxS)) {
+        out.innerHTML = "Pre-test dan Post-test harus memiliki jumlah data sama dan Skor Ideal valid.";
+        return;
+      }
+      const gains = pre.map(function (p, i) {
+        const den = maxS - p;
+        return den <= 0 ? 0 : (post[i] - p) / den;
+      });
+      const mg = mean(gains);
+      const pct = mg * 100;
+      const kat = mg >= 0.7 ? "Tinggi" : (mg >= 0.3 ? "Sedang" : "Rendah");
+      const efekt = pct > 76 ? "Efektif" : (pct >= 56 ? "Cukup Efektif" : (pct >= 40 ? "Kurang Efektif" : "Tidak Efektif"));
+      out.innerHTML = renderResultTable("Hasil N-Gain Score (Standar R&D)", [
+        ["Jumlah Sampel (N)", gains.length],
+        ["Skor Ideal Maksimum", maxS],
+        ["Mean Pre-test / Post-test", fmt(mean(pre), 2) + " / " + fmt(mean(post), 2)],
+        ["Rata-rata N-Gain (g)", fmt(mg, 3)],
+        ["Kategori Peningkatan", kat],
+        ["Persentase N-Gain (%)", fmt(pct, 1) + "%"],
+        ["Tafsiran Efektivitas", efekt]
+      ], "Peningkatan belajar masuk kategori " + kat + " (" + efekt + ").");
+      drawBarChart(["Pre-test", "Post-test", "N-Gain %"], [mean(pre), mean(post), Math.max(0, pct)], "Grafik Pre-test, Post-test & N-Gain (%)");
+    } else if (mode === "korelasi") {
+      const x = parseNums(rawA), y = parseNums(rawB);
+      if (x.length < 3 || x.length !== y.length) { out.innerHTML = "Masukkan minimal 3 pasangan data X dan Y dengan jumlah sama."; return; }
+      const n = x.length, mx = mean(x), my = mean(y);
+      let sxy = 0, sxx = 0, syy = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = x[i] - mx, dy = y[i] - my;
+        sxy += dx * dy; sxx += dx * dx; syy += dy * dy;
+      }
+      const r = (sxx === 0 || syy === 0) ? 0 : sxy / Math.sqrt(sxx * syy);
+      const r2 = r * r;
+      const b = sxx === 0 ? 0 : sxy / sxx;
+      const a = my - b * mx;
+      const df = n - 2;
+      const tVal = Math.abs(r) >= 1 ? 999 : r * Math.sqrt(df / (1 - r2));
+      const pVal = tPValue2Tailed(tVal, df);
+      const ar = Math.abs(r);
+      const kuat = ar >= 0.8 ? "Sangat Kuat" : (ar >= 0.6 ? "Kuat" : (ar >= 0.4 ? "Sedang" : (ar >= 0.2 ? "Rendah" : "Sangat Rendah")));
+      out.innerHTML = renderResultTable("Korelasi Pearson & Regresi Linear Sederhana", [
+        ["N Pasangan", n],
+        ["Koefisien Korelasi (r)", fmt(r, 3) + " (" + kuat + ")"],
+        ["Koefisien Determinasi (R²)", fmt(r2, 3) + " (" + fmt(r2 * 100, 1) + "%)"],
+        ["Nilai t (df=" + df + ")", fmt(tVal, 3)],
+        ["p-value (2-tailed)", fmt(pVal, 4)],
+        ["Persamaan Regresi", "Y = " + fmt(a, 3) + " + " + fmt(b, 3) + "X"]
+      ], pVal < 0.05 ? "Terdapat hubungan signifikan (" + kuat + ") antara X dan Y." : "Hubungan belum signifikan secara statistik (p ≥ 0,05).");
+      drawBarChart(["|r|", "R²", "Mean X", "Mean Y"], [Math.abs(r), r2, mx, my], "Ringkasan Korelasi & Mean");
+    } else if (mode === "alpha") {
+      const lines = rawA.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      const mat = lines.map(function (l) { return parseNums(l); }).filter(function (r) { return r.length >= 2; });
+      if (mat.length < 2) { out.innerHTML = "Masukkan minimal 2 responden dan 2 butir per baris (contoh: 4 5 4 3)."; return; }
+      const k = mat[0].length;
+      const clean = mat.filter(function (r) { return r.length === k; });
+      if (clean.length < 2) { out.innerHTML = "Setiap baris responden harus memiliki jumlah butir yang sama (" + k + " butir)."; return; }
+      let sumItemVar = 0;
+      const itemMeans = [], itemLabels = [];
+      for (let j = 0; j < k; j++) {
+        const col = clean.map(function (r) { return r[j]; });
+        sumItemVar += variance(col, true);
+        itemMeans.push(mean(col));
+        itemLabels.push("B" + (j + 1));
+      }
+      const totals = clean.map(function (r) { return r.reduce(function (a, b) { return a + b; }, 0); });
+      const totalVar = variance(totals, true);
+      const alpha = totalVar === 0 ? 0 : (k / (k - 1)) * (1 - sumItemVar / totalVar);
+      const kat = alpha >= 0.9 ? "Sangat Tinggi (Sangat Reliabel)" : (alpha >= 0.7 ? "Tinggi (Reliabel)" : (alpha >= 0.6 ? "Cukup Reliabel" : "Rendah (Perlu Revisi Butir)"));
+      out.innerHTML = renderResultTable("Uji Reliabilitas Cronbach's Alpha", [
+        ["Jumlah Responden (N)", clean.length],
+        ["Jumlah Butir (k)", k],
+        ["Jumlah Variansi Butir", fmt(sumItemVar, 3)],
+        ["Variansi Skor Total", fmt(totalVar, 3)],
+        ["Cronbach's Alpha (α)", fmt(alpha, 3)],
+        ["Kategori Reliabilitas", kat]
+      ], "Nilai α = " + fmt(alpha, 3) + " — instrumen " + (alpha >= 0.6 ? "layak diandalkan." : "perlu diperbaiki/direvisi."));
+      drawBarChart(itemLabels.slice(0, 12), itemMeans.slice(0, 12), "Rata-rata Skor per Butir (Maks 12 Butir)");
+    }
+  };
+
+  window.mzPnStatSalinHasil = function () {
+    const txt = window.__mzStatPlainText || "";
+    if (!txt) { toast("Hitung statistik terlebih dahulu."); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast("Tabel hasil disalin!"); });
+    } else {
+      prompt("Salin tabel hasil:", txt);
+    }
+  };
+
+  window.mzPnStatUnduhGrafik = function () {
+    const c = document.getElementById("mzStatCanvas");
+    if (!c || c.style.display === "none") { toast("Buat grafik terlebih dahulu."); return; }
+    const a = document.createElement("a");
+    a.download = "grafik-statistik-santri-ai.png";
+    a.href = c.toDataURL("image/png");
+    a.click();
+  };
+
+  /* -------------------- 2. ANGKET & VALIDASI AHLI R&D -------------------- */
+  function getAngketList() {
+    const arr = loadJson(KUNCI_ANGKET, null);
+    if (Array.isArray(arr)) return arr;
+    const def = [{
+      id: "ang_default_1",
+      judul: "Validasi Ahli Media (Contoh R&D)",
+      skala: 4,
+      butir: [
+        "Tampilan antarmuka rapi, jelas, dan mudah dibaca.",
+        "Navigasi antar fitur intuitif dan responsif.",
+        "Desain visual mendukung fokus dan kenyamanan belajar."
+      ],
+      respons: []
+    }];
+    saveJson(KUNCI_ANGKET, def);
+    return def;
+  }
+
+  let angketAktifIdx = 0;
+
+  function renderAngketPanel(bodyEl) {
+    const list = getAngketList();
+    if (angketAktifIdx >= list.length) angketAktifIdx = 0;
+    const cur = list[angketAktifIdx];
+    const opts = list.map(function (a, i) {
+      return `<option value="${i}"${i === angketAktifIdx ? " selected" : ""}>${esc(a.judul)} (${a.respons.length} resp)</option>`;
+    }).join("");
+
+    const butirRows = cur ? cur.butir.map(function (b, bi) {
+      const vals = cur.respons.map(function (r) { return Number(r.skor[bi]); }).filter(Number.isFinite);
+      const avg = vals.length ? mean(vals) : 0;
+      const pct = vals.length ? (avg / cur.skala) * 100 : 0;
+      return `
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 9px;border-radius:10px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.22));margin-bottom:6px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:200px;font-size:12.5px;"><b>${bi + 1}.</b> ${esc(b)}</div>
+          <div style="font-size:11.5px;opacity:.88;">${vals.length ? ("Rata: " + fmt(avg, 2) + " (" + fmt(pct, 1) + "%)") : "Belum ada respons"}</div>
+          <button type="button" class="mz-exp-cover-reset-btn" style="padding:2px 8px;font-size:11px;" onclick="mzPnAngketHapusButir(${bi})">Hapus</button>
+        </div>
+      `;
+    }).join("") : "";
+
+    // Rekap total kelayakan R&D
+    let rekapHtml = "";
+    if (cur && cur.respons.length && cur.butir.length) {
+      let sum = 0, maxTotal = cur.respons.length * cur.butir.length * cur.skala;
+      cur.respons.forEach(function (r) {
+        for (let i = 0; i < cur.butir.length; i++) sum += Number(r.skor[i] || 0);
+      });
+      const pct = maxTotal ? (sum / maxTotal) * 100 : 0;
+      const kat = pct >= 81 ? "Sangat Layak" : (pct >= 61 ? "Layak" : (pct >= 41 ? "Cukup Layak" : "Kurang Layak"));
+      rekapHtml = `
+        <div style="margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--mz-lux-accent,#e0b85a);background:var(--mz-lux-accent-soft,rgba(224,184,90,.12));font-size:12.5px;">
+          <b>Rekap Kelayakan R&amp;D:</b> ${sum} / ${maxTotal} = <b>${fmt(pct, 1)}%</b> — Kategori: <b>${kat}</b> (${cur.respons.length} responden, ${cur.butir.length} butir, skala 1–${cur.skala})
+        </div>
+      `;
+    }
+
+    bodyEl.innerHTML = `
+      <div class="mz-pn-pro-card">
+        <div class="mz-pn-pro-toolbar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <select id="mzAngSel" onchange="mzPnAngketPilih(this.value)" style="max-width:250px;padding:6px 10px;border-radius:9px;">${opts}</select>
+          <button type="button" class="is-gold" onclick="mzPnAngketBaru()">＋ Instrumen Baru</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketTambahButir()">＋ Butir</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketIsiModal()">✍ Isi Respons</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketKirimStatistik()">📐 Uji Alpha</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketEksporCsv()">⬇ CSV</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketEksporHtml()">📤 File Angket</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketImporKode()">📥 Impor Kode</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketNarasiBab4()">✦ Narasi Bab IV</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketHapus()">🗑 Hapus</button>
+        </div>
+        ${rekapHtml}
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--mz-lux-accent,#e0b85a);">Daftar Butir Pernyataan</div>
+        ${butirRows || '<div style="font-size:12px;opacity:.75;">Belum ada butir pernyataan.</div>'}
+      </div>
+    `;
+  }
+
+  window.mzPnAngketPilih = function (idx) {
+    angketAktifIdx = Number(idx) || 0;
+    const b = document.getElementById("isiModulPenelitian");
+    if (b) renderAngketPanel(b);
+  };
+  window.mzPnAngketBaru = function () {
+    const judul = (prompt("Judul Instrumen (mis. Angket Respons Siswa / Validasi Ahli Materi):") || "").trim();
+    if (!judul) return;
+    const sk = (prompt("Skala Likert maksimum (4 atau 5):", "4") || "4").trim() === "5" ? 5 : 4;
+    const list = getAngketList();
+    list.unshift({ id: "ang_" + Date.now(), judul: judul, skala: sk, butir: ["Pernyataan 1"], respons: [] });
+    saveJson(KUNCI_ANGKET, list);
+    angketAktifIdx = 0;
+    renderAngketPanel(document.getElementById("isiModulPenelitian"));
+  };
+  window.mzPnAngketTambahButir = function () {
+    const teks = (prompt("Tulis butir pernyataan baru:") || "").trim();
+    if (!teks) return;
+    const list = getAngketList();
+    if (!list[angketAktifIdx]) return;
+    list[angketAktifIdx].butir.push(teks);
+    saveJson(KUNCI_ANGKET, list);
+    renderAngketPanel(document.getElementById("isiModulPenelitian"));
+  };
+  window.mzPnAngketHapusButir = function (bi) {
+    const list = getAngketList();
+    const cur = list[angketAktifIdx];
+    if (!cur) return;
+    cur.butir.splice(bi, 1);
+    cur.respons.forEach(function (r) { r.skor.splice(bi, 1); });
+    saveJson(KUNCI_ANGKET, list);
+    renderAngketPanel(document.getElementById("isiModulPenelitian"));
+  };
+  window.mzPnAngketHapus = function () {
+    const list = getAngketList();
+    if (!list[angketAktifIdx] || !confirm("Hapus instrumen ini beserta seluruh respons?")) return;
+    list.splice(angketAktifIdx, 1);
+    if (!list.length) {
+      list.push({ id: "ang_" + Date.now(), judul: "Instrumen Baru", skala: 4, butir: ["Pernyataan 1"], respons: [] });
+    }
+    saveJson(KUNCI_ANGKET, list);
+    angketAktifIdx = 0;
+    renderAngketPanel(document.getElementById("isiModulPenelitian"));
+  };
+  window.mzPnAngketIsiModal = function () {
+    const list = getAngketList();
+    const cur = list[angketAktifIdx];
+    if (!cur || !cur.butir.length) { toast("Tambahkan butir terlebih dahulu."); return; }
+    const old = document.getElementById("mzPnAngketModal");
+    if (old) old.remove();
+    const rows = cur.butir.map(function (b, bi) {
+      let opts = "";
+      for (let s = 1; s <= cur.skala; s++) {
+        opts += `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;"><input type="radio" name="mzAngQ${bi}" value="${s}"${s === cur.skala ? " checked" : ""}> ${s}</label>`;
+      }
+      return `<div style="padding:8px;border:1px solid var(--mz-border,rgba(128,128,128,.25));border-radius:9px;">
+        <div style="font-size:12.5px;margin-bottom:5px;"><b>${bi + 1}.</b> ${esc(b)}</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">${opts}</div>
+      </div>`;
+    }).join("");
+    const modal = document.createElement("div");
+    modal.id = "mzPnAngketModal";
+    modal.className = "mz-exp-modal-bg";
+    modal.innerHTML = `<div class="mz-exp-modal" style="max-width:540px;width:94vw;">
+      <div class="mz-exp-modal-head"><strong>✍ Isi Respons: ${esc(cur.judul)}</strong><button type="button" class="mz-exp-close-x" onclick="document.getElementById('mzPnAngketModal')?.remove()">✕</button></div>
+      <div class="mz-exp-modal-body" style="display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow-y:auto;">
+        <label>Nama / Kode Responden<input id="mzAngRespNama" placeholder="mis. Validator 1 / Siswa 01"></label>
+        ${rows}
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="document.getElementById('mzPnAngketModal')?.remove()">Batal</button>
+          <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnAngketSimpanRespons()">💾 Simpan Respons</button>
+        </div>
+      </div>
+    </div>`;
+    modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+  };
+  window.mzPnAngketSimpanRespons = function () {
+    const list = getAngketList();
+    const cur = list[angketAktifIdx];
+    if (!cur) return;
+    const nama = ((document.getElementById("mzAngRespNama") || {}).value || ("Responden " + (cur.respons.length + 1))).trim();
+    const skor = cur.butir.map(function (_, bi) {
+      const checked = document.querySelector('input[name="mzAngQ' + bi + '"]:checked');
+      return checked ? Number(checked.value) : cur.skala;
+    });
+    cur.respons.push({ nama: nama, skor: skor, waktu: new Date().toISOString() });
+    saveJson(KUNCI_ANGKET, list);
+    document.getElementById("mzPnAngketModal")?.remove();
+    renderAngketPanel(document.getElementById("isiModulPenelitian"));
+    toast("Respons tersimpan (" + nama + ").");
+  };
+  window.mzPnAngketEksporCsv = function () {
+    const cur = getAngketList()[angketAktifIdx];
+    if (!cur || !cur.respons.length) { toast("Belum ada respons untuk diekspor."); return; }
+    const header = ["Responden"].concat(cur.butir.map(function (_, i) { return "B" + (i + 1); }));
+    const lines = [header.join(",")].concat(cur.respons.map(function (r) {
+      return ['"' + String(r.nama || "").replace(/"/g, '""') + '"'].concat(r.skor).join(",");
+    }));
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "angket-" + cur.judul.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32) + ".csv";
+    a.click();
+  };
+  window.mzPnAngketKirimStatistik = function () {
+    const cur = getAngketList()[angketAktifIdx];
+    if (!cur || cur.respons.length < 2 || cur.butir.length < 2) {
+      toast("Minimal butuh 2 responden dan 2 butir untuk uji Cronbach's Alpha.");
+      return;
+    }
+    const matrix = cur.respons.map(function (r) { return r.skor.join(" "); }).join("\n");
+    window.mzPnBukaV103Panel("statistik");
+    const sel = document.getElementById("mzStatMode");
+    const elA = document.getElementById("mzStatA");
+    if (sel) sel.value = "alpha";
+    window.mzPnStatSwitchMode();
+    if (elA) elA.value = matrix;
+    window.mzPnStatHitung();
+    toast("Data angket dikirim ke Uji Reliabilitas Cronbach's Alpha!");
+  };
+})();
+
+
+/* =========================================================
+   PENELITIAN v104:
+   - Semantic Scholar Related Papers (Paper Serupa)
+   - Scite-style Sikap Sitasi AI (Mendukung/Netral/Menyanggah)
+   - Ekspor LaTeX (.tex) Siap Overleaf
+   - One-Way ANOVA & Validitas Butir (r-hitung vs r-tabel)
+   - Generator Narasi Bab IV (Statistik & Angket R&D)
+========================================================= */
+(function initPenelitianV104() {
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function texEsc(s) {
+    return String(s == null ? "" : s)
+      .replace(/\\/g, "\\textbackslash{}")
+      .replace(/([&%$#_{}])/g, "\\$1")
+      .replace(/~/g, "\\textasciitilde{}")
+      .replace(/\^/g, "\\textasciicircum{}");
+  }
+  function loadJson(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; }
+  }
+  function toast(m) {
+    if (typeof mzShowToast === "function") mzShowToast(m);
+    else alert(m);
+  }
+  function fmt(n, d) {
+    return Number.isFinite(n) ? n.toFixed(d == null ? 3 : d) : "-";
+  }
+  function parseNums(txt) {
+    return String(txt || "").replace(/;/g, ",").split(/[\s,]+/).map(function (s) {
+      return s.trim().replace(",", ".");
+    }).filter(Boolean).map(Number).filter(Number.isFinite);
+  }
+  function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }
+  function lnGamma(z) {
+    const p = [676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
+    z -= 1; let x = 0.99999999999980993;
+    for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+    const t = z + p.length - 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  function betaCF(x, a, b) {
+    let c = 1, d = 1 - (a + b) * x / (a + 1);
+    if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+    for (let m = 1; m <= 120; m++) {
+      let m2 = 2 * m, aa = m * (b - m) * x / ((a - 1 + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-10) break;
+    }
+    return h;
+  }
+  function regBeta(x, a, b) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betaCF(x, a, b) / a : 1 - bt * betaCF(1 - x, b, a) / b;
+  }
+  function fPValue(F, d1, d2) {
+    if (!Number.isFinite(F) || F < 0 || d1 <= 0 || d2 <= 0) return NaN;
+    const x = d2 / (d2 + d1 * F);
+    return Math.max(0, Math.min(1, regBeta(x, d2 / 2, d1 / 2)));
+  }
+
+  // Approximate critical r (two-tailed, alpha = 0.05) using t_crit ~ 1.96 + ...
+  function rCrit05(n) {
+    const df = n - 2;
+    if (df <= 1) return 0.997;
+    if (df === 2) return 0.950;
+    if (df === 3) return 0.878;
+    if (df === 4) return 0.811;
+    if (df === 5) return 0.754;
+    const tCrit = 1.96 + 2.37 / df + 2.82 / (df * df);
+    return tCrit / Math.sqrt(tCrit * tCrit + df);
+  }
+
+  /* ---- 1. Semantic Scholar Related Papers ---- */
+  window.mzPnCariSerupaS2 = async function (doi) {
+    const out = document.getElementById("mzPnOnlineResults");
+    if (!doi || !out) return;
+    toast("Mencari paper serupa di Semantic Scholar...");
+    try {
+      const url = "https://api.semanticscholar.org/graph/v1/paper/DOI:" + encodeURIComponent(doi) + "/recommendations?limit=8&fields=title,authors,year,venue,citationCount,externalIds,openAccessPdf,abstract";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Semantic Scholar HTTP " + res.status);
+      const data = await res.json();
+      const papers = data.recommendedPapers || [];
+      if (!papers.length) { toast("Belum ada rekomendasi paper serupa untuk DOI ini."); return; }
+      const hits = papers.map(function (p) {
+        const d = (p.externalIds && p.externalIds.DOI) ? String(p.externalIds.DOI).toLowerCase() : "";
+        return {
+          sumberApi: "Semantic Scholar",
+          judul: p.title || "Tanpa Judul",
+          penulis: (p.authors || []).map(function (a) { return a.name; }).filter(Boolean).join(", ") || "Penulis",
+          jurnal: p.venue || "-",
+          tahun: p.year || "-",
+          volHal: "",
+          doi: d,
+          url: (p.openAccessPdf && p.openAccessPdf.url) || (d ? "https://doi.org/" + d : ""),
+          abstrak: p.abstract || "",
+          sitasi: typeof p.citationCount === "number" ? p.citationCount : null
+        };
+      });
+      window.__mzPnOnlineHits = hits;
+      const statsEl = document.getElementById("mzPnOnlineStats");
+      if (statsEl) statsEl.innerHTML = "🔗 <b>Semantic Scholar</b>: " + hits.length + " paper serupa untuk DOI <code>" + esc(doi) + "</code>";
+      out.innerHTML = hits.map(function (h, i) {
+        return `<div class="mz-pn-online-card" style="padding:11px 12px;margin-bottom:9px;border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.28));background:var(--mz-lux-card,rgba(0,0,0,.18));">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+            <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;border:1px solid var(--mz-lux-accent,#c9a148);color:var(--mz-lux-accent,#e0b85a);">SEMANTIC SCHOLAR</span>
+            ${h.sitasi !== null ? `<span style="font-size:10.5px;opacity:.82;">💬 ${Number(h.sitasi).toLocaleString("id-ID")} sitasi</span>` : ""}
+          </div>
+          <div style="font-weight:800;font-size:13.5px;">${esc(h.judul)}</div>
+          <div style="font-size:11.5px;opacity:.84;margin:3px 0;">${esc(h.penulis)} · <b>${esc(h.jurnal)}</b> (${esc(h.tahun)})</div>
+          ${h.doi ? `<div style="font-size:10.5px;opacity:.75;margin-bottom:6px;">DOI: ${esc(h.doi)}</div>` : ""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnSimpanOnlineHit(${i})">＋ Simpan ke Pustaka</button>
+            ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" class="mz-exp-cover-reset-btn" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;">📄 Buka PDF / Sumber</a>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+    } catch (e) {
+      toast("Gagal memuat Semantic Scholar: " + (e.message || e));
+    }
+  };
+
+  /* ---- 2. Scite-style Sikap Sitasi AI ---- */
+  window.mzPnCekSikapSitasiAI = async function () {
+    const klaim = (prompt("Tulis klaim / argumen penelitian Anda:") || "").trim();
+    if (!klaim) return;
+    const kutipan = (prompt("Tempel kutipan / temuan dari jurnal rujukan:") || "").trim();
+    if (!kutipan) return;
+    const promptAI = "Anda adalah pemeriksa sitasi ilmiah (gaya Scite.ai). Bandingkan KLAIM PENELITIAN dengan KUTIPAN RUJUKAN.\n"
+      + "Jawab ringkas dalam bahasa Indonesia:\n"
+      + "1. STATUS: pilih satu — [MENDUKUNG], [NETRAL], atau [MENYANGGAH]\n"
+      + "2. ALASAN: 2 kalimat singkat yang jelas.\n"
+      + "3. SARAN PENULISAN: 1 kalimat sitasi siap pakai.\n\n"
+      + "KLAIM: " + klaim + "\nKUTIPAN: " + kutipan;
+    if (window.MZAIHub && typeof window.MZAIHub.ask === "function") {
+      toast("Menganalisis sikap sitasi...");
+      try {
+        const res = await window.MZAIHub.ask(promptAI);
+        alert("⚖️ ANALISIS SIKAP SITASI (SCITE LITE)\n\n" + res);
+      } catch (e) {
+        alert("Gagal analisis AI: " + (e.message || e));
+      }
+    } else {
+      alert("Mesin AI belum aktif. Pastikan koneksi AI di Pengaturan sudah siap.");
+    }
+  };
+
+  /* ---- 3. Ekspor LaTeX (.tex) Siap Overleaf ---- */
+  window.mzPnEksporLatex = function () {
+    const d = loadJson("mzai_penelitian_draf_v1", {});
+    const arts = loadJson("mzai_artikel_jurnal_v1", []);
+    const title = (d.judul || "Judul Artikel Ilmiah").trim();
+    const author = (d.penulis || "Peneliti Maktabah Zuhry").trim();
+    const secs = [
+      ["Pendahuluan", d.s1],
+      ["Kajian Pustaka", d.s2],
+      ["Metodologi Penelitian", d.s3],
+      ["Hasil dan Pembahasan", d.s4],
+      ["Kesimpulan", d.s5]
+    ].filter(function (s) { return s[1] && String(s[1]).trim(); }).map(function (s) {
+      return "\\section{" + texEsc(s[0]) + "}\n" + texEsc(s[1]) + "\n";
+    }).join("\n");
+
+    const refs = arts.slice(0, 20).map(function (a, i) {
+      return "\\bibitem{ref" + (i + 1) + "} " + texEsc(a.penulis || "Penulis") + " (" + texEsc(a.tahun || "-") + "). \\textit{" + texEsc(a.judul) + "}. " + texEsc(a.jurnal || "") + (a.doi ? ". DOI: " + texEsc(a.doi) : "") + ".";
+    }).join("\n");
+
+    const tex = [
+      "\\documentclass[12pt,a4paper]{article}",
+      "\\usepackage[utf8]{inputenc}",
+      "\\usepackage[margin=2.5cm]{geometry}",
+      "\\usepackage{hyperref}",
+      "\\title{" + texEsc(title) + "}",
+      "\\author{" + texEsc(author) + "}",
+      "\\date{\\today}",
+      "\\begin{document}",
+      "\\maketitle",
+      d.abstrak ? ("\\begin{abstract}\n" + texEsc(d.abstrak) + "\n\\end{abstract}") : "",
+      secs || "\\section{Pendahuluan}\nTulis isi artikel di sini.\n",
+      "\\begin{thebibliography}{99}",
+      refs || "\\bibitem{ref1} Tambahkan referensi dari pustaka Santri AI.",
+      "\\end{thebibliography}",
+      "\\end{document}"
+    ].filter(Boolean).join("\n\n");
+
+    const blob = new Blob([tex], { type: "application/x-tex;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) + ".tex";
+    a.click();
+    toast("File LaTeX (.tex) siap diunggah ke Overleaf!");
+  };
+
+  /* ---- 4. Extend Statistik: One-Way ANOVA & Validitas Butir ---- */
+  const origSwitch = window.mzPnStatSwitchMode;
+  window.mzPnStatSwitchMode = function () {
+    if (typeof origSwitch === "function") origSwitch();
+    const mode = (document.getElementById("mzStatMode") || {}).value || "";
+    const lblA = document.getElementById("mzStatLblA");
+    const wrapB = document.getElementById("mzStatWrapB");
+    const wrapMax = document.getElementById("mzStatWrapMax");
+    if (mode === "anova") {
+      if (lblA) lblA.textContent = "Masukkan 2+ kelompok (pisahkan tiap kelompok dengan baris kosong atau '|')";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "validitas") {
+      if (lblA) lblA.textContent = "Matriks Skor Responden × Butir (1 baris = 1 responden, pisah spasi/koma)";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    }
+  };
+
+  const origHitung = window.mzPnStatHitung;
+  window.mzPnStatHitung = function () {
+    const mode = (document.getElementById("mzStatMode") || {}).value || "";
+    const out = document.getElementById("mzStatOut");
+    const rawA = (document.getElementById("mzStatA") || {}).value || "";
+    if (mode === "anova" && out) {
+      const groups = rawA.split(/\n\s*\n|\|/).map(function (g) { return parseNums(g); }).filter(function (g) { return g.length >= 2; });
+      if (groups.length < 2) { out.innerHTML = "Masukkan minimal 2 kelompok (masing-masing minimal 2 angka), pisahkan dengan baris kosong atau tanda '|'."; return; }
+      const all = [].concat.apply([], groups);
+      const gm = mean(all), N = all.length, k = groups.length;
+      let ssB = 0, ssW = 0;
+      groups.forEach(function (g) {
+        const m = mean(g);
+        ssB += g.length * Math.pow(m - gm, 2);
+        g.forEach(function (v) { ssW += Math.pow(v - m, 2); });
+      });
+      const dfB = k - 1, dfW = N - k;
+      const msB = ssB / dfB, msW = ssW / dfW;
+      const F = msW === 0 ? 0 : msB / msW;
+      const pVal = fPValue(F, dfB, dfW);
+      const txt = "One-Way ANOVA\nKelompok (k): " + k + " | Total N: " + N + "\nSS Between: " + fmt(ssB, 3) + " (df=" + dfB + ", MS=" + fmt(msB, 3) + ")\nSS Within: " + fmt(ssW, 3) + " (df=" + dfW + ", MS=" + fmt(msW, 3) + ")\nNilai F: " + fmt(F, 3) + "\np-value: " + fmt(pVal, 4);
+      window.__mzStatPlainText = txt;
+      out.innerHTML = `<div style="border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.3));padding:12px;background:var(--mz-lux-card,rgba(0,0,0,.2));font-size:12.5px;">
+        <div style="font-weight:800;color:var(--mz-lux-accent,#e0b85a);margin-bottom:6px;">Hasil One-Way ANOVA</div>
+        <div>Jumlah Kelompok: <b>${k}</b> · Total N: <b>${N}</b></div>
+        <div>SS Between: <b>${fmt(ssB, 3)}</b> (df=${dfB}, MS=${fmt(msB, 3)})</div>
+        <div>SS Within: <b>${fmt(ssW, 3)}</b> (df=${dfW}, MS=${fmt(msW, 3)})</div>
+        <div>Nilai F: <b>${fmt(F, 3)}</b> · p-value: <b>${fmt(pVal, 4)}</b></div>
+        <div style="margin-top:6px;"><b>Interpretasi:</b> ${pVal < 0.05 ? "Signifikan (p < 0,05): terdapat perbedaan bermakna antar kelompok." : "Tidak signifikan (p ≥ 0,05)."}</div>
+      </div>`;
+      return;
+    }
+    if (mode === "validitas" && out) {
+      const mat = rawA.split(/\r?\n/).map(function (l) { return parseNums(l); }).filter(function (r) { return r.length >= 2; });
+      if (mat.length < 3) { out.innerHTML = "Masukkan minimal 3 responden dengan minimal 2 butir per baris."; return; }
+      const k = mat[0].length;
+      const clean = mat.filter(function (r) { return r.length === k; });
+      const n = clean.length;
+      if (n < 3) { out.innerHTML = "Jumlah butir tiap responden harus sama (" + k + " butir)."; return; }
+      const totals = clean.map(function (r) { return r.reduce(function (a, b) { return a + b; }, 0); });
+      const mt = mean(totals);
+      const rc = rCrit05(n);
+      const rows = [];
+      let validCount = 0;
+      for (let j = 0; j < k; j++) {
+        const col = clean.map(function (r) { return r[j]; });
+        const mc = mean(col);
+        let sxy = 0, sxx = 0, syy = 0;
+        for (let i = 0; i < n; i++) {
+          const dx = col[i] - mc, dy = totals[i] - mt;
+          sxy += dx * dy; sxx += dx * dx; syy += dy * dy;
+        }
+        const r = (sxx === 0 || syy === 0) ? 0 : sxy / Math.sqrt(sxx * syy);
+        const ok = r > rc;
+        if (ok) validCount++;
+        rows.push([j + 1, r, ok]);
+      }
+      window.__mzStatPlainText = "Validitas Butir (N=" + n + ", r-tabel=" + fmt(rc, 3) + ")\n" + rows.map(function (x) { return "Butir " + x[0] + ": r=" + fmt(x[1], 3) + " (" + (x[2] ? "VALID" : "REVISI") + ")"; }).join("\n");
+      out.innerHTML = `<div style="border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.3));padding:12px;background:var(--mz-lux-card,rgba(0,0,0,.2));font-size:12.5px;">
+        <div style="font-weight:800;color:var(--mz-lux-accent,#e0b85a);margin-bottom:6px;">Validitas Butir (r-hitung vs r-tabel α=0,05)</div>
+        <div style="margin-bottom:6px;">N = <b>${n}</b> · r-tabel ≈ <b>${fmt(rc, 3)}</b> · Valid: <b>${validCount}/${k}</b> butir</div>
+        ${rows.map(function (x) {
+          return `<div style="margin:2px 0;">Butir ${x[0]}: r = <b>${fmt(x[1], 3)}</b> — <b style="color:${x[2] ? "#16a34a" : "#f59e0b"};">${x[2] ? "VALID" : "REVISI"}</b></div>`;
+        }).join("")}
+      </div>`;
+      return;
+    }
+    if (typeof origHitung === "function") origHitung();
+  };
+
+  /* ---- 5. Generator Narasi Bab IV (Statistik & Angket R&D) ---- */
+  async function generateNarasi(dataRingkas) {
+    const fallback = "Berdasarkan hasil pengolahan data penelitian (" + dataRingkas.replace(/\n/g, "; ") + "), temuan ini menunjukkan kecenderungan hasil yang dapat dijadikan dasar pembahasan empiris dan pengambilan kesimpulan penelitian.";
+    if (window.MZAIHub && typeof window.MZAIHub.ask === "function") {
+      try {
+        toast("Menyusun draf narasi Bab IV...");
+        const p = "Tuliskan 1–2 paragraf narasi formal Bahasa Indonesia akademik untuk BAB IV (Hasil & Pembahasan) artikel jurnal / skripsi berdasarkan data berikut. Gunakan gaya lugas, objektif, dan jangan mengarang angka tambahan.\n\n" + dataRingkas;
+        const res = await window.MZAIHub.ask(p);
+        alert("📝 DRAF NARASI BAB IV\n\n" + res);
+        return;
+      } catch (e) {}
+    }
+    alert("📝 DRAF NARASI BAB IV (Mode Offline)\n\n" + fallback);
+  }
+
+  window.mzPnStatNarasiBab4 = function () {
+    const txt = window.__mzStatPlainText || "";
+    if (!txt) { toast("Jalankan 'Hitung & Grafik' terlebih dahulu."); return; }
+    generateNarasi(txt);
+  };
+
+  window.mzPnAngketNarasiBab4 = function () {
+    const list = loadJson("mzai_penelitian_angket_v103", []);
+    const sel = document.getElementById("mzAngSel");
+    const idx = sel ? (Number(sel.value) || 0) : 0;
+    const cur = list[idx];
+    if (!cur || !cur.respons.length) { toast("Isi minimal 1 respons angket terlebih dahulu."); return; }
+    let sum = 0, maxTotal = cur.respons.length * cur.butir.length * cur.skala;
+    cur.respons.forEach(function (r) { for (let i = 0; i < cur.butir.length; i++) sum += Number(r.skor[i] || 0); });
+    const pct = maxTotal ? ((sum / maxTotal) * 100).toFixed(1) : "0.0";
+    const kat = Number(pct) >= 81 ? "Sangat Layak" : (Number(pct) >= 61 ? "Layak" : (Number(pct) >= 41 ? "Cukup Layak" : "Kurang Layak"));
+    generateNarasi("Instrumen: " + cur.judul + "\nResponden: " + cur.respons.length + "\nJumlah Butir: " + cur.butir.length + "\nSkala Likert: 1-" + cur.skala + "\nSkor Total: " + sum + "/" + maxTotal + " (" + pct + "%)\nKategori: " + kat);
+  };
+})();
+
+
+/* =========================================================
+   PENELITIAN v105:
+   - Impor Jurnal OJS Lokal via OAI-PMH (XML oai_dc)
+   - Uji Normalitas (Skewness, Kurtosis, Jarque-Bera)
+   - Uji Non-Parametrik Mann-Whitney U (U, z, p-value)
+   - Ekspor File Angket HTML Mandiri + Impor Kode Respons MZA1
+   - Fix safe-guard & konsistensi tombol di seluruh panel
+========================================================= */
+(function initPenelitianV105() {
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function loadJson(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; }
+  }
+  function saveJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function toast(m) {
+    if (typeof mzShowToast === "function") mzShowToast(m);
+    else alert(m);
+  }
+  function fmt(n, d) {
+    return Number.isFinite(n) ? n.toFixed(d == null ? 3 : d) : "-";
+  }
+  function parseNums(txt) {
+    return String(txt || "").replace(/;/g, ",").split(/[\s,]+/).map(function (s) {
+      return s.trim().replace(",", ".");
+    }).filter(Boolean).map(Number).filter(Number.isFinite);
+  }
+  function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }
+  function stdPop(a) {
+    const m = mean(a);
+    return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / a.length);
+  }
+  // Standard normal CDF approximation (Abramowitz & Stegun 26.2.17)
+  function normCdf(z) {
+    const x = Math.abs(z);
+    const t = 1 / (1 + 0.2316419 * x);
+    const d = 0.3989422804014327 * Math.exp(-0.5 * x * x);
+    const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+    return z >= 0 ? 1 - p : p;
+  }
+
+  /* ---- 1. Impor Jurnal OJS Lokal via OAI-PMH ---- */
+  window.mzPnImporOaiOjs = async function () {
+    const base = (prompt("Masukkan URL OAI-PMH jurnal OJS (contoh: https://ejournal.kampus.ac.id/index.php/namajurnal/oai):") || "").trim();
+    if (!base) return;
+    if (!/^https?:\/\//i.test(base)) { toast("URL harus diawali http:// atau https://"); return; }
+    const out = document.getElementById("mzPnOnlineResults");
+    const statsEl = document.getElementById("mzPnOnlineStats");
+    if (out) out.innerHTML = "⏳ Menarik metadata XML dari endpoint OAI-PMH...";
+    try {
+      const sep = base.indexOf("?") === -1 ? "?" : "&";
+      const url = base + sep + "verb=ListRecords&metadataPrefix=oai_dc";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const xmlText = await res.text();
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(xmlText, "application/xml");
+      const recs = Array.from(xml.getElementsByTagName("record"));
+      if (!recs.length) {
+        if (out) out.innerHTML = "Tidak ditemukan entri artikel pada endpoint OAI-PMH tersebut (pastikan oai = On dan CORS terbuka).";
+        return;
+      }
+      const getTags = function (el, local) {
+        const list = Array.from(el.getElementsByTagName("dc:" + local));
+        if (list.length) return list.map(function (x) { return (x.textContent || "").trim(); }).filter(Boolean);
+        return Array.from(el.getElementsByTagNameNS("*", local)).map(function (x) { return (x.textContent || "").trim(); }).filter(Boolean);
+      };
+      const hits = recs.slice(0, 15).map(function (r) {
+        const titles = getTags(r, "title");
+        const creators = getTags(r, "creator");
+        const dates = getTags(r, "date");
+        const descs = getTags(r, "description");
+        const ids = getTags(r, "identifier");
+        const sources = getTags(r, "source");
+        const doiRaw = ids.find(function (x) { return /^10\.|doi\.org/i.test(x); }) || "";
+        const doi = doiRaw.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "").trim().toLowerCase();
+        const urlLink = ids.find(function (x) { return /^https?:\/\//i.test(x); }) || "";
+        const yrMatch = (dates[0] || "").match(/\b(19|20)\d{2}\b/);
+        return {
+          sumberApi: "OAI-PMH OJS",
+          judul: titles[0] || "Tanpa Judul",
+          penulis: creators.join(", ") || "Penulis",
+          jurnal: sources[0] || base.replace(/^https?:\/\//i, "").split("/")[0],
+          tahun: yrMatch ? yrMatch[0] : (dates[0] || "-"),
+          volHal: "",
+          doi: doi,
+          url: urlLink,
+          abstrak: descs[0] || "",
+          sitasi: null
+        };
+      });
+      window.__mzPnOnlineHits = hits;
+      if (statsEl) statsEl.innerHTML = "🏛 <b>OAI-PMH OJS</b>: Berhasil menarik <b>" + hits.length + "</b> artikel dari jurnal lokal.";
+      if (out) {
+        out.innerHTML = hits.map(function (h, i) {
+          return `<div class="mz-pn-online-card" style="padding:11px 12px;margin-bottom:9px;border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.28));background:var(--mz-lux-card,rgba(0,0,0,.18));">
+            <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;border:1px solid var(--mz-lux-accent,#c9a148);color:var(--mz-lux-accent,#e0b85a);">OAI-PMH OJS</span>
+            <div style="font-weight:800;font-size:13.5px;margin-top:4px;">${esc(h.judul)}</div>
+            <div style="font-size:11.5px;opacity:.84;margin:3px 0;">${esc(h.penulis)} · <b>${esc(h.jurnal)}</b> (${esc(h.tahun)})</div>
+            ${h.doi ? `<div style="font-size:10.5px;opacity:.75;margin-bottom:6px;">DOI: ${esc(h.doi)}</div>` : ""}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnSimpanOnlineHit(${i})">＋ Simpan ke Pustaka</button>
+              ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" class="mz-exp-cover-reset-btn" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;">📄 Buka Artikel</a>` : ""}
+            </div>
+          </div>`;
+        }).join("");
+      }
+    } catch (e) {
+      if (out) out.innerHTML = "Gagal menarik OAI-PMH (" + esc(e.message || e) + "). Umumnya karena server jurnal memblokir CORS browser; gunakan <b>Cari Global</b> atau <b>Garuda</b> sebagai alternatif.";
+    }
+  };
+
+  /* ---- 2. Extend Statistik: Normalitas & Mann-Whitney U ---- */
+  const prevSwitch = window.mzPnStatSwitchMode;
+  window.mzPnStatSwitchMode = function () {
+    if (typeof prevSwitch === "function") prevSwitch();
+    const mode = (document.getElementById("mzStatMode") || {}).value || "";
+    const lblA = document.getElementById("mzStatLblA");
+    const lblB = document.getElementById("mzStatLblB");
+    const wrapB = document.getElementById("mzStatWrapB");
+    const wrapMax = document.getElementById("mzStatWrapMax");
+    if (mode === "normalitas") {
+      if (lblA) lblA.textContent = "Data Nilai Sampel (minimal 4 angka, pisah spasi/koma)";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "mannwhitney") {
+      if (lblA) lblA.textContent = "Kelompok 1 (Kontrol)";
+      if (lblB) lblB.textContent = "Kelompok 2 (Eksperimen)";
+      if (wrapB) wrapB.style.display = "flex";
+      if (wrapMax) wrapMax.style.display = "none";
+    }
+  };
+
+  const prevHitung = window.mzPnStatHitung;
+  window.mzPnStatHitung = function () {
+    const mode = (document.getElementById("mzStatMode") || {}).value || "";
+    const out = document.getElementById("mzStatOut");
+    const rawA = (document.getElementById("mzStatA") || {}).value || "";
+    const rawB = (document.getElementById("mzStatB") || {}).value || "";
+
+    if (mode === "normalitas" && out) {
+      const a = parseNums(rawA);
+      if (a.length < 4) { out.innerHTML = "Masukkan minimal 4 angka valid untuk uji normalitas."; return; }
+      const n = a.length, m = mean(a), sd = stdPop(a);
+      if (sd === 0) { out.innerHTML = "Semua nilai identik (SD = 0)."; return; }
+      const skew = a.reduce(function (s, x) { return s + Math.pow((x - m) / sd, 3); }, 0) / n;
+      const kurt = (a.reduce(function (s, x) { return s + Math.pow((x - m) / sd, 4); }, 0) / n) - 3;
+      const jb = (n / 6) * (skew * skew + (kurt * kurt) / 4);
+      // Chi-square df=2 survival function is exactly exp(-x / 2)
+      const pVal = Math.exp(-jb / 2);
+      const ok = pVal >= 0.05;
+      window.__mzStatPlainText = "Uji Normalitas (Jarque-Bera)\nN: " + n + "\nSkewness: " + fmt(skew, 3) + "\nExcess Kurtosis: " + fmt(kurt, 3) + "\nNilai JB: " + fmt(jb, 3) + "\np-value: " + fmt(pVal, 4) + "\nStatus: " + (ok ? "NORMAL (p >= 0,05)" : "TIDAK NORMAL (p < 0,05)");
+      out.innerHTML = `<div style="border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.3));padding:12px;background:var(--mz-lux-card,rgba(0,0,0,.2));font-size:12.5px;">
+        <div style="font-weight:800;color:var(--mz-lux-accent,#e0b85a);margin-bottom:6px;">Uji Normalitas (Skewness, Kurtosis &amp; Jarque-Bera)</div>
+        <div>N = <b>${n}</b> · Skewness = <b>${fmt(skew, 3)}</b> · Excess Kurtosis = <b>${fmt(kurt, 3)}</b></div>
+        <div>Nilai JB = <b>${fmt(jb, 3)}</b> · p-value = <b>${fmt(pVal, 4)}</b></div>
+        <div style="margin-top:6px;"><b>Kesimpulan:</b> ${ok ? "<span style='color:#16a34a;font-weight:700;'>Data Berdistribusi Normal (p ≥ 0,05)</span> — cocok lanjut Uji-t / ANOVA." : "<span style='color:#f59e0b;font-weight:700;'>Data Tidak Normal (p < 0,05)</span> — disarankan pakai Uji Mann-Whitney U."}</div>
+      </div>`;
+      return;
+    }
+
+    if (mode === "mannwhitney" && out) {
+      const a = parseNums(rawA), b = parseNums(rawB);
+      if (a.length < 2 || b.length < 2) { out.innerHTML = "Masing-masing kelompok minimal 2 data."; return; }
+      const n1 = a.length, n2 = b.length;
+      const pooled = a.map(function (v) { return { v: v, g: 1 }; }).concat(b.map(function (v) { return { v: v, g: 2 }; }));
+      pooled.sort(function (x, y) { return x.v - y.v; });
+      // Assign average ranks for ties
+      let i = 0;
+      while (i < pooled.length) {
+        let j = i;
+        while (j + 1 < pooled.length && pooled[j + 1].v === pooled[i].v) j++;
+        const avgRank = (i + j + 2) / 2;
+        for (let k = i; k <= j; k++) pooled[k].r = avgRank;
+        i = j + 1;
+      }
+      const R1 = pooled.filter(function (x) { return x.g === 1; }).reduce(function (s, x) { return s + x.r; }, 0);
+      const U1 = n1 * n2 + (n1 * (n1 + 1)) / 2 - R1;
+      const U2 = n1 * n2 - U1;
+      const U = Math.min(U1, U2);
+      const mu = (n1 * n2) / 2;
+      const sigma = Math.sqrt((n1 * n2 * (n1 + n2 + 1)) / 12);
+      const z = sigma === 0 ? 0 : (U - mu) / sigma;
+      const pVal = Math.max(0, Math.min(1, 2 * (1 - normCdf(Math.abs(z)))));
+      const sig = pVal < 0.05;
+      window.__mzStatPlainText = "Uji Mann-Whitney U\nN1: " + n1 + " | N2: " + n2 + "\nU1: " + fmt(U1, 1) + " | U2: " + fmt(U2, 1) + " | U: " + fmt(U, 1) + "\nz: " + fmt(z, 3) + "\np-value (2-tailed): " + fmt(pVal, 4);
+      out.innerHTML = `<div style="border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.3));padding:12px;background:var(--mz-lux-card,rgba(0,0,0,.2));font-size:12.5px;">
+        <div style="font-weight:800;color:var(--mz-lux-accent,#e0b85a);margin-bottom:6px;">Uji Non-Parametrik Mann-Whitney U</div>
+        <div>N1 = <b>${n1}</b> · N2 = <b>${n2}</b> · Rank Sum R1 = <b>${fmt(R1, 1)}</b></div>
+        <div>U1 = <b>${fmt(U1, 1)}</b> · U2 = <b>${fmt(U2, 1)}</b> · U = <b>${fmt(U, 1)}</b></div>
+        <div>Nilai z = <b>${fmt(z, 3)}</b> · p-value (2-tailed) ≈ <b>${fmt(pVal, 4)}</b></div>
+        <div style="margin-top:6px;"><b>Interpretasi:</b> ${sig ? "Signifikan (p < 0,05): terdapat perbedaan bermakna antara kedua kelompok." : "Tidak signifikan (p ≥ 0,05)."}</div>
+      </div>`;
+      return;
+    }
+
+    if (typeof prevHitung === "function") prevHitung();
+  };
+
+  /* ---- 3. Ekspor HTML Angket Mandiri & Impor Kode MZA1 ---- */
+  window.mzPnAngketEksporHtml = function () {
+    const list = loadJson("mzai_penelitian_angket_v103", []);
+    const sel = document.getElementById("mzAngSel");
+    const idx = sel ? (Number(sel.value) || 0) : 0;
+    const cur = list[idx];
+    if (!cur || !cur.butir.length) { toast("Pilih instrumen dengan minimal 1 butir."); return; }
+    const qHtml = cur.butir.map(function (b, bi) {
+      let radios = "";
+      for (let s = 1; s <= cur.skala; s++) {
+        radios += '<label style="margin-right:12px;display:inline-flex;align-items:center;gap:4px;"><input type="radio" name="q' + bi + '" value="' + s + '"' + (s === cur.skala ? " checked" : "") + '>' + s + '</label>';
+      }
+      return '<div style="padding:12px;margin-bottom:10px;border:1px solid #d6c59a;border-radius:10px;background:#fff;">'
+        + '<div style="margin-bottom:6px;font-weight:600;">' + (bi + 1) + '. ' + esc(b) + '</div><div>' + radios + '</div></div>';
+    }).join("");
+    const html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+      + '<title>' + esc(cur.judul) + '</title>'
+      + '<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:20px auto;padding:0 14px;background:#f7f4ec;color:#1d2621}button{background:#1d4d3e;color:#fff;border:0;padding:10px 18px;border-radius:9px;font-weight:700;cursor:pointer}textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #c9a148;margin-top:8px}</style>'
+      + '</head><body><h2>' + esc(cur.judul) + '</h2><p>Skala penilaian: 1 (Terendah) sampai ' + cur.skala + ' (Tertinggi).</p>'
+      + '<div style="margin-bottom:12px;"><label>Nama / Kode Responden:<br><input id="nm" style="width:100%;padding:8px;border-radius:8px;border:1px solid #ccc;box-sizing:border-box" placeholder="mis. Validator 1"></label></div>'
+      + qHtml
+      + '<button type="button" onclick="buatKode()">Buat Kode Respons</button>'
+      + '<div id="out" style="display:none;margin-top:14px;"><b>Kirim kode berikut ke peneliti (WhatsApp / Salin ke Santri AI → Impor Kode):</b><textarea id="kode" rows="3" readonly></textarea></div>'
+      + '<script>function buatKode(){var n=(document.getElementById("nm").value||"Responden").trim();var s=[];for(var i=0;i<' + cur.butir.length + ';i++){var c=document.querySelector("input[name=q"+i+"]:checked");s.push(c?Number(c.value):' + cur.skala + ');}var raw=JSON.stringify({nama:n,skor:s});var b="MZA1:"+btoa(unescape(encodeURIComponent(raw)));document.getElementById("kode").value=b;document.getElementById("out").style.display="block";}<\/script></body></html>';
+    const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "angket-mandiri-" + cur.judul.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32) + ".html";
+    a.click();
+    toast("File HTML angket siap dikirim ke responden!");
+  };
+
+  window.mzPnAngketImporKode = function () {
+    const raw = (prompt("Tempel kode respons responden (diawali MZA1:...):") || "").trim();
+    if (!raw) return;
+    if (!raw.startsWith("MZA1:")) { toast("Kode harus diawali MZA1:"); return; }
+    try {
+      const jsonStr = decodeURIComponent(escape(atob(raw.slice(5).trim())));
+      const data = JSON.parse(jsonStr);
+      if (!data || !Array.isArray(data.skor)) throw new Error("Format tidak valid");
+      const list = loadJson("mzai_penelitian_angket_v103", []);
+      const sel = document.getElementById("mzAngSel");
+      const idx = sel ? (Number(sel.value) || 0) : 0;
+      const cur = list[idx];
+      if (!cur) return;
+      cur.respons.push({
+        nama: String(data.nama || ("Responden " + (cur.respons.length + 1))).trim(),
+        skor: data.skor.map(Number),
+        waktu: new Date().toISOString()
+      });
+      saveJson("mzai_penelitian_angket_v103", list);
+      if (typeof window.mzPnAngketPilih === "function") window.mzPnAngketPilih(idx);
+      toast("Respons dari '" + (data.nama || "Responden") + "' berhasil diimpor!");
+    } catch (e) {
+      toast("Gagal membaca kode MZA1: " + (e.message || e));
+    }
   };
 })();
