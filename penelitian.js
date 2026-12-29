@@ -2078,35 +2078,94 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const raw = (document.getElementById("mzPnNewDoi")?.value || "").trim();
     const st = document.getElementById("mzPnDoiStatus");
     if (!raw) { if (st) st.textContent = "Tempel nomor DOI terlebih dahulu."; return; }
-    const doi = raw.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").trim();
-    if (st) st.textContent = "⏳ Mengambil metadata dari CrossRef...";
+    // Bersihkan format DOI (hapus URL doi.org, awalan "doi:", spasi, titik/koma di akhir)
+    const doiMatch = raw.match(/10\.\d{4,9}\/[^\s"'<>]+/i);
+    const doi = (doiMatch ? doiMatch[0] : raw.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, ""))
+      .replace(/[.,;)\]]+$/, "")
+      .trim();
+    if (!/^10\.\d{4,9}\//.test(doi)) {
+      if (st) st.textContent = "Format DOI tidak valid. Contoh benar: 10.15642/ahkam.2024.14.1.1-20";
+      return;
+    }
+
+    const fillForm = function (data, sourceName) {
+      if (data.title) document.getElementById("mzPnNewJudul").value = stripTags(data.title);
+      if (data.authors) document.getElementById("mzPnNewPenulis").value = data.authors;
+      if (data.journal) document.getElementById("mzPnNewJurnal").value = data.journal;
+      if (data.year) document.getElementById("mzPnNewTahun").value = String(data.year);
+      if (data.vol) document.getElementById("mzPnNewVol").value = data.vol;
+      if (data.abs) document.getElementById("mzPnNewAbs").value = data.abs;
+      if (st) st.textContent = "✓ Metadata berhasil diisi otomatis dari " + sourceName + "!";
+    };
+
+    if (st) st.textContent = "⏳ Mengambil metadata DOI (" + doi + ")...";
+    // 1. CrossRef
     try {
       const res = await fetch("https://api.crossref.org/works/" + encodeURIComponent(doi));
-      if (!res.ok) throw new Error("DOI tidak ditemukan (HTTP " + res.status + ")");
-      const json = await res.json();
-      const m = json && json.message ? json.message : {};
-      const title = Array.isArray(m.title) ? m.title[0] : (m.title || "");
-      const authors = Array.isArray(m.author) ? m.author.map(function (a) {
-        return [a.given, a.family].filter(Boolean).join(" ");
-      }).join(", ") : "";
-      const journal = Array.isArray(m["container-title"]) ? m["container-title"][0] : "";
-      const year = (m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0]) || "";
-      const volParts = [];
-      if (m.volume) volParts.push("Vol. " + m.volume);
-      if (m.issue) volParts.push("No. " + m.issue);
-      if (m.page) volParts.push("hlm. " + m.page);
-      const abs = m.abstract ? stripTags(m.abstract) : "";
+      if (res.ok) {
+        const json = await res.json();
+        const m = json && json.message ? json.message : {};
+        const volParts = [];
+        if (m.volume) volParts.push("Vol. " + m.volume);
+        if (m.issue) volParts.push("No. " + m.issue);
+        if (m.page) volParts.push("hlm. " + m.page);
+        fillForm({
+          title: Array.isArray(m.title) ? m.title[0] : (m.title || ""),
+          authors: Array.isArray(m.author) ? m.author.map(function (a) { return [a.given, a.family].filter(Boolean).join(" "); }).join(", ") : "",
+          journal: Array.isArray(m["container-title"]) ? m["container-title"][0] : "",
+          year: (m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0]) || "",
+          vol: volParts.join(", "),
+          abs: m.abstract ? stripTags(m.abstract) : ""
+        }, "CrossRef");
+        return;
+      }
+    } catch (e) {}
 
-      if (title) document.getElementById("mzPnNewJudul").value = stripTags(title);
-      if (authors) document.getElementById("mzPnNewPenulis").value = authors;
-      if (journal) document.getElementById("mzPnNewJurnal").value = journal;
-      if (year) document.getElementById("mzPnNewTahun").value = String(year);
-      if (volParts.length) document.getElementById("mzPnNewVol").value = volParts.join(", ");
-      if (abs) document.getElementById("mzPnNewAbs").value = abs;
-      if (st) st.textContent = "✓ Metadata berhasil diisi otomatis dari DOI!";
-    } catch (e) {
-      if (st) st.textContent = "Gagal mengambil DOI: " + (e.message || e);
-    }
+    // 2. Fallback OpenAlex (mencakup banyak jurnal Indonesia & DataCite)
+    try {
+      const resOA = await fetch("https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(doi));
+      if (resOA.ok) {
+        const w = await resOA.json();
+        const authors = Array.isArray(w.authorships)
+          ? w.authorships.map(function (a) { return a && a.author && a.author.display_name; }).filter(Boolean).join(", ")
+          : "";
+        const bib = w.biblio || {};
+        const volParts = [];
+        if (bib.volume) volParts.push("Vol. " + bib.volume);
+        if (bib.issue) volParts.push("No. " + bib.issue);
+        if (bib.first_page) volParts.push("hlm. " + bib.first_page + (bib.last_page ? "-" + bib.last_page : ""));
+        fillForm({
+          title: w.title || w.display_name || "",
+          authors: authors,
+          journal: (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || "",
+          year: w.publication_year || "",
+          vol: volParts.join(", "),
+          abs: ""
+        }, "OpenAlex");
+        return;
+      }
+    } catch (e) {}
+
+    // 3. Fallback DataCite (Zenodo, repositori kampus, dll.)
+    try {
+      const resDC = await fetch("https://api.datacite.org/dois/" + encodeURIComponent(doi));
+      if (resDC.ok) {
+        const dc = await resDC.json();
+        const attr = (dc && dc.data && dc.data.attributes) || {};
+        const desc = Array.isArray(attr.descriptions) && attr.descriptions[0] ? attr.descriptions[0].description : "";
+        fillForm({
+          title: Array.isArray(attr.titles) && attr.titles[0] ? attr.titles[0].title : "",
+          authors: Array.isArray(attr.creators) ? attr.creators.map(function (c) { return c.name; }).filter(Boolean).join(", ") : "",
+          journal: attr.publisher || "",
+          year: attr.publicationYear || "",
+          vol: "",
+          abs: desc ? stripTags(desc) : ""
+        }, "DataCite");
+        return;
+      }
+    } catch (e) {}
+
+    if (st) st.textContent = "DOI tidak ditemukan di CrossRef, OpenAlex, maupun DataCite. Cek kembali nomor DOI atau isi metadata manual.";
   };
 
   /* ---- 4. AI ARTIKEL DI RUANG BACA ---- */
