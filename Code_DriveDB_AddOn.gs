@@ -10,7 +10,7 @@
  *   Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone
  */
 
-const MZ_DB_ROOT_FOLDER_NAME = "Maktabah_Zuhry_DB";
+const MZ_DB_ROOT_FOLDER_NAME = "Santri AI_Maktabah Zuhry";
 const MZ_DB_ROOT_FOLDER_PROP = "MZ_DB_ROOT_FOLDER_ID";
 
 // Daftar aksi POST yang diizinkan dari GitHub Pages / PWA melalui api-bridge.js
@@ -120,6 +120,9 @@ function mzGetOrCreateRootFolder_() {
     }
   }
   var iter = DriveApp.getFoldersByName(MZ_DB_ROOT_FOLDER_NAME);
+  if (!iter.hasNext()) {
+    iter = DriveApp.getFoldersByName("Maktabah_Zuhry_DB");
+  }
   var folder = iter.hasNext() ? iter.next() : DriveApp.createFolder(MZ_DB_ROOT_FOLDER_NAME);
   props.setProperty(MZ_DB_ROOT_FOLDER_PROP, folder.getId());
   return folder;
@@ -128,9 +131,19 @@ function mzGetOrCreateRootFolder_() {
 /**
  * Mendapatkan atau membuat subfolder berdasarkan kategori (mis. Kitab_OCR, Arsip_Musyawarah, Penelitian_Kajian)
  */
+function mzNormalizeSubFolder_(kategori) {
+  var k = String(kategori || "").trim().toLowerCase();
+  if (k.indexOf("bahtsul") !== -1 || k.indexOf("musyawarah") !== -1) return "Bahtsul Masail";
+  if (k.indexOf("ibarat") !== -1 || k.indexOf("ibarah") !== -1 || k.indexOf("ocr") !== -1) return "Pencarian Ibarat";
+  if (k.indexOf("penelitian") !== -1 || k.indexOf("artikel") !== -1 || k.indexOf("jurnal") !== -1 || k.indexOf("kajian") !== -1) return "Penelitian";
+  if (k.indexOf("maktabah") !== -1 || k.indexOf("kitab") !== -1 || k.indexOf("database_json") !== -1) return "Maktabah";
+  if (k.indexOf("arsip") !== -1 || k.indexOf("kamus") !== -1 || k.indexOf("catatan") !== -1) return "Arsip";
+  return "Arsip";
+}
+
 function mzGetOrCreateSubFolder_(kategori) {
   var root = mzGetOrCreateRootFolder_();
-  var namaSub = String(kategori || "Umum").trim().replace(/[^\w\- ]+/g, "_").replace(/\s+/g, "_") || "Umum";
+  var namaSub = mzNormalizeSubFolder_(kategori);
   var iter = root.getFoldersByName(namaSub);
   return iter.hasNext() ? iter.next() : root.createFolder(namaSub);
 }
