@@ -1733,6 +1733,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               <span class="mz-exp-cmd-ico" aria-hidden="true">📷</span>
               <span>OCR</span>
             </button>
+            <button type="button" class="mz-exp-cmd" id="mzPnCmdConv" onclick="mzBukaPanelKonverter && mzBukaPanelKonverter('penelitian')" title="Konverter Dokumen (DOCX/PDF/TXT/MD/CSV ↔ JSON Database)">
+              <span class="mz-exp-cmd-ico" aria-hidden="true">🔄</span>
+              <span>Konverter</span>
+            </button>
             <span class="mz-exp-cmd-sep" aria-hidden="true"></span>
             <button type="button" class="mz-exp-cmd" id="mzPnCmdSalin" onclick="mzPnSalinSitasi('apa')" title="Salin Sitasi APA">
               <span class="mz-exp-cmd-ico" aria-hidden="true">📋</span>

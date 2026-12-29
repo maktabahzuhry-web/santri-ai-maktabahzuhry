@@ -1,4 +1,4 @@
-const CACHE_NAME = "santri-ai-v111";
+const CACHE_NAME = "santri-ai-v112";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./themes-engine.js",
   "./ai-hub.js",
   "./editor-tools.js",
+  "./doc-converter.js",
   "./app-config.js",
   "./api-bridge.js",
   "./maktabah.js",
