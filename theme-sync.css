@@ -8195,3 +8195,110 @@ body[data-submode="dark"] .mz-bm-tr-col.is-kontra .mz-bm-tr-head { color: #f8717
   background: color-mix(in srgb, var(--pk-accent) 9%, transparent);
   border-radius: 6px;
 }
+
+/* =========================================================
+   56. BAHTSUL MASAIL v82 — PITA SESI LURUS 3 KOLOM & ALUR PANAH
+========================================================= */
+.mz-bm-results-banded {
+  border: 1.5px solid var(--pk-border-strong);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--pk-surface-2);
+}
+.mz-bm-band-master-head {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: color-mix(in srgb, var(--pk-accent) 12%, var(--pk-surface-1));
+  border-bottom: 2px solid color-mix(in srgb, var(--pk-accent) 55%, transparent);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+.mz-bm-band-master-head > div {
+  padding: 10px 8px;
+}
+.mz-bm-band-master-head > div + div {
+  border-left: 2px solid color-mix(in srgb, var(--pk-accent) 45%, transparent);
+}
+.mz-bm-band-master-head .is-pro { color: #16a34a; }
+body[data-submode="dark"] .mz-bm-band-master-head .is-pro { color: #4ade80; }
+.mz-bm-band-master-head .is-kontra { color: #dc2626; }
+body[data-submode="dark"] .mz-bm-band-master-head .is-kontra { color: #f87171; }
+.mz-bm-band-master-head .is-center { color: var(--pk-accent); }
+
+.mz-bm-session-band {
+  border-bottom: 2px solid color-mix(in srgb, var(--pk-border-strong) 75%, transparent);
+}
+.mz-bm-session-band:last-child {
+  border-bottom: 0;
+}
+.mz-bm-band-head {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--pk-accent);
+  padding: 7px 10px;
+  background: color-mix(in srgb, var(--pk-accent) 14%, var(--pk-surface-1));
+  border-bottom: 1.5px solid color-mix(in srgb, var(--pk-accent) 45%, transparent);
+}
+.mz-bm-band-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.mz-bm-band-col {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 44px;
+}
+.mz-bm-band-col + .mz-bm-band-col {
+  border-left: 2px solid color-mix(in srgb, var(--pk-accent) 40%, transparent);
+}
+.mz-bm-band-col.is-pro { background: color-mix(in srgb, #16a34a 4%, transparent); }
+.mz-bm-band-col.is-kontra { background: color-mix(in srgb, #dc2626 4%, transparent); }
+
+@media (max-width: 760px) {
+  .mz-bm-band-master-head { display: none; }
+  .mz-bm-band-grid { grid-template-columns: 1fr; }
+  .mz-bm-band-col + .mz-bm-band-col {
+    border-left: 0;
+    border-top: 1px dashed color-mix(in srgb, var(--pk-accent) 35%, transparent);
+  }
+  .mz-bm-band-col:empty { display: none; }
+  .mz-bm-band-col::before {
+    content: attr(data-col-label);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+  }
+  .mz-bm-band-col.is-pro::before { color: #16a34a; }
+  body[data-submode="dark"] .mz-bm-band-col.is-pro::before { color: #4ade80; }
+  .mz-bm-band-col.is-kontra::before { color: #dc2626; }
+  body[data-submode="dark"] .mz-bm-band-col.is-kontra::before { color: #f87171; }
+  .mz-bm-band-col.is-center::before { color: var(--pk-accent); }
+}
+
+.mz-bm-reply-flow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pk-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--pk-accent) 12%, var(--pk-surface-1));
+  color: var(--pk-text);
+}
+.mz-bm-reply-flow.to-right { border-color: rgba(22, 163, 74, 0.5); background: rgba(22, 163, 74, 0.12); }
+.mz-bm-reply-flow.to-left { border-color: rgba(220, 38, 38, 0.5); background: rgba(220, 38, 38, 0.12); }
+.mz-bm-flow-arrow { font-size: 13px; font-weight: 900; color: var(--pk-accent); line-height: 1; }
+.mz-bm-flow-verb { opacity: 0.85; }
+.mz-bm-flow-st { opacity: 0.72; font-size: 9px; }
