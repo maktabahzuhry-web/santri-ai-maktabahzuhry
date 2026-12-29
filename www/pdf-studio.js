@@ -1,16 +1,7 @@
 /* ============================================================================
    SANTRI AI — MAKTABAH ZUHRY
-   pdf-studio.js — Pembaca & Studio PDF Mandiri (terinspirasi PDFCraft)
-   Fitur (ringan, 100% di browser tanpa file WASM besar):
-   - Tampilan PDF asli 100% presisi (logo, kop, font, tabel) via PDF.js
-   - Blok/seleksi teks langsung di atas halaman PDF (textLayer)
-   - Bar aksi cepat saat teks diblok: Kutip Otomatis, Sorot, Kirim ke Draf, Tanya AI
-   - Daftar Kutipan & Sorotan tersimpan (klik langsung lompat ke halaman)
-   - Cari kata di seluruh halaman PDF
-   - Tanya AI langsung membaca isi PDF (RAG lokal + kutipan nomor halaman)
-   - Baca halaman scan via OCR / Vision AI (bacaHalamanKitabAI di Worker)
-   - Alat Kelola PDF (ala PDFCraft via pdf-lib): Gabung, Pisah/Ambil Halaman, Putar
-   - Mode Gelap/Terang nyaman dibaca, Zoom, Thumbnail kartu halaman
+   pdf-studio.js — Pembaca PDF Akademik 3 Kolom (Split Kiri: Fitur PDF | Tengah: PDF Asli | Split Kanan: Asisten AI)
+   Khusus Artikel Jurnal / Menu Penelitian (tidak menyentuh Maktabah).
 ============================================================================ */
 (function () {
   var QUOTES_KEY = "mz_pdf_studio_quotes_v1";
@@ -23,14 +14,17 @@
     pdfDoc: null,
     pdfBytes: null,
     fileName: "",
+    artMeta: null,
     numPages: 0,
     pageNum: 1,
-    scale: 1.15,
+    scale: 1.12,
     rotation: 0,
     darkPage: false,
     pageTexts: {},
     renderTask: null,
-    activeSideTab: "ai", // ai | quotes | search | pages | tools
+    leftPanel: "utama", // utama | quotes | search | pages | tools
+    rightOpen: true,
+    rightMode: "ai", // ai | hub
     quotes: loadQuotes()
   };
 
@@ -101,35 +95,42 @@
     var style = document.createElement("style");
     style.id = "mzPdfStudioCss";
     style.textContent = [
-      "#mzPdfStudioOverlay{position:fixed;inset:0;z-index:99990;background:#0e1714;color:#f5efe0;display:flex;flex-direction:column;font-family:'Plus Jakarta Sans',system-ui,sans-serif;}",
-      ".mzps-top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#13211c;border-bottom:1px solid rgba(228,199,134,0.28);flex-wrap:wrap;}",
-      ".mzps-title{font-weight:800;font-size:13.5px;color:#e4c786;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;}",
-      ".mzps-btn{background:rgba(228,199,134,0.12);color:#f5efe0;border:1px solid rgba(228,199,134,0.34);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}",
-      ".mzps-btn:hover{background:rgba(228,199,134,0.24);}",
-      ".mzps-btn-gold{background:#a98142;color:#fff;border-color:#e4c786;}",
-      ".mzps-btn-gold:hover{background:#c2954e;}",
-      ".mzps-body{flex:1;display:flex;min-height:0;overflow:hidden;}",
-      ".mzps-stage{flex:1;overflow:auto;background:#1a2220;padding:16px;display:flex;flex-direction:column;align-items:center;position:relative;}",
-      ".mzps-page-wrap{position:relative;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,0.45);border-radius:4px;overflow:hidden;}",
+      "#mzPdfStudioOverlay{position:fixed;inset:0;z-index:99990;background:#f2e7d0;color:#2c1810;display:grid;grid-template-columns:250px 1fr 315px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;}",
+      "#mzPdfStudioOverlay.hide-right{grid-template-columns:250px 1fr;}",
+      ".mzps-left{background:#efe2c6;border-right:1.5px solid #cdb78f;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;}",
+      ".mzps-brand{background:#faf4e6;border:1.5px solid #8a5634;border-radius:12px;padding:7px 10px;text-align:center;font-weight:800;font-size:12px;color:#5c240c;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+      ".mzps-sec-label{font-size:10px;font-weight:800;letter-spacing:.08em;color:#7c5b3e;text-transform:uppercase;margin:6px 2px 2px;}",
+      ".mzps-grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}",
+      ".mzps-pill{background:#faf4e6;color:#4e220d;border:1.5px solid #7d4a29;border-radius:999px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;box-shadow:0 1px 2px rgba(44,24,16,.08);transition:background .15s;}",
+      ".mzps-pill:hover{background:#f0e2c4;}",
+      ".mzps-pill.is-primary{background:linear-gradient(135deg,#7a3415,#4b1d09);color:#fff8ea;border-color:#4b1d09;}",
+      ".mzps-pill.is-primary:hover{background:linear-gradient(135deg,#8f3e19,#5c240c);}",
+      ".mzps-page-badge{background:#faf4e6;border:1.5px solid #c9b288;border-radius:999px;padding:5px 10px;text-align:center;font-size:11.5px;font-weight:800;color:#5c240c;display:flex;align-items:center;justify-content:center;gap:5px;}",
+      ".mzps-page-badge input{width:42px;text-align:center;border:1px solid #cdb78f;border-radius:6px;background:#fffdf7;color:#2c1810;font-weight:800;font-size:11.5px;padding:1px 2px;}",
+      ".mzps-center{background:#f5ecd8;overflow:auto;padding:14px 18px 60px;display:flex;flex-direction:column;align-items:center;position:relative;}",
+      ".mzps-acad-frame{width:100%;max-width:880px;background:#fffdf8;border:1.5px solid #cbb38a;border-radius:10px;box-shadow:0 8px 28px rgba(74,42,18,.12);padding:12px 14px 16px;display:flex;flex-direction:column;align-items:center;}",
+      ".mzps-acad-head{width:100%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2d3b5;padding-bottom:7px;margin-bottom:12px;font-size:11px;font-weight:700;color:#6c4c2f;letter-spacing:.04em;}",
+      ".mzps-page-wrap{position:relative;background:#fff;border:1px solid #e6dcc6;border-radius:3px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.08);}",
       ".mzps-page-wrap.is-dark canvas{filter:invert(0.92) hue-rotate(180deg);}",
-      ".mzps-text-layer{position:absolute;inset:0;overflow:hidden;line-height:1;opacity:0.28;user-select:text;-webkit-user-select:text;cursor:text;}",
+      ".mzps-text-layer{position:absolute;inset:0;overflow:hidden;line-height:1;opacity:0.32;user-select:text;-webkit-user-select:text;cursor:text;}",
       ".mzps-text-layer span{color:transparent;position:absolute;white-space:pre;transform-origin:0% 0%;}",
-      ".mzps-text-layer ::selection{background:rgba(245,158,11,0.58);color:transparent;}",
-      ".mzps-side{width:320px;max-width:92vw;background:#13211c;border-left:1px solid rgba(228,199,134,0.25);display:flex;flex-direction:column;min-height:0;}",
-      ".mzps-tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid rgba(228,199,134,0.22);}",
-      ".mzps-tab{background:transparent;border:none;color:#cbd5d1;padding:8px 2px;font-size:11px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent;}",
-      ".mzps-tab.is-active{color:#e4c786;border-bottom-color:#e4c786;background:rgba(228,199,134,0.08);}",
-      ".mzps-side-content{flex:1;overflow:auto;padding:10px;font-size:12.5px;line-height:1.55;}",
-      ".mzps-card{background:rgba(255,255,255,0.06);border:1px solid rgba(228,199,134,0.2);border-radius:8px;padding:9px;margin-bottom:8px;}",
-      ".mzps-input,.mzps-textarea{width:100%;box-sizing:border-box;background:#0c1512;color:#f5efe0;border:1px solid rgba(228,199,134,0.3);border-radius:7px;padding:7px 9px;font-size:12px;font-family:inherit;}",
-      ".mzps-sel-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:100000;background:#13211c;border:1px solid #e4c786;border-radius:999px;padding:6px 10px;display:none;align-items:center;gap:6px;box-shadow:0 8px 26px rgba(0,0,0,0.5);flex-wrap:wrap;max-width:94vw;}",
-      "#mzPdfToast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:100010;background:#0a3429;color:#f8e7b8;border:1px solid #e4c786;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;}",
-      ".mzps-empty{max-width:440px;margin:60px auto;text-align:center;padding:24px;border:1.5px dashed rgba(228,199,134,0.4);border-radius:14px;background:rgba(19,33,28,0.65);}",
-      ".mzps-thumbs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}",
-      ".mzps-thumb{border:1px solid rgba(228,199,134,0.22);border-radius:6px;padding:4px;cursor:pointer;text-align:center;background:#0d1714;}",
-      ".mzps-thumb.is-active{border-color:#e4c786;background:rgba(228,199,134,0.14);}",
+      ".mzps-text-layer ::selection{background:rgba(217,119,6,0.45);color:transparent;}",
+      ".mzps-right{background:#efe2c6;border-left:1.5px solid #cdb78f;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;}",
+      "#mzPdfStudioOverlay.hide-right .mzps-right{display:none;}",
+      ".mzps-r-head{display:flex;align-items:center;justify-content:space-between;gap:6px;}",
+      ".mzps-r-title{font-weight:800;font-size:12.5px;color:#5c240c;letter-spacing:.05em;}",
+      ".mzps-r-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;}",
+      ".mzps-r-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0;}",
+      ".mzps-card{background:#faf4e6;border:1px solid #d4bf99;border-radius:10px;padding:9px;font-size:12px;line-height:1.55;color:#2c1810;}",
+      ".mzps-input,.mzps-textarea{width:100%;box-sizing:border-box;background:#fffdf7;color:#2c1810;border:1px solid #c9b288;border-radius:8px;padding:7px 9px;font-size:12px;font-family:inherit;}",
+      ".mzps-sel-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:100000;background:#4b1d09;border:1.5px solid #e4c786;border-radius:999px;padding:6px 10px;display:none;align-items:center;gap:6px;box-shadow:0 8px 26px rgba(0,0,0,0.35);flex-wrap:wrap;max-width:94vw;}",
+      "#mzPdfToast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100010;background:#4b1d09;color:#fff8ea;border:1.5px solid #e4c786;padding:7px 16px;border-radius:999px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;}",
+      ".mzps-thumbs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}",
+      ".mzps-thumb{border:1.5px solid #d4bf99;border-radius:7px;padding:3px;cursor:pointer;text-align:center;background:#faf4e6;}",
+      ".mzps-thumb.is-active{border-color:#7a3415;background:#f3e3c2;}",
       ".mzps-thumb canvas{width:100%;height:auto;display:block;border-radius:3px;}",
-      "@media(max-width:860px){.mzps-body{flex-direction:column;}.mzps-side{width:100%;max-width:100%;height:42vh;border-left:none;border-top:1px solid rgba(228,199,134,0.25);}}"
+      ".mzps-empty{max-width:440px;margin:40px auto;text-align:center;padding:24px;border:1.5px dashed #b99968;border-radius:12px;background:#faf4e6;color:#3d2314;}",
+      "@media(max-width:960px){#mzPdfStudioOverlay,#mzPdfStudioOverlay.hide-right{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;overflow-y:auto;}.mzps-left{border-right:none;border-bottom:1.5px solid #cdb78f;}.mzps-right{border-left:none;border-top:1.5px solid #cdb78f;max-height:48vh;}}"
     ].join("");
     document.head.appendChild(style);
   }
@@ -140,48 +141,91 @@
     var el = document.createElement("div");
     el.id = "mzPdfStudioOverlay";
     el.innerHTML =
-      '<div class="mzps-top">' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.tutup()">← Kembali</button>' +
-        '<div class="mzps-title" id="mzpsDocTitle">📕 PDF Studio — Santri AI</div>' +
-        '<label class="mzps-btn mzps-btn-gold" style="cursor:pointer;">📂 Buka PDF<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="MZPdfStudio.muatFile(this.files[0]);this.value=\'\';"></label>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.prevPage()">◀</button>' +
-        '<span style="font-size:12px;font-weight:700;white-space:nowrap;"><input id="mzpsPageInput" type="number" min="1" value="1" style="width:46px;text-align:center;background:#0c1512;color:#f8e7b8;border:1px solid rgba(228,199,134,0.35);border-radius:5px;padding:3px;" onchange="MZPdfStudio.gotoPage(this.value)"> / <span id="mzpsTotalPages">0</span></span>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.nextPage()">▶</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.zoom(-0.2)" title="Perkecil">−</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.zoom(0.2)" title="Perbesar">+</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.rotate()" title="Putar 90°">↻</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.toggleDark()" title="Mode Baca Gelap/Terang">🌙</button>' +
-      '</div>' +
-      '<div class="mzps-body">' +
-        '<div class="mzps-stage" id="mzpsStage">' +
-          '<div class="mzps-empty">' +
-            '<div style="font-size:38px;margin-bottom:8px;">📕</div>' +
-            '<div style="font-size:16px;font-weight:800;color:#e4c786;margin-bottom:6px;">PDF Studio Mandiri</div>' +
-            '<div style="font-size:12.5px;color:#d6d0c0;line-height:1.6;margin-bottom:14px;">Buka PDF asli lengkap dengan logo, kop, dan tata letaknya. Anda bisa <strong>memblok teks</strong> untuk dikutip otomatis, meminta <strong>AI membaca &amp; mengutip halaman PDF</strong>, atau <strong>gabung/pisah/putar halaman</strong> ala PDFCraft.</div>' +
-            '<label class="mzps-btn mzps-btn-gold" style="padding:9px 18px;font-size:13px;cursor:pointer;">📂 Pilih File PDF<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="MZPdfStudio.muatFile(this.files[0]);this.value=\'\';"></label>' +
+      // SPLIT KIRI — Seluruh fitur PDF
+      '<aside class="mzps-left">' +
+        '<div class="mzps-brand" id="mzpsDocTitle">JURNAL AKADEMIK</div>' +
+        '<div class="mzps-grid2">' +
+          '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.tutup()">← Kembali</button>' +
+          '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.toggleRight()">✦ Asisten AI</button>' +
+        '</div>' +
+        '<div class="mzps-sec-label">Halaman</div>' +
+        '<div class="mzps-page-badge">HAL. <input id="mzpsPageInput" type="number" min="1" value="1" onchange="MZPdfStudio.gotoPage(this.value)"> / <span id="mzpsTotalPages">0</span></div>' +
+        '<div class="mzps-grid2">' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.prevPage()">← Sblm</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.nextPage()">→ Brkt</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.zoom(-0.18)">− Zoom</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.zoom(0.18)">+ Zoom</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.rotate()">↻ Putar</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.toggleDark()">🌙 Kertas</button>' +
+        '</div>' +
+        '<div class="mzps-sec-label">Sumber PDF</div>' +
+        '<div class="mzps-grid2">' +
+          '<label class="mzps-pill is-primary" style="cursor:pointer;">📂 File PDF<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="MZPdfStudio.muatFile(this.files[0]);this.value=\'\';"></label>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.bukaPromptUrl()">🔗 Link PDF</button>' +
+        '</div>' +
+        '<div class="mzps-sec-label">Kutip &amp; Catatan</div>' +
+        '<div class="mzps-grid2">' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.aksiSeleksi(\'kutip\')">❝ Kutip</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.aksiSeleksi(\'draf\')">📝 + Draf</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.setLeftPanel(\'quotes\')">📚 Daftar (' + st.quotes.length + ')</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.ocrHalamanAktif()">📷 OCR Hal</button>' +
+        '</div>' +
+        '<div class="mzps-sec-label">Alat PDF</div>' +
+        '<div class="mzps-grid2">' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.setLeftPanel(\'search\')">🔍 Cari</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.setLeftPanel(\'pages\')">🗂 Halaman</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.setLeftPanel(\'tools\')">✂ Pisah</button>' +
+          '<label class="mzps-pill" style="cursor:pointer;">📚 Gabung<input type="file" multiple accept=".pdf,application/pdf" style="display:none" onchange="MZPdfStudio.mergePdfsTool(this.files);this.value=\'\';"></label>' +
+        '</div>' +
+        '<div id="mzpsLeftExtra"></div>' +
+      '</aside>' +
+
+      // TENGAH — Bingkai Akademik PDF Asli
+      '<main class="mzps-center" id="mzpsStageWrap">' +
+        '<div class="mzps-acad-frame">' +
+          '<div class="mzps-acad-head">' +
+            '<span id="mzpsFrameJournal">PUSTAKA ARTIKEL &amp; PENELITIAN</span>' +
+            '<span id="mzpsFrameMeta">HAL. 1</span>' +
+          '</div>' +
+          '<div id="mzpsStage" style="width:100%;display:flex;justify-content:center;">' +
+            '<div class="mzps-empty">' +
+              '<div style="font-size:34px;margin-bottom:6px;">📕</div>' +
+              '<div style="font-size:15px;font-weight:800;color:#5c240c;margin-bottom:6px;">Ruang Baca PDF Akademik</div>' +
+              '<div style="font-size:12px;line-height:1.6;margin-bottom:12px;">Buka file PDF dari perangkat atau tempel link PDF jurnal. Teks bisa langsung <strong>diblok &amp; dikutip</strong>, dan <strong>Asisten AI</strong> di kolom kanan siap membaca serta mengutip beserta nomor halaman.</div>' +
+              '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
+                '<label class="mzps-pill is-primary" style="padding:8px 14px;cursor:pointer;">📂 Pilih File PDF<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="MZPdfStudio.muatFile(this.files[0]);this.value=\'\';"></label>' +
+                '<button type="button" class="mzps-pill" style="padding:8px 14px;" onclick="MZPdfStudio.bukaPromptUrl()">🔗 Buka Link PDF</button>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="mzps-side">' +
-          '<div class="mzps-tabs">' +
-            '<button type="button" class="mzps-tab is-active" data-tab="ai" onclick="MZPdfStudio.setTab(\'ai\')">✨ AI</button>' +
-            '<button type="button" class="mzps-tab" data-tab="quotes" onclick="MZPdfStudio.setTab(\'quotes\')">❝ Kutip</button>' +
-            '<button type="button" class="mzps-tab" data-tab="search" onclick="MZPdfStudio.setTab(\'search\')">🔍 Cari</button>' +
-            '<button type="button" class="mzps-tab" data-tab="pages" onclick="MZPdfStudio.setTab(\'pages\')">🗂 Hal</button>' +
-            '<button type="button" class="mzps-tab" data-tab="tools" onclick="MZPdfStudio.setTab(\'tools\')">🛠 Alat</button>' +
-          '</div>' +
-          '<div class="mzps-side-content" id="mzpsSideContent"></div>' +
+      '</main>' +
+
+      // SPLIT KANAN — Asisten AI
+      '<aside class="mzps-right">' +
+        '<div class="mzps-r-head">' +
+          '<div class="mzps-r-title">ASISTEN AI</div>' +
+          '<button type="button" class="mzps-pill" style="padding:3px 9px;" onclick="MZPdfStudio.toggleRight()">✕</button>' +
         '</div>' +
-      '</div>' +
+        '<div class="mzps-r-tabs">' +
+          '<button type="button" class="mzps-pill is-primary" id="mzpsRTabAi" onclick="MZPdfStudio.setRightMode(\'ai\')">✨ AI PDF</button>' +
+          '<button type="button" class="mzps-pill" id="mzpsRTabHub" onclick="MZPdfStudio.setRightMode(\'hub\')">✦ AI Hub</button>' +
+        '</div>' +
+        '<div class="mzps-r-body" id="mzpsRightBody"></div>' +
+      '</aside>' +
+
       '<div class="mzps-sel-bar" id="mzpsSelBar">' +
-        '<button type="button" class="mzps-btn mzps-btn-gold" onclick="MZPdfStudio.aksiSeleksi(\'kutip\')">❝ Simpan Kutipan</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.aksiSeleksi(\'draf\')">📝 Kirim ke Draf</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.aksiSeleksi(\'tanya\')">✨ Tanya AI</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.aksiSeleksi(\'salin\')">📋 Salin</button>' +
+        '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.aksiSeleksi(\'kutip\')">❝ Kutip</button>' +
+        '<button type="button" class="mzps-pill" onclick="MZPdfStudio.aksiSeleksi(\'draf\')">📝 + Draf</button>' +
+        '<button type="button" class="mzps-pill" onclick="MZPdfStudio.aksiSeleksi(\'tanya\')">✨ Tanya AI</button>' +
+        '<button type="button" class="mzps-pill" onclick="MZPdfStudio.aksiSeleksi(\'salin\')">📋 Salin</button>' +
       '</div>' +
       '<div id="mzPdfToast"></div>';
+
     document.body.appendChild(el);
     document.addEventListener("selectionchange", onSelectionChange);
-    renderSideTab();
+    renderRightPanel();
+    renderLeftExtra();
   }
 
   function getSelectedTextClean() {
@@ -197,8 +241,7 @@
   function onSelectionChange() {
     var bar = document.getElementById("mzpsSelBar");
     if (!bar || !st.open) return;
-    var txt = getSelectedTextClean();
-    bar.style.display = txt.length >= 3 ? "flex" : "none";
+    bar.style.display = getSelectedTextClean().length >= 3 ? "flex" : "none";
   }
 
   async function renderCurrentPage() {
@@ -235,13 +278,14 @@
 
     var pgIn = document.getElementById("mzpsPageInput");
     var totEl = document.getElementById("mzpsTotalPages");
+    var fmEl = document.getElementById("mzpsFrameMeta");
     if (pgIn) pgIn.value = String(st.pageNum);
     if (totEl) totEl.textContent = String(st.numPages);
+    if (fmEl) fmEl.textContent = "HAL. " + st.pageNum + " / " + st.numPages;
 
     st.renderTask = page.render({ canvasContext: ctx, viewport: vp });
     await st.renderTask.promise;
 
-    // Render lapisan teks agar bisa diblok / diseleksi langsung
     var tc = await page.getTextContent();
     if (window.pdfjsLib && typeof window.pdfjsLib.renderTextLayer === "function") {
       try {
@@ -294,61 +338,59 @@
     }
   }
 
+  function applyHeaderMeta(displayName, artMeta) {
+    st.artMeta = artMeta || null;
+    st.fileName = displayName || (artMeta && artMeta.judul) || "Artikel.pdf";
+    var t = document.getElementById("mzpsDocTitle");
+    var fj = document.getElementById("mzpsFrameJournal");
+    if (t) t.textContent = (artMeta && artMeta.judul) ? artMeta.judul : st.fileName;
+    if (fj) {
+      fj.textContent = artMeta
+        ? ([artMeta.jurnal, artMeta.tahun].filter(Boolean).join(" · ") || "PUSTAKA ARTIKEL & PENELITIAN").toUpperCase()
+        : "PUSTAKA ARTIKEL & PENELITIAN";
+    }
+  }
+
+  async function muatBuffer(buf, displayName, artMeta) {
+    var pdfjs = await ensurePdfJs();
+    st.pdfBytes = buf.slice(0);
+    st.pageTexts = {};
+    st.rotation = 0;
+    st.pageNum = 1;
+    applyHeaderMeta(displayName, artMeta);
+    st.pdfDoc = await pdfjs.getDocument({ data: buf }).promise;
+    st.numPages = st.pdfDoc.numPages;
+    await renderCurrentPage();
+    toast("PDF siap! Blok teks untuk kutip atau tanya AI.");
+    extractAllTextInBackground();
+    if (st.leftPanel === "pages") renderLeftExtra();
+  }
+
   async function muatFile(file) {
     if (!file) return;
+    buka();
     try {
       toast("Membuka PDF...");
-      var pdfjs = await ensurePdfJs();
       var buf = await file.arrayBuffer();
-      st.pdfBytes = buf.slice(0);
-      st.fileName = file.name || "Dokumen.pdf";
-      st.pageTexts = {};
-      st.rotation = 0;
-      st.pageNum = 1;
-      st.pdfDoc = await pdfjs.getDocument({ data: buf }).promise;
-      st.numPages = st.pdfDoc.numPages;
-
-      var titleEl = document.getElementById("mzpsDocTitle");
-      if (titleEl) titleEl.textContent = "📕 " + st.fileName;
-      await renderCurrentPage();
-      toast("PDF siap! Blok teks untuk mengutip atau tanya AI.");
-      extractAllTextInBackground();
-      if (st.activeSideTab === "pages") renderSideTab();
+      await muatBuffer(buf, file.name || "Artikel.pdf", null);
     } catch (err) {
       toast("Gagal membuka PDF: " + (err.message || err));
     }
   }
 
-  async function muatBuffer(buf, displayName) {
-    var pdfjs = await ensurePdfJs();
-    st.pdfBytes = buf.slice(0);
-    st.fileName = displayName || "Artikel.pdf";
-    st.pageTexts = {};
-    st.rotation = 0;
-    st.pageNum = 1;
-    st.pdfDoc = await pdfjs.getDocument({ data: buf }).promise;
-    st.numPages = st.pdfDoc.numPages;
-    var titleEl = document.getElementById("mzpsDocTitle");
-    if (titleEl) titleEl.textContent = "📕 " + st.fileName;
-    await renderCurrentPage();
-    toast("PDF siap! Blok teks untuk mengutip atau tanya AI.");
-    extractAllTextInBackground();
-    if (st.activeSideTab === "pages") renderSideTab();
-  }
-
-  async function muatBlob(blob, displayName) {
+  async function muatBlob(blob, displayName, artMeta) {
     if (!blob) return;
     buka();
     try {
       toast("Membuka PDF...");
       var buf = await blob.arrayBuffer();
-      await muatBuffer(buf, displayName || "Artikel.pdf");
+      await muatBuffer(buf, displayName || "Artikel.pdf", artMeta);
     } catch (err) {
       toast("Gagal membuka PDF: " + (err.message || err));
     }
   }
 
-  async function muatUrl(pdfUrl, displayName) {
+  async function muatUrl(pdfUrl, displayName, artMeta) {
     if (!pdfUrl) return;
     buka();
     try {
@@ -375,17 +417,30 @@
           headers: headers,
           body: JSON.stringify({ url: pdfUrl })
         });
-        if (!r2.ok) throw new Error("HTTP " + r2.status);
+        if (!r2.ok) {
+          var ej = await r2.json().catch(function () { return null; });
+          throw new Error((ej && ej.error) || ("HTTP " + r2.status));
+        }
         blob = await r2.blob();
       }
       var buf = await blob.arrayBuffer();
-      await muatBuffer(buf, displayName || "Artikel_Online.pdf");
+      await muatBuffer(buf, displayName || "Artikel_Online.pdf", artMeta);
     } catch (err) {
-      toast("Gagal membuka PDF online: " + (err.message || err));
+      toast("Gagal membuka link PDF: " + (err.message || err));
     }
   }
 
+  function bukaPromptUrl() {
+    var url = prompt("Tempel link PDF jurnal (contoh: https://.../artikel.pdf):");
+    if (!url || !url.trim()) return;
+    muatUrl(url.trim(), "Artikel Jurnal.pdf", null);
+  }
+
   function formatCitation(text, pageNum, fileName) {
+    var m = st.artMeta;
+    if (m && (m.penulis || m.tahun)) {
+      return '“' + text + '”\n— (' + (m.penulis || m.judul || "Penulis") + ", " + (m.tahun || "t.t.") + ", hlm. " + pageNum + ")";
+    }
     var cleanName = String(fileName || "Dokumen PDF").replace(/\.pdf$/i, "");
     return '“' + text + '”\n— (' + cleanName + ', hlm. ' + pageNum + ')';
   }
@@ -396,7 +451,7 @@
       var draf = JSON.parse(localStorage.getItem(key) || "{}");
       draf.s4 = (draf.s4 ? draf.s4 + "\n\n" : "") + text;
       localStorage.setItem(key, JSON.stringify(draf));
-      toast("Kutipan masuk ke Draf Karya (Pembahasan)!");
+      toast("Kutipan masuk ke Draf Karya!");
     } catch (e) {
       toast("Gagal menyimpan ke Draf.");
     }
@@ -404,7 +459,7 @@
 
   async function aksiSeleksi(aksi) {
     var txt = getSelectedTextClean();
-    if (!txt) { toast("Blok teks di halaman PDF dulu."); return; }
+    if (!txt) { toast("Blok kalimat di halaman PDF terlebih dahulu."); return; }
     var cite = formatCitation(txt, st.pageNum, st.fileName);
 
     if (aksi === "salin") {
@@ -413,18 +468,22 @@
     } else if (aksi === "kutip") {
       st.quotes.unshift({
         id: "QT_" + Date.now(),
-        file: st.fileName || "Dokumen.pdf",
+        file: (st.artMeta && st.artMeta.judul) || st.fileName || "Artikel.pdf",
         page: st.pageNum,
         text: txt,
         createdAt: new Date().toISOString()
       });
       saveQuotes();
       toast("Kutipan disimpan (hlm. " + st.pageNum + ")!");
-      if (st.activeSideTab === "quotes") renderSideTab();
+      if (st.leftPanel === "quotes") renderLeftExtra();
     } else if (aksi === "draf") {
       kirimKeDraf(cite);
     } else if (aksi === "tanya") {
-      setTab("ai");
+      st.rightOpen = true;
+      st.rightMode = "ai";
+      var ov = document.getElementById("mzPdfStudioOverlay");
+      if (ov) ov.classList.remove("hide-right");
+      renderRightPanel();
       setTimeout(function () {
         var inp = document.getElementById("mzpsAiInput");
         if (inp) inp.value = "Jelaskan dan buatkan kutipan akademik dari teks ini (hlm. " + st.pageNum + "):\n" + txt;
@@ -443,9 +502,7 @@
       if (!txt) return;
       var low = txt.toLowerCase();
       var score = 0;
-      tokens.forEach(function (t) {
-        if (low.indexOf(t) >= 0) score += 1;
-      });
+      tokens.forEach(function (t) { if (low.indexOf(t) >= 0) score += 1; });
       if (score > 0) scored.push({ page: pg, text: txt.slice(0, 1400), score: score });
     });
     scored.sort(function (a, b) { return b.score - a.score; });
@@ -485,33 +542,38 @@
     return String((res && (res.jawaban || res.text)) || "").trim();
   }
 
-  async function tanyaAI() {
+  async function tanyaAI(presetPrompt) {
     var inp = document.getElementById("mzpsAiInput");
     var out = document.getElementById("mzpsAiOut");
-    if (!inp || !out) return;
-    var q = inp.value.trim();
+    if (!out) return;
+    var q = presetPrompt || (inp ? inp.value.trim() : "");
     if (!q) { toast("Tulis pertanyaan dulu."); return; }
-    if (!st.pdfDoc) { out.textContent = "Buka file PDF terlebih dahulu."; return; }
-    out.textContent = "⏳ Mencari halaman relevan & bertanya ke AI...";
+    if (!st.pdfDoc) { out.textContent = "Buka file/link PDF terlebih dahulu."; return; }
+    out.textContent = "⏳ Mencari halaman relevan & membaca PDF...";
     await extractAllTextInBackground();
     var chunks = cariPotonganRelevan(q, 4);
     var contextText = chunks.map(function (c) { return "[Halaman " + c.page + "]\n" + c.text; }).join("\n\n");
-    var prompt = "Anda adalah asisten riset akademik. Jawab pertanyaan pengguna HANYA berdasarkan kutipan PDF di bawah ini. " +
-      "Sertakan kutipan kalimat penting beserta nomor halamannya (contoh: hlm. 3). Jika teks tidak tersedia, katakan bahwa halaman perlu dibaca OCR.\n\n" +
+    var prompt = "Anda adalah asisten riset akademik. Jawab pertanyaan berdasarkan kutipan PDF berikut. " +
+      "Sertakan kutipan kalimat penting beserta nomor halamannya (contoh: hlm. 3). Jika teks tidak tersedia, sampaikan agar pengguna menekan OCR Hal.\n\n" +
       "DOKUMEN: " + st.fileName + "\n\nKUTIPAN PDF:\n" + contextText + "\n\nPERTANYAAN:\n" + q;
     try {
       var ans = await callWorker(prompt);
       window._mzpsLastAiAns = ans;
       out.innerHTML = '<div style="white-space:pre-wrap;">' + esc(ans) + '</div>' +
         '<div style="margin-top:8px;display:flex;gap:6px;">' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.kirimAiKeDraf()">📝 Ke Draf</button>' +
-        '<button type="button" class="mzps-btn" onclick="MZPdfStudio.salinLastAi()">📋 Salin</button></div>';
+        '<button type="button" class="mzps-pill" onclick="MZPdfStudio.kirimAiKeDraf()">📝 + Draf</button>' +
+        '<button type="button" class="mzps-pill" onclick="MZPdfStudio.salinLastAi()">📋 Salin</button></div>';
     } catch (err) {
       out.textContent = "⚠ Gagal: " + (err.message || err);
     }
   }
 
   async function ocrHalamanAktif() {
+    st.rightOpen = true;
+    st.rightMode = "ai";
+    var ov = document.getElementById("mzPdfStudioOverlay");
+    if (ov) ov.classList.remove("hide-right");
+    renderRightPanel();
     var out = document.getElementById("mzpsAiOut");
     if (!st.pdfDoc) { toast("Buka PDF dulu."); return; }
     if (out) out.textContent = "⏳ Membaca halaman " + st.pageNum + " dengan Vision AI...";
@@ -526,15 +588,14 @@
 
       var cfg = window.MZ_CONFIG || {};
       var workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
-      var payload = {
-        action: "bacaHalamanKitabAI",
-        args: [{ imageDataUrl: dataUrl, mimeType: "image/jpeg", judulKitab: st.fileName, halaman: st.pageNum }]
-      };
       var r = await fetch(workerUrl, {
         method: "POST",
         redirect: "follow",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          action: "bacaHalamanKitabAI",
+          args: [{ imageDataUrl: dataUrl, mimeType: "image/jpeg", judulKitab: st.fileName, halaman: st.pageNum }]
+        })
       });
       var d = await r.json().catch(function () { return null; });
       var res = d && ("result" in d ? d.result : d);
@@ -545,11 +606,11 @@
       st.pageTexts[st.pageNum] = hasil;
       window._mzpsLastAiAns = hasil;
       if (out) {
-        out.innerHTML = '<div style="font-size:11px;color:#e4c786;margin-bottom:4px;">✓ Hasil baca halaman ' + st.pageNum + ' (disimpan untuk pencarian AI):</div>' +
+        out.innerHTML = '<div style="font-size:11px;font-weight:700;color:#5c240c;margin-bottom:4px;">✓ Teks halaman ' + st.pageNum + ' siap dikutip AI:</div>' +
           '<div style="white-space:pre-wrap;direction:auto;">' + esc(hasil) + '</div>' +
           '<div style="margin-top:8px;display:flex;gap:6px;">' +
-          '<button type="button" class="mzps-btn" onclick="MZPdfStudio.kirimAiKeDraf()">📝 Ke Draf</button>' +
-          '<button type="button" class="mzps-btn" onclick="MZPdfStudio.salinLastAi()">📋 Salin</button></div>';
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.kirimAiKeDraf()">📝 + Draf</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.salinLastAi()">📋 Salin</button></div>';
       }
     } catch (err) {
       if (out) out.textContent = "⚠ Gagal OCR: " + (err.message || err);
@@ -568,13 +629,13 @@
       var txt = st.pageTexts[pg] || "";
       var idx = txt.toLowerCase().indexOf(q);
       if (idx >= 0) {
-        var snippet = txt.slice(Math.max(0, idx - 45), idx + q.length + 75);
-        hits.push('<div class="mzps-card" style="cursor:pointer;" onclick="MZPdfStudio.gotoPage(' + pg + ')">' +
-          '<div style="font-weight:700;color:#e4c786;margin-bottom:3px;">Halaman ' + pg + '</div>' +
-          '<div style="font-size:11.5px;">...' + esc(snippet) + '...</div></div>');
+        var snippet = txt.slice(Math.max(0, idx - 35), idx + q.length + 55);
+        hits.push('<div class="mzps-card" style="cursor:pointer;padding:6px;" onclick="MZPdfStudio.gotoPage(' + pg + ')">' +
+          '<div style="font-weight:800;color:#5c240c;font-size:11px;">Hal. ' + pg + '</div>' +
+          '<div style="font-size:11px;">...' + esc(snippet) + '...</div></div>');
       }
     });
-    out.innerHTML = hits.length ? hits.join("") : '<div style="opacity:.75;">Tidak ditemukan. Untuk PDF scan, gunakan tombol Baca Halaman (OCR) di tab AI.</div>';
+    out.innerHTML = hits.length ? hits.join("") : '<div style="font-size:11px;opacity:.75;">Tidak ditemukan.</div>';
   }
 
   function downloadBytes(bytes, name) {
@@ -620,27 +681,24 @@
       var out = await PDFLib.PDFDocument.create();
       var copied = await out.copyPages(src, pages.map(function (p) { return p - 1; }));
       copied.forEach(function (cp) { out.addPage(cp); });
-      var saved = await out.save();
-      downloadBytes(saved, "Petikan_" + (st.fileName || "Dokumen.pdf"));
+      downloadBytes(await out.save(), "Petikan_" + (st.fileName || "Artikel.pdf"));
     } catch (e) {
       toast("Gagal memisah PDF: " + (e.message || e));
     }
   }
 
   async function mergePdfsTool(fileList) {
-    if (!fileList || fileList.length < 2) { toast("Pilih minimal 2 file PDF untuk digabung."); return; }
+    if (!fileList || fileList.length < 2) { toast("Pilih minimal 2 file PDF."); return; }
     try {
-      toast("Menggabung " + fileList.length + " file PDF...");
+      toast("Menggabung PDF...");
       var PDFLib = await ensurePdfLib();
       var merged = await PDFLib.PDFDocument.create();
       for (var i = 0; i < fileList.length; i++) {
-        var buf = await fileList[i].arrayBuffer();
-        var doc = await PDFLib.PDFDocument.load(buf);
+        var doc = await PDFLib.PDFDocument.load(await fileList[i].arrayBuffer());
         var copied = await merged.copyPages(doc, doc.getPageIndices());
         copied.forEach(function (cp) { merged.addPage(cp); });
       }
-      var saved = await merged.save();
-      downloadBytes(saved, "Gabungan_PDF_SantriAI.pdf");
+      downloadBytes(await merged.save(), "Gabungan_Artikel_SantriAI.pdf");
     } catch (e) {
       toast("Gagal menggabung PDF: " + (e.message || e));
     }
@@ -650,7 +708,7 @@
     var box = document.getElementById("mzpsThumbs");
     if (!box || !st.pdfDoc) return;
     box.innerHTML = "";
-    var maxT = Math.min(st.numPages, 30);
+    var maxT = Math.min(st.numPages, 24);
     for (var p = 1; p <= maxT; p++) {
       (function (pageIdx) {
         var card = document.createElement("div");
@@ -658,14 +716,13 @@
         card.onclick = function () { gotoPage(pageIdx); };
         var c = document.createElement("canvas");
         var lbl = document.createElement("div");
-        lbl.style.fontSize = "11px";
-        lbl.style.marginTop = "3px";
+        lbl.style.fontSize = "10px";
         lbl.textContent = "Hal. " + pageIdx;
         card.appendChild(c);
         card.appendChild(lbl);
         box.appendChild(card);
         st.pdfDoc.getPage(pageIdx).then(function (pg) {
-          var vp = pg.getViewport({ scale: 0.22 });
+          var vp = pg.getViewport({ scale: 0.18 });
           c.width = Math.round(vp.width);
           c.height = Math.round(vp.height);
           pg.render({ canvasContext: c.getContext("2d"), viewport: vp });
@@ -674,79 +731,94 @@
     }
   }
 
-  function renderSideTab() {
-    var box = document.getElementById("mzpsSideContent");
+  function renderLeftExtra() {
+    var box = document.getElementById("mzpsLeftExtra");
     if (!box) return;
-    document.querySelectorAll("#mzPdfStudioOverlay .mzps-tab").forEach(function (b) {
-      b.classList.toggle("is-active", b.getAttribute("data-tab") === st.activeSideTab);
-    });
-
-    if (st.activeSideTab === "ai") {
+    if (st.leftPanel === "search") {
       box.innerHTML =
-        '<div style="font-size:11.5px;opacity:.85;margin-bottom:6px;">Tanyakan apa saja tentang PDF ini. AI akan mencari halaman relevan lalu menjawab beserta <strong>nomor halaman</strong>.</div>' +
-        '<textarea id="mzpsAiInput" class="mzps-textarea" rows="3" placeholder="Contoh: Cari kutipan tentang syarat sah akad jual beli..."></textarea>' +
-        '<div style="display:flex;gap:6px;margin:6px 0 8px;">' +
-          '<button type="button" class="mzps-btn mzps-btn-gold" style="flex:1;justify-content:center;" onclick="MZPdfStudio.tanyaAI()">✨ Tanya AI &amp; Kutip</button>' +
-          '<button type="button" class="mzps-btn" onclick="MZPdfStudio.ocrHalamanAktif()" title="Untuk PDF hasil scan">📷 OCR</button>' +
-        '</div>' +
-        '<div id="mzpsAiOut" class="mzps-card" style="min-height:90px;">Hasil jawaban &amp; kutipan AI akan tampil di sini.</div>';
-      return;
-    }
-
-    if (st.activeSideTab === "quotes") {
+        '<div class="mzps-card" style="margin-top:4px;">' +
+          '<div style="display:flex;gap:4px;margin-bottom:6px;">' +
+            '<input id="mzpsSearchInput" class="mzps-input" placeholder="Cari kata..." onkeydown="if(event.key===\'Enter\')MZPdfStudio.cariKata()">' +
+            '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.cariKata()">Go</button>' +
+          '</div>' +
+          '<div id="mzpsSearchOut" style="max-height:200px;overflow-y:auto;"></div>' +
+        '</div>';
+    } else if (st.leftPanel === "quotes") {
       if (!st.quotes.length) {
-        box.innerHTML = '<div style="opacity:.78;">Belum ada kutipan tersimpan. Blok kalimat mana saja di halaman PDF lalu pilih <strong>Simpan Kutipan</strong>.</div>';
-        return;
+        box.innerHTML = '<div class="mzps-card" style="margin-top:4px;font-size:11px;">Belum ada kutipan tersimpan.</div>';
+      } else {
+        box.innerHTML = '<div style="max-height:240px;overflow-y:auto;margin-top:4px;">' +
+          st.quotes.slice(0, 15).map(function (q, i) {
+            return '<div class="mzps-card" style="padding:6px;margin-bottom:5px;">' +
+              '<div style="font-size:10px;font-weight:800;color:#5c240c;cursor:pointer;" onclick="MZPdfStudio.gotoPage(' + Number(q.page || 1) + ')">Hal. ' + q.page + '</div>' +
+              '<div style="font-size:11px;margin:2px 0;">“' + esc(q.text.slice(0, 100)) + (q.text.length > 100 ? "…" : "") + '”</div>' +
+              '<div style="display:flex;gap:4px;">' +
+                '<button type="button" class="mzps-pill" style="padding:2px 6px;font-size:10px;" onclick="MZPdfStudio.salinQuote(' + i + ')">Salin</button>' +
+                '<button type="button" class="mzps-pill" style="padding:2px 6px;font-size:10px;" onclick="MZPdfStudio.drafQuote(' + i + ')">Draf</button>' +
+                '<button type="button" class="mzps-pill" style="padding:2px 6px;font-size:10px;" onclick="MZPdfStudio.hapusQuote(' + i + ')">✕</button>' +
+              '</div></div>';
+          }).join("") + '</div>';
       }
-      box.innerHTML = st.quotes.map(function (q, i) {
-        return '<div class="mzps-card">' +
-          '<div style="font-size:11px;font-weight:700;color:#e4c786;margin-bottom:4px;cursor:pointer;" onclick="MZPdfStudio.gotoPage(' + Number(q.page || 1) + ')">' + esc(q.file) + ' · hlm. ' + q.page + '</div>' +
-          '<div style="font-size:12px;margin-bottom:6px;">“' + esc(q.text) + '”</div>' +
-          '<div style="display:flex;gap:5px;">' +
-            '<button type="button" class="mzps-btn" onclick="MZPdfStudio.salinQuote(' + i + ')">📋 Salin</button>' +
-            '<button type="button" class="mzps-btn" onclick="MZPdfStudio.drafQuote(' + i + ')">📝 Draf</button>' +
-            '<button type="button" class="mzps-btn" onclick="MZPdfStudio.hapusQuote(' + i + ')">🗑</button>' +
-          '</div></div>';
-      }).join("");
-      return;
-    }
-
-    if (st.activeSideTab === "search") {
-      box.innerHTML =
-        '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
-          '<input id="mzpsSearchInput" class="mzps-input" placeholder="Cari kata di seluruh halaman..." onkeydown="if(event.key===\'Enter\')MZPdfStudio.cariKata()">' +
-          '<button type="button" class="mzps-btn mzps-btn-gold" onclick="MZPdfStudio.cariKata()">Cari</button>' +
-        '</div>' +
-        '<div id="mzpsSearchOut"></div>';
-      return;
-    }
-
-    if (st.activeSideTab === "pages") {
+    } else if (st.leftPanel === "pages") {
       box.innerHTML = st.pdfDoc
-        ? '<div class="mzps-thumbs" id="mzpsThumbs"></div>'
-        : '<div style="opacity:.75;">Buka PDF terlebih dahulu untuk melihat daftar halaman.</div>';
+        ? '<div class="mzps-card" style="margin-top:4px;max-height:260px;overflow-y:auto;"><div class="mzps-thumbs" id="mzpsThumbs"></div></div>'
+        : '<div class="mzps-card" style="margin-top:4px;font-size:11px;">Buka PDF dulu.</div>';
       if (st.pdfDoc) renderThumbs();
-      return;
-    }
-
-    if (st.activeSideTab === "tools") {
+    } else if (st.leftPanel === "tools") {
       box.innerHTML =
-        '<div class="mzps-card">' +
-          '<div style="font-weight:700;color:#e4c786;margin-bottom:4px;">✂️ Pisah / Ambil Halaman PDF</div>' +
-          '<div style="font-size:11.5px;opacity:.82;margin-bottom:6px;">Contoh: <code>1-3, 5</code> untuk mengambil halaman 1, 2, 3, dan 5 saja.</div>' +
-          '<input id="mzpsRangeInput" class="mzps-input" placeholder="1-3, 5" style="margin-bottom:6px;">' +
-          '<button type="button" class="mzps-btn mzps-btn-gold" style="width:100%;justify-content:center;" onclick="MZPdfStudio.extractPagesTool()">Unduh Halaman Pilihan</button>' +
-        '</div>' +
-        '<div class="mzps-card">' +
-          '<div style="font-weight:700;color:#e4c786;margin-bottom:4px;">📚 Gabung Beberapa PDF</div>' +
-          '<div style="font-size:11.5px;opacity:.82;margin-bottom:6px;">Pilih 2 atau lebih file PDF untuk digabung menjadi satu file utuh.</div>' +
-          '<label class="mzps-btn mzps-btn-gold" style="width:100%;justify-content:center;cursor:pointer;">Pilih File PDF untuk Digabung<input type="file" multiple accept=".pdf,application/pdf" style="display:none" onchange="MZPdfStudio.mergePdfsTool(this.files);this.value=\'\';"></label>' +
-        '</div>' +
-        '<div class="mzps-card" style="font-size:11.5px;opacity:.8;">Semua proses berjalan langsung di HP/browser Anda — aman, ringan, dan tidak ada file PDF yang diunggah ke server mana pun.</div>';
+        '<div class="mzps-card" style="margin-top:4px;">' +
+          '<div style="font-weight:800;font-size:11px;margin-bottom:4px;color:#5c240c;">Pisah / Ambil Halaman</div>' +
+          '<input id="mzpsRangeInput" class="mzps-input" placeholder="Misal: 1-3, 5" style="margin-bottom:6px;">' +
+          '<button type="button" class="mzps-pill is-primary" style="width:100%;" onclick="MZPdfStudio.extractPagesTool()">Unduh Pilihan</button>' +
+        '</div>';
+    } else {
+      box.innerHTML = "";
     }
   }
 
-  function setTab(tab) { st.activeSideTab = tab; renderSideTab(); }
+  function renderRightPanel() {
+    var body = document.getElementById("mzpsRightBody");
+    var tAi = document.getElementById("mzpsRTabAi");
+    var tHub = document.getElementById("mzpsRTabHub");
+    if (tAi) tAi.classList.toggle("is-primary", st.rightMode === "ai");
+    if (tHub) tHub.classList.toggle("is-primary", st.rightMode === "hub");
+    if (!body) return;
+
+    if (st.rightMode === "hub") {
+      body.innerHTML =
+        '<div class="mzps-card">' +
+          '<div style="font-weight:800;color:#5c240c;margin-bottom:4px;">✦ AI Hub (Gemini / Multi-AI)</div>' +
+          '<div style="font-size:11.5px;margin-bottom:8px;">Buka panel AI Hub lengkap untuk berdiskusi bebas sambil membaca artikel ini di tengah.</div>' +
+          '<button type="button" class="mzps-pill is-primary" style="width:100%;" onclick="var fab=document.getElementById(\'pkAiHubFab\');if(fab)fab.click();else alert(\'AI Hub belum dimuat.\');">Buka Panel AI Hub</button>' +
+        '</div>';
+      return;
+    }
+
+    body.innerHTML =
+      '<div class="mzps-card">' +
+        '<div style="font-size:11px;color:#6c4c2f;margin-bottom:6px;">AI langsung membaca isi PDF dan mengutip lengkap dengan <strong>nomor halaman</strong>.</div>' +
+        '<textarea id="mzpsAiInput" class="mzps-textarea" rows="3" placeholder="Tanyakan isi artikel atau minta kutipan..."></textarea>' +
+        '<div class="mzps-grid2" style="margin-top:6px;">' +
+          '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.tanyaAI()">✨ Tanya AI</button>' +
+          '<button type="button" class="mzps-pill" onclick="MZPdfStudio.tanyaAI(\'Ringkas poin utama artikel ini (Pendahuluan, Metode, Hasil/Pembahasan, Kesimpulan) beserta kutipan nomor halamannya.\')">📄 IMRAD</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="mzpsAiOut" class="mzps-card" style="flex:1;overflow-y:auto;min-height:140px;">Jawaban &amp; kutipan AI akan tampil di sini.</div>';
+  }
+
+  function setLeftPanel(p) {
+    st.leftPanel = (st.leftPanel === p) ? "utama" : p;
+    renderLeftExtra();
+  }
+  function setRightMode(m) {
+    st.rightMode = m;
+    renderRightPanel();
+  }
+  function toggleRight() {
+    st.rightOpen = !st.rightOpen;
+    var ov = document.getElementById("mzPdfStudioOverlay");
+    if (ov) ov.classList.toggle("hide-right", !st.rightOpen);
+  }
   function gotoPage(n) {
     if (!st.pdfDoc) return;
     var target = Math.max(1, Math.min(st.numPages, Number(n) || 1));
@@ -761,10 +833,7 @@
     st.scale = Math.max(0.55, Math.min(3.0, Math.round((st.scale + delta) * 100) / 100));
     renderCurrentPage();
   }
-  function rotate() {
-    st.rotation = (st.rotation + 90) % 360;
-    renderCurrentPage();
-  }
+  function rotate() { st.rotation = (st.rotation + 90) % 360; renderCurrentPage(); }
   function toggleDark() {
     st.darkPage = !st.darkPage;
     var wrap = document.querySelector(".mzps-page-wrap");
@@ -774,7 +843,7 @@
     buildOverlay();
     st.open = true;
     var el = document.getElementById("mzPdfStudioOverlay");
-    if (el) el.style.display = "flex";
+    if (el) el.style.display = "grid";
   }
   function tutup() {
     st.open = false;
@@ -790,13 +859,16 @@
     muatFile: muatFile,
     muatBlob: muatBlob,
     muatUrl: muatUrl,
+    bukaPromptUrl: bukaPromptUrl,
     prevPage: prevPage,
     nextPage: nextPage,
     gotoPage: gotoPage,
     zoom: zoom,
     rotate: rotate,
     toggleDark: toggleDark,
-    setTab: setTab,
+    setLeftPanel: setLeftPanel,
+    setRightMode: setRightMode,
+    toggleRight: toggleRight,
     aksiSeleksi: aksiSeleksi,
     tanyaAI: tanyaAI,
     ocrHalamanAktif: ocrHalamanAktif,
@@ -822,7 +894,7 @@
     hapusQuote: function (i) {
       st.quotes.splice(i, 1);
       saveQuotes();
-      renderSideTab();
+      renderLeftExtra();
     }
   };
 })();

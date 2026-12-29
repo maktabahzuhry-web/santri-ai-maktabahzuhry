@@ -1355,6 +1355,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </div>
             <small id="mzPnDoiStatus" style="font-weight:500;opacity:.75;"></small>
           </label>
+          <label>Link PDF / URL Jurnal (tersembunyi di kartu, langsung membuka ruang baca)<input id="mzPnNewPdfUrl" type="url" placeholder="https://.../artikel.pdf"></label>
           <label>Folder<select id="mzPnNewKat">${fOpts}</select></label>
           <label>Kata Kunci<input id="mzPnNewKey" placeholder="fikih, digital, muamalah"></label>
           <label>Abstrak / Ringkasan<textarea id="mzPnNewAbs" rows="3" placeholder="Ringkasan singkat artikel..."></textarea></label>
@@ -1544,7 +1545,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       tahun: (document.getElementById("mzPnNewTahun")?.value || "").trim() || String(new Date().getFullYear()),
       vol: (document.getElementById("mzPnNewVol")?.value || "").trim(),
       doi: (document.getElementById("mzPnNewDoi")?.value || "").trim(),
-      pdfUrl: (window.mzPnDoiLastState && window.mzPnDoiLastState.pdfUrl) || "",
+      pdfUrl: (document.getElementById("mzPnNewPdfUrl")?.value || "").trim() || (window.mzPnDoiLastState && window.mzPnDoiLastState.pdfUrl) || "",
+      url: (document.getElementById("mzPnNewPdfUrl")?.value || "").trim() || (window.mzPnDoiLastState && window.mzPnDoiLastState.pdfUrl) || "",
       hasLocalPdf: Boolean(window._mzPnPendingPdfFile),
       kategori: document.getElementById("mzPnNewKat")?.value || "Metodologi & Umum",
       kataKunci: (document.getElementById("mzPnNewKey")?.value || "").trim(),
@@ -1573,10 +1575,24 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   /* ---- RUANG BACA ARTIKEL JURNAL (PENGATURAN BACA BERBEDA DARI KITAB TURATS) ---- */
-  window.mzPnBukaReader = function (id) {
+  window.mzPnBukaReader = async function (id) {
     const art = id ? loadArticles().find(function (a) { return a.id === id; }) : getSelectedArticle();
     if (!art) { alert("Pilih artikel jurnal terlebih dahulu."); return; }
     artAktifId = art.id;
+    const remotePdf = String(art.pdfUrl || (/\.pdf(\?|$)/i.test(String(art.url || "")) ? art.url : "")).trim();
+    if (window.MZPdfStudio && (art.hasLocalPdf || remotePdf)) {
+      if (art.hasLocalPdf) {
+        const blob = await mzPnGetPdfBlob(art.id).catch(function () { return null; });
+        if (blob) {
+          window.MZPdfStudio.muatBlob(blob, art.judul + ".pdf", art);
+          return;
+        }
+      }
+      if (remotePdf) {
+        window.MZPdfStudio.muatUrl(remotePdf, art.judul + ".pdf", art);
+        return;
+      }
+    }
     const old = document.getElementById("mzArtikelReaderOverlay");
     if (old) old.remove();
 
@@ -2325,6 +2341,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       if (data.vol && document.getElementById("mzPnNewVol")) document.getElementById("mzPnNewVol").value = data.vol;
       if (data.keywords && document.getElementById("mzPnNewKey")) document.getElementById("mzPnNewKey").value = data.keywords;
       if (data.abs && document.getElementById("mzPnNewAbs")) document.getElementById("mzPnNewAbs").value = data.abs;
+      if (data.pdfUrl && document.getElementById("mzPnNewPdfUrl")) document.getElementById("mzPnNewPdfUrl").value = data.pdfUrl;
 
       const isiEl = document.getElementById("mzPnNewIsi");
       if (isiEl && (!isiEl.value.trim() || data.refs)) {
