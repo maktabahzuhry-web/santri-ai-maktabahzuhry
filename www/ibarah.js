@@ -1,17 +1,25 @@
 /* =========================================================
-   MODUL 02: PENCARIAN IBARAT (STUDIO RISET & DISKUSI DUAL-AI) — v67
-   - Header 1 baris ringkas tanpa tombol kembali ganda
-   - 2 kolom terpisah presisi rata kanan-kiri: FAN & MADZHAB (checklist bernomor)
-   - Fix apostrof ('): Al-Qur'an dan Tafsir & Asy'ariyah bebas dicentang/lepas
-   - Render tabel Markdown rapi & hapus seluruh kode mentah (#, *)
-   - Jawaban AI ringkas, padat, to-the-point
-   - Dropdown ganti Mesin AI (Gemini / Groq / OpenRouter) lintas fitur
-     yang langsung melanjutkan riwayat percakapan
+   MODUL 02: PENCARIAN IBARAT (STUDIO RISET & DISKUSI DUAL-AI) — v68
+   - Kotak pencarian langsung sebagai kotak utama tanpa pembungkus
+   - Seluruh tampilan kotak full screen / edge-to-edge
+   - Satu kotak daftar keilmuan: Fan (2 kolom) & Manhaj/Madzhab (2 kolom)
+     dengan label singkat, rapi, bernomor, bebas bug tanda petik (')
+   - Pemilih AGEN AI (Ahmad, Rojih, Dhiya', Zain, Umar, Ali) dari
+     mzai_pendamping — ganti agen di tengah diskusi akan melanjutkan
+     riwayat chat sesuai karakter/gaya agen baru
+   - Referensi lengkap tiap ibarat (Nama Kitab, Pengarang/Muallif,
+     Penerbit/Tahun Terbit, Jilid, Halaman/Bab)
+   - Tombol Simpulkan & Simpan PDF berada di paling bawah halaman,
+     merangkum SELURUH riwayat hasil AI (hasil pencarian ibarat,
+     analisis bahasa/syarah, dan seluruh kolom diskusi)
 ========================================================= */
 (function () {
   const KUNCI_KEILMUAN = "mzai_preferensi_keilmuan_v1";
   const KUNCI_DISKUSI = "mzai_ibarah_diskusi_v1";
+  const KUNCI_RIWAYAT_IBARAT = "mzai_ibarah_riwayat_ai_v1";
+  const KUNCI_PENDAMPING = "mzai_pendamping";
   const KUNCI_ENGINE = "mz_active_engine_v1";
+
   const DEFAULT_BIDANG = [
     "Fikih dan perbandingan empat mazhab",
     "Ushul Fikih dan Qawaid Fiqhiyyah",
@@ -37,6 +45,71 @@
     { id: "openrouter", label: "OpenRouter" }
   ];
 
+  // Selaras dengan daftarAgen di pengaturan.js
+  const AGENT_LIST = [
+    {
+      id: "ahmad",
+      nama: "AHMAD",
+      pendek: "Ahmad",
+      gelar: "Sang Moderator",
+      karakter: "Asisten utama seluruh aplikasi. Hangat, bijaksana, ramah, komunikatif, dan mampu memimpin diskusi secara adil."
+    },
+    {
+      id: "rojih",
+      nama: "ROJIH",
+      pendek: "Rojih",
+      gelar: "Kiai Ahli Fikih",
+      karakter: "Menguasai fikih empat mazhab, ushul fikih, qawaid fiqhiyyah, serta fatwa klasik dan kontemporer dengan gaya lugas dan terstruktur."
+    },
+    {
+      id: "dhiya",
+      nama: "DHIYA'",
+      pendek: "Dhiya'",
+      gelar: "Kiai Peneliti Turats",
+      karakter: "Teliti menelaah teks kitab, ibarah, nahwu, sharaf, syarah, hasyiyah, serta perbedaan edisi cetakan dengan bahasa ilmiah padat."
+    },
+    {
+      id: "zain",
+      nama: "ZAIN",
+      pendek: "Zain",
+      gelar: "Kiai Analis Dalil",
+      karakter: "Fokus menganalisis Al-Qur'an, hadis, tafsir, sanad, matan, nasikh-mansukh, dan kekuatan istidlal secara tajam."
+    },
+    {
+      id: "umar",
+      nama: "UMAR",
+      pendek: "Umar",
+      gelar: "Kiai Ahli Nalar",
+      karakter: "Menguasai mantiq, filsafat, ilmu kalam, nahwu, sharaf, balaghah, dan munazharah dengan alur logis sistematis."
+    },
+    {
+      id: "ali",
+      nama: "ALI",
+      pendek: "Ali",
+      gelar: "Kiai Ahli Tarjih",
+      karakter: "Mengintegrasikan berbagai disiplin keilmuan sebagai pentarjih dan mushohih yang tegas menimbang pendapat terkuat."
+    }
+  ];
+
+  // Label ringkas agar checklist 2 kolom rapi dan tidak memanjang
+  const SHORT_LABELS = {
+    "Fikih dan perbandingan empat mazhab": "Fikih & 4 Mazhab",
+    "Ushul Fikih dan Qawaid Fiqhiyyah": "Ushul & Qawaid",
+    "Al-Qur'an dan Tafsir": "Al-Qur'an & Tafsir",
+    "Hadis dan Ilmu Hadis": "Hadis & Ulum",
+    "Akidah dan Ilmu Kalam": "Akidah & Kalam",
+    "Tasawuf dan Akhlak": "Tasawuf & Akhlak",
+    "Nahwu, Sharaf, dan Balaghah": "Nahwu & Balaghah",
+    "Tarikh dan Sirah": "Tarikh & Sirah",
+    "Mazhab Syafi'i": "Syafi'i",
+    "Mazhab Hanafi": "Hanafi",
+    "Mazhab Maliki": "Maliki",
+    "Mazhab Hanbali": "Hanbali",
+    "Asy'ariyah": "Asy'ariyah",
+    "Maturidiyah": "Maturidiyah",
+    "Pendekatan komparatif": "Komparatif"
+  };
+
   let activeBidang = [];
   let activeMazhab = [];
   let selectedAppId = "gemini";
@@ -47,23 +120,69 @@
   let analysisCache = {};
   let extRafId = 0;
 
+  function shortLabel(val) {
+    const s = String(val || "").trim();
+    if (SHORT_LABELS[s]) return SHORT_LABELS[s];
+    if (s.length <= 22) return s;
+    return s.replace(/^Mazhab\s+/i, "").slice(0, 20).trim() + "…";
+  }
+
   function getActiveEngine() {
     try {
       const v = String(localStorage.getItem(KUNCI_ENGINE) || "gemini").toLowerCase().trim();
-      if (ENGINE_LIST.some(function(e) { return e.id === v; })) return v;
+      if (ENGINE_LIST.some(function (e) { return e.id === v; })) return v;
     } catch (e) {}
     return "gemini";
   }
   function setActiveEngine(id) {
-    const clean = ENGINE_LIST.some(function(e) { return e.id === id; }) ? id : "gemini";
+    const clean = ENGINE_LIST.some(function (e) { return e.id === id; }) ? id : "gemini";
     try { localStorage.setItem(KUNCI_ENGINE, clean); } catch (e) {}
-    document.querySelectorAll(".mz-global-engine-select").forEach(function(sel) {
+    document.querySelectorAll(".mz-global-engine-select").forEach(function (sel) {
       if (sel.value !== clean) sel.value = clean;
     });
     return clean;
   }
   window.mzGetActiveEngine = getActiveEngine;
   window.mzSetActiveEngine = setActiveEngine;
+
+  function getActiveAgentId() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KUNCI_PENDAMPING) || "{}");
+      const id = String(saved.ibarah || "").toLowerCase().trim();
+      if (AGENT_LIST.some(function (a) { return a.id === id; })) return id;
+    } catch (e) {}
+    return "dhiya";
+  }
+
+  function getActiveAgent() {
+    const id = getActiveAgentId();
+    return AGENT_LIST.find(function (a) { return a.id === id; }) || AGENT_LIST[2];
+  }
+
+  function getActiveAgentLabel() {
+    const a = getActiveAgent();
+    return a.nama + " (" + a.gelar + ")";
+  }
+
+  function setActiveAgent(id) {
+    const found = AGENT_LIST.find(function (a) { return a.id === String(id || "").toLowerCase(); }) || AGENT_LIST[2];
+    try {
+      const cur = JSON.parse(localStorage.getItem(KUNCI_PENDAMPING) || "{}");
+      cur.ibarah = found.id;
+      localStorage.setItem(KUNCI_PENDAMPING, JSON.stringify(cur));
+    } catch (e) {}
+    document.querySelectorAll(".mz-ibarah-agent-select").forEach(function (sel) {
+      if (sel.value !== found.id) sel.value = found.id;
+    });
+    const badge = document.getElementById("mzIbarahAgentBadge");
+    if (badge) badge.textContent = found.nama + " · " + found.gelar;
+    const status = document.getElementById("statusIbarat");
+    if (status && document.body.classList.contains("in-ibarah")) {
+      status.textContent = "Agen aktif diganti ke " + found.nama + " (" + found.gelar + "). Diskusi akan dilanjutkan sesuai karakternya.";
+    }
+    return found;
+  }
+  window.mzIbarahSetAgent = setActiveAgent;
 
   function loadKeilmuan() {
     let saved = null;
@@ -77,31 +196,20 @@
     try { return JSON.parse(localStorage.getItem(KUNCI_DISKUSI) || "[]"); } catch (e) { return []; }
   }
   function saveDiskusi(list) {
-    try { localStorage.setItem(KUNCI_DISKUSI, JSON.stringify((list || []).slice(-80))); } catch (e) {}
+    try { localStorage.setItem(KUNCI_DISKUSI, JSON.stringify((list || []).slice(-100))); } catch (e) {}
   }
 
-  function getActiveAgentInfo() {
-    let agentName = "DHIYA' (Peneliti Turats)";
-    try {
-      const sel = JSON.parse(localStorage.getItem("mzai_pendamping_ai_v1") || "{}");
-      const map = {
-        ahmad: "AHMAD (Moderator)",
-        rojih: "ROJIH (Ahli Fikih)",
-        dhiya: "DHIYA' (Peneliti Turats)",
-        zain: "ZAIN (Analis Dalil)",
-        umar: "UMAR (Ahli Nalar)",
-        ali: "ALI (Ahli Tarjih)"
-      };
-      if (sel.penelitian && map[sel.penelitian]) agentName = map[sel.penelitian];
-      else if (sel.bahtsul && map[sel.bahtsul]) agentName = map[sel.bahtsul];
-    } catch (e) {}
-    return agentName;
+  function loadRiwayatIbarat() {
+    try { return JSON.parse(localStorage.getItem(KUNCI_RIWAYAT_IBARAT) || "[]"); } catch (e) { return []; }
+  }
+  function saveRiwayatIbarat(list) {
+    try { localStorage.setItem(KUNCI_RIWAYAT_IBARAT, JSON.stringify((list || []).slice(-25))); } catch (e) {}
   }
 
   function getExtApps() {
     if (typeof window.pkAiHubLoadApps === "function") {
       try {
-        const list = window.pkAiHubLoadApps().filter(function(a) { return a.active !== false; });
+        const list = window.pkAiHubLoadApps().filter(function (a) { return a.active !== false; });
         if (list.length) return list;
       } catch (e) {}
     }
@@ -125,7 +233,6 @@
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/__([^_]+)__/g, "<strong>$1</strong>");
     s = s.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
-    // Bersihkan sisa simbol # atau * yang tidak terpasangkan
     s = s.replace(/\*+/g, "");
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
     return s;
@@ -136,11 +243,11 @@
     const out = [];
     let i = 0;
 
-    const isTableSep = function(line) {
+    const isTableSep = function (line) {
       return /^\|?[\s:\-]+\|[\s:\-\|]+\|?$/.test(line.trim());
     };
-    const parseRow = function(line) {
-      return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function(c) { return c.trim(); });
+    const parseRow = function (line) {
+      return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); });
     };
 
     while (i < lines.length) {
@@ -148,7 +255,6 @@
       const trim = line.trim();
       if (!trim) { i++; continue; }
 
-      // Tabel Markdown
       if (trim.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
         const headers = parseRow(trim);
         i += 2;
@@ -159,27 +265,24 @@
         }
         out.push(
           `<div class="mz-ai-table-wrap"><table class="mz-ai-table"><thead><tr>` +
-          headers.map(function(h) { return `<th>${cleanInline(h)}</th>`; }).join("") +
+          headers.map(function (h) { return `<th>${cleanInline(h)}</th>`; }).join("") +
           `</tr></thead><tbody>` +
-          rows.map(function(r) {
-            return `<tr>` + headers.map(function(_, ci) { return `<td>${cleanInline(r[ci] || "")}</td>`; }).join("") + `</tr>`;
+          rows.map(function (r) {
+            return `<tr>` + headers.map(function (_, ci) { return `<td>${cleanInline(r[ci] || "")}</td>`; }).join("") + `</tr>`;
           }).join("") +
           `</tbody></table></div>`
         );
         continue;
       }
 
-      // Heading (#, ##, ###) -> <h4> bersih tanpa pagar
       if (/^#{1,6}\s+/.test(trim)) {
         out.push(`<h4 class="mz-ai-h">${cleanInline(trim.replace(/^#{1,6}\s+/, ""))}</h4>`);
         i++;
         continue;
       }
 
-      // Garis horizontal
       if (/^([-*_]){3,}$/.test(trim)) { i++; continue; }
 
-      // Bullet list
       if (/^[-•]\s+/.test(trim)) {
         const items = [];
         while (i < lines.length && /^[-•]\s+/.test(lines[i].trim())) {
@@ -190,7 +293,6 @@
         continue;
       }
 
-      // Numbered list
       if (/^\d+\.\s+/.test(trim)) {
         const items = [];
         while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
@@ -201,14 +303,12 @@
         continue;
       }
 
-      // Blockquote
       if (/^>\s*/.test(trim)) {
         out.push(`<blockquote class="mz-ai-quote">${cleanInline(trim.replace(/^>\s*/, ""))}</blockquote>`);
         i++;
         continue;
       }
 
-      // Paragraf biasa (buang sisa # di awal kata)
       const cleanedLine = trim.replace(/^#+\s*/, "");
       out.push(`<p>${cleanInline(cleanedLine)}</p>`);
       i++;
@@ -263,7 +363,7 @@
     if (!slot || !document.body.contains(slot)) return;
     if (!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function")) return;
     const apps = getExtApps();
-    const cur = apps.find(function(a) { return a.id === selectedAppId; }) || apps[0];
+    const cur = apps.find(function (a) { return a.id === selectedAppId; }) || apps[0];
     if (!cur) return;
     const r = slot.getBoundingClientRect();
     if (r.width < 40 || r.height < 60 || r.bottom < 0 || r.top > window.innerHeight) {
@@ -289,28 +389,28 @@
     });
   }
 
-  // Checklist bernomor rapi tanpa inline string (aman terhadap tanda petik ' pada Al-Qur'an & Asy'ariyah)
+  // Checklist bernomor 2 kolom rapi dengan label singkat (aman terhadap apostrof)
   function renderFilterChips() {
     const pref = loadKeilmuan();
     const bWrap = document.getElementById("mzIbarahBidangList");
     const mWrap = document.getElementById("mzIbarahMazhabList");
     if (bWrap) {
-      bWrap.innerHTML = pref.bidang.map(function(v, idx) {
+      bWrap.innerHTML = pref.bidang.map(function (v, idx) {
         const on = activeBidang.includes(v);
-        return `<label class="mz-ib-check-item ${on ? "is-on" : ""}">
+        return `<label class="mz-ib-check-item ${on ? "is-on" : ""}" title="${escapeHTML(v)}">
           <span class="mz-ib-num">${idx + 1}.</span>
           <input type="checkbox" ${on ? "checked" : ""} data-group="bidang" data-idx="${idx}" onchange="mzIbarahToggleByIndex('bidang', ${idx}, this.checked)">
-          <span class="mz-ib-check-txt">${escapeHTML(v)}</span>
+          <span class="mz-ib-check-txt">${escapeHTML(shortLabel(v))}</span>
         </label>`;
       }).join("");
     }
     if (mWrap) {
-      mWrap.innerHTML = pref.mazhab.map(function(v, idx) {
+      mWrap.innerHTML = pref.mazhab.map(function (v, idx) {
         const on = activeMazhab.includes(v);
-        return `<label class="mz-ib-check-item ${on ? "is-on" : ""}">
+        return `<label class="mz-ib-check-item ${on ? "is-on" : ""}" title="${escapeHTML(v)}">
           <span class="mz-ib-num">${idx + 1}.</span>
           <input type="checkbox" ${on ? "checked" : ""} data-group="mazhab" data-idx="${idx}" onchange="mzIbarahToggleByIndex('mazhab', ${idx}, this.checked)">
-          <span class="mz-ib-check-txt">${escapeHTML(v)}</span>
+          <span class="mz-ib-check-txt">${escapeHTML(shortLabel(v))}</span>
         </label>`;
       }).join("");
     }
@@ -320,18 +420,17 @@
     const listEl = document.getElementById("mzIbarahChatList");
     if (!listEl) return;
     const msgs = loadDiskusi();
-    const agent = getActiveAgentInfo();
+    const agent = getActiveAgent();
     if (!msgs.length) {
-      listEl.innerHTML = `<div class="mz-ib-chat-empty">Berikan komentar, kritik, atau pertanyaan lanjutan bersama <strong>${escapeHTML(agent)}</strong>. Anda dapat mengganti mesin AI di kanan atas kapan saja untuk melanjutkan riwayat chat ini.</div>`;
+      listEl.innerHTML = `<div class="mz-ib-chat-empty">Berikan komentar, kritik, atau pertanyaan lanjutan bersama <strong>${escapeHTML(agent.nama)}</strong> (${escapeHTML(agent.gelar)}). Ganti nama agen di kanan atas kapan saja untuk melanjutkan diskusi sesuai karakter agen baru.</div>`;
       return;
     }
-    listEl.innerHTML = msgs.map(function(m, i) {
+    listEl.innerHTML = msgs.map(function (m, i) {
       const isUser = m.role === "user";
-      const engTag = (!isUser && m.provider) ? ` · ${escapeHTML(String(m.provider).toUpperCase())}` : "";
       return `
         <div class="mz-ib-msg ${isUser ? "is-user" : "is-ai"}">
           <div class="mz-ib-msg-meta">
-            <strong>${isUser ? "Anda" : escapeHTML((m.agent || agent) + engTag)}</strong>
+            <strong>${isUser ? "Anda" : escapeHTML(m.agent || getActiveAgentLabel())}</strong>
             <span>${escapeHTML(m.time || "")}</span>
             <button type="button" class="mz-ib-mini-btn" onclick="mzIbarahCopyMsg(${i})" title="Salin">Salin</button>
           </div>
@@ -346,7 +445,7 @@
     const slot = document.getElementById("mzIbarahExtSlot");
     if (!slot) return;
     const apps = getExtApps();
-    const cur = apps.find(function(a) { return a.id === selectedAppId; }) || apps[0];
+    const cur = apps.find(function (a) { return a.id === selectedAppId; }) || apps[0];
     const hasNative = !!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function");
     if (hasNative) {
       slot.innerHTML = `<div class="mz-ib-ext-placeholder">Memuat <strong>${escapeHTML(cur.name)}</strong> di permukaan kolom ini...</div>`;
@@ -354,6 +453,18 @@
     } else {
       slot.innerHTML = `<iframe class="mz-ib-ext-frame" src="${escapeHTML(cur.url)}" title="${escapeHTML(cur.name)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>`;
     }
+  }
+
+  function formatRefLengkap(item) {
+    const parts = [];
+    if (item.judul) parts.push("Kitab: " + item.judul);
+    if (item.pengarang) parts.push("Pengarang: " + item.pengarang);
+    if (item.penerbit) parts.push("Terbit: " + item.penerbit + (item.tahun ? " (" + item.tahun + ")" : ""));
+    else if (item.tahun) parts.push("Tahun: " + item.tahun);
+    if (item.jilid) parts.push("Jilid: " + item.jilid);
+    if (item.halaman) parts.push("Hal: " + item.halaman);
+    if (item.kategori) parts.push("Fan: " + item.kategori);
+    return parts.join(" · ") || "Referensi Maktabah Zuhry";
   }
 
   function buildIbaratResultCard(htmlBody, titleText, metaText, keyId, canOpenBook, bookIndex) {
@@ -378,16 +489,21 @@
     `;
   }
 
+  function buildAgentOptions(curId) {
+    return AGENT_LIST.map(function (a) {
+      return `<option value="${a.id}" ${a.id === curId ? "selected" : ""}>${a.pendek} · ${a.gelar.replace(/^Kiai\s+/i, "")}</option>`;
+    }).join("");
+  }
+
   window.MZAI_MODULES = window.MZAI_MODULES || {};
-  window.MZAI_MODULES.ibarah = function(content) {
+  window.MZAI_MODULES.ibarah = function (content) {
     document.body.classList.add("in-ibarah");
     const pref = loadKeilmuan();
     activeBidang = pref.bidang.slice();
     activeMazhab = pref.mazhab.slice();
-    const agentName = getActiveAgentInfo();
-    const curEng = getActiveEngine();
+    const curAgent = getActiveAgent();
     const apps = getExtApps();
-    if (!apps.some(function(a) { return a.id === selectedAppId; }) && apps[0]) {
+    if (!apps.some(function (a) { return a.id === selectedAppId; }) && apps[0]) {
       selectedAppId = apps[0].id;
     }
 
@@ -399,63 +515,44 @@
           <button type="button" class="mz-ib-cfg-btn" onclick="mzIbarahBukaPengaturan()" title="Atur Fan & Madzhab">⚙ Keilmuan</button>
         </header>
 
-        <!-- Dua kolom terpisah presisi rata kanan-kiri: Fan & Madzhab -->
-        <section class="mz-ib-filter-grid2">
-          <div class="mz-ib-filter-panel">
+        <!-- Satu kotak daftar keilmuan: Fan (2 kolom) & Manhaj/Madzhab (2 kolom) -->
+        <section class="mz-ib-filter-box">
+          <div class="mz-ib-filter-col">
             <div class="mz-ib-filter-head">01 · FAN KEILMUAN</div>
-            <div class="mz-ib-check-list" id="mzIbarahBidangList"></div>
+            <div class="mz-ib-check-grid2" id="mzIbarahBidangList"></div>
           </div>
-          <div class="mz-ib-filter-panel">
-            <div class="mz-ib-filter-head">02 · MADZHAB &amp; MANHAJ</div>
-            <div class="mz-ib-check-list" id="mzIbarahMazhabList"></div>
+          <div class="mz-ib-filter-col">
+            <div class="mz-ib-filter-head">02 · MANHAJ &amp; MADZHAB</div>
+            <div class="mz-ib-check-grid2" id="mzIbarahMazhabList"></div>
           </div>
         </section>
 
-        <!-- Kotak pencarian multibahasa -->
-        <section class="mz-ib-search-card">
-          <div class="mz-ib-search-bar">
-            <span class="mz-ib-search-ico" aria-hidden="true">🔎</span>
-            <input id="kataIbarat" type="text" dir="auto"
-              placeholder="Tanya langsung (Indonesia / Jawa / Arab), contoh: hukum bunga bank..."
-              onkeydown="if(event.key==='Enter'){jalankanPencarianIbarat();}">
-            <select class="mz-ib-ext-select mz-global-engine-select" title="Pilih Mesin AI" onchange="mzSetActiveEngine(this.value)">
-              ${ENGINE_LIST.map(function(e) {
-                return `<option value="${e.id}" ${e.id === curEng ? "selected" : ""}>⚡ ${e.label}</option>`;
-              }).join("")}
-            </select>
-            <button type="button" class="mz-ib-search-btn" onclick="jalankanPencarianIbarat()">Cari Ibarat</button>
-          </div>
-          <div id="statusIbarat" class="mz-ib-status">Siap mencari langsung ke inti (to the point) sesuai Fan &amp; Madzhab yang dicentang.</div>
-        </section>
+        <!-- Kotak pencarian utama langsung tanpa pembungkus -->
+        <div class="mz-ib-search-bar mz-ib-search-main">
+          <span class="mz-ib-search-ico" aria-hidden="true">🔎</span>
+          <input id="kataIbarat" type="text" dir="auto"
+            placeholder="Tanya langsung (Indonesia / Jawa / Arab), contoh: hukum bunga bank..."
+            onkeydown="if(event.key==='Enter'){jalankanPencarianIbarat();}">
+          <select class="mz-ib-ext-select mz-ibarah-agent-select" title="Pilih Agen AI" onchange="mzIbarahSetAgent(this.value)">
+            ${buildAgentOptions(curAgent.id)}
+          </select>
+          <button type="button" class="mz-ib-search-btn" onclick="jalankanPencarianIbarat()">Cari Ibarat</button>
+        </div>
+        <div id="statusIbarat" class="mz-ib-status">Siap mencari langsung ke inti bersama ${escapeHTML(curAgent.nama)} (${escapeHTML(curAgent.gelar)}).</div>
 
         <section id="hasilIbarat" class="mz-ib-results"></section>
-
-        <section id="mzIbarahConclusionWrap" class="mz-ib-conclusion-wrap" style="display:none;">
-          <div class="mz-ib-conclusion-head">
-            <strong>✦ KESIMPULAN AKHIR PENCARIAN IBARAT</strong>
-            <div class="mz-ib-conclusion-btns">
-              <button type="button" class="mz-ib-act-btn" onclick="mzIbarahSimpulkan()">Perbarui Kesimpulan</button>
-              <button type="button" class="mz-ib-act-btn is-accent" onclick="mzIbarahExportPdf()">📄 Simpan PDF</button>
-            </div>
-          </div>
-          <div id="mzIbarahConclusionBody" class="mz-ib-conclusion-body"></div>
-        </section>
 
         <section class="mz-ib-dual-grid">
           <div class="mz-ib-col">
             <div class="mz-ib-col-head">
               <div>
-                <strong>DISKUSI MESIN AI</strong>
-                <small id="mzIbarahAgentBadge">${escapeHTML(agentName)}</small>
+                <strong>DISKUSI AGEN AI</strong>
+                <small id="mzIbarahAgentBadge">${escapeHTML(curAgent.nama)} · ${escapeHTML(curAgent.gelar)}</small>
               </div>
               <div class="mz-ib-col-tools">
-                <select class="mz-ib-ext-select mz-global-engine-select" title="Ganti Mesin AI" onchange="mzSetActiveEngine(this.value)">
-                  ${ENGINE_LIST.map(function(e) {
-                    return `<option value="${e.id}" ${e.id === curEng ? "selected" : ""}>${e.label}</option>`;
-                  }).join("")}
+                <select class="mz-ib-ext-select mz-ibarah-agent-select" title="Ganti Agen AI" onchange="mzIbarahSetAgent(this.value)">
+                  ${buildAgentOptions(curAgent.id)}
                 </select>
-                <button type="button" class="mz-ib-mini-btn" onclick="mzIbarahSimpulkan()">Simpulkan</button>
-                <button type="button" class="mz-ib-mini-btn" onclick="mzIbarahExportPdf()">PDF</button>
                 <button type="button" class="mz-ib-mini-btn" onclick="mzIbarahClearDiskusi()">Hapus</button>
               </div>
             </div>
@@ -474,7 +571,7 @@
               </div>
               <div class="mz-ib-col-tools">
                 <select id="mzIbarahExtAppSelect" class="mz-ib-ext-select" onchange="mzIbarahPickExtApp(this.value)">
-                  ${apps.map(function(a) {
+                  ${apps.map(function (a) {
                     return `<option value="${escapeHTML(a.id)}" ${a.id === selectedAppId ? "selected" : ""}>${escapeHTML(a.name)}</option>`;
                   }).join("")}
                 </select>
@@ -484,6 +581,19 @@
             <div id="mzIbarahExtSlot" class="mz-ib-ext-slot"></div>
           </div>
         </section>
+
+        <section id="mzIbarahConclusionWrap" class="mz-ib-conclusion-wrap" style="display:none;">
+          <div class="mz-ib-conclusion-head">
+            <strong>✦ KESIMPULAN AKHIR SELURUH RIWAYAT PENCARIAN &amp; DISKUSI</strong>
+          </div>
+          <div id="mzIbarahConclusionBody" class="mz-ib-conclusion-body"></div>
+        </section>
+
+        <!-- Tombol Simpulkan & Simpan PDF di paling bawah halaman -->
+        <footer class="mz-ib-bottom-bar">
+          <button type="button" class="mz-ib-bottom-btn" onclick="mzIbarahSimpulkan()">✦ Simpulkan Seluruh Riwayat</button>
+          <button type="button" class="mz-ib-bottom-btn is-accent" onclick="mzIbarahExportPdf()">📄 Simpan PDF Lengkap</button>
+        </footer>
       </div>
     `;
 
@@ -494,24 +604,23 @@
     window.addEventListener("scroll", scheduleExtSync, true);
   };
 
-  window.mzIbarahKembali = function() {
+  window.mzIbarahKembali = function () {
     hideExtWebView();
     document.body.classList.remove("in-ibarah");
     if (typeof goHome === "function") goHome();
     else if (typeof openPage === "function") openPage("home");
   };
 
-  window.mzIbarahBukaPengaturan = function() {
+  window.mzIbarahBukaPengaturan = function () {
     hideExtWebView();
     document.body.classList.remove("in-ibarah");
     if (typeof openPage === "function") {
       openPage("pengaturan");
-      setTimeout(function() { if (typeof bukaPengaturan === "function") bukaPengaturan("keilmuan"); }, 60);
+      setTimeout(function () { if (typeof bukaPengaturan === "function") bukaPengaturan("keilmuan"); }, 60);
     }
   };
 
-  // Toggle aman tanpa bug tanda petik (Al-Qur'an dan Tafsir, Asy'ariyah, Mazhab Syafi'i)
-  window.mzIbarahToggleByIndex = function(group, idx, checked) {
+  window.mzIbarahToggleByIndex = function (group, idx, checked) {
     const pref = loadKeilmuan();
     const srcArr = group === "bidang" ? pref.bidang : pref.mazhab;
     const val = srcArr[Number(idx)];
@@ -523,22 +632,22 @@
     renderFilterChips();
   };
 
-  window.mzIbarahPickExtApp = function(id) {
+  window.mzIbarahPickExtApp = function (id) {
     selectedAppId = id;
     renderExtSlot();
   };
 
-  window.mzIbarahCopyPromptExt = function() {
+  window.mzIbarahCopyPromptExt = function () {
     const q = lastQuery || (document.getElementById("kataIbarat")?.value || "").trim();
     const txt = q
-      ? ("Carikan ibarat kitab turats untuk: " + q + "\nFan: " + activeBidang.join(", ") + "\nMadzhab/Manhaj: " + activeMazhab.join(", "))
+      ? ("Carikan ibarat kitab turats lengkap dengan referensi (nama kitab, pengarang, penerbit/tahun terbit, jilid, dan halaman) untuk: " + q + "\nFan: " + activeBidang.join(", ") + "\nMadzhab/Manhaj: " + activeMazhab.join(", "))
       : "";
     if (!txt) return;
     try { navigator.clipboard && navigator.clipboard.writeText(txt); } catch (e) {}
     if (typeof mzShowToast === "function") mzShowToast("Pertanyaan disalin.");
   };
 
-  window.jalankanPencarianIbarat = async function() {
+  window.jalankanPencarianIbarat = async function () {
     const input = document.getElementById("kataIbarat");
     const status = document.getElementById("statusIbarat");
     const hasil = document.getElementById("hasilIbarat");
@@ -547,67 +656,94 @@
       if (status) status.textContent = "Tulis pertanyaan atau kata kunci terlebih dahulu.";
       return;
     }
+    const agent = getActiveAgent();
     lastQuery = kata;
     analysisCache = {};
     aiIbarahText = "";
     dbResults = [];
-    if (status) status.textContent = "⏳ Mencari ibarat di Maktabah & AI (" + getActiveEngine().toUpperCase() + ")...";
+    if (status) status.textContent = "⏳ " + agent.nama + " sedang mencari ibarat & referensi lengkap...";
     if (hasil) hasil.innerHTML = "";
 
     let daftarKitabStr = "";
+    let kitabMap = {};
     try {
       if (window.google && google.script && google.script.run) {
-        const dbPromise = new Promise(function(resolve) {
+        const dbPromise = new Promise(function (resolve) {
           google.script.run
-            .withSuccessHandler(function(d) { resolve(Array.isArray(d) ? d : []); })
-            .withFailureHandler(function() { resolve([]); })
+            .withSuccessHandler(function (d) { resolve(Array.isArray(d) ? d : []); })
+            .withFailureHandler(function () { resolve([]); })
             .cariIbaratSemuaDokumen(kata);
         });
-        const katPromise = new Promise(function(resolve) {
+        const katPromise = new Promise(function (resolve) {
           google.script.run
-            .withSuccessHandler(function(k) { resolve(Array.isArray(k) ? k : []); })
-            .withFailureHandler(function() { resolve([]); })
+            .withSuccessHandler(function (k) { resolve(Array.isArray(k) ? k : []); })
+            .withFailureHandler(function () { resolve([]); })
             .getKoleksiKitab();
         });
         const [dbData, katData] = await Promise.all([dbPromise, katPromise]);
-        dbResults = dbData || [];
+        (katData || []).forEach(function (k) {
+          if (k && k.ID_KITAB) kitabMap[String(k.ID_KITAB)] = k;
+        });
+        dbResults = (dbData || []).map(function (it) {
+          const k = kitabMap[String(it.idKitab)] || {};
+          return Object.assign({}, it, {
+            pengarang: it.pengarang || k.PENGARANG || k.MUALLIF || "",
+            penerbit: it.penerbit || k.PENERBIT || k.PUBLISHER || "",
+            tahun: it.tahun || k.TAHUN_TERBIT || k.TAHUN || "",
+            halaman: it.halaman || it.page || ""
+          });
+        });
         window.hasilIbaratGlobal = dbResults;
         if (katData && katData.length) {
-          daftarKitabStr = katData.slice(0, 20).map(function(k) {
-            return "- " + (k.JUDUL_KITAB || "") + (k.PENGARANG ? " (" + k.PENGARANG + ")" : "");
+          daftarKitabStr = katData.slice(0, 20).map(function (k) {
+            const extra = [k.PENGARANG, k.PENERBIT, k.TAHUN_TERBIT || k.TAHUN].filter(Boolean).join(", ");
+            return "- " + (k.JUDUL_KITAB || "") + (extra ? " (" + extra + ")" : "");
           }).join("\n");
         }
       }
     } catch (e) {}
 
     let htmlCards = "";
-    dbResults.forEach(function(item, idx) {
+    dbResults.forEach(function (item, idx) {
       const cuplikanHtml = `<div class="mz-ib-arabic" dir="rtl">${escapeHTML(item.cuplikan || "")}</div>`;
-      const meta = "Pengarang: " + (item.pengarang || "-") + " · Kategori: " + (item.kategori || "-") + " · Jilid: " + (item.jilid || "-");
+      const meta = formatRefLengkap(item);
       htmlCards += buildIbaratResultCard(cuplikanHtml, (idx + 1) + ". " + (item.judul || "Tanpa Judul"), meta, "db_" + idx, Boolean(item.idKitab), idx);
     });
     if (hasil && htmlCards) hasil.innerHTML = htmlCards;
 
-    const agent = getActiveAgentInfo();
     const fanList = activeBidang.length ? activeBidang.join(", ") : "Semua Fan";
     const mzList = activeMazhab.length ? activeMazhab.join(", ") : "Semua Madzhab";
-    const prompt = `ATURAN: Jawab langsung ke inti (to the point), singkat, padat, tanpa kata pembuka/penutup bertele-tele. Jangan gunakan simbol # atau * berlebihan. Gunakan tabel Markdown jika membandingkan pendapat/madzhab.
-Peran: ${agent}.
+    const prompt = `ATURAN: Jawab langsung ke inti (to the point), singkat, padat, tanpa kata pembuka/penutup bertele-tele, tanpa simbol # atau *. Gunakan tabel Markdown jika membandingkan pendapat/madzhab.
+Identitas Agen: ${agent.nama} — ${agent.gelar}.
+Karakter Anda: ${agent.karakter}
 Pertanyaan: "${kata}"
 Fan aktif: ${fanList}
 Madzhab/Manhaj aktif: ${mzList}
 ${daftarKitabStr ? "Koleksi kitab Maktabah:\n" + daftarKitabStr + "\n" : ""}
-Format wajib:
+Format wajib untuk setiap ibarat:
 1. Ibarat Arab asli yang relevan.
-2. Referensi (Kitab, Muallif, Bab/Halaman).
+2. Referensi LENGKAP: Nama Kitab, Pengarang/Muallif, Penerbit/Kota & Tahun Terbit (bila diketahui), Jilid (bila ada), serta Bab/Halaman (bila ada). Jangan mengarang data yang tidak pasti — tulis "perlu cek cetakan" jika tahun/halaman tidak tersedia.
 3. Kesimpulan singkat 1-3 kalimat (gunakan tabel bila lintas madzhab).`;
 
     try {
       const out = await callWorkerAI(prompt, []);
       aiIbarahText = out.text;
+
+      // Simpan ke riwayat pencarian ibarat AI agar Simpulkan & PDF mencakup seluruh riwayat
+      const riw = loadRiwayatIbarat();
+      riw.push({
+        time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+        query: kata,
+        agent: agent.nama + " (" + agent.gelar + ")",
+        fan: fanList,
+        madzhab: mzList,
+        text: out.text
+      });
+      saveRiwayatIbarat(riw);
+
       const aiCard = buildIbaratResultCard(
         `<div class="mz-ib-md">${renderCleanAiHtml(out.text)}</div>`,
-        "Hasil Ibarat AI (" + agent + " · " + String(out.provider || getActiveEngine()).toUpperCase() + ")",
+        "Hasil Ibarat AI — " + agent.nama + " (" + agent.gelar + ")",
         "Fan: " + fanList + " · Madzhab: " + mzList,
         "ai_main",
         false,
@@ -615,7 +751,7 @@ Format wajib:
       );
       if (hasil) hasil.innerHTML = aiCard + htmlCards;
       if (status) {
-        status.textContent = "Selesai · " + dbResults.length + " dokumen Maktabah + ibarat AI (" + String(out.provider).toUpperCase() + ").";
+        status.textContent = "Selesai · " + dbResults.length + " dokumen Maktabah + ibarat oleh " + agent.nama + ".";
       }
     } catch (err) {
       if (status) status.textContent = "Gagal: " + err.message;
@@ -623,7 +759,7 @@ Format wajib:
     scheduleExtSync();
   };
 
-  window.mzIbarahAnalisis = async function(keyId, jenis) {
+  window.mzIbarahAnalisis = async function (keyId, jenis) {
     const box = document.getElementById("mzIbAn_" + keyId);
     if (!box) return;
     let teksTarget = "";
@@ -633,6 +769,7 @@ Format wajib:
       teksTarget = dbResults[idx] ? (dbResults[idx].cuplikan || "") : "";
     }
     if (!teksTarget) return;
+    const agent = getActiveAgent();
     const labels = {
       terjemah: "Terjemahan",
       nahwu: "Nahwu & Shorof",
@@ -640,24 +777,27 @@ Format wajib:
       syarah: "Penjelasan / Syarah"
     };
     const prompts = {
-      terjemah: "Terjemahkan langsung ke inti dalam Bahasa Indonesia tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget,
-      nahwu: "Buat tabel ringkas Nahwu & Shorof (kolom: Kata | Kedudukan/I'rab | Shighat/Akar) tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget,
-      kamus: "Buat tabel ringkas Mu'jam (kolom: Kosakata | Akar Kata | Arti) tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget,
-      syarah: "Jelaskan maksud & qayyid hukum ibarat berikut secara padat, langsung ke inti, tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget
+      terjemah: "Peran: " + agent.nama + " (" + agent.gelar + "). Terjemahkan langsung ke inti dalam Bahasa Indonesia tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget,
+      nahwu: "Peran: " + agent.nama + " (" + agent.gelar + "). Buat tabel ringkas Nahwu & Shorof (kolom: Kata | Kedudukan/I'rab | Shighat/Akar) tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget,
+      kamus: "Peran: " + agent.nama + " (" + agent.gelar + "). Buat tabel ringkas Mu'jam (kolom: Kosakata | Akar Kata | Arti) tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget,
+      syarah: "Peran: " + agent.nama + " (" + agent.gelar + "). Jelaskan maksud & qayyid hukum ibarat berikut secara padat, langsung ke inti, tanpa basa-basi & tanpa simbol # atau *:\n\n" + teksTarget
     };
     box.style.display = "block";
-    box.innerHTML = `<div class="mz-ib-loading">⏳ Memproses ${labels[jenis]}...</div>`;
+    box.innerHTML = `<div class="mz-ib-loading">⏳ ${escapeHTML(agent.nama)} memproses ${labels[jenis]}...</div>`;
     try {
       const out = await callWorkerAI(prompts[jenis] || prompts.terjemah, []);
-      analysisCache[keyId + "_" + jenis] = { label: labels[jenis], text: out.text };
-      box.innerHTML = `<div class="mz-ib-an-head"><strong>${labels[jenis]}</strong> (${escapeHTML(String(out.provider).toUpperCase())})</div><div class="mz-ib-md">${renderCleanAiHtml(out.text)}</div>`;
+      analysisCache[keyId + "_" + jenis] = {
+        label: labels[jenis] + " (" + agent.nama + ")",
+        text: out.text
+      };
+      box.innerHTML = `<div class="mz-ib-an-head"><strong>${labels[jenis]}</strong> · ${escapeHTML(agent.nama)}</div><div class="mz-ib-md">${renderCleanAiHtml(out.text)}</div>`;
     } catch (err) {
       box.innerHTML = `<div class="mz-ib-err">Gagal memproses: ${escapeHTML(err.message)}</div>`;
     }
     scheduleExtSync();
   };
 
-  window.mzIbarahKirimDiskusi = async function() {
+  window.mzIbarahKirimDiskusi = async function () {
     const inp = document.getElementById("mzIbarahChatInput");
     const btn = document.getElementById("mzIbarahSendBtn");
     const teks = (inp ? inp.value : "").trim();
@@ -670,74 +810,89 @@ Format wajib:
     renderDiskusiThread();
     if (btn) { btn.disabled = true; btn.textContent = "…"; }
 
-    const agent = getActiveAgentInfo();
+    const agent = getActiveAgent();
+    const agentLabel = agent.nama + " (" + agent.gelar + ")";
     const riwayat = [];
-    for (let i = Math.max(0, msgs.length - 10); i < msgs.length - 1; i += 2) {
+    for (let i = Math.max(0, msgs.length - 12); i < msgs.length - 1; i += 2) {
       if (msgs[i] && msgs[i + 1]) {
-        riwayat.push({ pertanyaan: msgs[i].text, jawaban: msgs[i + 1].text });
+        riwayat.push({ pertanyaan: msgs[i].text, jawaban: (msgs[i + 1].agent ? "[" + msgs[i + 1].agent + "] " : "") + msgs[i + 1].text });
       }
     }
     const prompt = `ATURAN: Jawab to the point, singkat, padat, tanpa basa-basi, tanpa simbol # atau *. Gunakan tabel jika membandingkan poin.
-Peran: ${agent}.
+Identitas Anda SEKARANG: ${agentLabel}.
+Karakter & Gaya Bicara Anda: ${agent.karakter}
+Lanjutkan diskusi berdasarkan seluruh riwayat chat sebelumnya (meski sebelumnya dijawab agen lain), namun sampaikan sudut pandang sesuai karakter ${agent.nama}.
 Pertanyaan awal: "${lastQuery || "-"}"
 Fan: ${activeBidang.join(", ") || "Semua"} | Madzhab: ${activeMazhab.join(", ") || "Semua"}
-${aiIbarahText ? "Konteks ibarat:\n" + aiIbarahText.slice(0, 1400) + "\n" : ""}
-Tanggapan/kritik pengguna: "${teks}"
-Lanjutkan diskusi sesuai riwayat percakapan.`;
+${aiIbarahText ? "Konteks hasil ibarat AI:\n" + aiIbarahText.slice(0, 1400) + "\n" : ""}
+Tanggapan/kritik pengguna: "${teks}"`;
     try {
       const out = await callWorkerAI(prompt, riwayat);
       const latest = loadDiskusi();
       latest.push({
         role: "ai",
-        agent: agent,
-        provider: out.provider,
+        agent: agentLabel,
         text: out.text,
         time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
       });
       saveDiskusi(latest);
     } catch (err) {
       const latest = loadDiskusi();
-      latest.push({ role: "ai", agent: agent, provider: getActiveEngine(), text: "Gagal mendapatkan tanggapan AI: " + err.message, time: nowStr });
+      latest.push({ role: "ai", agent: agentLabel, text: "Gagal mendapatkan tanggapan AI: " + err.message, time: nowStr });
       saveDiskusi(latest);
     }
     if (btn) { btn.disabled = false; btn.textContent = "Kirim"; }
     renderDiskusiThread();
   };
 
-  window.mzIbarahCopyMsg = function(idx) {
+  window.mzIbarahCopyMsg = function (idx) {
     const msgs = loadDiskusi();
     if (!msgs[idx]) return;
     try { navigator.clipboard && navigator.clipboard.writeText(msgs[idx].text); } catch (e) {}
     if (typeof mzShowToast === "function") mzShowToast("Pesan disalin.");
   };
 
-  window.mzIbarahClearDiskusi = function() {
-    if (!confirm("Hapus riwayat diskusi Pencarian Ibarat?")) return;
+  window.mzIbarahClearDiskusi = function () {
+    if (!confirm("Hapus riwayat diskusi Agen AI di halaman ini?")) return;
     saveDiskusi([]);
     renderDiskusiThread();
   };
 
-  window.mzIbarahSimpulkan = async function() {
+  window.mzIbarahSimpulkan = async function () {
     const wrap = document.getElementById("mzIbarahConclusionWrap");
     const body = document.getElementById("mzIbarahConclusionBody");
     if (!wrap || !body) return;
+    const agent = getActiveAgent();
     wrap.style.display = "block";
-    body.innerHTML = `<div class="mz-ib-loading">⏳ Menyusun kesimpulan ringkas...</div>`;
-    const msgs = loadDiskusi();
-    const transkrip = msgs.map(function(m) {
-      return (m.role === "user" ? "Pengguna" : (m.agent || "AI")) + ": " + m.text;
-    }).join("\n\n");
-    const prompt = `ATURAN: Padat, to the point, tanpa basa-basi, tanpa simbol # atau *. Gunakan tabel ringkas bila perlu.
-Buat KESIMPULAN AKHIR dari Pencarian Ibarat berikut:
-1. Pertanyaan
-2. Ibarat & Referensi
-3. Inti Diskusi
-4. Keputusan Akhir
+    body.innerHTML = `<div class="mz-ib-loading">⏳ ${escapeHTML(agent.nama)} menyusun kesimpulan seluruh riwayat hasil AI &amp; diskusi...</div>`;
 
-Pertanyaan: ${lastQuery || "-"}
+    const riwIbarat = loadRiwayatIbarat();
+    const riwStr = riwIbarat.length
+      ? riwIbarat.map(function (r, idx) {
+          return "[" + (idx + 1) + "] (" + r.agent + " · " + r.query + ")\n" + r.text;
+        }).join("\n\n")
+      : aiIbarahText;
+    const analisisStr = Object.keys(analysisCache).map(function (k) {
+      return analysisCache[k].label + ": " + analysisCache[k].text;
+    }).join("\n\n");
+    const msgs = loadDiskusi();
+    const transkrip = msgs.map(function (m) {
+      return (m.role === "user" ? "Pengguna" : (m.agent || "Agen AI")) + ": " + m.text;
+    }).join("\n\n");
+
+    const prompt = `ATURAN: Padat, to the point, tanpa basa-basi, tanpa simbol # atau *. Gunakan tabel ringkas bila perlu.
+Identitas Anda: ${agent.nama} (${agent.gelar}). Karakter: ${agent.karakter}
+Buat KESIMPULAN AKHIR yang merangkum SELURUH riwayat hasil Pencarian Ibarat, analisis bahasa/syarah, dan kolom diskusi berikut:
+1. Pertanyaan & Cakupan Fan/Madzhab
+2. Ringkasan Ibarat & Referensi Lengkap
+3. Inti Diskusi Lintas Agen
+4. Keputusan / Tarjih Akhir
+
+Pertanyaan terbaru: ${lastQuery || "-"}
 Fan: ${activeBidang.join(", ") || "Semua"} | Madzhab: ${activeMazhab.join(", ") || "Semua"}
-Ibarat AI: ${aiIbarahText.slice(0, 1800)}
-Diskusi:\n${transkrip.slice(0, 2400)}`;
+Riwayat Hasil Ibarat AI:\n${(riwStr || "-").slice(0, 3200)}
+${analisisStr ? "Analisis Tambahan:\n" + analisisStr.slice(0, 1500) + "\n" : ""}
+Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
     try {
       const out = await callWorkerAI(prompt, []);
       aiConclusionText = out.text;
@@ -749,23 +904,42 @@ Diskusi:\n${transkrip.slice(0, 2400)}`;
     scheduleExtSync();
   };
 
-  window.mzIbarahExportPdf = function() {
+  window.mzIbarahExportPdf = function () {
     const msgs = loadDiskusi();
+    const riwIbarat = loadRiwayatIbarat();
     const w = window.open("", "_blank");
     if (!w) {
       alert("Izinkan jendela cetak untuk menyimpan PDF.");
       return;
     }
-    const analisisHtml = Object.keys(analysisCache).map(function(k) {
+    const dbHtml = dbResults.map(function (it, idx) {
+      return `<div style="margin:8px 0;padding:10px;border:1px solid #d4c4a2;border-radius:8px;background:#faf4e8;">
+        <strong>${idx + 1}. ${escapeHTML(it.judul || "Tanpa Judul")}</strong><br>
+        <small style="color:#625440;">${escapeHTML(formatRefLengkap(it))}</small>
+        <div dir="rtl" style="font-family:Amiri,serif;font-size:18px;line-height:2;margin-top:6px;">${escapeHTML(it.cuplikan || "")}</div>
+      </div>`;
+    }).join("");
+    const riwAiHtml = riwIbarat.length
+      ? riwIbarat.map(function (r, idx) {
+          return `<div style="margin:10px 0;padding:10px;border:1px solid #d4c4a2;border-radius:8px;">
+            <strong>[${idx + 1}] ${escapeHTML(r.query || "-")}</strong> · <small>${escapeHTML(r.agent || "")} (${escapeHTML(r.time || "")})</small>
+            <div style="margin-top:6px;">${renderCleanAiHtml(r.text || "")}</div>
+          </div>`;
+        }).join("")
+      : (aiIbarahText ? renderCleanAiHtml(aiIbarahText) : "<p>Belum ada hasil AI.</p>");
+    const analisisHtml = Object.keys(analysisCache).map(function (k) {
       const a = analysisCache[k];
-      return `<section style="margin-top:16px;"><h3>${escapeHTML(a.label)}</h3><div>${renderCleanAiHtml(a.text)}</div></section>`;
+      return `<section style="margin-top:14px;"><h3>${escapeHTML(a.label)}</h3><div>${renderCleanAiHtml(a.text)}</div></section>`;
     }).join("");
-    const diskusiHtml = msgs.map(function(m) {
-      return `<div style="margin:10px 0;padding:10px;border:1px solid #d4c4a2;border-radius:8px;background:${m.role === "user" ? "#f9f3e6" : "#fff"};"><strong>${m.role === "user" ? "Pengguna" : escapeHTML(m.agent || "AI")}</strong> <small>(${escapeHTML(m.time || "")})</small><div style="margin-top:6px;">${m.role === "user" ? escapeHTML(m.text).replace(/\n/g, "<br>") : renderCleanAiHtml(m.text)}</div></div>`;
+    const diskusiHtml = msgs.map(function (m) {
+      return `<div style="margin:10px 0;padding:10px;border:1px solid #d4c4a2;border-radius:8px;background:${m.role === "user" ? "#f9f3e6" : "#fff"};">
+        <strong>${m.role === "user" ? "Pengguna" : escapeHTML(m.agent || "Agen AI")}</strong> <small>(${escapeHTML(m.time || "")})</small>
+        <div style="margin-top:6px;">${m.role === "user" ? escapeHTML(m.text).replace(/\n/g, "<br>") : renderCleanAiHtml(m.text)}</div>
+      </div>`;
     }).join("");
-    const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Hasil Pencarian Ibarat — Santri AI</title>
+    const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Riwayat Lengkap Pencarian Ibarat — Santri AI</title>
       <style>
-        body{font-family:Georgia,'Times New Roman',serif;color:#241e15;background:#fff;padding:28px 34px;line-height:1.65;}
+        body{font-family:Georgia,'Times New Roman',serif;color:#241e15;background:#fff;padding:26px 32px;line-height:1.65;}
         h1{color:#5a3d1c;border-bottom:2px solid #b5924f;padding-bottom:8px;margin-top:0;}
         h2{color:#6f4e25;margin-top:20px;font-size:17px;border-bottom:1px solid #e0d0ad;padding-bottom:4px;}
         .meta{font-size:13px;color:#625440;background:#faf4e8;padding:10px 14px;border-radius:8px;border:1px solid #dfd0ae;}
@@ -775,19 +949,21 @@ Diskusi:\n${transkrip.slice(0, 2400)}`;
         @media print { .no-print{display:none;} }
       </style></head><body>
       <button class="no-print" onclick="window.print()" style="float:right;padding:8px 16px;background:#6f4e25;color:#fff;border:none;border-radius:6px;cursor:pointer;">Cetak / Simpan PDF</button>
-      <h1>HASIL PENCARIAN IBARAT — MAKTABAH ZUHRY</h1>
+      <h1>RIWAYAT LENGKAP PENCARIAN IBARAT — MAKTABAH ZUHRY</h1>
       <div class="meta">
-        <strong>Pertanyaan:</strong> ${escapeHTML(lastQuery || "-")}<br>
+        <strong>Pertanyaan Terakhir:</strong> ${escapeHTML(lastQuery || "-")}<br>
         <strong>Fan:</strong> ${escapeHTML(activeBidang.join(", ") || "Semua")}<br>
-        <strong>Madzhab:</strong> ${escapeHTML(activeMazhab.join(", ") || "Semua")}<br>
+        <strong>Madzhab/Manhaj:</strong> ${escapeHTML(activeMazhab.join(", ") || "Semua")}<br>
+        <strong>Agen Aktif:</strong> ${escapeHTML(getActiveAgentLabel())}<br>
         <strong>Tanggal:</strong> ${escapeHTML(new Date().toLocaleString("id-ID"))}
       </div>
-      <h2>1. Ibarat &amp; Referensi</h2>
-      <div>${aiIbarahText ? renderCleanAiHtml(aiIbarahText) : "<p>Belum ada hasil AI.</p>"}</div>
-      ${analisisHtml ? `<h2>2. Analisis Bahasa &amp; Syarah</h2>${analisisHtml}` : ""}
-      <h2>3. Transkrip Diskusi &amp; Kritik</h2>
+      ${dbHtml ? `<h2>1. Dokumen Maktabah Zuhry</h2>${dbHtml}` : ""}
+      <h2>${dbHtml ? "2" : "1"}. Riwayat Hasil Pencarian Ibarat AI</h2>
+      <div>${riwAiHtml}</div>
+      ${analisisHtml ? `<h2>${dbHtml ? "3" : "2"}. Analisis Bahasa &amp; Syarah</h2>${analisisHtml}` : ""}
+      <h2>${dbHtml ? (analisisHtml ? "4" : "3") : (analisisHtml ? "3" : "2")}. Seluruh Riwayat Diskusi Agen AI</h2>
       <div>${diskusiHtml || "<p>Belum ada catatan diskusi.</p>"}</div>
-      <h2>4. Kesimpulan Akhir</h2>
+      <h2>Kesimpulan Akhir</h2>
       <div>${aiConclusionText ? renderCleanAiHtml(aiConclusionText) : "<p>Kesimpulan belum dibuat.</p>"}</div>
       <script>setTimeout(function(){ window.print(); }, 400);</script>
       </body></html>`;
@@ -796,7 +972,7 @@ Diskusi:\n${transkrip.slice(0, 2400)}`;
     w.document.close();
   };
 
-  window.bukaHasilIbarat = function(index) {
+  window.bukaHasilIbarat = function (index) {
     const hasil = window.hasilIbaratGlobal || [];
     const item = hasil[index];
     if (!item || !item.idKitab) { alert("Data kitab tidak ditemukan."); return; }
@@ -805,8 +981,8 @@ Diskusi:\n${transkrip.slice(0, 2400)}`;
     const nomorJilid = Number(item.jilid) || 1;
     openPage("maktabah");
     google.script.run
-      .withSuccessHandler(function(semuaKitab) {
-        const kitab = (semuaKitab || []).find(function(k) { return String(k.ID_KITAB) === String(item.idKitab); });
+      .withSuccessHandler(function (semuaKitab) {
+        const kitab = (semuaKitab || []).find(function (k) { return String(k.ID_KITAB) === String(item.idKitab); });
         if (!kitab) return;
         window.kitabTerpilih = kitab;
         window.jilidKitabAktif = nomorJilid;
