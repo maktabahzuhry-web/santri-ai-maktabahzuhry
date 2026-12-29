@@ -6758,3 +6758,42 @@ body.in-ibarah .mz-ibarah-shell {
 body.in-ibarah .mz-ib-topbar {
   margin-top: 0 !important;
 }
+
+/* =========================================================
+   48. PADDING SIMETRIS ATAS-KANAN-BAWAH-KIRI PENCARIAN IBARAT (v71)
+========================================================= */
+body.in-subpage.in-ibarah main,
+body.in-ibarah main {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+body.in-subpage.in-ibarah #pageView,
+body.in-ibarah #pageView {
+  width: calc(100% - 16px) !important;
+  max-width: none !important;
+  margin: 8px auto !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+body.in-subpage.in-ibarah #pageContent,
+body.in-ibarah #pageContent {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+body.in-ibarah .mz-ibarah-shell {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+}
+body.in-ibarah .mz-ib-bottom-bar {
+  padding: 2px 0 0 !important;
+  margin: 0 !important;
+}
