@@ -22,7 +22,8 @@
     "prosesTelusurReferensiAI",
     "prosesSusunKajianPustakaAI",
     "mulaiPenelitianIlmiah",
-    "diskusiLanjutanIlmiah"
+    "diskusiLanjutanIlmiah",
+    "bacaHalamanKitabAI"
   ];
 
   // Semua aksi penyimpanan & baca database Google Drive (Maktabah_Zuhry_DB) wajib ke GAS

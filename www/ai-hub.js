@@ -443,7 +443,7 @@
         const payloadObj = {
           action: "diskusiLanjutanIlmiah",
           args: [{
-            pertanyaanAwal: directPrompt,
+            pertanyaanAwal: "",
             jawabanAwal: "",
             referensi: [],
             riwayat: recent,
