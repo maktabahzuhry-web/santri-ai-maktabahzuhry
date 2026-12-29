@@ -98,9 +98,9 @@
     var style = document.createElement("style");
     style.id = "mzPdfStudioCss";
     style.textContent = [
-      "#mzPdfStudioOverlay{position:fixed;inset:0;z-index:99990;background:#f2e7d0;color:#2c1810;display:grid;grid-template-columns:270px 1fr;padding-right:270px;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;}",
+      "#mzPdfStudioOverlay{position:fixed;inset:0;width:100vw;height:100vh;z-index:99990;background:#f2e7d0;color:#2c1810;display:grid;grid-template-columns:270px minmax(0,1fr);padding-right:270px;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;}",
       "#mzPdfStudioOverlay.hide-right{padding-right:0;}",
-      "body.in-pdf-baca #pkAiHubPanel:not(.is-full){top:0 !important;right:0 !important;bottom:0 !important;left:auto !important;width:270px !important;max-width:270px !important;min-width:270px !important;height:100vh !important;border-radius:0 !important;border-left:1.5px solid #cdb78f !important;border-top:none !important;border-right:none !important;border-bottom:none !important;box-shadow:none !important;}",
+      "html body.in-pdf-baca #pkAiHubPanel:not(.is-full){top:0 !important;right:0 !important;bottom:0 !important;left:auto !important;width:270px !important;max-width:270px !important;min-width:270px !important;height:100vh !important;max-height:100vh !important;border-radius:0 !important;border-left:1.5px solid #cdb78f !important;border-top:none !important;border-right:none !important;border-bottom:none !important;box-shadow:none !important;transform:none !important;margin:0 !important;}",
       "body.in-pdf-baca #pkAiHubFab{display:none !important;}",
       "@media(max-width:960px){#mzPdfStudioOverlay{padding-right:0;}body.in-pdf-baca #pkAiHubPanel:not(.is-full){width:100vw !important;max-width:100vw !important;min-width:0 !important;height:52vh !important;top:auto !important;bottom:0 !important;border-left:none !important;border-top:1.5px solid #cdb78f !important;}}",
       ".mzps-left{background:#efe2c6;border-right:1.5px solid #cdb78f;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;}",
@@ -113,7 +113,7 @@
       ".mzps-pill.is-primary:hover{background:linear-gradient(135deg,#8f3e19,#5c240c);}",
       ".mzps-page-badge{background:#faf4e6;border:1.5px solid #c9b288;border-radius:999px;padding:5px 10px;text-align:center;font-size:11.5px;font-weight:800;color:#5c240c;display:flex;align-items:center;justify-content:center;gap:5px;}",
       ".mzps-page-badge input{width:42px;text-align:center;border:1px solid #cdb78f;border-radius:6px;background:#fffdf7;color:#2c1810;font-weight:800;font-size:11.5px;padding:1px 2px;}",
-      ".mzps-center{background:#f5ecd8;overflow:auto;padding:14px 18px 60px;display:flex;flex-direction:column;align-items:center;position:relative;}",
+      ".mzps-center{background:#f5ecd8;overflow:auto;padding:14px 18px 60px;display:flex;flex-direction:column;align-items:center;position:relative;height:100vh;min-width:0;min-height:0;box-sizing:border-box;}",
       ".mzps-acad-frame{width:100%;max-width:880px;background:#fffdf8;border:1.5px solid #cbb38a;border-radius:10px;box-shadow:0 8px 28px rgba(74,42,18,.12);padding:12px 14px 16px;display:flex;flex-direction:column;align-items:center;}",
       ".mzps-acad-head{width:100%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2d3b5;padding-bottom:7px;margin-bottom:12px;font-size:11px;font-weight:700;color:#6c4c2f;letter-spacing:.04em;}",
       ".mzps-page-wrap{position:relative;background:#fff;border:1px solid #e6dcc6;border-radius:3px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.08);}",
@@ -195,7 +195,7 @@
       '</aside>' +
 
       // TENGAH — Bingkai Akademik PDF Asli
-      '<main class="mzps-center" id="mzpsStageWrap">' +
+      '<div class="mzps-center" id="mzpsStageWrap">' +
         '<div class="mzps-acad-frame">' +
           '<div class="mzps-acad-head">' +
             '<span id="mzpsFrameJournal">PUSTAKA ARTIKEL &amp; PENELITIAN</span>' +
@@ -209,7 +209,7 @@
             '</div>' +
           '</div>' +
         '</div>' +
-      '</main>' +
+      '</div>' +
 
       '<div class="mzps-sel-bar" id="mzpsSelBar">' +
         '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.aksiSeleksi(\'kutip\')">❝ Kutip</button>' +
