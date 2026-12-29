@@ -1113,7 +1113,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface public void deleteNativeDownload(String id) { try { PkDownloadEngine.delete(MainActivity.this, Long.parseLong(id)); } catch (Exception ignored) {} }
 
         @JavascriptInterface
-        public String saveBlobDataUrl(String fileName, String mimeType, String dataUrl) {
+        public String saveBlobDataUrl(String dataUrl, String fileName, String mimeType) {
             return PkDownloadEngine.saveDataUrl(MainActivity.this, fileName, mimeType, dataUrl).toString();
         }
 
