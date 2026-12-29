@@ -282,6 +282,77 @@
     }).join("");
   }
 
+
+  function makeShortBubble(txt) {
+    const clean = String(txt || "").replace(/[#*|>`]+/g, " ").replace(/\s+/g, " ").trim();
+    if (clean.length <= 130) return clean;
+    return clean.slice(0, 127).trim() + "…";
+  }
+
+  function renderStage3D(activeId, bubbleText) {
+    const floor = document.getElementById("mzBmStageFloor");
+    if (!floor) return;
+    const { core, custom } = loadAllParticipants();
+    const mod = core[0];     // 1a. AHMAD
+    const tarjih = core[5];  // 1b. ALI
+    const rojih = core[1];   // 3. ROJIH
+    const dhiya = core[2];   // 4. DHIYA'
+    const zain = core[3];    // 5. ZAIN
+    const umar = core[4];    // 6. UMAR
+
+    const seatHtml = function (id, num, nama, gelar, extraCls) {
+      const isAct = activeId && activeId === id;
+      const bubble = (isAct && bubbleText)
+        ? `<div class="mz-bm-bubble"><strong>${escapeHTML(nama)}:</strong> ${escapeHTML(makeShortBubble(bubbleText))}</div>`
+        : "";
+      return `<div class="mz-bm-seat ${extraCls || ""} ${isAct ? "is-speaking" : ""}" data-seat="${escapeHTML(id)}">
+        ${bubble}
+        <span class="mz-bm-seat-num">${escapeHTML(num)}</span>
+        <div class="mz-bm-avatar" aria-hidden="true">
+          <span class="mz-bm-peci"></span>
+          <span class="mz-bm-face"></span>
+          <span class="mz-bm-body"></span>
+        </div>
+        <div class="mz-bm-desk">
+          <span class="mz-bm-kitab" aria-hidden="true">📖</span>
+          <strong class="mz-bm-seat-name">${escapeHTML(nama)}</strong>
+          <small class="mz-bm-seat-role">${escapeHTML(gelar)}</small>
+        </div>
+      </div>`;
+    };
+
+    const banner = `<div class="mz-bm-hall-banner">
+      <span>KOMISI BAHTSUL MASAIL · MAKTABAH ZUHRY</span>
+      <small>Majelis Munaqasyah Ilmiah Digital</small>
+    </div>`;
+    const row1 = banner + `<div class="mz-bm-stage-row is-mimbar">
+      <div class="mz-bm-mimbar-table">
+        ${seatHtml(mod.id, "1", mod.nama, "Moderator", "is-mod")}
+        ${seatHtml(tarjih.id, "1", tarjih.nama, "Ahli Tarjih", "is-tarjih")}
+      </div>
+    </div>`;
+
+    const row2 = `<div class="mz-bm-stage-row is-sail">
+      ${seatHtml("sail", "2", "SAIL", "Penanya", "is-sail")}
+    </div>`;
+
+    const row3 = `<div class="mz-bm-stage-row is-core4">
+      ${seatHtml(rojih.id, "3", rojih.nama, "Ahli Fikih", "")}
+      ${seatHtml(dhiya.id, "4", dhiya.nama, "Turats", "")}
+      ${seatHtml(zain.id, "5", zain.nama, "Analis Dalil", "")}
+      ${seatHtml(umar.id, "6", umar.nama, "Kritik & Nalar", "")}
+    </div>`;
+
+    const row4 = custom.length
+      ? `<div class="mz-bm-stage-row is-extra">${custom.map(function (c, i) {
+          return seatHtml(c.id, String(7 + i), c.nama, c.gelar, "is-custom-seat");
+        }).join("")}</div>`
+      : "";
+
+    floor.innerHTML = row1 + row2 + row3 + row4;
+  }
+  window.mzBmRenderStage3D = renderStage3D;
+
   function buatKartuPercakapan(sesiNum, judulSesi, agent, htmlBody, isFinal) {
     const el = document.createElement("article");
     el.className = "mz-bm-session-card" + (isFinal ? " is-final" : "");
@@ -358,13 +429,30 @@
           <div id="mzBmAgentGrid" class="mz-bm-agent-grid"></div>
         </section>
 
-        <!-- Kolom Pertanyaan -->
+        <!-- Kolom Pertanyaan & Sail (Penanya) -->
         <section class="mz-bm-question-box">
-          <label for="masalah">MASALAH YANG AKAN DIMUSYAWARAHKAN</label>
-          <textarea id="masalah" rows="3" placeholder="Tuliskan persoalan fikih atau pertanyaan yang akan dimusyawarahkan..."></textarea>
+          <div class="mz-bm-q-grid">
+            <div class="mz-bm-q-col">
+              <label for="masalah">MASALAH YANG AKAN DIMUSYAWARAHKAN</label>
+              <textarea id="masalah" rows="3" placeholder="Tuliskan persoalan fikih atau pertanyaan yang akan dimusyawarahkan..."></textarea>
+            </div>
+            <div class="mz-bm-q-col">
+              <label for="mzBmSailNote">KOLOM SAIL (PENANYA — KONFIRMASI DUDUK MASALAH)</label>
+              <textarea id="mzBmSailNote" rows="3" placeholder="Opsional: tulis konteks/klarifikasi tambahan dari penanya agar pembahasan tidak melebar. Bila dikosongkan, Sail AI akan mengklarifikasi otomatis saat diminta peserta..."></textarea>
+            </div>
+          </div>
           <button id="btnMulaiMusyawarah" type="button" class="mz-bm-start-btn" onclick="startDiscussion()">
-            ✦ MULAI MUSYAWARAH (6 SESI)
+            ✦ MULAI MUSYAWARAH MAJELIS (6 SESI + SAIL)
           </button>
+        </section>
+
+        <!-- Panggung 3D Denah Majelis Bahtsul Masail + Gelembung Dialog Komik -->
+        <section class="mz-bm-stage-wrap" aria-label="Denah 3D Majelis Bahtsul Masail">
+          <div class="mz-bm-stage-title">✦ PANGGUNG 3D MAJELIS BAHTSUL MASAIL</div>
+          <div class="mz-bm-stage-perspective">
+            <div class="mz-bm-stage-floor" id="mzBmStageFloor"></div>
+          </div>
+          <div class="mz-bm-stage-hint">Peserta yang sedang berbicara akan menyala dan menampilkan gelembung dialog seperti komik.</div>
         </section>
 
         <!-- Tombol Simpan & Ekspor mewah 4 kolom rata kanan-kiri -->
@@ -377,12 +465,26 @@
 
         <div id="statusBahtsulBar" class="mz-bm-status">Siap bermusyawarah. Setiap agen menggunakan mesin AI &amp; karakter yang dipilih di kartunya masing-masing.</div>
 
-        <!-- Kolom Percakapan Musyawarah paling bawah -->
-        <section id="discussionResult" class="mz-bm-results"></section>
+        <!-- Transkrip Musyawarah 3 Kolom (Kiri | Netral | Kanan) -->
+        <section id="discussionResult" class="mz-bm-results-3col">
+          <div class="mz-bm-tr-col">
+            <div class="mz-bm-tr-head">TIM KIRI (ROJIH · DHIYA')</div>
+            <div id="mzBmColLeft" class="mz-bm-tr-list"></div>
+          </div>
+          <div class="mz-bm-tr-col is-center">
+            <div class="mz-bm-tr-head">NETRAL (MODERATOR · TARJIH · SAIL)</div>
+            <div id="mzBmColCenter" class="mz-bm-tr-list"></div>
+          </div>
+          <div class="mz-bm-tr-col">
+            <div class="mz-bm-tr-head">TIM KANAN (ZAIN · UMAR)</div>
+            <div id="mzBmColRight" class="mz-bm-tr-list"></div>
+          </div>
+        </section>
       </div>
     `;
 
     renderAgentCards();
+    renderStage3D(null, '');
   };
 
   window.mzBmKembali = function () {
@@ -490,6 +592,7 @@
     const form = document.getElementById("mzBmAddForm");
     if (form) form.style.display = "none";
     renderAgentCards();
+    renderStage3D(null, '');
     if (typeof mzShowToast === "function") mzShowToast(nama + " berhasil ditambahkan ke forum musyawarah.");
   };
 
@@ -498,6 +601,7 @@
     const list = loadJson(KUNCI_PESERTA_TAMBAHAN, []).filter(function (c) { return c.id !== id; });
     saveJson(KUNCI_PESERTA_TAMBAHAN, list);
     renderAgentCards();
+    renderStage3D(null, '');
   };
 
   window.mzBmResetKarakterAgen = function () {
@@ -550,8 +654,21 @@ TUGAS: ${instruksi}`;
     };
 
     if (btn) { btn.disabled = true; btn.textContent = "⏳ SEDANG BERMUSYAWARAH..."; }
-    if (output) output.innerHTML = "";
+    const colL = document.getElementById("mzBmColLeft");
+    const colC = document.getElementById("mzBmColCenter");
+    const colR = document.getElementById("mzBmColRight");
+    if (colL) colL.innerHTML = "";
+    if (colC) colC.innerHTML = "";
+    if (colR) colR.innerHTML = "";
     window.mzBahtsulSesiTerakhir = [];
+
+    const pickCol = function (agent) {
+      if (!agent || agent.id === "ahmad" || agent.id === "ali" || agent.id === "sail") return colC || output;
+      if (agent.id === "rojih" || agent.id === "dhiya") return colL || output;
+      if (agent.id === "zain" || agent.id === "umar") return colR || output;
+      const cIdx = custom.findIndex(function (c) { return c.id === agent.id; });
+      return (cIdx >= 0 && cIdx % 2 === 0) ? (colL || output) : (colR || output);
+    };
 
     const riwayat = [];
     const pushLog = function (sesiNum, judul, agent, isi, isFinal) {
@@ -564,7 +681,9 @@ TUGAS: ${instruksi}`;
           : `<div class="mz-bm-md">${renderCleanHtml(isi)}</div>`,
         Boolean(isFinal)
       );
-      output.appendChild(card);
+      const targetCol = pickCol(agent);
+      if (targetCol) targetCol.appendChild(card);
+      renderStage3D(agent ? agent.id : null, isi);
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
       window.mzBahtsulSesiTerakhir.push({
         nama: "Sesi " + sesiNum + " — " + (agent ? agent.nama + " (" + agent.gelar + ")" : judul),
@@ -589,6 +708,21 @@ TUGAS: ${instruksi}`;
           "Ajukan 1 pertanyaan klarifikasi singkat jika ada bagian soal yang kurang jelas. Jika soal sudah jelas, tulis tepat: Sudah jelas, siap dijawab.");
         const out = await callWorkerForAgent(ag, p, riwayat);
         pushLog(2, "Pertanyaan Klarifikasi (Tasawwur)", ag, out.text, false);
+      }
+
+      // SESI 2b: Konfirmasi SAIL (Penanya) untuk menegaskan duduk permasalahan
+      const sailAgent = { id: "sail", nama: "SAIL", gelar: "Penanya", engine: mod.engine, app: mod.app };
+      const sailUserNote = (document.getElementById("mzBmSailNote")?.value || "").trim();
+      if (sailUserNote) {
+        pushLog(2, "Konfirmasi Sail (Penanya)", sailAgent, sailUserNote, false);
+      } else {
+        if (status) status.textContent = "⏳ Sesi 2 (Konfirmasi) · SAIL menegaskan duduk permasalahan...";
+        const pSail = `${baseRules}
+IDENTITAS ANDA: SAIL (Penanya asli yang mengajukan soal di majelis Bahtsul Masail).
+MASALAH: "${masalah}"
+TUGAS: Jawab singkat pertanyaan klarifikasi dari para peserta sebelumnya dalam 2–3 kalimat tegas untuk memperjelas duduk permasalahan (konteks kejadian & batasan soal) agar pembahasan tidak melebar.`;
+        const outSail = await callWorkerForAgent(sailAgent, pSail, riwayat);
+        pushLog(2, "Konfirmasi Sail (Penanya)", sailAgent, outSail.text, false);
       }
 
       // SESI 3: Jawaban Ringkas oleh tiap peserta

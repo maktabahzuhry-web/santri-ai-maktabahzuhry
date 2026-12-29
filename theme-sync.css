@@ -7679,3 +7679,346 @@ body[data-submode="dark"] .mz-bm-add-full textarea {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* =========================================================
+   53. PANGGUNG 3D MAJELIS, GELEMBUNG KOMIK, SAIL & 3 KOLOM (v78)
+========================================================= */
+.mz-bm-q-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .mz-bm-q-grid { grid-template-columns: 1fr; }
+}
+.mz-bm-q-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.mz-bm-stage-wrap {
+  padding: 12px 14px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--pk-border-strong);
+  background: var(--pk-surface-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 8px 18px rgba(0,0,0,.16);
+  overflow: visible;
+}
+.mz-bm-stage-title {
+  text-align: center;
+  font-family: "Cinzel", serif;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--pk-accent);
+  margin-bottom: 10px;
+}
+.mz-bm-stage-perspective {
+  perspective: 980px;
+  padding: 18px 8px 10px;
+  overflow-x: auto;
+}
+.mz-bm-stage-floor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 480px;
+  padding: 20px 18px 18px;
+  border-radius: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--pk-accent) 55%, transparent);
+  background:
+    radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--pk-accent) 18%, transparent), transparent 65%),
+    linear-gradient(180deg, color-mix(in srgb, var(--pk-surface) 92%, #000 8%), color-mix(in srgb, var(--pk-surface-2) 85%, #000 15%));
+  transform: rotateX(14deg);
+  transform-style: preserve-3d;
+  box-shadow: 0 22px 36px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.2);
+}
+
+.mz-bm-stage-row {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.mz-bm-mimbar-table {
+  display: flex;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--pk-accent);
+  background: color-mix(in srgb, var(--pk-accent) 12%, var(--pk-surface));
+  box-shadow: 0 8px 18px rgba(0,0,0,.28);
+}
+
+.mz-bm-seat {
+  position: relative;
+  min-width: 104px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1.5px solid color-mix(in srgb, var(--pk-border-strong) 75%, transparent);
+  background: color-mix(in srgb, var(--pk-surface) 88%, transparent);
+  text-align: center;
+  box-shadow: 0 7px 14px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.2);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.mz-bm-seat.is-sail {
+  min-width: 130px;
+  border-color: var(--pk-accent);
+  border-style: dashed;
+}
+.mz-bm-seat.is-custom-seat {
+  border-style: dashed;
+}
+.mz-bm-seat.is-speaking {
+  border-color: var(--pk-accent);
+  transform: translateY(-5px) scale(1.06);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--pk-accent) 70%, transparent), 0 12px 22px rgba(0,0,0,.35);
+  z-index: 20;
+}
+
+.mz-bm-seat-num {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+.mz-bm-seat-name {
+  display: block;
+  font-family: "Cinzel", serif;
+  font-size: 11.5px;
+  color: var(--pk-accent);
+  letter-spacing: 0.04em;
+}
+.mz-bm-seat-role {
+  display: block;
+  font-size: 9.5px;
+  color: var(--pk-ink-2);
+  margin-top: 1px;
+}
+
+/* Gelembung dialog bergaya komik */
+.mz-bm-bubble {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%) rotateX(-14deg);
+  width: min(260px, 52vw);
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: #1f1b16;
+  border: 2px solid var(--pk-accent);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: 0 10px 24px rgba(0,0,0,.35);
+  z-index: 40;
+  pointer-events: none;
+}
+.mz-bm-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-top-color: var(--pk-accent);
+}
+.mz-bm-bubble strong {
+  color: #6b4714;
+}
+
+.mz-bm-stage-hint {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--pk-ink-2);
+  opacity: 0.85;
+}
+
+/* Transkrip Diskusi 3 Kolom (Tim Kiri | Netral | Tim Kanan) */
+.mz-bm-results-3col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .mz-bm-results-3col { grid-template-columns: 1fr; }
+}
+.mz-bm-tr-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--pk-border-strong);
+  background: color-mix(in srgb, var(--pk-surface) 38%, transparent);
+}
+.mz-bm-tr-col.is-center {
+  border-color: var(--pk-accent);
+  background: color-mix(in srgb, var(--pk-accent) 7%, var(--pk-surface));
+}
+.mz-bm-tr-head {
+  text-align: center;
+  font-family: "Cinzel", serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--pk-accent);
+  padding-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--pk-border-strong) 42%, transparent);
+}
+.mz-bm-tr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* =========================================================
+   54. NUANSA AULA BAHTSUL MASAIL PESANTREN 3D (v79)
+   Terinspirasi foto referensi: karpet hijau, spanduk mimbar,
+   meja pimpinan putih, meja lesehan kayu, kopiah & kitab.
+========================================================= */
+.mz-bm-stage-floor {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 38px, transparent 38px 76px),
+    linear-gradient(180deg, #125236 0%, #0f6b44 48%, #0b5134 100%) !important;
+  border: 2px solid #c9a85c !important;
+  box-shadow: 0 24px 40px rgba(0,0,0,.38), inset 0 0 0 4px rgba(201,168,92,.28) !important;
+  padding: 16px 18px 20px !important;
+}
+
+.mz-bm-hall-banner {
+  width: min(86%, 480px);
+  text-align: center;
+  padding: 8px 14px;
+  border-radius: 6px 6px 12px 12px;
+  background: linear-gradient(180deg, #f3f6f4 0%, #dce7e1 100%);
+  color: #12402b;
+  border: 2px solid #b8984c;
+  border-top: 6px solid #167a4e;
+  box-shadow: 0 6px 14px rgba(0,0,0,.28);
+}
+.mz-bm-hall-banner span {
+  display: block;
+  font-family: "Cinzel", serif;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+.mz-bm-hall-banner small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #2f5e46;
+}
+
+.mz-bm-mimbar-table {
+  background: linear-gradient(180deg, #ffffff 0%, #e9eeeb 100%) !important;
+  border: 2px solid #bfa05a !important;
+  box-shadow: 0 10px 20px rgba(0,0,0,.35) !important;
+  padding: 10px 22px 12px !important;
+}
+
+.mz-bm-seat {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 6px 0 !important;
+  min-width: 112px;
+}
+
+.mz-bm-avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: -3px;
+}
+.mz-bm-peci {
+  width: 22px;
+  height: 9px;
+  border-radius: 5px 5px 2px 2px;
+  background: #141414;
+  border-bottom: 1.5px solid #c9a85c;
+  display: block;
+}
+.mz-bm-seat.is-tarjih .mz-bm-peci,
+.mz-bm-seat.is-sail .mz-bm-peci {
+  background: #f5f5f5;
+  border: 1px solid #999;
+}
+.mz-bm-face {
+  width: 19px;
+  height: 15px;
+  border-radius: 0 0 9px 9px;
+  background: #e5b88f;
+  display: block;
+}
+.mz-bm-body {
+  width: 34px;
+  height: 14px;
+  border-radius: 12px 12px 2px 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #d8e2dc 100%);
+  border: 1px solid rgba(0,0,0,.15);
+  display: block;
+}
+.mz-bm-seat.is-mod .mz-bm-body { background: linear-gradient(180deg, #1b6d48, #0f442c); }
+.mz-bm-seat.is-tarjih .mz-bm-body { background: linear-gradient(180deg, #2b4c3c, #172b22); }
+.mz-bm-seat.is-sail .mz-bm-body { background: linear-gradient(180deg, #8c6239, #5c3d1e); }
+
+/* Meja lesehan kayu (rehal) untuk peserta & meja putih untuk pimpinan */
+.mz-bm-desk {
+  position: relative;
+  padding: 6px 8px 7px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #8b5a2b 0%, #5c3818 100%);
+  border: 1.5px solid #d4af66;
+  box-shadow: 0 7px 12px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.mz-bm-seat.is-mod .mz-bm-desk,
+.mz-bm-seat.is-tarjih .mz-bm-desk {
+  background: linear-gradient(180deg, #fafbf9 0%, #dfe6e1 100%);
+  border-color: #b9974d;
+}
+.mz-bm-kitab {
+  display: block;
+  font-size: 11px;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+.mz-bm-seat-name {
+  color: #fff6de !important;
+  font-size: 11px !important;
+}
+.mz-bm-seat-role {
+  color: #ead6a8 !important;
+  font-size: 9px !important;
+}
+.mz-bm-seat.is-mod .mz-bm-seat-name,
+.mz-bm-seat.is-tarjih .mz-bm-seat-name {
+  color: #133c29 !important;
+}
+.mz-bm-seat.is-mod .mz-bm-seat-role,
+.mz-bm-seat.is-tarjih .mz-bm-seat-role {
+  color: #3a634f !important;
+}
+.mz-bm-seat.is-speaking .mz-bm-desk {
+  box-shadow: 0 0 22px #f4d37d, 0 10px 20px rgba(0,0,0,.45) !important;
+  border-color: #fff2be !important;
+}
