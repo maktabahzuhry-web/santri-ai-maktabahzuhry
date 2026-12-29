@@ -484,7 +484,7 @@
     }
     try {
       if (engineObj.keyId === "gemini" || engineObj.id === "gemini") {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
@@ -496,7 +496,7 @@
         const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
-          body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: promptText }] })
+          body: JSON.stringify({ model: "openai/gpt-oss-20b", messages: [{ role: "user", content: promptText }] })
         });
         const data = await res.json();
         return data?.choices?.[0]?.message?.content || data?.error?.message || "Tidak ada respons dari Groq.";
@@ -505,7 +505,7 @@
         const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
-          body: JSON.stringify({ model: "google/gemini-2.0-flash-001", messages: [{ role: "user", content: promptText }] })
+          body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "user", content: promptText }] })
         });
         const data = await res.json();
         return data?.choices?.[0]?.message?.content || data?.error?.message || "Tidak ada respons dari OpenRouter.";

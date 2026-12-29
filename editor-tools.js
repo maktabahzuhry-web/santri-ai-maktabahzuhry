@@ -931,7 +931,7 @@
       var mMatch = imageDataUrl.match(/^data:([^;]+);base64,/);
       var realMime = (mMatch && mMatch[1]) || mimeType;
       var resG = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(geminiKey),
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(geminiKey),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -962,7 +962,7 @@
           "Authorization": "Bearer " + openRouterKey
         },
         body: JSON.stringify({
-          model: "google/gemini-2.0-flash-001",
+          model: "openrouter/free",
           temperature: 0.1,
           messages: [{
             role: "user",
