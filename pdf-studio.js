@@ -98,8 +98,11 @@
     var style = document.createElement("style");
     style.id = "mzPdfStudioCss";
     style.textContent = [
-      "#mzPdfStudioOverlay{position:fixed;inset:0;z-index:99990;background:#f2e7d0;color:#2c1810;display:grid;grid-template-columns:265px 1fr 330px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;}",
-      "#mzPdfStudioOverlay.hide-right{grid-template-columns:265px 1fr;}",
+      "#mzPdfStudioOverlay{position:fixed;inset:0;z-index:99990;background:#f2e7d0;color:#2c1810;display:grid;grid-template-columns:270px 1fr;padding-right:270px;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;}",
+      "#mzPdfStudioOverlay.hide-right{padding-right:0;}",
+      "body.in-pdf-baca #pkAiHubPanel:not(.is-full){top:0 !important;right:0 !important;bottom:0 !important;left:auto !important;width:270px !important;max-width:270px !important;min-width:270px !important;height:100vh !important;border-radius:0 !important;border-left:1.5px solid #cdb78f !important;border-top:none !important;border-right:none !important;border-bottom:none !important;box-shadow:none !important;}",
+      "body.in-pdf-baca #pkAiHubFab{display:none !important;}",
+      "@media(max-width:960px){#mzPdfStudioOverlay{padding-right:0;}body.in-pdf-baca #pkAiHubPanel:not(.is-full){width:100vw !important;max-width:100vw !important;min-width:0 !important;height:52vh !important;top:auto !important;bottom:0 !important;border-left:none !important;border-top:1.5px solid #cdb78f !important;}}",
       ".mzps-left{background:#efe2c6;border-right:1.5px solid #cdb78f;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;}",
       ".mzps-brand{background:#faf4e6;border:1.5px solid #8a5634;border-radius:12px;padding:7px 10px;text-align:center;font-weight:800;font-size:12px;color:#5c240c;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".mzps-sec-label{font-size:10px;font-weight:800;letter-spacing:.08em;color:#7c5b3e;text-transform:uppercase;margin:5px 2px 1px;}",
@@ -207,27 +210,6 @@
           '</div>' +
         '</div>' +
       '</main>' +
-
-      // SPLIT KANAN — Full AI Hub
-      '<aside class="mzps-right">' +
-        '<div class="mzps-r-head">' +
-          '<div class="mzps-r-title">✦ AI HUB</div>' +
-          '<div style="display:flex;gap:5px;">' +
-            '<button type="button" class="mzps-pill" style="padding:3px 8px;font-size:10.5px;" onclick="var fab=document.getElementById(\'pkAiHubFab\');if(fab)fab.click();" title="Buka AI Hub Penuh">FULL</button>' +
-            '<button type="button" class="mzps-pill" style="padding:3px 8px;" onclick="MZPdfStudio.toggleRight()">✕</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="mzps-hub-log" id="mzpsHubLog">' +
-          '<div class="mzps-msg ai">Assalamu\'alaikum. Kolom ini adalah <strong>AI Hub penuh</strong> untuk berdiskusi bebas, mengolah ide, atau merapikan tulisan sambil membaca artikel di tengah.</div>' +
-        '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid #d4bf99;padding-top:7px;">' +
-          '<textarea id="mzpsHubInput" class="mzps-textarea" rows="2" placeholder="Ketik pesan ke AI Hub..." onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();MZPdfStudio.kirimAiHub();}"></textarea>' +
-          '<div class="mzps-grid2">' +
-            '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.kirimAiHub()">Kirim</button>' +
-            '<button type="button" class="mzps-pill" onclick="MZPdfStudio.bersihkanHub()">Bersihkan</button>' +
-          '</div>' +
-        '</div>' +
-      '</aside>' +
 
       '<div class="mzps-sel-bar" id="mzpsSelBar">' +
         '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.aksiSeleksi(\'kutip\')">❝ Kutip</button>' +
@@ -392,22 +374,97 @@
     }
   }
 
-  async function muatUrl(pdfUrl, displayName, artMeta) {
-    if (!pdfUrl) return;
-    buka();
+  function parseDriveId(url) {
+    var m1 = String(url || "").match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+    if (m1) return m1[1];
+    var m2 = String(url || "").match(/drive\.google\.com\/open\?[^#]*id=([a-zA-Z0-9_-]+)/i);
+    if (m2) return m2[1];
+    var m3 = String(url || "").match(/drive\.google\.com\/uc\?[^#]*id=([a-zA-Z0-9_-]+)/i);
+    if (m3) return m3[1];
+    return "";
+  }
+
+  function isPdfMagic(buf) {
     try {
-      toast("Membuka PDF artikel...");
-      var blob = null;
+      var bytes = new Uint8Array(buf.slice(0, 5));
+      return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+    } catch (e) { return false; }
+  }
+
+  function showEmbedFallback(rawUrl, displayName, reason) {
+    var stage = document.getElementById("mzpsStage");
+    var titleEl = document.getElementById("mzpsDocTitle");
+    if (titleEl && displayName) titleEl.textContent = String(displayName).replace(/\.pdf$/i, "");
+    var driveId = parseDriveId(rawUrl);
+    var frameUrl = driveId
+      ? ("https://drive.google.com/file/d/" + driveId + "/preview")
+      : ("https://docs.google.com/gview?embedded=true&url=" + encodeURIComponent(rawUrl));
+    var hasNative = Boolean(window.AndroidLauncher && typeof window.AndroidLauncher.openOwnBrowser === "function");
+    var safeRaw = esc(rawUrl);
+    var safeFrame = esc(frameUrl);
+    if (!stage) return;
+    stage.innerHTML =
+      '<div style="width:100%;display:flex;flex-direction:column;gap:8px;">' +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#faf4e6;border:1px solid #d4bf99;border-radius:10px;padding:7px 10px;font-size:11.5px;color:#4e220d;">' +
+          '<span style="flex:1;min-width:160px;">Pratinjau langsung' + (reason ? ' (' + esc(reason) + ')' : '') + '. Jika kosong/terkunci:</span>' +
+          (hasNative ? '<button type="button" class="mzps-pill is-primary" id="mzpsBtnFloatWin" style="padding:4px 10px;font-size:11px;">🪟 Browser Mengambang</button>' : '') +
+          '<a class="mzps-pill" style="padding:4px 10px;font-size:11px;text-decoration:none;" href="' + safeRaw + '" target="_blank" rel="noopener">↗ Buka Tab Baru</a>' +
+          '<button type="button" class="mzps-pill" style="padding:4px 10px;font-size:11px;" onclick="MZPdfStudio.pilihFileLokal()">📂 File PDF Lokal</button>' +
+        '</div>' +
+        '<iframe src="' + safeFrame + '" style="width:100%;height:74vh;border:1px solid #d4bf99;border-radius:8px;background:#fff;" allow="autoplay"></iframe>' +
+      '</div>';
+    var floatBtn = document.getElementById("mzpsBtnFloatWin");
+    if (floatBtn) floatBtn.onclick = function () { window.AndroidLauncher.openOwnBrowser(rawUrl); };
+    toast("Dibuka dalam mode pratinjau link.");
+  }
+
+  function pilihFileLokal() {
+    var inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "application/pdf,.pdf";
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (f) muatBlob(f, f.name, st.artMeta);
+    };
+    inp.click();
+  }
+
+  async function muatUrl(pdfUrl, displayName, artMeta) {
+    var rawUrl = String(pdfUrl || "").trim();
+    if (!rawUrl) return;
+    buka();
+    st.artMeta = artMeta || null;
+    st.fileName = displayName || "Artikel.pdf";
+    var titleEl = document.getElementById("mzpsDocTitle");
+    if (titleEl) titleEl.textContent = String(st.fileName).replace(/\.pdf$/i, "");
+    var stage = document.getElementById("mzpsStage");
+    if (stage) {
+      stage.innerHTML =
+        '<div class="mzps-empty">' +
+          '<div style="font-size:28px;margin-bottom:6px;">⏳</div>' +
+          '<div style="font-size:13.5px;font-weight:800;color:#5c240c;">Membuka PDF artikel...</div>' +
+          '<div style="font-size:11.5px;margin-top:4px;opacity:.75;">Menarik file PDF agar bisa diblok, dikutip, dan dibaca AI PDF.</div>' +
+        '</div>';
+    }
+
+    var driveId = parseDriveId(rawUrl);
+    var fetchTarget = driveId ? ("https://drive.google.com/uc?export=download&id=" + driveId) : rawUrl;
+
+    try {
+      var buf = null;
+      // 1) Coba fetch langsung
       try {
-        var r1 = await fetch(pdfUrl, { redirect: "follow" });
+        var r1 = await fetch(fetchTarget, { redirect: "follow" });
         if (r1.ok) {
-          var b1 = await r1.blob();
-          if (b1 && b1.size > 1024 && (/pdf/i.test(b1.type || "") || /\.pdf(\?|$)/i.test(pdfUrl))) {
-            blob = b1;
+          var b1 = await r1.arrayBuffer();
+          if (b1 && b1.byteLength > 1024 && isPdfMagic(b1)) {
+            buf = b1;
           }
         }
       } catch (e) {}
-      if (!blob) {
+
+      // 2) Fallback lewat Cloudflare Worker proxy (/api/fetch-pdf)
+      if (!buf) {
         var cfg = window.MZ_CONFIG || {};
         var workerBase = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
         var mzToken = "";
@@ -417,18 +474,26 @@
         var r2 = await fetch(workerBase + "/api/fetch-pdf", {
           method: "POST",
           headers: headers,
-          body: JSON.stringify({ url: pdfUrl })
+          body: JSON.stringify({ url: fetchTarget })
         });
-        if (!r2.ok) {
+        if (r2.ok) {
+          var b2 = await r2.arrayBuffer();
+          if (b2 && b2.byteLength > 1024 && isPdfMagic(b2)) {
+            buf = b2;
+          }
+        } else {
           var ej = await r2.json().catch(function () { return null; });
           throw new Error((ej && ej.error) || ("HTTP " + r2.status));
         }
-        blob = await r2.blob();
       }
-      var buf = await blob.arrayBuffer();
-      await muatBuffer(buf, displayName || "Artikel.pdf", artMeta);
+
+      if (buf) {
+        await muatBuffer(buf, st.fileName, artMeta);
+        return;
+      }
+      showEmbedFallback(rawUrl, st.fileName, "format HTML / bukan PDF langsung");
     } catch (err) {
-      toast("Gagal membuka link PDF: " + (err.message || err));
+      showEmbedFallback(rawUrl, st.fileName, err.message || "CORS / perlu akses langsung");
     }
   }
 
@@ -802,10 +867,19 @@
     st.leftPanel = (st.leftPanel === p) ? "utama" : p;
     renderLeftExtra();
   }
+  function syncAiHubSplit(show) {
+    var ov = document.getElementById("mzPdfStudioOverlay");
+    if (ov) ov.classList.toggle("hide-right", !show);
+    if (typeof window.pkAiHubToggle === "function") {
+      window.pkAiHubToggle(show);
+    } else {
+      var p = document.getElementById("pkAiHubPanel");
+      if (p) p.hidden = !show;
+    }
+  }
   function toggleRight() {
     st.rightOpen = !st.rightOpen;
-    var ov = document.getElementById("mzPdfStudioOverlay");
-    if (ov) ov.classList.toggle("hide-right", !st.rightOpen);
+    syncAiHubSplit(st.rightOpen);
   }
   function gotoPage(n) {
     if (!st.pdfDoc) return;
@@ -830,16 +904,39 @@
   function buka() {
     buildOverlay();
     st.open = true;
+    document.body.classList.add("in-pdf-baca");
     var el = document.getElementById("mzPdfStudioOverlay");
     if (el) el.style.display = "grid";
+    st.rightOpen = true;
+    syncAiHubSplit(true);
   }
   function tutup() {
     st.open = false;
+    document.body.classList.remove("in-pdf-baca");
     var el = document.getElementById("mzPdfStudioOverlay");
     if (el) el.style.display = "none";
     var bar = document.getElementById("mzpsSelBar");
     if (bar) bar.style.display = "none";
+    if (typeof window.pkAiHubToggle === "function") window.pkAiHubToggle(false);
   }
+
+  try {
+    var _aiObs = new MutationObserver(function () {
+      if (!st.open) return;
+      var p = document.getElementById("pkAiHubPanel");
+      var ov = document.getElementById("mzPdfStudioOverlay");
+      if (!p || !ov) return;
+      var isHidden = Boolean(p.hidden);
+      st.rightOpen = !isHidden;
+      ov.classList.toggle("hide-right", isHidden);
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+      var p = document.getElementById("pkAiHubPanel");
+      if (p) _aiObs.observe(p, { attributes: true, attributeFilter: ["hidden"] });
+    });
+    var _pNow = document.getElementById("pkAiHubPanel");
+    if (_pNow) _aiObs.observe(_pNow, { attributes: true, attributeFilter: ["hidden"] });
+  } catch (e) {}
 
   window.MZPdfStudio = {
     buka: buka,
@@ -854,6 +951,7 @@
     toggleDark: toggleDark,
     setLeftPanel: setLeftPanel,
     toggleRight: toggleRight,
+    pilihFileLokal: pilihFileLokal,
     aksiSeleksi: aksiSeleksi,
     tanyaAI: tanyaAI,
     ocrHalamanAktif: ocrHalamanAktif,

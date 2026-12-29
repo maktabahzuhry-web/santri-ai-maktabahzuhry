@@ -1513,10 +1513,50 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
     if (stEl) stEl.textContent = "⏳ AI sedang membaca & mengisi identitas jurnal otomatis...";
     try {
+      // Deteksi cepat format RIS (mis. file *.RIS dari jurnal/Mendeley/OJS)
+      if (/^[A-Z][A-Z0-9]\s+-\s+/m.test(isi)) {
+        const ris = { judul: "", authors: [], jurnal: "", tahun: "", vol: "", is: "", sp: "", ep: "", doi: "", url: "", kw: [], abs: [] };
+        isi.split(/\r?\n/).forEach(function (ln) {
+          const m = ln.match(/^([A-Z][A-Z0-9])\s+-\s*(.*)$/);
+          if (!m) return;
+          const tag = m[1], val = m[2].trim();
+          if (!val) return;
+          if ((tag === "TI" || tag === "T1") && !ris.judul) ris.judul = val;
+          else if (tag === "AU" || tag === "A1") ris.authors.push(val);
+          else if ((tag === "JO" || tag === "JF" || tag === "T2") && !ris.jurnal) ris.jurnal = val;
+          else if ((tag === "PY" || tag === "Y1") && !ris.tahun) ris.tahun = (val.match(/\d{4}/) || [val])[0];
+          else if (tag === "VL" && !ris.vol) ris.vol = val;
+          else if (tag === "IS" && !ris.is) ris.is = val;
+          else if (tag === "SP" && !ris.sp) ris.sp = val;
+          else if (tag === "EP" && !ris.ep) ris.ep = val;
+          else if (tag === "DO" && !ris.doi) ris.doi = val;
+          else if ((tag === "UR" || tag === "L1") && !ris.url) ris.url = val;
+          else if (tag === "KW") ris.kw.push(val);
+          else if (tag === "AB" || tag === "N2") ris.abs.push(val);
+        });
+        if (ris.judul || ris.authors.length || ris.doi) {
+          const vp = [];
+          if (ris.vol) vp.push("Vol. " + ris.vol);
+          if (ris.is) vp.push("No. " + ris.is);
+          if (ris.sp) vp.push("hlm. " + ris.sp + (ris.ep ? "-" + ris.ep : ""));
+          if (ris.judul && document.getElementById("mzPnNewJudul")) document.getElementById("mzPnNewJudul").value = ris.judul;
+          if (ris.authors.length && document.getElementById("mzPnNewPenulis")) document.getElementById("mzPnNewPenulis").value = ris.authors.join(", ");
+          if (ris.jurnal && document.getElementById("mzPnNewJurnal")) document.getElementById("mzPnNewJurnal").value = ris.jurnal;
+          if (ris.tahun && document.getElementById("mzPnNewTahun")) document.getElementById("mzPnNewTahun").value = ris.tahun;
+          if (vp.length && document.getElementById("mzPnNewVol")) document.getElementById("mzPnNewVol").value = vp.join(", ");
+          if (ris.doi && document.getElementById("mzPnNewDoi")) document.getElementById("mzPnNewDoi").value = ris.doi;
+          if (ris.url && document.getElementById("mzPnNewPdfUrl")) document.getElementById("mzPnNewPdfUrl").value = ris.url;
+          if (ris.kw.length && document.getElementById("mzPnNewKey")) document.getElementById("mzPnNewKey").value = ris.kw.join(", ");
+          if (ris.abs.length && document.getElementById("mzPnNewAbs") && !abs) document.getElementById("mzPnNewAbs").value = ris.abs.join(" ");
+          if (stEl) stEl.textContent = "✅ Identitas berhasil dibaca otomatis dari format RIS!";
+          toast("Identitas RIS diisi otomatis!");
+          return;
+        }
+      }
       const prompt = "Ekstrak identitas jurnal akademik dari teks berikut dan jawab HANYA dalam format JSON valid tanpa markdown/backtick dengan kunci persis ini: " +
         '{"judul":"","penulis":"","jurnal":"","tahun":"","vol":"","doi":"","kataKunci":"","abstrak":""}. ' +
         "Jika ada bagian yang tidak tertulis, kosongkan stringnya. Jangan mengarang data.\n\nTEKS:\n" + sumber;
-      const raw = await callAiWorker(prompt);
+      const raw = await (window.mzPnCallAiWorker ? window.mzPnCallAiWorker(prompt) : Promise.reject(new Error("Mesin AI belum siap, coba muat ulang halaman.")));
       const cleaned = String(raw || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
       const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error("Respons AI bukan JSON valid.");
@@ -1527,6 +1567,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       if (meta.tahun && document.getElementById("mzPnNewTahun")) document.getElementById("mzPnNewTahun").value = String(meta.tahun).trim();
       if (meta.vol && document.getElementById("mzPnNewVol")) document.getElementById("mzPnNewVol").value = String(meta.vol).trim();
       if (meta.doi && document.getElementById("mzPnNewDoi")) document.getElementById("mzPnNewDoi").value = String(meta.doi).trim();
+      if (meta.url && document.getElementById("mzPnNewPdfUrl") && !document.getElementById("mzPnNewPdfUrl").value.trim()) document.getElementById("mzPnNewPdfUrl").value = String(meta.url).trim();
       if (meta.kataKunci && document.getElementById("mzPnNewKey")) document.getElementById("mzPnNewKey").value = String(meta.kataKunci).trim();
       if (meta.abstrak && document.getElementById("mzPnNewAbs") && !abs) document.getElementById("mzPnNewAbs").value = String(meta.abstrak).trim();
       if (stEl) stEl.textContent = "✅ Identitas jurnal berhasil diisi otomatis oleh AI! Periksa kembali sebelum menyimpan.";
@@ -1582,7 +1623,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const art = id ? loadArticles().find(function (a) { return a.id === id; }) : getSelectedArticle();
     if (!art) { alert("Pilih artikel jurnal terlebih dahulu."); return; }
     artAktifId = art.id;
-    const remotePdf = String(art.pdfUrl || (/\.pdf(\?|$)/i.test(String(art.url || "")) ? art.url : "")).trim();
+    const remotePdf = String(art.pdfUrl || art.url || "").trim();
     if (window.MZPdfStudio && (art.hasLocalPdf || remotePdf)) {
       if (art.hasLocalPdf) {
         const blob = await mzPnGetPdfBlob(art.id).catch(function () { return null; });
@@ -1635,7 +1676,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       <div class="mz-pn-reader-bar">
         <button type="button" class="mz-exp-back-btn" onclick="document.getElementById('mzArtikelReaderOverlay').remove()">← Kembali</button>
         <div class="mz-pn-reader-title">${esc(art.judul)}</div>
-        ${(art.hasLocalPdf || art.pdfUrl || (/\.pdf(\?|$)/i.test(String(art.url || "")))) ? `<button type="button" class="mz-exp-cover-edit-btn" id="mzPnBtnOpenPdfMode" title="Buka tampilan PDF asli (bisa blok &amp; kutip langsung)">📕 PDF Asli</button>` : ""}
+        ${(art.hasLocalPdf || art.pdfUrl || art.url) ? `<button type="button" class="mz-exp-cover-edit-btn" id="mzPnBtnOpenPdfMode" title="Buka tampilan PDF asli (bisa blok &amp; kutip langsung)">📕 PDF Asli</button>` : ""}
         <button type="button" class="mz-exp-cover-reset-btn" id="mzPnBtnSaveQuote" title="Simpan kalimat yang diblok sebagai kutipan">🟡 Kutip</button>
         <button type="button" class="mz-exp-cover-reset-btn" id="mzPnBtnToggleQuotes" title="Daftar kutipan &amp; catatan">📝</button>
         <button type="button" class="mz-exp-cover-reset-btn" id="mzPnBtnToggleArtAI" title="Ringkas IMRAD &amp; Tanya AI">✦ AI</button>
@@ -1739,7 +1780,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           const blob = await mzPnGetPdfBlob(art.id).catch(function () { return null; });
           if (blob) { window.MZPdfStudio.muatBlob(blob, art.judul + ".pdf"); return; }
         }
-        const remotePdf = art.pdfUrl || (/\.pdf(\?|$)/i.test(String(art.url || "")) ? art.url : "");
+        const remotePdf = art.pdfUrl || art.url || "";
         if (remotePdf) {
           window.MZPdfStudio.muatUrl(remotePdf, art.judul + ".pdf");
           return;
@@ -2122,6 +2163,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
     throw new Error((lastErr && lastErr.message) || "Gagal terhubung ke server AI.");
   }
+  window.mzPnCallAiWorker = callAiWorker;
 
   /* ---- 1. KUTIPAN & STABILO ---- */
   window.mzPnRenderQuotesForArticle = function (artId) {
