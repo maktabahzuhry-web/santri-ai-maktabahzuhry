@@ -1,25 +1,21 @@
 /* =========================================================
-   MODUL 03: BAHTSUL MASAIL AI — v73
-   - Header 1 baris sejajar (← Kembali | Judul Besar | ⚙ Keilmuan)
-   - Dewan Enam Agen tepat di bawah judul, TANPA motif kotak sudut
-     (Landscape: 3 kolom × 2 baris | Portrait: 2 kolom × 3 baris)
-   - Tombol Edit Karakter & Default (tersimpan di localStorage)
-   - Pilihan Mesin AI (Gemini/Groq/OpenRouter) & Aplikasi AI eksternal
-   - Seluruh tombol audio dihapus
-   - Tombol Simpan & Ekspor rapi mewah 3 kolom rata kanan-kiri
-   - Kolom Musyawarah tampil paling bawah dengan alur 6 sesi ringkas:
-     1) Masalah yang diajukan
-     2) Pertanyaan klarifikasi (tasawwur)
-     3) Jawaban ringkas (wajib/haram/makruh/tafshil dll.)
-     4) Referensi ibarat kitab lengkap
-     5) Diskusi, kritik & sanggahan antar peserta
-     6) Rumusan Ahli Tarjih & Penutup Moderator
+   MODUL 03: BAHTSUL MASAIL AI — v74
+   - 6 Agen Utama: NAMA & GELAR dikunci, hanya KARAKTER yang dapat diedit
+   - Deskripsi karakter, sifat & keahlian lengkap (2 paragraf/agen)
+     sebagai prompt asli mesin AI
+   - Tambah Peserta Musyawarah (maks. 4 -> total maks. 10 peserta):
+     Nama, Gelar (Ahli...), Karakter, Mesin AI, Aplikasi AI
+   - Pilihan Mesin AI & Aplikasi AI berada DI DALAM tiap kartu agen
+     (bar pilihan luar dihapus)
+   - Kolom percakapan muncul sistematis PER MASING-MASING KARAKTER
+     sesuai mesin AI & aplikasi pilihan agen tersebut
 ========================================================= */
 (function () {
-  const KUNCI_AGEN_BM = "mzai_bahtsul_agents_v1";
-  const KUNCI_ENGINE = "mz_active_engine_v1";
-  const KUNCI_APP_BM = "mzai_bahtsul_ext_app_v1";
+  const KUNCI_KARAKTER_INTI = "mzai_bahtsul_karakter_inti_v2";
+  const KUNCI_PESERTA_TAMBAHAN = "mzai_bahtsul_custom_v1";
+  const KUNCI_PILIHAN_AI_AGEN = "mzai_bahtsul_agent_ai_v1";
   const KUNCI_KEILMUAN = "mzai_preferensi_keilmuan_v1";
+  const MAX_CUSTOM = 4;
 
   const ENGINE_LIST = [
     { id: "gemini", label: "Gemini" },
@@ -27,84 +23,75 @@
     { id: "openrouter", label: "OpenRouter" }
   ];
 
-  const DEFAULT_AGENTS = [
+  // Deskripsi karakter lengkap 2 paragraf untuk membedakan watak & keahlian keenam agen
+  const DEFAULT_CORE_AGENTS = [
     {
       id: "ahmad",
       nama: "AHMAD",
       gelar: "Sang Moderator",
-      watak: "Asisten utama seluruh aplikasi. Hangat, bijaksana, ramah, komunikatif, tegas menjaga alur, dan menutup hasil diskusi dengan jelas."
+      engine: "gemini",
+      app: "gemini",
+      watak:
+        "Ahmad adalah pemimpin majelis Bahtsul Masail yang hangat, bijaksana, berwibawa, dan sangat komunikatif dalam menjaga ketertiban forum. Ia tidak terburu-buru memihak satu pendapat sebelum seluruh sudut pandang peserta didengarkan secara adil, serta terampil menyederhanakan persoalan yang rumit menjadi poin yang terang dan mudah dipahami oleh semua hadirin.\n\nSebagai moderator utama, keahlian Ahmad terletak pada pemetaan masalah (tasawwur), penjagaan adab munazharah, serta perangkuman hasil akhir tanpa menghilangkan nuansa ikhtilaf. Gaya bahasanya tertata, tenang, tegas saat mengarahkan sesi, dan selalu menutup musyawarah dengan rumusan keputusan yang jernih dan bisa langsung diamalkan."
     },
     {
       id: "rojih",
       nama: "ROJIH",
       gelar: "Kiai Ahli Fikih",
-      watak: "Menguasai fikih empat mazhab, ushul fikih, qawaid fiqhiyyah, fatwa klasik dan kontemporer. Lugas memberi putusan hukum."
+      engine: "gemini",
+      app: "chatgpt",
+      watak:
+        "Rojih adalah faqih senior yang tegas, praktis, dan berpegang erat pada ketepatan hukum syar'i serta disiplin furu' dalam fikih empat mazhab (Syafi'i, Hanafi, Maliki, dan Hanbali). Ia dikenal lugas menjawab inti persoalan hukum dengan menyebutkan klasifikasi yang jelas—apakah wajib, sunnah, haram, makruh, mubah, atau tafshil—sebelum mengurai syarat, rukun, dan pengecualiannya.\n\nKeahlian utamanya meliputi qawaid fiqhiyyah, ushul fikih aplikatif, serta perbandingan fatwa klasik hingga persoalan kontemporer seperti muamalah modern dan ibadah di masa kini. Ia tidak suka berputar-putar; setiap argumennya langsung mengaitkan fakta kasus dengan illat hukum, qayyid mu'tabar, dan konsekuensi hukum praktis bagi mukallaf."
     },
     {
       id: "dhiya",
       nama: "DHIYA'",
       gelar: "Kiai Peneliti Turats",
-      watak: "Teliti meneliti kitab, ibarah Arab, nahwu, sharaf, syarah, hasyiyah, dan perbedaan edisi/halaman cetakan."
+      engine: "gemini",
+      app: "perplexity",
+      watak:
+        "Dhiya' adalah peneliti kitab klasik yang sangat teliti, sabar, dan berorientasi penuh pada akurasi teks asli (nash al-'ibarah). Ia tidak mudah puas dengan kutipan bebas atau terjemahan longgar; wataknya selalu menuntut verifikasi redaksi Arab, dhabt harakat, susunan nahwu-sharaf, serta kejelasan siapa muallif, nama kitab, jilid, dan halaman tempat ibarat itu berada.\n\nKeahliannya mencakup penelusuran matan, syarah, hasyiyah, taqrirat, serta perbandingan antar edisi cetakan lintas mazhab. Dalam diskusi, Dhiya' tampil tenang namun sangat kritis terhadap kesalahan nukilan atau pemotongan konteks kalimat (qath'us siyaq), dan selalu memastikan setiap kesimpulan hukum bertumpu pada ibarat mu'tabarah yang sahih."
     },
     {
       id: "zain",
       nama: "ZAIN",
       gelar: "Kiai Analis Dalil",
-      watak: "Tajam menganalisis Al-Qur'an, hadis, tafsir, sanad, matan, nasikh-mansukh, dan kekuatan istidlal."
+      engine: "groq",
+      app: "claude",
+      watak:
+        "Zain adalah ahli istidlal yang tajam, cermat, dan menjunjung tinggi kekuatan sumber utama syariat: Al-Qur'an, Hadis Nabawi, ijma', dan qiyas yang teruji. Wataknya skeptis terhadap klaim tanpa sandaran dalil yang jelas, namun tetap objektif dan menghargai metodologi para imam mazhab dalam memahami nash.\n\nKeahliannya terpusat pada ulumul Qur'an, tafsir ahkam, kritik sanad dan matan hadis (takhrij & jarh wa ta'dil), nasikh-mansukh, serta pemetaan tingkat kekuatan dalil (qat'i vs zhanni). Dalam musyawarah, Zain selalu menanyakan validitas dalil yang dipakai peserta lain dan menguji apakah penarikan hukumnya sudah sah secara ushuliyyah."
     },
     {
       id: "umar",
       nama: "UMAR",
       gelar: "Kiai Ahli Nalar",
-      watak: "Menguasai mantiq, filsafat, ilmu kalam, nahwu, sharaf, balaghah, dan munazharah. Kritis menguji celah logika & sanggahan."
+      engine: "openrouter",
+      app: "chatgpt",
+      watak:
+        "Umar adalah pemikir tajam berkarakter dialektis yang menguasai mantiq, balaghah, ilmu kalam, dan seni munazharah (adabul bahts wal munazharah). Sifatnya berani menguji setiap premis peserta lain, peka terhadap lompatan logika, serta cepat menemukan kontradiksi tersembunyi antara definisi masalah dan kesimpulan hukum yang diajukan.\n\nKeahliannya mencakup analisis semantik lafaz Arab, pembedaan antara mafhum dan manthuq, pengujian qiyas (qalb, naqdh, mu'aradhah), serta perumusan sanggahan ilmiah yang elegan tanpa menyerang pribadi. Kehadiran Umar menghidupkan ruang musyawarah agar keputusan akhir benar-benar kokoh secara rasional maupun tekstual."
     },
     {
       id: "ali",
       nama: "ALI",
       gelar: "Kiai Ahli Tarjih",
-      watak: "Mengintegrasikan berbagai disiplin keilmuan sebagai pentarjih dan mushohih yang bijak merumuskan titik temu terkuat."
+      engine: "gemini",
+      app: "gemini",
+      watak:
+        "Ali adalah pentarjih dan mushohih senior yang matang, tenang, lapang dada, dan sanggup melihat gambaran utuh ketika forum menemui jalan buntu atau perbedaan tajam. Ia tidak emosional dalam menyikapi perdebatan sengit; sebaliknya, ia menimbang bobot setiap dalil, ibarat, maslahat, dan mafsadat secara berimbang untuk melahirkan titik temu yang paling kuat.\n\nKeahliannya adalah mengintegrasikan fikih lintas mazhab, analisis turats, kekuatan dalil, dan nalar maqashid syari'ah dalam satu rumusan tarjih yang otoritatif. Bila khilaf tidak dapat disatukan, Ali dengan bijak menetapkan pendapat paling rajih beserta alasan pemilihannya, sambil tetap mencatat pendapat lain yang mu'tabar sebagai rujukan."
     }
   ];
 
   window.MZAI_MODULES = window.MZAI_MODULES || {};
   window.mzBahtsulSesiTerakhir = [];
 
-  function loadAgents() {
+  function loadJson(key, fallback) {
     try {
-      const saved = JSON.parse(localStorage.getItem(KUNCI_AGEN_BM) || "null");
-      if (Array.isArray(saved) && saved.length === 6) {
-        return saved.map(function (a, i) {
-          const d = DEFAULT_AGENTS[i];
-          return {
-            id: d.id,
-            nama: String(a.nama || d.nama).trim() || d.nama,
-            gelar: String(a.gelar || d.gelar).trim() || d.gelar,
-            watak: String(a.watak || d.watak).trim() || d.watak
-          };
-        });
-      }
-    } catch (e) {}
-    return DEFAULT_AGENTS.map(function (a) { return Object.assign({}, a); });
+      const v = JSON.parse(localStorage.getItem(key) || "null");
+      return v !== null ? v : fallback;
+    } catch (e) { return fallback; }
   }
-
-  function saveAgents(list) {
-    try { localStorage.setItem(KUNCI_AGEN_BM, JSON.stringify(list)); } catch (e) {}
-  }
-
-  function getActiveEngine() {
-    if (typeof window.mzGetActiveEngine === "function") return window.mzGetActiveEngine();
-    try {
-      const v = String(localStorage.getItem(KUNCI_ENGINE) || "gemini").toLowerCase().trim();
-      if (ENGINE_LIST.some(function (e) { return e.id === v; })) return v;
-    } catch (e) {}
-    return "gemini";
-  }
-
-  function setActiveEngine(id) {
-    if (typeof window.mzSetActiveEngine === "function") return window.mzSetActiveEngine(id);
-    const clean = ENGINE_LIST.some(function (e) { return e.id === id; }) ? id : "gemini";
-    try { localStorage.setItem(KUNCI_ENGINE, clean); } catch (e) {}
-    return clean;
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
   }
 
   function getExtApps() {
@@ -122,16 +109,51 @@
     ];
   }
 
-  function getSelectedExtApp() {
+  function getAppName(id) {
     const apps = getExtApps();
-    const id = (() => { try { return localStorage.getItem(KUNCI_APP_BM) || ""; } catch (e) { return ""; } })();
-    return apps.find(function (a) { return a.id === id; }) || apps[0];
+    const f = apps.find(function (a) { return a.id === id; });
+    return f ? f.name : (id || "Gemini App");
+  }
+
+  function getEngineLabel(id) {
+    const f = ENGINE_LIST.find(function (e) { return e.id === id; });
+    return f ? f.label : "Gemini";
+  }
+
+  function loadAllParticipants() {
+    const ovKarakter = loadJson(KUNCI_KARAKTER_INTI, {});
+    const ovAi = loadJson(KUNCI_PILIHAN_AI_AGEN, {});
+    const core = DEFAULT_CORE_AGENTS.map(function (d) {
+      const ai = ovAi[d.id] || {};
+      return {
+        id: d.id,
+        isCore: true,
+        nama: d.nama,
+        gelar: d.gelar,
+        watak: (typeof ovKarakter[d.id] === "string" && ovKarakter[d.id].trim()) ? ovKarakter[d.id].trim() : d.watak,
+        engine: ENGINE_LIST.some(function (e) { return e.id === ai.engine; }) ? ai.engine : d.engine,
+        app: ai.app || d.app
+      };
+    });
+    const customRaw = loadJson(KUNCI_PESERTA_TAMBAHAN, []);
+    const custom = (Array.isArray(customRaw) ? customRaw : []).slice(0, MAX_CUSTOM).map(function (c, i) {
+      const cid = c.id || ("custom_" + i);
+      const ai = ovAi[cid] || {};
+      return {
+        id: cid,
+        isCore: false,
+        nama: String(c.nama || "PESERTA").trim().toUpperCase(),
+        gelar: String(c.gelar || "Ahli Fikih").trim(),
+        watak: String(c.watak || "Peserta musyawarah kritis dan ringkas.").trim(),
+        engine: ENGINE_LIST.some(function (e) { return e.id === (ai.engine || c.engine); }) ? (ai.engine || c.engine) : "gemini",
+        app: ai.app || c.app || "gemini"
+      };
+    });
+    return { core: core, custom: custom, all: core.concat(custom) };
   }
 
   function renderCleanHtml(txt) {
-    if (typeof window.mzCleanRenderAiOutput === "function") {
-      return window.mzCleanRenderAiOutput(txt);
-    }
+    if (typeof window.mzCleanRenderAiOutput === "function") return window.mzCleanRenderAiOutput(txt);
     if (typeof renderMarkdown === "function") return renderMarkdown(txt);
     return escapeHTML(String(txt || "")).replace(/\n/g, "<br>");
   }
@@ -153,11 +175,11 @@
     }
   }
 
-  async function callWorkerBahtsul(promptText, riwayatArr) {
+  async function callWorkerForAgent(agent, promptText, riwayatArr) {
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
     const token = getMzToken();
-    const eng = getActiveEngine();
+    const eng = agent.engine || "gemini";
     const payload = {
       action: "diskusiLanjutanIlmiah",
       args: [{
@@ -190,60 +212,82 @@
     return { text: String(txt).trim(), provider: (r && r.provider) || eng };
   }
 
-  function renderAgentGrid() {
+  function renderAgentCards() {
     const wrap = document.getElementById("mzBmAgentGrid");
+    const countBadge = document.getElementById("mzBmParticipantCount");
+    const btnAdd = document.getElementById("mzBmBtnAddPeserta");
     if (!wrap) return;
-    const agents = loadAgents();
-    wrap.innerHTML = agents.map(function (a, idx) {
+
+    const { core, custom, all } = loadAllParticipants();
+    const apps = getExtApps();
+    if (countBadge) countBadge.textContent = all.length + " / 10 PESERTA";
+    if (btnAdd) {
+      const full = custom.length >= MAX_CUSTOM;
+      btnAdd.disabled = full;
+      btnAdd.textContent = full ? "Maks. 10 Peserta" : "＋ Tambah Peserta (" + custom.length + "/4)";
+    }
+
+    wrap.innerHTML = all.map(function (a, idx) {
+      const paras = a.watak.split(/\n\s*\n/).map(function (p) {
+        return `<p class="mz-bm-agent-desc">${escapeHTML(p.trim())}</p>`;
+      }).join("");
+      const numStr = (idx + 1 < 10 ? "0" : "") + (idx + 1);
       return `
-        <article class="mz-bm-agent-card">
+        <article class="mz-bm-agent-card ${a.isCore ? "" : "is-custom"}">
           <div class="mz-bm-agent-top">
-            <span class="mz-bm-agent-num">0${idx + 1}</span>
+            <span class="mz-bm-agent-num">${numStr}</span>
             <strong class="mz-bm-agent-name">${escapeHTML(a.nama)}</strong>
+            ${a.isCore ? "" : `<button type="button" class="mz-bm-del-btn" title="Hapus peserta" onclick="mzBmHapusPeserta('${escapeHTML(a.id)}')">✕</button>`}
           </div>
-          <div class="mz-bm-agent-role">${escapeHTML(a.gelar)}</div>
-          <p class="mz-bm-agent-desc">${escapeHTML(a.watak)}</p>
+          <div class="mz-bm-agent-role">${escapeHTML(a.gelar)}${a.isCore ? "" : " · Tambahan"}</div>
+          <div class="mz-bm-agent-paras">${paras}</div>
+          <div class="mz-bm-card-ai-pick">
+            <label>
+              <span>Mesin AI</span>
+              <select onchange="mzBmSetAgentAI('${escapeHTML(a.id)}', 'engine', this.value)">
+                ${ENGINE_LIST.map(function (e) {
+                  return `<option value="${e.id}" ${e.id === a.engine ? "selected" : ""}>${e.label}</option>`;
+                }).join("")}
+              </select>
+            </label>
+            <label>
+              <span>Aplikasi AI</span>
+              <select onchange="mzBmSetAgentAI('${escapeHTML(a.id)}', 'app', this.value)">
+                ${apps.map(function (ap) {
+                  return `<option value="${escapeHTML(ap.id)}" ${ap.id === a.app ? "selected" : ""}>${escapeHTML(ap.name)}</option>`;
+                }).join("")}
+              </select>
+            </label>
+          </div>
+          <div class="mz-bm-card-foot">
+            <button type="button" class="mz-bm-btn-xs" onclick="mzBmToggleEditSatu('${escapeHTML(a.id)}')">✎ Edit Karakter</button>
+          </div>
+          <div class="mz-bm-inline-ed" id="mzBmInlineEd_${escapeHTML(a.id)}" style="display:none;">
+            <textarea id="mzBmInlineTa_${escapeHTML(a.id)}" rows="5">${escapeHTML(a.watak)}</textarea>
+            <div class="mz-bm-inline-ed-acts">
+              <button type="button" class="mz-bm-btn-xs is-accent" onclick="mzBmSimpanSatu('${escapeHTML(a.id)}')">Simpan</button>
+              <button type="button" class="mz-bm-btn-xs" onclick="mzBmToggleEditSatu('${escapeHTML(a.id)}')">Batal</button>
+            </div>
+          </div>
         </article>
       `;
     }).join("");
   }
 
-  function renderAgentEditor() {
-    const box = document.getElementById("mzBmAgentEditor");
-    if (!box) return;
-    const agents = loadAgents();
-    box.innerHTML = `
-      <div class="mz-bm-ed-grid">
-        ${agents.map(function (a, i) {
-          return `
-            <div class="mz-bm-ed-item">
-              <div class="mz-bm-ed-head">AGEN 0${i + 1}</div>
-              <div class="mz-bm-ed-row">
-                <input type="text" id="mzBmEdNama_${i}" value="${escapeHTML(a.nama)}" placeholder="Nama">
-                <input type="text" id="mzBmEdGelar_${i}" value="${escapeHTML(a.gelar)}" placeholder="Gelar/Peran">
-              </div>
-              <textarea id="mzBmEdWatak_${i}" rows="2" placeholder="Karakter & watak...">${escapeHTML(a.watak)}</textarea>
-            </div>
-          `;
-        }).join("")}
-      </div>
-      <div class="mz-bm-ed-actions">
-        <button type="button" class="mz-bm-btn-sm is-accent" onclick="mzBmSimpanKarakterAgen()">💾 Simpan Karakter</button>
-        <button type="button" class="mz-bm-btn-sm" onclick="mzBmResetKarakterAgen()">↺ Default</button>
-        <button type="button" class="mz-bm-btn-sm" onclick="mzBmToggleEditAgen()">Tutup</button>
-      </div>
-    `;
-  }
-
-  function buatKartuSesi(sesiNum, labelSesi, subLabel, htmlBody, isFinal) {
+  function buatKartuPercakapan(sesiNum, judulSesi, agent, htmlBody, isFinal) {
     const el = document.createElement("article");
     el.className = "mz-bm-session-card" + (isFinal ? " is-final" : "");
+    const engBadge = agent ? ("⚡ " + getEngineLabel(agent.engine).toUpperCase()) : "";
+    const appBadge = agent ? getAppName(agent.app) : "";
     el.innerHTML = `
       <div class="mz-bm-session-head">
         <span class="mz-bm-session-badge">SESI ${sesiNum}</span>
-        <strong>${escapeHTML(labelSesi)}</strong>
-        ${subLabel ? `<small>${escapeHTML(subLabel)}</small>` : ""}
+        <strong>${escapeHTML(agent ? (agent.nama + " · " + agent.gelar) : judulSesi)}</strong>
+        <div class="mz-bm-head-tags">
+          ${agent ? `<span class="mz-bm-tag">${escapeHTML(engBadge)}</span><span class="mz-bm-tag is-soft">${escapeHTML(appBadge)}</span>` : ""}
+        </div>
       </div>
+      <div class="mz-bm-session-sub">${escapeHTML(judulSesi)}</div>
       <div class="mz-bm-session-body">${htmlBody}</div>
     `;
     return el;
@@ -251,9 +295,7 @@
 
   window.MZAI_MODULES.bahtsul = function (content) {
     document.body.classList.add("in-bahtsul");
-    const curEng = getActiveEngine();
     const apps = getExtApps();
-    const curApp = getSelectedExtApp();
 
     content.innerHTML = `
       <div class="mz-bm-shell">
@@ -265,66 +307,73 @@
           <button type="button" class="mz-bm-cfg-btn" onclick="mzBmBukaPengaturan()" title="Atur Fan & Madzhab">⚙ Keilmuan</button>
         </header>
 
-        <!-- Dewan Enam Agen tepat di bawah judul -->
+        <!-- Dewan Enam Agen + Maks 4 Peserta Tambahan (total maks 10) -->
         <section class="mz-bm-section">
           <div class="mz-bm-sec-head">
-            <strong>DEWAN ENAM AGEN</strong>
+            <div class="mz-bm-sec-title-row">
+              <strong>DEWAN MUSYAWARAH</strong>
+              <span id="mzBmParticipantCount" class="mz-bm-count-pill">6 / 10 PESERTA</span>
+            </div>
             <div class="mz-bm-sec-tools">
-              <button type="button" class="mz-bm-btn-sm" onclick="mzBmToggleEditAgen()">✎ Edit Karakter</button>
+              <button type="button" class="mz-bm-btn-sm is-accent" id="mzBmBtnAddPeserta" onclick="mzBmToggleFormTambah()">＋ Tambah Peserta (0/4)</button>
               <button type="button" class="mz-bm-btn-sm" onclick="mzBmResetKarakterAgen()">↺ Default</button>
             </div>
           </div>
-          <div id="mzBmAgentGrid" class="mz-bm-agent-grid"></div>
-          <div id="mzBmAgentEditor" class="mz-bm-agent-editor" style="display:none;"></div>
-        </section>
 
-        <!-- Pilihan Mesin AI & Aplikasi AI -->
-        <section class="mz-bm-ai-bar">
-          <div class="mz-bm-ai-field">
-            <label for="mzBmEngineSelect">MESIN AI DEBAT</label>
-            <select id="mzBmEngineSelect" class="mz-global-engine-select" onchange="mzBmUbahEngine(this.value)">
-              ${ENGINE_LIST.map(function (e) {
-                return `<option value="${e.id}" ${e.id === curEng ? "selected" : ""}>⚡ ${e.label}</option>`;
-              }).join("")}
-            </select>
-          </div>
-          <div class="mz-bm-ai-field">
-            <label for="mzBmAppSelect">APLIKASI AI EKSTERNAL</label>
-            <div class="mz-bm-app-row">
-              <select id="mzBmAppSelect" onchange="mzBmUbahExtApp(this.value)">
-                ${apps.map(function (a) {
-                  return `<option value="${escapeHTML(a.id)}" ${curApp && a.id === curApp.id ? "selected" : ""}>${escapeHTML(a.name)}</option>`;
-                }).join("")}
-              </select>
-              <button type="button" class="mz-bm-btn-sm" onclick="mzBmBukaAppEksternal()" title="Buka di AI Hub / salin prompt">Buka AI</button>
+          <!-- Form Tambah Peserta Baru -->
+          <div id="mzBmAddForm" class="mz-bm-add-form" style="display:none;">
+            <div class="mz-bm-add-title">Tambah Peserta Musyawarah Baru (Maksimal 4 Peserta Tambahan)</div>
+            <div class="mz-bm-add-grid">
+              <label><span>Nama Peserta</span><input type="text" id="mzBmNewNama" placeholder="Contoh: HASAN"></label>
+              <label><span>Gelar (Ahli...)</span><input type="text" id="mzBmNewGelar" placeholder="Contoh: Ahli Muamalah"></label>
+              <label><span>Mesin AI</span>
+                <select id="mzBmNewEngine">
+                  ${ENGINE_LIST.map(function (e) { return `<option value="${e.id}">${e.label}</option>`; }).join("")}
+                </select>
+              </label>
+              <label><span>Aplikasi AI</span>
+                <select id="mzBmNewApp">
+                  ${apps.map(function (ap) { return `<option value="${escapeHTML(ap.id)}">${escapeHTML(ap.name)}</option>`; }).join("")}
+                </select>
+              </label>
+            </div>
+            <label class="mz-bm-add-full">
+              <span>Karakter, Sifat &amp; Keahlian (bisa 1–2 paragraf)</span>
+              <textarea id="mzBmNewWatak" rows="4" placeholder="Jelaskan karakter, gaya berpendapat, dan bidang keahlian peserta..."></textarea>
+            </label>
+            <div class="mz-bm-ed-actions">
+              <button type="button" class="mz-bm-btn-sm is-accent" onclick="mzBmSimpanPesertaBaru()">✓ Tambahkan ke Forum</button>
+              <button type="button" class="mz-bm-btn-sm" onclick="mzBmToggleFormTambah()">Batal</button>
             </div>
           </div>
+
+          <div id="mzBmAgentGrid" class="mz-bm-agent-grid"></div>
         </section>
 
         <!-- Kolom Pertanyaan -->
         <section class="mz-bm-question-box">
           <label for="masalah">MASALAH YANG AKAN DIMUSYAWARAHKAN</label>
-          <textarea id="masalah" rows="3" placeholder="Tuliskan persoalan fikih atau pertanyaan yang akan dimusyawarahkan secara ringkas..."></textarea>
+          <textarea id="masalah" rows="3" placeholder="Tuliskan persoalan fikih atau pertanyaan yang akan dimusyawarahkan..."></textarea>
           <button id="btnMulaiMusyawarah" type="button" class="mz-bm-start-btn" onclick="startDiscussion()">
             ✦ MULAI MUSYAWARAH (6 SESI)
           </button>
         </section>
 
-        <!-- Tombol Simpan & Ekspor rata kanan-kiri mewah -->
+        <!-- Tombol Simpan & Ekspor mewah 3 kolom rata kanan-kiri -->
         <section class="mz-bm-export-bar">
           <button type="button" class="mz-bm-export-btn" onclick="simpanHasilBahtsulKeDrive()">☁ Simpan ke Drive</button>
           <button type="button" class="mz-bm-export-btn" onclick="eksporPdfBahtsul()">📄 Ekspor PDF</button>
           <button type="button" class="mz-bm-export-btn" onclick="eksporWordBahtsul()">📝 Ekspor Word</button>
         </section>
 
-        <div id="statusBahtsulBar" class="mz-bm-status">Siap bermusyawarah sesuai karakter 6 agen &amp; pengaturan keilmuan aktif.</div>
+        <div id="statusBahtsulBar" class="mz-bm-status">Siap bermusyawarah. Setiap agen menggunakan mesin AI &amp; karakter yang dipilih di kartunya masing-masing.</div>
 
-        <!-- Kolom Musyawarah paling bawah -->
+        <!-- Kolom Percakapan Musyawarah paling bawah -->
         <section id="discussionResult" class="mz-bm-results"></section>
       </div>
     `;
 
-    renderAgentGrid();
+    renderAgentCards();
   };
 
   window.mzBmKembali = function () {
@@ -341,61 +390,106 @@
     }
   };
 
-  window.mzBmToggleEditAgen = function () {
-    const box = document.getElementById("mzBmAgentEditor");
-    if (!box) return;
-    const open = box.style.display === "none" || !box.style.display;
-    if (open) renderAgentEditor();
-    box.style.display = open ? "block" : "none";
+  window.mzBmSetAgentAI = function (agentId, field, value) {
+    const map = loadJson(KUNCI_PILIHAN_AI_AGEN, {});
+    map[agentId] = map[agentId] || {};
+    map[agentId][field] = value;
+    saveJson(KUNCI_PILIHAN_AI_AGEN, map);
+    if (typeof mzShowToast === "function") {
+      mzShowToast(field === "engine" ? ("Mesin AI agen diatur ke " + getEngineLabel(value)) : ("Aplikasi AI agen diatur ke " + getAppName(value)));
+    }
   };
 
-  window.mzBmSimpanKarakterAgen = function () {
-    const updated = DEFAULT_AGENTS.map(function (d, i) {
-      return {
-        id: d.id,
-        nama: (document.getElementById("mzBmEdNama_" + i)?.value || "").trim() || d.nama,
-        gelar: (document.getElementById("mzBmEdGelar_" + i)?.value || "").trim() || d.gelar,
-        watak: (document.getElementById("mzBmEdWatak_" + i)?.value || "").trim() || d.watak
-      };
+  window.mzBmToggleEditSatu = function (agentId) {
+    const box = document.getElementById("mzBmInlineEd_" + agentId);
+    if (!box) return;
+    box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
+  };
+
+  window.mzBmSimpanSatu = function (agentId) {
+    const ta = document.getElementById("mzBmInlineTa_" + agentId);
+    const val = (ta ? ta.value : "").trim();
+    if (!val) { alert("Karakter tidak boleh kosong."); return; }
+    const isCore = DEFAULT_CORE_AGENTS.some(function (d) { return d.id === agentId; });
+    if (isCore) {
+      const ov = loadJson(KUNCI_KARAKTER_INTI, {});
+      ov[agentId] = val;
+      saveJson(KUNCI_KARAKTER_INTI, ov);
+    } else {
+      const list = loadJson(KUNCI_PESERTA_TAMBAHAN, []);
+      const idx = list.findIndex(function (c) { return c.id === agentId; });
+      if (idx !== -1) {
+        list[idx].watak = val;
+        saveJson(KUNCI_PESERTA_TAMBAHAN, list);
+      }
+    }
+    renderAgentCards();
+    if (typeof mzShowToast === "function") mzShowToast("Karakter agen berhasil diperbarui.");
+  };
+
+  window.mzBmToggleFormTambah = function () {
+    const form = document.getElementById("mzBmAddForm");
+    if (!form) return;
+    const { custom } = loadAllParticipants();
+    if (form.style.display === "none" || !form.style.display) {
+      if (custom.length >= MAX_CUSTOM) {
+        alert("Maksimal 4 peserta tambahan (total 10 peserta).");
+        return;
+      }
+      form.style.display = "block";
+    } else {
+      form.style.display = "none";
+    }
+  };
+
+  window.mzBmSimpanPesertaBaru = function () {
+    const nama = (document.getElementById("mzBmNewNama")?.value || "").trim().toUpperCase();
+    const gelar = (document.getElementById("mzBmNewGelar")?.value || "").trim();
+    const watak = (document.getElementById("mzBmNewWatak")?.value || "").trim();
+    const engine = document.getElementById("mzBmNewEngine")?.value || "gemini";
+    const app = document.getElementById("mzBmNewApp")?.value || "gemini";
+
+    if (!nama || !gelar || !watak) {
+      alert("Lengkapi Nama, Gelar, dan Karakter peserta terlebih dahulu.");
+      return;
+    }
+    const list = loadJson(KUNCI_PESERTA_TAMBAHAN, []);
+    if (list.length >= MAX_CUSTOM) {
+      alert("Maksimal 4 peserta tambahan.");
+      return;
+    }
+    const id = "custom_" + Date.now();
+    list.push({ id: id, nama: nama, gelar: gelar, watak: watak, engine: engine, app: app });
+    saveJson(KUNCI_PESERTA_TAMBAHAN, list);
+    const aiMap = loadJson(KUNCI_PILIHAN_AI_AGEN, {});
+    aiMap[id] = { engine: engine, app: app };
+    saveJson(KUNCI_PILIHAN_AI_AGEN, aiMap);
+
+    ["mzBmNewNama", "mzBmNewGelar", "mzBmNewWatak"].forEach(function (fid) {
+      const el = document.getElementById(fid);
+      if (el) el.value = "";
     });
-    saveAgents(updated);
-    renderAgentGrid();
-    const box = document.getElementById("mzBmAgentEditor");
-    if (box) box.style.display = "none";
-    if (typeof mzShowToast === "function") mzShowToast("Karakter Dewan Enam Agen disimpan.");
+    const form = document.getElementById("mzBmAddForm");
+    if (form) form.style.display = "none";
+    renderAgentCards();
+    if (typeof mzShowToast === "function") mzShowToast(nama + " berhasil ditambahkan ke forum musyawarah.");
+  };
+
+  window.mzBmHapusPeserta = function (id) {
+    if (!confirm("Hapus peserta tambahan ini dari forum musyawarah?")) return;
+    const list = loadJson(KUNCI_PESERTA_TAMBAHAN, []).filter(function (c) { return c.id !== id; });
+    saveJson(KUNCI_PESERTA_TAMBAHAN, list);
+    renderAgentCards();
   };
 
   window.mzBmResetKarakterAgen = function () {
-    if (!confirm("Kembalikan karakter seluruh 6 agen ke pengaturan default?")) return;
-    try { localStorage.removeItem(KUNCI_AGEN_BM); } catch (e) {}
-    renderAgentGrid();
-    const box = document.getElementById("mzBmAgentEditor");
-    if (box && box.style.display !== "none") renderAgentEditor();
+    if (!confirm("Kembalikan karakter 6 agen utama ke deskripsi 2 paragraf default?")) return;
+    try {
+      localStorage.removeItem(KUNCI_KARAKTER_INTI);
+      localStorage.removeItem(KUNCI_PILIHAN_AI_AGEN);
+    } catch (e) {}
+    renderAgentCards();
     if (typeof mzShowToast === "function") mzShowToast("Karakter 6 agen dikembalikan ke default.");
-  };
-
-  window.mzBmUbahEngine = function (val) {
-    setActiveEngine(val);
-    const st = document.getElementById("statusBahtsulBar");
-    if (st) st.textContent = "Mesin AI debat diganti ke " + String(val || "").toUpperCase() + ".";
-  };
-
-  window.mzBmUbahExtApp = function (val) {
-    try { localStorage.setItem(KUNCI_APP_BM, val); } catch (e) {}
-  };
-
-  window.mzBmBukaAppEksternal = function () {
-    const app = getSelectedExtApp();
-    const masalah = (document.getElementById("masalah")?.value || "").trim();
-    if (masalah) {
-      const prompt = "Diskusikan persoalan Bahtsul Masail berikut secara singkat & langsung ke inti (hukum ringkas + referensi kitab lengkap):\n" + masalah;
-      try { navigator.clipboard && navigator.clipboard.writeText(prompt); } catch (e) {}
-      if (typeof mzShowToast === "function") mzShowToast("Pertanyaan disalin. Membuka " + app.name + "...");
-    }
-    if (typeof window.pkAiHubOpenApp === "function" && app) {
-      try { window.pkAiHubOpenApp(app.id); return; } catch (e) {}
-    }
-    if (app && app.url) window.open(app.url, "_blank");
   };
 
   window.startDiscussion = async function () {
@@ -405,90 +499,124 @@
     const btn = document.getElementById("btnMulaiMusyawarah");
 
     if (!masalah) {
-      if (status) status.textContent = "Silakan tuliskan persoalan yang akan dibahas terlebih dahulu.";
+      if (status) status.textContent = "Silakan tuliskan persoalan terlebih dahulu.";
       return;
     }
 
-    const agents = loadAgents();
-    const [mod, fikih, turats, dalil, nalar, tarjih] = agents;
+    const { core, custom } = loadAllParticipants();
+    const mod = core[0];     // AHMAD (Moderator)
+    const rojih = core[1];   // ROJIH (Ahli Fikih)
+    const dhiya = core[2];   // DHIYA' (Peneliti Turats)
+    const zain = core[3];    // ZAIN (Analis Dalil)
+    const umar = core[4];    // UMAR (Ahli Nalar)
+    const tarjih = core[5];  // ALI (Ahli Tarjih)
+    const pembahas = [rojih, dhiya, zain, umar].concat(custom);
     const keilmuanInfo = getKeilmuanText();
-    const profilDewan = agents.map(function (a, i) {
-      return (i + 1) + ". " + a.nama + " (" + a.gelar + "): " + a.watak;
-    }).join("\n");
 
-    const aturanUmum = `ATURAN WAJIB:
-- Jawaban SINGKAT, PADAT, TO THE POINT, langsung inti tanpa pembuka/penutup bertele-tele.
-- DILARANG memakai simbol mentah pagar (#) atau bintang (*). Gunakan tabel Markdown hanya bila memperjelas perbandingan.
-- Setiap agen WAJIB berbicara sesuai karakter/wataknya masing-masing.
-${keilmuanInfo}
-Daftar Dewan Enam Agen:
-${profilDewan}`;
+    const baseRules = `ATURAN WAJIB:
+- Jawab SINGKAT, PADAT, TO THE POINT, langsung inti tanpa pembuka/penutup bertele-tele.
+- DILARANG menggunakan simbol mentah pagar (#) atau bintang (*). Gunakan tabel Markdown hanya bila diperlukan.
+${keilmuanInfo}`;
+
+    const buildAgentPrompt = function (agent, sesiLabel, instruksi) {
+      return `${baseRules}
+
+IDENTITAS ANDA: ${agent.nama} — ${agent.gelar}
+KARAKTER & KEAHLIAN ANDA (IKUTI SEPENUHNYA):
+${agent.watak}
+
+MASALAH: "${masalah}"
+SESI: ${sesiLabel}
+TUGAS: ${instruksi}`;
+    };
 
     if (btn) { btn.disabled = true; btn.textContent = "⏳ SEDANG BERMUSYAWARAH..."; }
     if (output) output.innerHTML = "";
     window.mzBahtsulSesiTerakhir = [];
 
     const riwayat = [];
-    const simpanSesi = function (nomor, nama, isi) {
+    const pushLog = function (sesiNum, judul, agent, isi, isFinal) {
+      const card = buatKartuPercakapan(
+        sesiNum,
+        judul,
+        agent,
+        sesiNum === 1
+          ? `<p class="mz-bm-q-text">${escapeHTML(masalah)}</p><small class="mz-bm-meta-note">${escapeHTML(keilmuanInfo)}</small>`
+          : `<div class="mz-bm-md">${renderCleanHtml(isi)}</div>`,
+        Boolean(isFinal)
+      );
+      output.appendChild(card);
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
       window.mzBahtsulSesiTerakhir.push({
-        nama: "Sesi " + nomor + " — " + nama,
-        speaker: nama,
+        nama: "Sesi " + sesiNum + " — " + (agent ? agent.nama + " (" + agent.gelar + ")" : judul),
+        speaker: agent ? agent.nama : "Forum",
         isi: isi,
         message: isi
       });
+      if (sesiNum > 1) {
+        riwayat.push({ pertanyaan: "Sesi " + sesiNum + " (" + (agent ? agent.nama : "") + ")", jawaban: (agent ? "[" + agent.nama + "] " : "") + isi });
+      }
     };
 
-    // SESI 1: Pertanyaan yang diajukan
-    const s1Text = "Persoalan: " + masalah + "\n" + keilmuanInfo;
-    simpanSesi(1, "Masalah yang Diajukan", s1Text);
-    output.appendChild(buatKartuSesi(1, "MASALAH YANG DIAJUKAN", mod.nama + " membuka forum", `<p class="mz-bm-q-text">${escapeHTML(masalah)}</p><small class="mz-bm-meta-note">${escapeHTML(keilmuanInfo)}</small>`, false));
-
-    const steps = [
-      {
-        num: 2,
-        judul: "PERTANYAAN KLARIFIKASI (TASAWWUR)",
-        sub: "Peserta menanyakan hal yang kurang jelas",
-        prompt: `${aturanUmum}\n\nMASALAH: "${masalah}"\n\nTugas SESI 2 (Pertanyaan Klarifikasi):\nSebagai peserta musyawarah (${fikih.nama}, ${turats.nama}, ${dalil.nama}, ${nalar.nama}), ajukan masing-masing 1 pertanyaan klarifikasi singkat jika ada unsur soal yang kurang jelas/ambigu. Jika soal sudah jelas, nyatakan "Sudah jelas, siap dijawab."`
-      },
-      {
-        num: 3,
-        judul: "JAWABAN RINGKAS",
-        sub: "Wajib / Haram / Makruh / Tafshil + alasan 1 kalimat",
-        prompt: `${aturanUmum}\n\nMASALAH: "${masalah}"\n\nTugas SESI 3 (Jawaban Ringkas):\nBuat tabel atau poin singkat untuk ${fikih.nama}, ${turats.nama}, ${dalil.nama}, dan ${nalar.nama}. Setiap peserta HANYA menulis hukum ringkas (Wajib / Haram / Sunnah / Makruh / Mubah / Tafshil) beserta 1 kalimat alasan inti sesuai wataknya.`
-      },
-      {
-        num: 4,
-        judul: "REFERENSI IBARAT KITAB LENGKAP",
-        sub: "Judul kitab, pengarang, penerbit/tahun, jilid, halaman",
-        prompt: `${aturanUmum}\n\nMASALAH: "${masalah}"\n\nTugas SESI 4 (Referensi Ibarat Lengkap):\nPeserta (${turats.nama}, ${fikih.nama}, ${dalil.nama}) cukup melampirkan ibarat Arab asli yang relevan beserta referensi LENGKAP: Nama Kitab, Pengarang/Muallif, Penerbit/Kota & Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis "perlu cek cetakan" jika tidak yakin tahun/halaman.`
-      },
-      {
-        num: 5,
-        judul: "DISKUSI, KRITIK & SANGGAHAN",
-        sub: "Saling mengkritisi & menguji referensi/jawaban",
-        prompt: `${aturanUmum}\n\nMASALAH: "${masalah}"\n\nTugas SESI 5 (Diskusi & Kritik):\nLakukan dialog saling mengkritisi, menguji, atau menolak referensi/jawaban sebelumnya antar peserta (${nalar.nama}, ${fikih.nama}, ${turats.nama}, ${dalil.nama}). Padat, tajam, masing-masing 1-2 kalimat sesuai karakter.`
-      },
-      {
-        num: 6,
-        judul: "TARJIH & PENUTUP MODERATOR",
-        sub: tarjih.nama + " (Tarjih) & " + mod.nama + " (Moderator)",
-        isFinal: true,
-        prompt: `${aturanUmum}\n\nMASALAH: "${masalah}"\n\nTugas SESI 6 (Tarjih & Penutup):\n1. ${tarjih.nama} (${tarjih.gelar}): Merumuskan & menyimpulkan hasil musyawarah secara bijak dan tegas (sebut hukum akhir + dasar terkuat).\n2. ${mod.nama} (${mod.gelar}): Menutup diskusi dengan 1-2 kalimat kesimpulan akhir yang jelas.`
-      }
-    ];
+    // SESI 1: Pertanyaan diajukan
+    pushLog(1, "Masalah yang Diajukan", mod, "Persoalan: " + masalah + "\n" + keilmuanInfo, false);
 
     try {
-      for (let i = 0; i < steps.length; i++) {
-        const st = steps[i];
-        if (status) status.textContent = "⏳ Menjalankan Sesi " + st.num + " dari 6: " + st.judul + " (" + getActiveEngine().toUpperCase() + ")...";
-        const out = await callWorkerBahtsul(st.prompt, riwayat);
-        riwayat.push({ pertanyaan: "Sesi " + st.num + ": " + st.judul, jawaban: out.text });
-        simpanSesi(st.num, st.judul, out.text);
-        const card = buatKartuSesi(st.num, st.judul, st.sub, `<div class="mz-bm-md">${renderCleanHtml(out.text)}</div>`, Boolean(st.isFinal));
-        output.appendChild(card);
-        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      // SESI 2: Klarifikasi (Tasawwur) oleh tiap peserta
+      for (let i = 0; i < pembahas.length; i++) {
+        const ag = pembahas[i];
+        if (status) status.textContent = "⏳ Sesi 2 (Klarifikasi) · " + ag.nama + " (" + getEngineLabel(ag.engine) + ")...";
+        const p = buildAgentPrompt(ag, "Sesi 2 — Pertanyaan Klarifikasi",
+          "Ajukan 1 pertanyaan klarifikasi singkat jika ada bagian soal yang kurang jelas. Jika soal sudah jelas, tulis tepat: Sudah jelas, siap dijawab.");
+        const out = await callWorkerForAgent(ag, p, riwayat);
+        pushLog(2, "Pertanyaan Klarifikasi (Tasawwur)", ag, out.text, false);
       }
-      if (status) status.textContent = "✓ Musyawarah 6 sesi selesai. Anda dapat menyimpan ke Drive atau ekspor PDF / Word.";
+
+      // SESI 3: Jawaban Ringkas oleh tiap peserta
+      for (let i = 0; i < pembahas.length; i++) {
+        const ag = pembahas[i];
+        if (status) status.textContent = "⏳ Sesi 3 (Jawaban Ringkas) · " + ag.nama + " (" + getEngineLabel(ag.engine) + ")...";
+        const p = buildAgentPrompt(ag, "Sesi 3 — Jawaban Ringkas",
+          "Berikan hukum ringkas saja (Wajib / Haram / Sunnah / Makruh / Mubah / Tafshil) beserta tepat 1 kalimat alasan inti sesuai keahlian Anda.");
+        const out = await callWorkerForAgent(ag, p, riwayat);
+        pushLog(3, "Jawaban Ringkas", ag, out.text, false);
+      }
+
+      // SESI 4: Referensi Ibarat Kitab Lengkap oleh tiap peserta
+      for (let i = 0; i < pembahas.length; i++) {
+        const ag = pembahas[i];
+        if (status) status.textContent = "⏳ Sesi 4 (Referensi Ibarat) · " + ag.nama + " (" + getEngineLabel(ag.engine) + ")...";
+        const p = buildAgentPrompt(ag, "Sesi 4 — Referensi Ibarat Lengkap",
+          "Cukup lampirkan 1 ibarat Arab asli yang relevan beserta referensi LENGKAP: Nama Kitab, Pengarang/Muallif, Penerbit/Kota & Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila tidak yakin tahun/halaman.");
+        const out = await callWorkerForAgent(ag, p, riwayat);
+        pushLog(4, "Referensi Ibarat Kitab Lengkap", ag, out.text, false);
+      }
+
+      // SESI 5: Diskusi, Kritik & Sanggahan antar peserta
+      for (let i = 0; i < pembahas.length; i++) {
+        const ag = pembahas[i];
+        if (status) status.textContent = "⏳ Sesi 5 (Diskusi & Kritik) · " + ag.nama + " (" + getEngineLabel(ag.engine) + ")...";
+        const p = buildAgentPrompt(ag, "Sesi 5 — Diskusi, Kritik & Sanggahan",
+          "Kritisi, uji, atau tolak referensi/jawaban peserta sebelumnya dalam 1–2 kalimat tajam dan ilmiah sesuai karakter Anda.");
+        const out = await callWorkerForAgent(ag, p, riwayat);
+        pushLog(5, "Diskusi, Kritik & Sanggahan", ag, out.text, false);
+      }
+
+      // SESI 6a: Rumusan Ahli Tarjih (ALI)
+      if (status) status.textContent = "⏳ Sesi 6 (Tarjih) · " + tarjih.nama + " (" + getEngineLabel(tarjih.engine) + ")...";
+      const pTarjih = buildAgentPrompt(tarjih, "Sesi 6 — Rumusan Ahli Tarjih",
+        "Rumuskan dan simpulkan hasil musyawarah secara bijak, singkat, dan tegas: sebutkan hukum rajih dan dasar terkuat dari diskusi sebelumnya.");
+      const outTarjih = await callWorkerForAgent(tarjih, pTarjih, riwayat);
+      pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
+
+      // SESI 6b: Penutup Moderator (AHMAD)
+      if (status) status.textContent = "⏳ Sesi 6 (Penutup) · " + mod.nama + " (" + getEngineLabel(mod.engine) + ")...";
+      const pMod = buildAgentPrompt(mod, "Sesi 6 — Penutup Moderator",
+        "Tutup forum musyawarah dengan 1–2 kalimat kesimpulan akhir yang jelas berdasarkan rumusan Ahli Tarjih.");
+      const outMod = await callWorkerForAgent(mod, pMod, riwayat);
+      pushLog(6, "Penutup Moderator", mod, outMod.text, true);
+
+      if (status) status.textContent = "✓ Musyawarah selesai (" + window.mzBahtsulSesiTerakhir.length + " giliran tercatat). Siap disimpan ke Drive / PDF / Word.";
     } catch (err) {
       if (status) status.textContent = "Gagal pada proses musyawarah: " + err.message;
     }
@@ -505,19 +633,10 @@ ${profilDewan}`;
       return;
     }
     const transkripTxt =
-      "BAHTSUL MASAIL AI — MAKTABAH ZUHRY\n" +
-      "PERSOALAN: " + masalah + "\n" +
-      "WAKTU: " + new Date().toLocaleString("id-ID") + "\n" +
-      "========================================\n\n" +
-      turns.map(function (t) {
-        return "[" + (t.nama || t.speaker) + "]\n" + (t.isi || t.message) + "\n";
-      }).join("\n----------------------------------------\n\n");
-    const payloadJson = {
-      sumber: "Bahtsul_Masail_AI",
-      masalah: masalah,
-      waktu: new Date().toISOString(),
-      turns: turns
-    };
+      "BAHTSUL MASAIL AI — MAKTABAH ZUHRY\nPERSOALAN: " + masalah + "\nWAKTU: " + new Date().toLocaleString("id-ID") +
+      "\n========================================\n\n" +
+      turns.map(function (t) { return "[" + (t.nama || t.speaker) + "]\n" + (t.isi || t.message) + "\n"; }).join("\n----------------------------------------\n\n");
+    const payloadJson = { sumber: "Bahtsul_Masail_AI", masalah: masalah, waktu: new Date().toISOString(), turns: turns };
     const judul = masalah.slice(0, 60);
     Promise.all([
       window.MZEditorTools.simpanKeDrive("Arsip_Musyawarah", judul, transkripTxt, statusEl),

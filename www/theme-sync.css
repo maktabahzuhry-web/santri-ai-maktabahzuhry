@@ -7420,3 +7420,242 @@ body[data-submode="dark"] .mz-bm-question-box textarea {
   color: var(--pk-ink-2);
   font-size: 11.5px;
 }
+
+/* =========================================================
+   51. DEWAN MUSYAWARAH 2 PARAGRAF, AI PER KARTU & TAMBAH PESERTA (v74)
+========================================================= */
+.mz-bm-sec-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mz-bm-count-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  border: 1px solid color-mix(in srgb, var(--pk-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--pk-accent) 14%, transparent);
+  color: var(--pk-accent);
+}
+
+.mz-bm-agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mz-bm-agent-card.is-custom {
+  border-style: dashed;
+  border-color: var(--pk-accent);
+}
+
+.mz-bm-del-btn {
+  margin-left: auto;
+  border: 1px solid rgba(220,38,38,.45);
+  background: rgba(220,38,38,.12);
+  color: #ef4444;
+  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  line-height: 1;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.mz-bm-agent-paras {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.mz-bm-agent-desc {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.52 !important;
+  color: var(--pk-ink) !important;
+  text-align: justify;
+  opacity: 0.92;
+}
+
+.mz-bm-card-ai-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--pk-border-strong) 38%, transparent);
+}
+
+.mz-bm-card-ai-pick label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--pk-accent);
+}
+
+.mz-bm-card-ai-pick select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--pk-border-strong);
+  background: rgba(255,255,255,.92);
+  color: #1f1b16;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+body[data-submode="dark"] .mz-bm-card-ai-pick select {
+  background: rgba(15,23,28,.92);
+  color: #f3ede0;
+}
+
+.mz-bm-card-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mz-bm-btn-xs {
+  border: 1px solid var(--pk-border-strong);
+  background: color-mix(in srgb, var(--pk-surface) 50%, transparent);
+  color: var(--pk-ink);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mz-bm-btn-xs.is-accent {
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+}
+
+.mz-bm-inline-ed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.mz-bm-inline-ed textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid var(--pk-border-strong);
+  background: rgba(255,255,255,.94);
+  color: #1f1b16;
+  padding: 7px 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+body[data-submode="dark"] .mz-bm-inline-ed textarea {
+  background: rgba(15,23,28,.92);
+  color: #f3ede0;
+}
+
+.mz-bm-inline-ed-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Form Tambah Peserta Baru */
+.mz-bm-add-form {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--pk-accent);
+  background: color-mix(in srgb, var(--pk-accent) 6%, var(--pk-surface));
+}
+
+.mz-bm-add-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pk-accent);
+  margin-bottom: 8px;
+}
+
+.mz-bm-add-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 780px) {
+  .mz-bm-add-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.mz-bm-add-grid label,
+.mz-bm-add-full {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pk-accent);
+}
+
+.mz-bm-add-grid input,
+.mz-bm-add-grid select,
+.mz-bm-add-full textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--pk-border-strong);
+  background: rgba(255,255,255,.92);
+  color: #1f1b16;
+  font-size: 12px;
+}
+
+body[data-submode="dark"] .mz-bm-add-grid input,
+body[data-submode="dark"] .mz-bm-add-grid select,
+body[data-submode="dark"] .mz-bm-add-full textarea {
+  background: rgba(15,23,28,.92);
+  color: #f3ede0;
+}
+
+/* Tag Mesin AI & Aplikasi AI di kartu percakapan */
+.mz-bm-head-tags {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mz-bm-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--pk-accent) 18%, transparent);
+  color: var(--pk-accent);
+  border: 1px solid color-mix(in srgb, var(--pk-accent) 45%, transparent);
+}
+
+.mz-bm-tag.is-soft {
+  background: color-mix(in srgb, var(--pk-surface) 60%, transparent);
+  color: var(--pk-ink-2);
+  border-color: var(--pk-border-strong);
+}
+
+.mz-bm-session-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pk-ink-2);
+  margin: -3px 0 6px;
+}
