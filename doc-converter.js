@@ -117,9 +117,6 @@
   }
 
   function getPdfModeTerpilih() {
-    var el = document.getElementById("mzConvPdfMode");
-    var val = el ? String(el.value || "presisi") : "presisi";
-    if (val === "replika" || val === "presisi" || val === "ringkas") return val;
     return "presisi";
   }
 
@@ -320,9 +317,7 @@
       var pages = [];
       var allText = [];
       for (var p = 1; p <= pdf.numPages; p++) {
-        var labelMode = pdfMode === "replika"
-          ? "sama persis (gambar + teks)"
-          : (pdfMode === "presisi" ? "rapi dengan format & logo" : "teks ringkas");
+        var labelMode = "ringan & rapi";
         setStatus("⏳ Membaca PDF " + name + " halaman " + p + "/" + pdf.numPages + " (" + labelMode + ")...");
         var page = await pdf.getPage(p);
         var vp = page.getViewport({ scale: 1 });
@@ -447,17 +442,21 @@
             teks: teksBaris
           };
 
-          if (pdfMode !== "ringkas") {
-            blok.spans = ln.items
-              .filter(function (z) { return String(z.str || "").trim(); })
-              .map(function (z) {
-                return {
-                  teks: String(z.str || "").trim(),
-                  tebal: Boolean(z.tebal),
-                  miring: Boolean(z.miring),
-                  ukuran: z.ukuran
-                };
-              });
+          var filteredItems = ln.items.filter(function (z) { return String(z.str || "").trim(); });
+          var hasMixedStyle = filteredItems.some(function (z) {
+            return Boolean(z.tebal) !== Boolean(isBoldLine || isTitle) ||
+              Boolean(z.miring) !== Boolean(isItalicLine) ||
+              Number(z.ukuran) !== Number(ln.fontSize);
+          });
+          if (pdfMode !== "ringkas" && hasMixedStyle) {
+            blok.spans = filteredItems.map(function (z) {
+              return {
+                teks: String(z.str || "").trim(),
+                tebal: Boolean(z.tebal),
+                miring: Boolean(z.miring),
+                ukuran: z.ukuran
+              };
+            });
           }
 
           blokLayout.push(blok);
@@ -479,19 +478,7 @@
           blokLayout: blokLayout
         };
 
-        if (pdfMode === "replika") {
-          try {
-            pageObj.gambarLatar = await renderPdfPageImage(page, 1080, 0.78);
-          } catch (eImg) {}
-        } else if (pdfMode === "presisi" && p === 1) {
-          // Ambil potongan bagian atas (kop/logo) di halaman 1 bila halaman memiliki gambar/logo
-          var adaGambar = await cekAdaGambarDiHalaman(page);
-          if (adaGambar) {
-            try {
-              pageObj.gambarKop = await renderPotonganAtasPdf(page, 0.2, 920, 0.8);
-            } catch (eKop) {}
-          }
-        }
+        // Gambar halaman tidak disisipkan ke JSON agar ukuran file tetap jauh lebih ringan.
 
         if (pageText || blokLayout.length || pageObj.gambarLatar) {
           pages.push(pageObj);
@@ -795,7 +782,7 @@
     var docs = st.dokumen;
 
     if (format === "json") {
-      triggerDownload(JSON.stringify(buildExportEnvelope(docs), null, 2), base + ".json", "application/json;charset=utf-8");
+      triggerDownload(JSON.stringify(buildExportEnvelope(docs)), base + ".json", "application/json;charset=utf-8");
       setStatus("✅ File JSON database berhasil diunduh: " + base + ".json");
       return;
     }
@@ -1010,15 +997,6 @@
       '<div id="panelKonverterDokumen" class="mz-exp-ocr-clean">' +
         '<div class="mz-exp-ocr-desc">' +
           'Ubah file <strong>PDF, Word (.docx), TXT, atau lainnya</strong> menjadi <strong>data JSON</strong> (dan bisa juga disimpan sebagai TXT, MD, HTML, Word, CSV, atau PDF). Anda juga bisa <strong>mengunggah file .json</strong> untuk langsung masuk ke aplikasi.' +
-        '</div>' +
-        '<div style="margin:6px 0 8px;padding:8px 10px;border:1px solid rgba(228,199,134,0.35);border-radius:8px;background:rgba(0,0,0,0.12);">' +
-          '<label for="mzConvPdfMode" style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;color:var(--pk-accent,#e4c786);">Pilih Bentuk Hasil PDF:</label>' +
-          '<select id="mzConvPdfMode" style="width:100%;padding:7px 9px;border-radius:6px;border:1px solid rgba(228,199,134,0.4);background:rgba(255,255,255,0.94);color:#111827;font-size:12px;">' +
-            '<option value="presisi" selected>Rapi &amp; Bisa Diedit (tulisan tebal, menjorok, rata kanan-kiri, logo ikut)</option>' +
-            '<option value="replika">Sama Persis Seperti Aslinya (gambar halaman + teks, ukuran lebih besar)</option>' +
-            '<option value="ringkas">Teks Ringkas Saja (paling hemat ruang untuk kitab tebal)</option>' +
-          '</select>' +
-          '<div style="font-size:10.5px;opacity:0.82;margin-top:4px;line-height:1.4;">Tip: pilih <strong>Sama Persis</strong> jika ada banyak logo, tabel, atau desain khusus. Pilih <strong>Rapi &amp; Bisa Diedit</strong> jika ingin ringan &amp; mudah disalin.</div>' +
         '</div>' +
         '<div class="mz-exp-ocr-inputs">' +
           '<input id="mzConvJudul" type="text" placeholder="Judul / nama file hasil (opsional)...">' +
