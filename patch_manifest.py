@@ -21,7 +21,8 @@ if os.path.exists(manifest_path):
             root.insert(0, ET.Element("uses-permission", {ANDROID + "name": perm}))
     app_el = root.find("application")
     if app_el is not None:
-        app_el.set(ANDROID + "usesCleartextTraffic", "true")
+        allow_cleartext = "true" if os.environ.get("SANTRI_ALLOW_CLEARTEXT") == "1" else "false"
+        app_el.set(ANDROID + "usesCleartextTraffic", allow_cleartext)
         app_el.set(ANDROID + "hardwareAccelerated", "true")
     tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
     print("Patched AndroidManifest.xml successfully.")
@@ -40,8 +41,7 @@ if os.path.exists(gradle_path):
     if vname:
         g = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', g)
     if os.environ.get("SANTRI_KEYSTORE_PATH") and "santriPermanent" not in g:
-        signing_block = """
-    signingConfigs {
+        signing_cfg = """    signingConfigs {
         santriPermanent {
             if (System.getenv("SANTRI_KEYSTORE_PATH")) {
                 storeFile file(System.getenv("SANTRI_KEYSTORE_PATH"))
@@ -51,15 +51,24 @@ if os.path.exists(gradle_path):
             }
         }
     }
-    buildTypes {
-        debug {
-            if (System.getenv("SANTRI_KEYSTORE_PATH")) {
-                signingConfig signingConfigs.santriPermanent
-            }
-        }
 """
         if "    buildTypes {" in g:
-            g = g.replace("    buildTypes {", signing_block, 1)
+            g = g.replace("    buildTypes {", signing_cfg + "    buildTypes {", 1)
+            debug_line = '            if (System.getenv("SANTRI_KEYSTORE_PATH")) { signingConfig signingConfigs.santriPermanent }'
+            if re.search(r"buildTypes\s*\{[^}]*\bdebug\s*\{", g, re.S):
+                g = re.sub(
+                    r"(buildTypes\s*\{[^}]*\bdebug\s*\{)",
+                    lambda m: m.group(1) + "\n" + debug_line,
+                    g,
+                    count=1,
+                    flags=re.S,
+                )
+            else:
+                g = g.replace(
+                    "    buildTypes {",
+                    "    buildTypes {\n        debug {\n" + debug_line + "\n        }",
+                    1,
+                )
     with open(gradle_path, "w", encoding="utf-8") as gf:
         gf.write(g)
     print("Patched android/app/build.gradle successfully.")

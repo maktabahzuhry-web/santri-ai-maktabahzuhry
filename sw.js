@@ -1,4 +1,4 @@
-const CACHE_NAME = "santri-ai-v105";
+const CACHE_NAME = "santri-ai-v106";
 const ASSETS = [
   "./",
   "./index.html",
@@ -17,7 +17,9 @@ const ASSETS = [
   "./pengaturan.js",
   "./kamus.js",
   "./riset-pro.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {

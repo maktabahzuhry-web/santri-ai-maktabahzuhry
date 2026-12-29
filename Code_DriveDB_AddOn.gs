@@ -255,46 +255,47 @@ function indeksOcrKeKoleksiKitab(judulKitab, nomorHalaman, isiTeks, kategori) {
     throw new Error("Sheet KOLEKSI KITAB atau HALAMAN KITAB tidak ditemukan.");
   }
 
-  // Cari apakah kitab sudah ada berdasarkan judul
+  // Cari/daftarkan kitab dan masukkan blok halaman secara atomik di dalam lock
   var idKitab = "";
-  var kRows = shKoleksi.getDataRange().getValues();
-  for (var i = 1; i < kRows.length; i++) {
-    if (String(kRows[i][1] || "").trim().toLowerCase() === judul.toLowerCase()) {
-      idKitab = String(kRows[i][0] || "").trim();
-      break;
+  var jumlahBlok = 0;
+  mzWithLock_(function() {
+    var kRows = shKoleksi.getDataRange().getValues();
+    for (var i = 1; i < kRows.length; i++) {
+      if (String(kRows[i][1] || "").trim().toLowerCase() === judul.toLowerCase()) {
+        idKitab = String(kRows[i][0] || "").trim();
+        break;
+      }
     }
-  }
-  if (!idKitab) {
-    idKitab = "KTB_OCR_" + Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMddHHmm");
-    shKoleksi.appendRow([
-      idKitab,
-      judul,
-      "Input OCR",
-      "Turats",
-      kategori || "Umum",
-      "Santri AI OCR",
-      "-",
-      new Date().getFullYear(),
-      /[\u0600-\u06FF]/.test(teks) ? "Arab" : "Indonesia",
-      1,
-      hal
-    ]);
-  }
+    if (!idKitab) {
+      var uniq = Utilities.getUuid().slice(0, 6).toUpperCase();
+      idKitab = "KTB_OCR_" + Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMddHHmmss") + "_" + uniq;
+      shKoleksi.appendRow([
+        idKitab,
+        judul,
+        "Input OCR",
+        "Turats",
+        kategori || "Umum",
+        "Santri AI OCR",
+        "-",
+        new Date().getFullYear(),
+        /[\u0600-\u06FF]/.test(teks) ? "Arab" : "Indonesia",
+        1,
+        hal
+      ]);
+    }
 
-  // Masukkan baris-baris paragraf ke HALAMAN KITAB
-  var barisList = teks.split(/\n+/).map(function(b) { return b.trim(); }).filter(Boolean);
-  var nowStr = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMddHHmmss");
-  var rowsToInsert = barisList.map(function(baris, idx) {
-    var idBlok = idKitab + "_H" + hal + "_B" + (idx + 1) + "_" + nowStr;
-    return [idKitab, hal, idx + 1, "SYARAH", baris, "#000000", "{}", idBlok];
-  });
-  var jumlahBlok = rowsToInsert.length;
-  if (jumlahBlok > 0) {
-    mzWithLock_(function() {
+    var barisList = teks.split(/\n+/).map(function(b) { return b.trim(); }).filter(Boolean);
+    var nowStr = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMddHHmmss");
+    var rowsToInsert = barisList.map(function(baris, idx) {
+      var idBlok = idKitab + "_H" + hal + "_B" + (idx + 1) + "_" + nowStr;
+      return [idKitab, hal, idx + 1, "SYARAH", baris, "#000000", "{}", idBlok];
+    });
+    jumlahBlok = rowsToInsert.length;
+    if (jumlahBlok > 0) {
       var startRow = shHalaman.getLastRow() + 1;
       shHalaman.getRange(startRow, 1, jumlahBlok, rowsToInsert[0].length).setValues(rowsToInsert);
-    });
-  }
+    }
+  });
 
   // Simpan juga salinan cadangan JSON ke Drive
   simpanJsonKeDrive("Kitab_OCR", judul + "_Hal_" + hal + "_INDEXED", {
@@ -404,7 +405,10 @@ function verifikasiEntriKamusDrive(idEntri, verifiedBy) {
         updated = true;
       }
     });
+    if (!updated) {
+      return { ok: true, updated: false, idEntri: idEntri, pesan: "Entri kamus tidak ditemukan di Google Drive." };
+    }
     file.setContent(JSON.stringify(daftar, null, 2));
-    return { ok: true, updated: updated, idEntri: idEntri };
+    return { ok: true, updated: true, idEntri: idEntri };
   });
 }

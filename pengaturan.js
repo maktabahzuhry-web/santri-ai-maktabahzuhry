@@ -695,8 +695,9 @@ function terapkanBackgroundMZAI() {
 function muatBackgroundMZAI() {
   const img = localStorage.getItem("mzai_background");
   const gelap = localStorage.getItem("mzai_background_gelap") || "35";
-  /* Background gambar dinonaktifkan: selalu gunakan 4 tema CSS/SVG murni */
-  if (img) { localStorage.removeItem("mzai_background"); localStorage.removeItem("mzai_background_gelap"); document.body.style.removeProperty("background-image"); }
+  if (img) {
+    terapkanBackgroundKeHalamanMZAI(img, gelap);
+  }
 }
 muatBackgroundMZAI();
 
@@ -712,11 +713,20 @@ function ubahTransparansiMZAI(val) {
   if (lbl) lbl.textContent = "Transparansi: " + val + "%";
 }
 function terapkanWarnaMZAI() {
-  const a1 = document.getElementById("mzaiWarnaAksen").value;
-  const a2 = document.getElementById("mzaiWarnaAksen2").value;
-  const t1 = document.getElementById("mzaiWarnaTombol").value;
-  const t2 = document.getElementById("mzaiWarnaTombol2").value;
-  const op = document.getElementById("mzaiTransparansi").value;
+  const elA1 = document.getElementById("mzaiWarnaAksen");
+  const elA2 = document.getElementById("mzaiWarnaAksen2");
+  const elT1 = document.getElementById("mzaiWarnaTombol");
+  const elT2 = document.getElementById("mzaiWarnaTombol2");
+  const elOp = document.getElementById("mzaiTransparansi");
+  if (!elA1 || !elA2 || !elT1 || !elT2 || !elOp) {
+    console.warn("[pengaturan] Kontrol kustom warna tidak ditemukan pada tema aktif.");
+    return;
+  }
+  const a1 = elA1.value;
+  const a2 = elA2.value;
+  const t1 = elT1.value;
+  const t2 = elT2.value;
+  const op = elOp.value;
   document.body.style.setProperty("--mzai-user-accent", a1);
   document.body.style.setProperty("--mzai-user-accent-2", a2);
   document.body.style.setProperty("--mzai-user-button", t1);
