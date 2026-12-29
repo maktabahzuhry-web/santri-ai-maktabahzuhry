@@ -8342,3 +8342,120 @@ body[data-submode="light"] .mz-bm-session-card.is-khilaf-illat {
   font-weight: 700;
   color: var(--pk-accent);
 }
+
+/* =========================================================
+   58. PENELITIAN v85 — PUSTAKA ARTIKEL & PENGATURAN BACA JURNAL
+========================================================= */
+.mz-pn-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--pk-surface-2);
+  border: 1px solid var(--pk-border-strong);
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+.mz-pn-search-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--pk-border-strong);
+  background: var(--pk-surface-1);
+  color: var(--pk-text);
+  font-size: 13px;
+}
+.mz-pn-cover-journal {
+  background: linear-gradient(145deg, #1b3556, #0f1f36) !important;
+}
+.mz-pn-meta-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--pk-border-strong) 45%, transparent);
+  font-size: 12px;
+}
+.mz-pn-meta-plain > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--pk-border-strong) 30%, transparent);
+}
+.mz-pn-meta-plain span { opacity: 0.72; white-space: nowrap; }
+.mz-pn-meta-plain strong { text-align: right; font-weight: 700; }
+.mz-pn-abs-box { margin-top: 10px; font-size: 12.5px; line-height: 1.6; }
+.mz-pn-abs-head { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; color: var(--pk-accent); margin-bottom: 4px; }
+.mz-pn-abs-box p { margin: 0; text-align: justify; }
+
+.mz-pn-edit-form { display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
+.mz-pn-edit-form label { display: flex; flex-direction: column; gap: 3px; font-weight: 700; }
+.mz-pn-edit-form input, .mz-pn-edit-form select, .mz-pn-edit-form textarea {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--pk-border-strong);
+  background: var(--pk-surface-1);
+  color: var(--pk-text);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+
+.mz-pn-modal-backdrop {
+  position: fixed; inset: 0; z-index: 99990;
+  background: rgba(0,0,0,0.68); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.mz-pn-modal-card {
+  width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+  background: var(--pk-surface-2); color: var(--pk-text);
+  border: 1.5px solid var(--pk-border-strong); border-radius: 16px; padding: 16px;
+}
+
+/* Ruang Baca Artikel Jurnal (berbeda dari pembaca kitab Arab) */
+.mz-pn-reader {
+  position: fixed; inset: 0; z-index: 99995;
+  display: flex; flex-direction: column;
+}
+.mz-pn-reader.paper-light { background: #ffffff; color: #1f2421; }
+.mz-pn-reader.paper-sepia { background: #f6efe0; color: #2b2418; }
+.mz-pn-reader.paper-dark { background: #12171b; color: #e8e6de; }
+
+.mz-pn-reader-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top));
+  background: #13221d; color: #f5f1e6;
+  border-bottom: 1.5px solid rgba(201,161,72,0.5);
+  flex-shrink: 0;
+}
+.mz-pn-reader-title {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 700; font-size: 13px; color: #e8c97a;
+}
+.mz-pn-reader-cfg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 10px 14px;
+  background: #1a2d27; color: #f5f1e6;
+  border-bottom: 1px solid rgba(201,161,72,0.35);
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+.mz-pn-cfg-group { display: flex; flex-direction: column; gap: 4px; }
+.mz-pn-cfg-group span { font-size: 10px; font-weight: 800; letter-spacing: 0.05em; opacity: 0.85; text-transform: uppercase; }
+.mz-pn-cfg-group select { padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(201,161,72,0.45); background: #0f1b17; color: #f5f1e6; }
+
+.mz-pn-reader-scroll { flex: 1; overflow-y: auto; padding: 24px 18px 60px; }
+.mz-pn-reader-article { margin: 0 auto; text-align: justify; }
+.mz-pn-art-header { border-bottom: 2px solid #c9a148; padding-bottom: 14px; margin-bottom: 20px; text-align: left; }
+.mz-pn-art-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: #8a6933; text-transform: uppercase; margin-bottom: 6px; }
+.mz-pn-reader.paper-dark .mz-pn-art-kicker { color: #e8c97a; }
+.mz-pn-art-header h1 { margin: 0 0 6px; font-size: 1.55em; line-height: 1.25; }
+.mz-pn-art-author { font-weight: 700; opacity: 0.85; margin-bottom: 10px; }
+.mz-pn-art-abs { font-size: 0.9em; padding: 10px 12px; border-left: 3px solid #c9a148; background: rgba(201,161,72,0.1); border-radius: 0 8px 8px 0; text-align: justify; }
+.mz-pn-art-body h3 { margin: 18px 0 6px; font-size: 1.15em; }
+.mz-pn-art-body p { margin: 0 0 12px; }
+.mz-pn-art-cite { margin-top: 26px; padding-top: 12px; border-top: 1px dashed rgba(201,161,72,0.55); font-size: 0.88em; opacity: 0.9; text-align: left; }
