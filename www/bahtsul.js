@@ -185,41 +185,115 @@
     }
   }
 
+  function compactRiwayat(riwayatArr) {
+    if (!Array.isArray(riwayatArr) || !riwayatArr.length) return [];
+    return riwayatArr.slice(-8).map(function (item) {
+      const q = String((item && item.pertanyaan) || "").slice(0, 120);
+      const a = String((item && item.jawaban) || "").slice(0, 420);
+      return { pertanyaan: q, jawaban: a };
+    });
+  }
+
+  async function fetchJsonWithTimeout(url, payload, timeoutMs) {
+    const controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs) : null;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        signal: controller ? controller.signal : undefined
+      });
+      const raw = await res.text();
+      let data = null;
+      try { data = JSON.parse(raw); } catch (e) {}
+      if (!res.ok) throw new Error("HTTP " + res.status + (data && data.error ? (": " + data.error) : ""));
+      if (data && data.ok === false) throw new Error(data.error || "Permintaan AI gagal.");
+      const r = (data && "result" in data) ? data.result : data;
+      const txt = r && (typeof r === "string" ? r : (r.jawaban || r.hasil || r.text || r.response));
+      if (!txt) throw new Error("Respons AI kosong.");
+      return { text: String(txt).trim(), provider: (r && r.provider) || "" };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function delayMs(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
   async function callWorkerForAgent(agent, promptText, riwayatArr) {
     const cfg = window.MZ_CONFIG || {};
-    const workerUrl = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+    const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
+    const gasUrl = String(cfg.GAS_WEBAPP_URL || "").trim();
     const token = getMzToken();
-    const eng = agent.engine || "gemini";
-    const payload = {
-      action: "diskusiLanjutanIlmiah",
-      args: [{
-        pertanyaanAwal: promptText,
-        jawabanAwal: "",
-        referensi: [],
-        riwayat: Array.isArray(riwayatArr) ? riwayatArr : [],
-        pertanyaanDiskusi: promptText,
-        aiConfig: {
-          style: "ringkas",
-          modelUtama: eng
-        }
-      }]
-    };
-    if (token) payload.token = token;
-    const res = await fetch(workerUrl, {
-      method: "POST",
-      redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+    const primaryEng = agent.engine || "gemini";
+    const candidates = [primaryEng, "gemini", "groq", "openrouter"].filter(function (v, i, arr) {
+      return v && arr.indexOf(v) === i;
     });
-    const raw = await res.text();
-    let data = null;
-    try { data = JSON.parse(raw); } catch (e) {}
-    if (!res.ok) throw new Error("HTTP " + res.status + (data?.error ? (": " + data.error) : ""));
-    if (data && data.ok === false) throw new Error(data.error || "Permintaan AI gagal.");
-    const r = (data && "result" in data) ? data.result : data;
-    const txt = r && (typeof r === "string" ? r : (r.jawaban || r.hasil || r.text || r.response));
-    if (!txt) throw new Error("Respons AI kosong.");
-    return { text: String(txt).trim(), provider: (r && r.provider) || eng };
+    const compactHist = compactRiwayat(riwayatArr);
+    let lastErr = null;
+
+    for (let i = 0; i < candidates.length; i++) {
+      const eng = candidates[i];
+      const payload = {
+        action: "diskusiLanjutanIlmiah",
+        args: [{
+          pertanyaanAwal: promptText,
+          jawabanAwal: "",
+          referensi: [],
+          riwayat: compactHist,
+          pertanyaanDiskusi: promptText,
+          aiConfig: {
+            style: "ringkas",
+            modelUtama: eng
+          }
+        }]
+      };
+      if (token) payload.token = token;
+      try {
+        const res = await fetchJsonWithTimeout(workerUrl, payload, 35000);
+        return { text: res.text, provider: res.provider || eng };
+      } catch (err) {
+        lastErr = err;
+        const msg = String((err && err.message) || err || "");
+        if (/AbortError|abort|timeout/i.test(msg)) {
+          lastErr = new Error("Waktu tunggu habis (timeout) ke server AI (" + eng + ").");
+        }
+        if (i < candidates.length - 1) await delayMs(1100);
+      }
+    }
+
+    if (gasUrl) {
+      try {
+        const gasPayload = {
+          action: "diskusiLanjutanIlmiah",
+          args: [{
+            pertanyaanAwal: promptText,
+            jawabanAwal: "",
+            referensi: [],
+            riwayat: compactHist,
+            pertanyaanDiskusi: promptText,
+            aiConfig: { style: "ringkas", modelUtama: "gemini" }
+          }]
+        };
+        if (token) gasPayload.token = token;
+        const resGas = await fetchJsonWithTimeout(gasUrl, gasPayload, 45000);
+        return { text: resGas.text, provider: resGas.provider || "gas" };
+      } catch (errGas) {
+        lastErr = errGas;
+      }
+    }
+
+    const baseMsg = String((lastErr && lastErr.message) || "Failed to fetch");
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new Error("Tidak ada koneksi internet. Periksa Wi-Fi/data seluler lalu coba lagi.");
+    }
+    if (/failed to fetch|networkerror|load failed/i.test(baseMsg)) {
+      throw new Error("Koneksi ke server AI terputus (Failed to fetch). Pastikan internet aktif, lalu coba tekan Mulai Musyawarah lagi.");
+    }
+    throw new Error(baseMsg);
   }
 
   function renderAgentCards() {
@@ -318,7 +392,31 @@
   };
 
   function stripStanceTag(txt) {
-    return String(txt || "").replace(/\[\s*STANCE\s*:\s*(PRO|KONTRA|NETRAL)\s*\]/gi, "").trim();
+    return String(txt || "")
+      .replace(/\[\s*STANCE\s*:\s*(PRO|KONTRA|NETRAL)\s*\]/gi, "")
+      .replace(/\[\s*REPLY_TO\s*:\s*[^\]]+\]/gi, "")
+      .trim();
+  }
+
+  function detectReplyTarget(speakerAgent, rawText, allPembahas) {
+    const s = String(rawText || "");
+    const m = s.match(/\[\s*REPLY_TO\s*:\s*([^\]]+)\]/i);
+    const pool = (allPembahas || []).filter(function (a) { return a && speakerAgent && a.id !== speakerAgent.id; });
+    if (m) {
+      const wanted = m[1].trim().toLowerCase();
+      const found = pool.find(function (a) {
+        return a.nama.toLowerCase() === wanted || a.nama.toLowerCase().indexOf(wanted) !== -1 || wanted.indexOf(a.nama.toLowerCase()) !== -1;
+      });
+      if (found) return found;
+    }
+    const low = stripStanceTag(s).toLowerCase();
+    for (let i = 0; i < pool.length; i++) {
+      const nm = pool[i].nama.replace(/['’`]/g, "").toLowerCase();
+      const nmRaw = pool[i].nama.toLowerCase();
+      if (nmRaw && low.indexOf(nmRaw) !== -1) return pool[i];
+      if (nm && nm.length >= 3 && low.replace(/['’`]/g, "").indexOf(nm) !== -1) return pool[i];
+    }
+    return null;
   }
 
   function detectStance(agent, rawText) {
@@ -497,20 +595,14 @@
 
         <div id="statusBahtsulBar" class="mz-bm-status">Siap bermusyawarah. Setiap agen menggunakan mesin AI &amp; karakter yang dipilih di kartunya masing-masing.</div>
 
-        <!-- Transkrip Musyawarah 3 Kolom Dinamis (PRO | NETRAL | KONTRA) -->
-        <section id="discussionResult" class="mz-bm-results-3col">
-          <div class="mz-bm-tr-col is-pro">
-            <div class="mz-bm-tr-head">PRO / BOLEH / MENDUKUNG</div>
-            <div id="mzBmColLeft" class="mz-bm-tr-list"></div>
+        <!-- Transkrip Musyawarah 3 Kolom Bersekat Lurus per Sesi (PRO | NETRAL | KONTRA) -->
+        <section id="discussionResult" class="mz-bm-results-banded">
+          <div class="mz-bm-band-master-head">
+            <div class="is-pro">PRO / BOLEH / LONGGAR</div>
+            <div class="is-center">NETRAL (MODERATOR · TARJIH · SAIL)</div>
+            <div class="is-kontra">KONTRA / KETAT / KRITIS</div>
           </div>
-          <div class="mz-bm-tr-col is-center">
-            <div class="mz-bm-tr-head">NETRAL (MODERATOR · TARJIH · SAIL)</div>
-            <div id="mzBmColCenter" class="mz-bm-tr-list"></div>
-          </div>
-          <div class="mz-bm-tr-col is-kontra">
-            <div class="mz-bm-tr-head">KONTRA / KETAT / KRITIS</div>
-            <div id="mzBmColRight" class="mz-bm-tr-list"></div>
-          </div>
+          <div id="mzBmSessionBands" class="mz-bm-session-bands"></div>
         </section>
       </div>
     `;
@@ -686,35 +778,65 @@ TUGAS: ${instruksi}`;
     };
 
     if (btn) { btn.disabled = true; btn.textContent = "⏳ SEDANG BERMUSYAWARAH..."; }
-    const colL = document.getElementById("mzBmColLeft");
-    const colC = document.getElementById("mzBmColCenter");
-    const colR = document.getElementById("mzBmColRight");
-    if (colL) colL.innerHTML = "";
-    if (colC) colC.innerHTML = "";
-    if (colR) colR.innerHTML = "";
+    const bandsWrap = document.getElementById("mzBmSessionBands");
+    if (bandsWrap) bandsWrap.innerHTML = "";
     window.mzBahtsulSesiTerakhir = [];
 
+    // Kunci posisi (PRO / KONTRA / NETRAL) per peserta agar TIDAK lompat kolom!
+    const sessionStanceLock = { ahmad: "NETRAL", ali: "NETRAL", sail: "NETRAL" };
+    let currentBandCols = null;
+
     const addDivider = function (label) {
-      [colL, colC, colR].forEach(function (c) {
-        if (!c) return;
-        const dv = document.createElement("div");
-        dv.className = "mz-bm-sesi-divider";
-        dv.textContent = label;
-        c.appendChild(dv);
-      });
+      if (!bandsWrap) return;
+      const band = document.createElement("div");
+      band.className = "mz-bm-session-band";
+      const head = document.createElement("div");
+      head.className = "mz-bm-band-head";
+      head.textContent = label;
+      const grid = document.createElement("div");
+      grid.className = "mz-bm-band-grid";
+      const colL = document.createElement("div");
+      colL.className = "mz-bm-band-col is-pro";
+      colL.setAttribute("data-col-label", "PRO / LONGGAR");
+      const colC = document.createElement("div");
+      colC.className = "mz-bm-band-col is-center";
+      colC.setAttribute("data-col-label", "NETRAL");
+      const colR = document.createElement("div");
+      colR.className = "mz-bm-band-col is-kontra";
+      colR.setAttribute("data-col-label", "KONTRA / KETAT");
+      grid.appendChild(colL);
+      grid.appendChild(colC);
+      grid.appendChild(colR);
+      band.appendChild(head);
+      band.appendChild(grid);
+      bandsWrap.appendChild(band);
+      currentBandCols = { PRO: colL, NETRAL: colC, KONTRA: colR };
     };
 
-    const pickColByStance = function (agent, rawText) {
-      const st = detectStance(agent, rawText);
-      if (st === "PRO") return colL || output;
-      if (st === "KONTRA") return colR || output;
-      return colC || output;
+    const stanceRank = function (st) {
+      if (st === "PRO") return 0;
+      if (st === "KONTRA") return 2;
+      return 1;
+    };
+
+    const resolveLockedStance = function (sesiNum, agent, rawText) {
+      if (!agent || agent.id === "ahmad" || agent.id === "ali" || agent.id === "sail") return "NETRAL";
+      // Sesi 2 adalah klarifikasi netral sebelum penentuan hukum
+      if (sesiNum <= 2) return "NETRAL";
+      // Sesi 3 mengunci sikap peserta untuk seluruh sesi berikutnya
+      if (sesiNum === 3 && !sessionStanceLock[agent.id]) {
+        sessionStanceLock[agent.id] = detectStance(agent, rawText);
+      }
+      if (!sessionStanceLock[agent.id]) {
+        sessionStanceLock[agent.id] = detectStance(agent, rawText);
+      }
+      return sessionStanceLock[agent.id];
     };
 
     const riwayat = [];
-    const pushLog = function (sesiNum, judul, agent, rawIsi, isFinal) {
+    const pushLog = function (sesiNum, judul, agent, rawIsi, isFinal, opts) {
       const isi = stripStanceTag(rawIsi);
-      const stance = detectStance(agent, rawIsi);
+      const stance = resolveLockedStance(sesiNum, agent, rawIsi);
       const card = buatKartuPercakapan(
         sesiNum,
         judul + (stance !== "NETRAL" ? (" · " + stance) : ""),
@@ -724,7 +846,26 @@ TUGAS: ${instruksi}`;
           : `<div class="mz-bm-md">${renderCleanHtml(isi)}</div>`,
         Boolean(isFinal)
       );
-      const targetCol = pickColByStance(agent, rawIsi);
+      if (stance === "PRO") card.classList.add("is-stance-pro");
+      else if (stance === "KONTRA") card.classList.add("is-stance-kontra");
+
+      // Alur panah kritik/sanggahan di Sesi 5
+      if (sesiNum === 5 && agent && agent.id !== "ahmad" && agent.id !== "ali" && agent.id !== "sail") {
+        const target = detectReplyTarget(agent, rawIsi, pembahas);
+        if (target) {
+          const tStance = sessionStanceLock[target.id] || "NETRAL";
+          const fromR = stanceRank(stance);
+          const toR = stanceRank(tStance);
+          const arrowSym = fromR < toR ? "⟶" : (fromR > toR ? "⟵" : "↕");
+          const verb = (opts && opts.putaran === 2) ? "Membantah balik" : "Mengkritisi";
+          const flow = document.createElement("div");
+          flow.className = "mz-bm-reply-flow " + (fromR < toR ? "to-right" : (fromR > toR ? "to-left" : "same-col"));
+          flow.innerHTML = `<span class="mz-bm-flow-from">${escapeHTML(agent.nama)}</span> <span class="mz-bm-flow-arrow">${arrowSym}</span> <span class="mz-bm-flow-verb">${verb}</span> <b>${escapeHTML(target.nama)}</b> <span class="mz-bm-flow-st">(${escapeHTML(tStance)})</span>`;
+          card.insertBefore(flow, card.firstChild);
+        }
+      }
+
+      const targetCol = currentBandCols ? (currentBandCols[stance] || currentBandCols.NETRAL) : bandsWrap;
       if (targetCol) targetCol.appendChild(card);
       renderStage3D(agent ? agent.id : null, isi);
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -802,7 +943,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
         const ag = pembahas[i];
         if (status) status.textContent = "⏳ Sesi 4 (Referensi) · " + ag.nama + "...";
         const p = buildAgentPrompt(ag, "Sesi 4 — Referensi Ibarat Lengkap",
-          "Awali dengan tag [STANCE:PRO], [STANCE:KONTRA], atau [STANCE:NETRAL] sesuai posisi Anda. Lampirkan 1 ibarat Arab asli beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu.");
+          "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Lampirkan 1 ibarat Arab asli beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu.");
         const out = await callWorkerForAgent(ag, p, riwayat);
         pushLog(4, "Referensi Ibarat Lengkap", ag, out.text, false);
       }
@@ -816,13 +957,18 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
         for (let i = 0; i < pembahas.length; i++) {
           const ag = pembahas[i];
           if (status) status.textContent = "⏳ Sesi 5 Putaran " + r + "/2 · " + ag.nama + " mengkritisi...";
+          const lockedS = sessionStanceLock[ag.id] || "NETRAL";
+          const lawanList = pembahas.filter(function (x) { return x.id !== ag.id; }).map(function (x) {
+            return x.nama + " (" + (sessionStanceLock[x.id] || "NETRAL") + ")";
+          }).join(", ");
           const p = buildAgentPrompt(ag, "Sesi 5 — Diskusi & Kritik Putaran " + r,
-            "Awali dengan tag [STANCE:PRO], [STANCE:KONTRA], atau [STANCE:NETRAL]. " +
+            "POSISI TETAP ANDA: " + lockedS + " (WAJIB konsisten di posisi ini, jangan berpindah kubu!). Daftar peserta lain: " + lawanList + ". " +
+            "Awali jawaban dengan tag [REPLY_TO:NAMA_PESERTA] lalu " +
             (r === 1
-              ? "WAJIB SEBUT NAMA salah satu peserta sebelumnya, lalu bantah atau kritisi dalil/ibarat/logikanya secara tajam (2 kalimat ilmiah) sesuai karakter Anda!"
-              : "Tanggapi balik kritik yang menyerang posisi Anda pada putaran 1, pertahankan atau koreksi argumen Anda dalam 2 kalimat tajam!"));
+              ? "sebut nama peserta tersebut dan bantah/kritisi dalil, ibarat, atau logikanya secara tajam (2 kalimat ilmiah)!"
+              : "tanggapi balik kritik dari peserta tersebut pada putaran 1, pertahankan argumen Anda dalam 2 kalimat tajam!"));
           const out = await callWorkerForAgent(ag, p, riwayat);
-          pushLog(5, r === 1 ? "Kritik & Sanggahan (Put. 1)" : "Bantahan Balik (Put. 2)", ag, out.text, false);
+          pushLog(5, r === 1 ? "Kritik & Sanggahan (Put. 1)" : "Bantahan Balik (Put. 2)", ag, out.text, false, { putaran: r });
         }
       }
       pushLog(5, "Moderator Menutup Sesi 5", mod, "Dua putaran adu dalil dan kritik selesai. Sesi 5 ditutup — silakan Ahli Tarjih merumuskan hasil.", false);
