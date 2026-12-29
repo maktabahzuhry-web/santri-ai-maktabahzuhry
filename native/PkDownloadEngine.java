@@ -39,32 +39,27 @@ public final class PkDownloadEngine {
 
     private PkDownloadEngine() {}
 
+    public static final String ROOT_FOLDER_NAME = "Santri AI_Maktabah Zuhry";
+
     public static String detectFolder(String nameOrUrl) {
-        if (nameOrUrl == null) return "Lainnya";
-        String clean = nameOrUrl.split("\\?")[0];
-        int dot = clean.lastIndexOf('.');
-        String ext = dot >= 0 ? clean.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
-        switch (ext) {
-            case "mp4": case "mkv": case "webm": case "mov": case "avi": case "m4v":
-                return "Video";
-            case "png": case "jpg": case "jpeg": case "webp": case "gif": case "svg": case "bmp": case "ico": case "avif":
-                return "Gambar";
-            case "mp3": case "wav": case "ogg": case "m4a": case "flac": case "aac":
-                return "Audio";
-            case "js": case "mjs": case "ts": case "jsx": case "tsx": case "css": case "html": case "htm":
-            case "json": case "xml": case "yaml": case "yml": case "sql": case "py": case "kt":
-            case "java": case "php": case "go": case "rs": case "c": case "cpp": case "cs": case "sh": case "gs":
-                return "Koding";
-            case "zip": case "rar": case "7z": case "tar": case "gz": case "bz2": case "xz":
-                return "Arsip";
-            case "pdf": case "doc": case "docx": case "xls": case "xlsx": case "ppt": case "pptx":
-            case "txt": case "md": case "csv": case "tsv": case "rtf": case "srt": case "vtt":
-                return "Dokumen";
-            case "apk": case "exe": case "msi": case "aab": case "jar":
-                return "Aplikasi";
-            default:
-                return "Lainnya";
+        if (nameOrUrl == null) return "Arsip";
+        String lower = nameOrUrl.toLowerCase(Locale.ROOT);
+        if (lower.contains("bahtsul") || lower.contains("musyawarah") || lower.contains("sidang")) {
+            return "Bahtsul Masail";
         }
+        if (lower.contains("ibarat") || lower.contains("ibarah") || lower.contains("ocr")) {
+            return "Pencarian Ibarat";
+        }
+        if (lower.contains("penelitian") || lower.contains("artikel") || lower.contains("jurnal") || lower.contains("kajian") || lower.contains("bibtex") || lower.contains("daftar_pustaka")) {
+            return "Penelitian";
+        }
+        if (lower.contains("maktabah") || lower.contains("kitab") || lower.contains("turats")) {
+            return "Maktabah";
+        }
+        if (lower.contains("arsip") || lower.contains("backup") || lower.contains("kamus")) {
+            return "Arsip";
+        }
+        return "Arsip";
     }
 
     private static SharedPreferences prefs(Context ctx) {
@@ -134,7 +129,7 @@ public final class PkDownloadEngine {
             item.put("speed", 0L);
             item.put("error", "");
             item.put("native", true);
-            item.put("savedPath", "Downloads/PusatKreator/" + folder + "/" + guessed);
+            item.put("savedPath", "Downloads/Santri AI_Maktabah Zuhry/" + folder + "/" + guessed);
         } catch (Exception ignored) {}
 
         synchronized (lock) {
@@ -309,7 +304,7 @@ public final class PkDownloadEngine {
             ContentValues cv = new ContentValues();
             cv.put(MediaStore.Downloads.DISPLAY_NAME, cleanName);
             cv.put(MediaStore.Downloads.MIME_TYPE, mime);
-            cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/PusatKreator/" + folder);
+            cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Santri AI_Maktabah Zuhry/" + folder);
             cv.put(MediaStore.Downloads.IS_PENDING, 1);
             Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
             if (uri == null) throw new IllegalStateException("Gagal membuat file di Downloads");
@@ -323,7 +318,7 @@ public final class PkDownloadEngine {
             cv.put(MediaStore.Downloads.IS_PENDING, 0);
             ctx.getContentResolver().update(uri, cv, null, null);
         } else {
-            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "PusatKreator/" + folder);
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Santri AI_Maktabah Zuhry/" + folder);
             if (!dir.exists()) dir.mkdirs();
             File dst = new File(dir, cleanName);
             try (FileInputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(dst)) {
@@ -332,7 +327,7 @@ public final class PkDownloadEngine {
                 while ((n = in.read(b)) != -1) out.write(b, 0, n);
             }
         }
-        return "Downloads/PusatKreator/" + folder + "/" + cleanName;
+        return "Downloads/Santri AI_Maktabah Zuhry/" + folder + "/" + cleanName;
     }
 
     public static JSONObject saveDataUrl(Context ctx, String fileName, String mimeType, String dataUrl) {
@@ -353,7 +348,7 @@ public final class PkDownloadEngine {
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.Downloads.DISPLAY_NAME, cleanName);
                 cv.put(MediaStore.Downloads.MIME_TYPE, safeMime);
-                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/PusatKreator/" + folder);
+                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Santri AI_Maktabah Zuhry/" + folder);
                 cv.put(MediaStore.Downloads.IS_PENDING, 1);
                 Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
                 if (uri == null) return res.put("ok", false).put("error", "Gagal insert MediaStore");
@@ -364,10 +359,10 @@ public final class PkDownloadEngine {
                 cv.put(MediaStore.Downloads.IS_PENDING, 0);
                 ctx.getContentResolver().update(uri, cv, null, null);
                 res.put("ok", true).put("name", cleanName).put("folder", folder)
-                        .put("savedPath", "Downloads/PusatKreator/" + folder + "/" + cleanName)
+                        .put("savedPath", "Downloads/Santri AI_Maktabah Zuhry/" + folder + "/" + cleanName)
                         .put("uri", uri.toString());
             } else {
-                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "PusatKreator/" + folder);
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Santri AI_Maktabah Zuhry/" + folder);
                 if (!dir.exists()) dir.mkdirs();
                 File dst = new File(dir, cleanName);
                 try (FileOutputStream out = new FileOutputStream(dst)) { out.write(bytes); }
@@ -396,7 +391,7 @@ public final class PkDownloadEngine {
                         MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                         projection,
                         MediaStore.Downloads.RELATIVE_PATH + " LIKE ?",
-                        new String[]{"%PusatKreator%"},
+                        new String[]{"%Santri AI_Maktabah Zuhry%"},
                         MediaStore.Downloads.DATE_MODIFIED + " DESC"
                 )) {
                     if (cursor != null) {
@@ -412,8 +407,8 @@ public final class PkDownloadEngine {
                             if (name == null) continue;
                             String rel = cursor.getString(pathCol);
                             String folder = detectFolder(name);
-                            if (rel != null && rel.contains("PusatKreator/")) {
-                                String after = rel.substring(rel.indexOf("PusatKreator/") + "PusatKreator/".length());
+                            if (rel != null && rel.contains("Santri AI_Maktabah Zuhry/")) {
+                                String after = rel.substring(rel.indexOf("Santri AI_Maktabah Zuhry/") + "Santri AI_Maktabah Zuhry/".length());
                                 after = after.replace("/", "").trim();
                                 if (!after.isEmpty()) folder = after;
                             }
@@ -425,7 +420,7 @@ public final class PkDownloadEngine {
                             o.put("size", cursor.getLong(sizeCol));
                             o.put("mime", cursor.getString(mimeCol));
                             o.put("uri", uri.toString());
-                            o.put("savedPath", "Downloads/PusatKreator/" + folder + "/" + name);
+                            o.put("savedPath", "Downloads/Santri AI_Maktabah Zuhry/" + folder + "/" + name);
                             arr.put(o);
                             count++;
                         }
