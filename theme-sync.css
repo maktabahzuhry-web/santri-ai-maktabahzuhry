@@ -3391,7 +3391,7 @@ body.in-subpage:not(.in-settings) #pageView {
     0 18px 42px rgba(0, 0, 0, 0.28) !important;
 }
 
-body.in-subpage:not(.in-settings):not(.in-maktabah):not(.in-ibarah) #btnPageBack {
+body.in-subpage:not(.in-settings):not(.in-maktabah):not(.in-ibarah):not(.in-bahtsul) #btnPageBack {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -6945,4 +6945,478 @@ body[data-submode="dark"] .mz-exp-ed-grid input {
 .mz-exp-ed-cancel {
   background: transparent;
   color: var(--pk-ink);
+}
+
+/* =========================================================
+   50. BAHTSUL MASAIL AI ELEGAN 3×2 / 2×3 & 6 SESI (v73)
+========================================================= */
+body.in-subpage.in-bahtsul #btnPageBack,
+body.in-bahtsul #pageView > #btnPageBack,
+body.in-bahtsul #btnPageBack {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+body.in-subpage.in-bahtsul main,
+body.in-bahtsul main {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+body.in-subpage.in-bahtsul #pageView,
+body.in-bahtsul #pageView {
+  width: calc(100% - 16px) !important;
+  max-width: none !important;
+  margin: 8px auto !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+
+body.in-subpage.in-bahtsul #pageContent,
+body.in-bahtsul #pageContent {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.mz-bm-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+/* Header 1 baris dengan judul besar keren mengikuti 4 tema x 2 mode */
+.mz-bm-topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--pk-border-strong);
+  background: var(--pk-surface-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 8px 20px rgba(0,0,0,.16);
+}
+
+.mz-bm-title-wrap {
+  text-align: center;
+  min-width: 0;
+}
+
+.mz-bm-title {
+  margin: 0 !important;
+  font-family: "Cinzel", "Playfair Display", Georgia, serif !important;
+  font-size: clamp(20px, 3vw, 32px) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  line-height: 1.15 !important;
+  color: var(--pk-accent) !important;
+  text-shadow: 0 2px 10px color-mix(in srgb, var(--pk-accent) 32%, transparent);
+}
+
+.mz-bm-back-btn,
+.mz-bm-cfg-btn {
+  border: 1px solid var(--pk-border-strong);
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 4px 10px rgba(0,0,0,.16);
+}
+
+/* Seksi Dewan Enam Agen tanpa motif kotak sudut */
+.mz-bm-section,
+.mz-bm-ai-bar,
+.mz-bm-question-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--pk-border-strong);
+  background: var(--pk-surface-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 8px 18px rgba(0,0,0,.14);
+}
+
+.mz-bm-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--pk-border-strong) 42%, transparent);
+}
+
+.mz-bm-sec-head strong {
+  font-family: "Cinzel", serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--pk-accent);
+}
+
+.mz-bm-sec-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.mz-bm-btn-sm {
+  border: 1px solid var(--pk-border-strong);
+  background: color-mix(in srgb, var(--pk-surface) 55%, transparent);
+  color: var(--pk-ink);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mz-bm-btn-sm.is-accent {
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+}
+
+/* Grid 3×2 (landscape tablet/desktop) & 2×3 (portrait/HP) */
+.mz-bm-agent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 767px), (orientation: portrait) and (max-width: 900px) {
+  .mz-bm-agent-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mz-bm-agent-card {
+  position: relative;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--pk-border-strong) 62%, transparent);
+  background: color-mix(in srgb, var(--pk-surface) 60%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+/* Hapus total motif kotak sudut */
+.mz-bm-agent-card::before,
+.mz-bm-agent-card::after {
+  display: none !important;
+  content: none !important;
+}
+
+.mz-bm-agent-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+
+.mz-bm-agent-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pk-accent) 20%, transparent);
+  color: var(--pk-accent);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.mz-bm-agent-name {
+  font-family: "Cinzel", serif;
+  font-size: 13px;
+  color: var(--pk-accent);
+  letter-spacing: 0.04em;
+}
+
+.mz-bm-agent-role {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pk-ink-2);
+  margin-bottom: 5px;
+}
+
+.mz-bm-agent-desc {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  color: var(--pk-ink) !important;
+  text-align: justify;
+  opacity: 0.9;
+}
+
+/* Editor karakter 6 agen */
+.mz-bm-agent-editor {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed color-mix(in srgb, var(--pk-border-strong) 55%, transparent);
+}
+
+.mz-bm-ed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 820px) {
+  .mz-bm-ed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .mz-bm-ed-grid { grid-template-columns: 1fr; }
+}
+
+.mz-bm-ed-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--pk-border-strong);
+  background: color-mix(in srgb, var(--pk-surface) 45%, transparent);
+}
+
+.mz-bm-ed-head {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--pk-accent);
+}
+
+.mz-bm-ed-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 5px;
+}
+
+.mz-bm-ed-item input,
+.mz-bm-ed-item textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 7px;
+  border: 1px solid var(--pk-border-strong);
+  background: rgba(255,255,255,.92);
+  color: #1f1b16;
+  padding: 5px 7px;
+  font-size: 11.5px;
+}
+
+body[data-submode="dark"] .mz-bm-ed-item input,
+body[data-submode="dark"] .mz-bm-ed-item textarea {
+  background: rgba(15,23,28,.9);
+  color: #f3ede0;
+}
+
+.mz-bm-ed-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Bar Pilihan Mesin AI & Aplikasi AI */
+.mz-bm-ai-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 620px) {
+  .mz-bm-ai-bar { grid-template-columns: 1fr; }
+}
+
+.mz-bm-ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mz-bm-ai-field label,
+.mz-bm-question-box label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--pk-accent);
+}
+
+.mz-bm-ai-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--pk-border-strong);
+  background: rgba(255,255,255,.92);
+  color: #1f1b16;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+body[data-submode="dark"] .mz-bm-ai-field select {
+  background: rgba(15,23,28,.92);
+  color: #f3ede0;
+}
+
+.mz-bm-app-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mz-bm-app-row select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Kotak Pertanyaan */
+.mz-bm-question-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--pk-border-strong);
+  background: rgba(255,255,255,.92);
+  color: #1f1b16;
+  font-size: 13.5px;
+  resize: vertical;
+}
+
+body[data-submode="dark"] .mz-bm-question-box textarea {
+  background: rgba(15,23,28,.9);
+  color: #f3ede0;
+}
+
+.mz-bm-start-btn {
+  width: 100%;
+  border: 1.5px solid var(--pk-border-strong);
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+  border-radius: 11px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 6px 14px rgba(0,0,0,.18);
+}
+
+/* Bar Simpan & Ekspor mewah 3 kolom rata kanan-kiri */
+.mz-bm-export-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .mz-bm-export-bar { grid-template-columns: 1fr; }
+}
+
+.mz-bm-export-btn {
+  border: 1.5px solid var(--pk-border-strong);
+  background: var(--pk-surface-2);
+  color: var(--pk-ink);
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 14px rgba(0,0,0,.14);
+}
+
+.mz-bm-export-btn:hover {
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+}
+
+.mz-bm-status {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pk-accent);
+  padding: 2px 4px;
+}
+
+/* Kartu Sesi Musyawarah paling bawah */
+.mz-bm-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mz-bm-session-card {
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1.5px solid var(--pk-border-strong);
+  background: var(--pk-surface-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 8px 18px rgba(0,0,0,.14);
+}
+
+.mz-bm-session-card.is-final {
+  border-color: var(--pk-accent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--pk-accent) 28%, transparent);
+}
+
+.mz-bm-session-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--pk-border-strong) 40%, transparent);
+}
+
+.mz-bm-session-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--pk-btn-bg);
+  color: var(--pk-btn-text);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.mz-bm-session-head strong {
+  font-family: "Cinzel", serif;
+  font-size: 13.5px;
+  color: var(--pk-accent);
+}
+
+.mz-bm-session-head small {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--pk-ink-2);
+}
+
+.mz-bm-session-body {
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--pk-ink);
+}
+
+.mz-bm-q-text {
+  margin: 0 0 6px !important;
+  font-weight: 700;
+}
+
+.mz-bm-meta-note {
+  color: var(--pk-ink-2);
+  font-size: 11.5px;
 }
