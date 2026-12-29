@@ -1001,6 +1001,7 @@ function mzAksiHapusFolderAktif() {
 window.mzAksiHapusFolderAktif = mzAksiHapusFolderAktif;
 
 function mzAksiTambahFileKitab() {
+  window.__mzPendingJsonBooks = null;
   const folders = mzGetFolderList().filter(function(f) { return !f.isAll; });
   const optionsHtml = folders.map(function(f) {
     const sel = mzNormalisasiKategori(f.label) === mzNormalisasiKategori(window.kategoriAktifMaktabah) ? " selected" : "";
@@ -1019,6 +1020,13 @@ function mzAksiTambahFileKitab() {
         <div style="display:grid;grid-template-columns:95px 1fr;gap:8px;">
           <input type="number" min="1" id="mzNewBookJilid" class="mz-exp-modal-input" placeholder="Jilid" value="1">
           <select id="mzNewBookFolder" class="mz-exp-modal-input">${optionsHtml}</select>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px;">
+          <label class="mz-exp-cover-edit-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;">
+            <span>🗄️</span><span>Upload JSON Kitab</span>
+            <input type="file" accept=".json,application/json" style="display:none;" onchange="mzParseJsonKitabFile(this)">
+          </label>
+          <span id="mzNewBookJsonStatus" style="font-size:11.5px;opacity:.85;">Opsional: unggah .json agar isi kitab langsung bisa dibaca.</span>
         </div>
       </div>
     `,
@@ -1040,7 +1048,33 @@ function mzAksiTambahFileKitab() {
         IS_LOCAL: true
       };
       const customBooks = mzLoadJson(MZ_CUSTOM_BOOKS_KEY, []);
-      customBooks.push(newBook);
+      const staged = Array.isArray(window.__mzPendingJsonBooks) ? window.__mzPendingJsonBooks : [];
+      if (staged.length > 1) {
+        staged.forEach(function(sb, idx) {
+          const id = "LOCAL_" + Date.now() + "_" + idx;
+          const b = {
+            ID_KITAB: id,
+            JUDUL_KITAB: idx === 0 ? judul : (sb.judul || judul + " #" + (idx + 1)),
+            PENGARANG: sb.pengarang || newBook.PENGARANG,
+            PENERBIT: sb.penerbit || newBook.PENERBIT,
+            TAHUN_TERBIT: sb.tahun || newBook.TAHUN_TERBIT,
+            BAHASA: sb.bahasa || "Arab",
+            JUMLAH_JILID: Number(sb.jilid || newBook.JUMLAH_JILID) || 1,
+            KATEGORI: sb.kategori || newBook.KATEGORI,
+            JENIS_KOLEKSI: newBook.JENIS_KOLEKSI,
+            IS_LOCAL: true
+          };
+          customBooks.push(b);
+          if (sb.localPages) mzSaveLocalPages(id, sb.localPages);
+        });
+      } else {
+        if (staged.length === 1 && staged[0].bahasa) newBook.BAHASA = staged[0].bahasa;
+        customBooks.push(newBook);
+        if (staged.length === 1 && staged[0].localPages) {
+          mzSaveLocalPages(newBook.ID_KITAB, staged[0].localPages);
+        }
+      }
+      window.__mzPendingJsonBooks = null;
       mzSaveJson(MZ_CUSTOM_BOOKS_KEY, customBooks);
       mzCloseModal();
       mzUpdateFolderCounts();
@@ -1897,6 +1931,20 @@ function bukaFiturKitab(jenis) {
 
 
     window.idKitabHalamanAktif = String(kitabTerpilih.ID_KITAB);
+    if (kitabTerpilih.IS_LOCAL || window.idKitabHalamanAktif.startsWith("LOCAL_")) {
+      const local = mzGetLocalPages(window.idKitabHalamanAktif);
+      let merged = local.pages.length ? local.pages : [1];
+      local.pages = merged;
+      if (!local.contents[String(merged[0])]) local.contents[String(merged[0])] = mzDefaultBlankPageHtml(merged[0]);
+      mzSaveLocalPages(window.idKitabHalamanAktif, local);
+      window.daftarHalamanAktif = merged;
+      window.indexHalamanAktif = 0;
+      renderHalamanKitab();
+      if (window.__mzPendingSearchJump && typeof mzJalankanJumpHasilCari === "function") {
+        setTimeout(mzJalankanJumpHasilCari, 60);
+      }
+      return;
+    }
     google.script.run
       .withSuccessHandler(function(halaman) {
         const local = mzGetLocalPages(window.idKitabHalamanAktif);
@@ -4591,3 +4639,116 @@ window.simpanBookmarkCatatanKitab = simpanBookmarkCatatanKitab;
   });
   window.__mzReaderToolbarObserver.observe(document.body, { childList: true, subtree: true });
 })();
+
+function mzBuildReaderHtmlFromText(teks, bahasa) {
+  const isArab = bahasa === "Arab" || /[\u0600-\u06FF]/.test(String(teks || ""));
+  const dir = isArab ? "rtl" : "ltr";
+  const align = isArab ? "justify" : "left";
+  return String(teks || "")
+    .replace(/\r\n/g, "\n")
+    .split(/\n{2,}|\n/)
+    .map(function(p) { return p.trim(); })
+    .filter(Boolean)
+    .map(function(p) {
+      return '<p class="mz-paragraf-kitab" dir="' + dir + '" style="direction:' + dir + ';text-align:' + align + ';line-height:2.1;margin-bottom:12px;">' +
+        escapeHTML(p) + '</p>';
+    }).join("") || mzDefaultBlankPageHtml(1);
+}
+
+function mzNormalizeJsonDocsForMaktabah(parsed, fallbackTitle) {
+  let list = [];
+  if (Array.isArray(parsed)) {
+    // Cek apakah array berupa daftar halaman kitab tunggal [{nomor, teks}, ...] atau daftar banyak kitab
+    const looksLikePages = parsed.length > 0 && parsed.every(function(it) {
+      return it && typeof it === "object" && (it.nomor != null || it.halaman != null) && (it.teks != null || it.text != null) && !it.judul && !it.JUDUL && !it.judul_kitab;
+    });
+    list = looksLikePages ? [{ judul: fallbackTitle, halaman: parsed }] : parsed;
+  } else if (parsed && Array.isArray(parsed.dokumen)) {
+    list = parsed.dokumen;
+  } else if (parsed && Array.isArray(parsed.data)) {
+    list = parsed.data;
+  } else if (parsed && typeof parsed === "object") {
+    list = [parsed];
+  }
+
+  return list.map(function(item, idx) {
+    const judul = String(item.judul || item.JUDUL || item.judul_kitab || item.JUDUL_KITAB || item.kitab || item.KITAB || (fallbackTitle + (list.length > 1 ? " #" + (idx + 1) : ""))).trim();
+    const pengarang = String(item.pengarang || item.PENGARANG || item.penulis || "-").trim();
+    const kategori = String(item.kategori || item.KATEGORI || "").trim();
+    const penerbit = String(item.penerbit || item.PENERBIT || "").trim();
+    const tahun = String(item.tahun || item.TAHUN_TERBIT || item.tahun_terbit || "").trim();
+    const bahasa = String(item.bahasa || item.BAHASA || "").trim();
+    const jilid = Number(item.jilid || item.JUMLAH_JILID || 1) || 1;
+
+    const pagesArr = [];
+    const contents = {};
+    if (Array.isArray(item.halaman) && item.halaman.length) {
+      item.halaman.forEach(function(pg, pIdx) {
+        const num = Number((pg && (pg.nomor || pg.halaman)) || (pIdx + 1)) || (pIdx + 1);
+        const rawT = typeof pg === "string" ? pg : String((pg && (pg.teks || pg.text || pg.isi || pg.ibarat)) || "");
+        pagesArr.push(num);
+        contents[String(num)] = mzBuildReaderHtmlFromText(rawT, bahasa);
+      });
+    } else {
+      const fullText = String(item.teksLengkap || item.text || item.TEKS || item.isi || item.ISI || item.ibarat || item.IBARAT || "").trim();
+      const chunks = fullText.split(/\f|\n\s*---+\s*Halaman\s+\d+\s*---+\s*\n/i).map(function(c) { return c.trim(); }).filter(Boolean);
+      const listHal = chunks.length ? chunks : (fullText ? [fullText] : [""]);
+      listHal.forEach(function(c, pIdx) {
+        const num = pIdx + 1;
+        pagesArr.push(num);
+        contents[String(num)] = mzBuildReaderHtmlFromText(c, bahasa);
+      });
+    }
+    const uniqPages = Array.from(new Set(pagesArr)).sort(function(a, b) { return a - b; });
+    return {
+      judul: judul,
+      pengarang: pengarang,
+      kategori: kategori,
+      penerbit: penerbit,
+      tahun: tahun,
+      bahasa: bahasa || (/[\u0600-\u06FF]/.test(Object.values(contents).join(" ")) ? "Arab" : "Indonesia"),
+      jilid: jilid,
+      localPages: { pages: uniqPages.length ? uniqPages : [1], contents: contents }
+    };
+  });
+}
+
+async function mzParseJsonKitabFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const st = document.getElementById("mzNewBookJsonStatus");
+  const setSt = function(m) { if (st) st.textContent = m; };
+  try {
+    const raw = String(await file.text() || "").replace(/^\uFEFF/, "").trim();
+    if (!raw) throw new Error("File JSON kosong.");
+    if (/^<!doctype\s+html|^<html/i.test(raw) || raw.charAt(0) === "<") {
+      throw new Error("File ini berisi halaman HTML, bukan JSON asli. Unduh file Raw JSON atau konversi dari .html.");
+    }
+    const parsed = JSON.parse(raw);
+    const fallbackTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+    const docs = mzNormalizeJsonDocsForMaktabah(parsed, fallbackTitle);
+    if (!docs.length) throw new Error("Tidak ada data kitab/halaman di dalam JSON.");
+    window.__mzPendingJsonBooks = docs;
+
+    const first = docs[0];
+    const inpJ = document.getElementById("mzNewBookJudul");
+    const inpP = document.getElementById("mzNewBookPengarang");
+    const inpPub = document.getElementById("mzNewBookPenerbit");
+    const inpTh = document.getElementById("mzNewBookTahun");
+    const inpJil = document.getElementById("mzNewBookJilid");
+    if (inpJ && !inpJ.value.trim()) inpJ.value = first.judul;
+    if (inpP && !inpP.value.trim() && first.pengarang && first.pengarang !== "-") inpP.value = first.pengarang;
+    if (inpPub && !inpPub.value.trim() && first.penerbit) inpPub.value = first.penerbit;
+    if (inpTh && !inpTh.value.trim() && first.tahun) inpTh.value = first.tahun;
+    if (inpJil && first.jilid) inpJil.value = String(first.jilid);
+
+    const totalHal = docs.reduce(function(acc, d) { return acc + (d.localPages.pages.length || 0); }, 0);
+    setSt("✅ JSON terbaca: " + docs.length + " kitab · " + totalHal + " halaman. Klik Simpan Kitab.");
+  } catch (err) {
+    window.__mzPendingJsonBooks = null;
+    setSt("❌ " + (err.message || err));
+  } finally {
+    if (inputEl) inputEl.value = "";
+  }
+}
+window.mzParseJsonKitabFile = mzParseJsonKitabFile;
