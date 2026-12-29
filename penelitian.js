@@ -1324,6 +1324,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   window.mzPnArtikelBaruModal = function () {
+    window.__mzPnPendingJsonArticles = null;
     const old = document.getElementById("mzPnNewArtModal");
     if (old) old.remove();
     const folders = loadFolders();
@@ -1361,7 +1362,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
             <label class="mz-exp-cover-reset-btn" style="cursor:pointer;">
               📄 Ekstrak PDF/TXT
-              <input type="file" accept=".pdf,.txt,image/*" style="display:none;" onchange="mzPnImporFileKeForm(this)">
+              <input type="file" accept=".pdf,.txt,.md,image/*" style="display:none;" onchange="mzPnImporFileKeForm(this)">
+            </label>
+            <label class="mz-exp-cover-reset-btn" style="cursor:pointer;">
+              🗄️ Upload JSON
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="mzPnImporFileKeForm(this)">
             </label>
             <button type="button" class="mz-exp-cover-edit-btn" style="flex:1;" onclick="mzPnSimpanArtikelBaru()">💾 Simpan Artikel</button>
           </div>
@@ -1381,7 +1386,57 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (jdlEl && !jdlEl.value.trim()) jdlEl.value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
     const setSt = function (msg) { if (stEl) stEl.textContent = msg; };
     try {
-      if (file.type === "text/plain" || /\.(txt|md|csv)$/i.test(file.name)) {
+      if (/\.json$/i.test(file.name) || file.type === "application/json") {
+        setSt("⏳ Membaca file JSON...");
+        const rawJ = String(await file.text() || "").replace(/^\uFEFF/, "").trim();
+        if (!rawJ) throw new Error("File JSON kosong.");
+        if (/^<!doctype\s+html|^<html/i.test(rawJ) || rawJ.charAt(0) === "<") {
+          throw new Error("File berisi HTML, bukan JSON asli. Unduh Raw JSON atau ubah ekstensi ke .html.");
+        }
+        const parsed = JSON.parse(rawJ);
+        let list = [];
+        if (Array.isArray(parsed)) list = parsed;
+        else if (parsed && Array.isArray(parsed.dokumen)) list = parsed.dokumen;
+        else if (parsed && Array.isArray(parsed.data)) list = parsed.data;
+        else if (parsed && typeof parsed === "object") list = [parsed];
+        if (!list.length) throw new Error("Tidak ada data artikel di dalam file JSON.");
+
+        const normItem = function(it, idx) {
+          let isi = String(it.teksLengkap || it.isi || it.ISI || it.text || it.TEKS || it.ibarat || "").trim();
+          if (!isi && Array.isArray(it.halaman) && it.halaman.length) {
+            isi = it.halaman.map(function(pg, pi) {
+              const no = (pg && (pg.nomor || pg.halaman)) || (pi + 1);
+              const tx = typeof pg === "string" ? pg : String((pg && (pg.teks || pg.text || pg.isi)) || "");
+              return "--- Halaman " + no + " ---\n" + tx.trim();
+            }).join("\n\n");
+          }
+          return {
+            judul: String(it.judul || it.JUDUL || it.judul_kitab || it.kitab || (file.name.replace(/\.[^.]+$/, "") + (list.length > 1 ? " #" + (idx + 1) : ""))).trim(),
+            penulis: String(it.penulis || it.pengarang || it.PENGARANG || "Impor JSON").trim(),
+            jurnal: String(it.jurnal || it.penerbit || it.sumberFile || "Database JSON").trim(),
+            tahun: String(it.tahun || it.TAHUN_TERBIT || new Date().getFullYear()).trim(),
+            kataKunci: String(it.kataKunci || it.kategori || it.KATEGORI || "").trim(),
+            abstrak: String(it.abstrak || isi.slice(0, 260)).trim(),
+            isi: isi
+          };
+        };
+        const normalized = list.map(normItem);
+        const first = normalized[0];
+        if (jdlEl) jdlEl.value = first.judul;
+        const pEl = document.getElementById("mzPnNewPenulis");
+        const jrnEl = document.getElementById("mzPnNewJurnal");
+        const thEl = document.getElementById("mzPnNewTahun");
+        const kEl = document.getElementById("mzPnNewKey");
+        const aEl = document.getElementById("mzPnNewAbs");
+        if (pEl && (!pEl.value.trim() || first.penulis !== "Impor JSON")) pEl.value = first.penulis;
+        if (jrnEl && !jrnEl.value.trim()) jrnEl.value = first.jurnal;
+        if (thEl && first.tahun) thEl.value = first.tahun;
+        if (kEl && !kEl.value.trim() && first.kataKunci) kEl.value = first.kataKunci;
+        if (aEl && !aEl.value.trim() && first.abstrak) aEl.value = first.abstrak;
+        if (isiEl) isiEl.value = first.isi;
+        window.__mzPnPendingJsonArticles = normalized;
+        setSt("✅ JSON terbaca (" + normalized.length + " artikel). Klik Simpan Artikel untuk menambahkan ke daftar & dibaca.");
+      } else if (file.type === "text/plain" || /\.(txt|md|csv)$/i.test(file.name)) {
         setSt("⏳ Membaca file teks...");
         const txt = await file.text();
         if (isiEl) isiEl.value = txt;

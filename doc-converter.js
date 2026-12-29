@@ -166,8 +166,22 @@
     }
 
     if (ext === "json") {
-      var rawJson = await file.text();
-      var parsed = JSON.parse(rawJson);
+      var rawJson = String(await file.text() || "").replace(/^\uFEFF/, "").trim();
+      if (!rawJson) {
+        throw new Error("File JSON (" + name + ") kosong.");
+      }
+      if (/^<!doctype\s+html|^<html/i.test(rawJson) || rawJson.charAt(0) === "<") {
+        throw new Error(
+          "File " + name + " ternyata berisi halaman HTML, bukan JSON asli " +
+          "(biasanya karena terunduh dari halaman web Google Drive / GitHub, bukan file Raw JSON)."
+        );
+      }
+      var parsed;
+      try {
+        parsed = JSON.parse(rawJson);
+      } catch (jErr) {
+        throw new Error("Format JSON pada " + name + " tidak valid: " + (jErr.message || jErr));
+      }
       return normalizeImportedJson(parsed, baseMeta);
     }
 
