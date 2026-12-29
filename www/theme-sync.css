@@ -9410,3 +9410,71 @@ body[data-submode="light"] .mz-pn-lux-root {
   .mz-pn-lux-root .mz-exp-cover-frame { transform: none; }
   .mz-pn-lux-root .mz-exp-pane { border-radius: 14px !important; }
 }
+
+/* === Tambahan Mode Pembaca AI & Upload PDF Kitab === */
+.mz-exp-ocr-row-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.mz-exp-ocr-row-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+.mz-ocr-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pk-accent, #7d3616);
+}
+.mz-ocr-mode-select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--pk-border-strong, rgba(125, 54, 22, 0.35));
+  background: rgba(255, 252, 245, 0.92);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.mz-pdf-nav-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--pk-border-strong, rgba(125, 54, 22, 0.3));
+  background: rgba(125, 54, 22, 0.06);
+}
+.mz-pdf-nav-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pk-accent, #7d3616);
+}
+.mz-pdf-nav-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mz-pdf-nav-actions {
+  display: grid;
+  grid-template-columns: 38px 1fr 1fr 38px;
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .mz-exp-ocr-row-3 {
+    grid-template-columns: 1fr !important;
+  }
+  .mz-exp-ocr-row-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .mz-ocr-mode-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

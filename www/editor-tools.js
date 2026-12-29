@@ -738,3 +738,243 @@
     }
   };
 })();
+
+
+/* =========================================================
+   EKSTENSI PEMBACA HALAMAN AI (PDF / GAMBAR <-> OCR)
+   - Render halaman PDF ke gambar (PDF.js) + ekstrak teks tertanam
+   - Baca halaman gambar/PDF dengan Gemini Vision / OpenRouter Vision
+   - Koreksi/rapikan teks hasil OCR via AI Vision atau Worker
+========================================================= */
+(function () {
+  var T = window.MZEditorTools;
+  if (!T) return;
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      s.onload = function () {
+        if (!window.pdfjsLib) return reject(new Error("PDF.js gagal dimuat."));
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        resolve(window.pdfjsLib);
+      };
+      s.onerror = function () { reject(new Error("Gagal memuat PDF.js dari CDN.")); };
+      document.head.appendChild(s);
+    });
+  }
+
+  T.muatDokumenPdf = async function (file) {
+    if (!file) throw new Error("File PDF tidak ditemukan.");
+    var pdfjs = await loadPdfJs();
+    var buf = await file.arrayBuffer();
+    return pdfjs.getDocument({ data: buf }).promise;
+  };
+
+  T.renderPdfPageKeGambar = async function (pdfDoc, pageNum, opsi) {
+    var cfg = opsi || {};
+    var num = Math.max(1, Math.min(pdfDoc.numPages, parseInt(pageNum, 10) || 1));
+    var page = await pdfDoc.getPage(num);
+    var baseVp = page.getViewport({ scale: 1 });
+    var targetScale = cfg.scale || 2.0;
+    var maxDim = cfg.maxDim || 1800;
+    var maxSide = Math.max(baseVp.width, baseVp.height) * targetScale;
+    if (maxSide > maxDim) {
+      targetScale = Math.max(1.0, maxDim / Math.max(baseVp.width, baseVp.height));
+    }
+    var vp = page.getViewport({ scale: targetScale });
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+    var embeddedText = "";
+    try {
+      var tc = await page.getTextContent();
+      embeddedText = (tc.items || []).map(function (it) { return it.str || ""; }).join(" ").replace(/\s+/g, " ").trim();
+    } catch (e) {}
+
+    return {
+      pageNum: num,
+      totalPages: pdfDoc.numPages,
+      dataUrl: canvas.toDataURL("image/jpeg", 0.86),
+      mimeType: "image/jpeg",
+      embeddedText: embeddedText
+    };
+  };
+
+  T.fileKeDataUrl = function (file, maxDim) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error("Gagal membaca file gambar.")); };
+      reader.onload = function (ev) {
+        var rawUrl = ev.target.result;
+        if (!maxDim) return resolve({ dataUrl: rawUrl, mimeType: file.type || "image/jpeg" });
+        var img = new Image();
+        img.onerror = function () { resolve({ dataUrl: rawUrl, mimeType: file.type || "image/jpeg" }); };
+        img.onload = function () {
+          var w = img.width, h = img.height;
+          if (Math.max(w, h) <= maxDim) {
+            return resolve({ dataUrl: rawUrl, mimeType: file.type || "image/jpeg" });
+          }
+          var ratio = maxDim / Math.max(w, h);
+          var c = document.createElement("canvas");
+          c.width = Math.round(w * ratio);
+          c.height = Math.round(h * ratio);
+          var cx = c.getContext("2d");
+          cx.fillStyle = "#ffffff";
+          cx.fillRect(0, 0, c.width, c.height);
+          cx.drawImage(img, 0, 0, c.width, c.height);
+          resolve({ dataUrl: c.toDataURL("image/jpeg", 0.86), mimeType: "image/jpeg" });
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  function getUserKeysSafe() {
+    try { return JSON.parse(localStorage.getItem("mzai_user_api_keys_v1") || "{}"); }
+    catch (e) { return {}; }
+  }
+
+  function buildVisionPrompt(opsi) {
+    var cfg = opsi || {};
+    var judul = (cfg.judulKitab || "").trim();
+    var hal = cfg.halaman ? (" halaman " + cfg.halaman) : "";
+    var p = "Anda adalah pembaca halaman kitab turats Arab & Indonesia profesional. " +
+      "Transkripsikan SELURUH teks yang tampak pada gambar" + (judul ? (" dari kitab " + judul) : "") + hal +
+      " secara akurat dan lengkap apa adanya.\n" +
+      "Aturan ketat:\n" +
+      "- Pertahankan teks Arab asli (termasuk harakat bila tertulis jelas), tanda baca, dan urutan matan/syarah/hasyiyah.\n" +
+      "- Pertahankan teks Indonesia/Latin bila ada.\n" +
+      "- Jangan meringkas, jangan menerjemahkan, jangan memberi komentar pembuka/penutup, dan jangan memakai markdown (``` atau # atau **).\n" +
+      "- Jika ada bagian yang buram/terpotong, tulis seakurat mungkin sesuai konteks bahasa Arab kitab.";
+    if (cfg.teksOcrAwal && cfg.teksOcrAwal.trim()) {
+      p += "\n\nSebagai pembanding tambahan (bisa mengandung salah baca OCR), berikut draf teks OCR/PDF awal:\n" +
+        cfg.teksOcrAwal.trim().slice(0, 3500);
+    }
+    return p;
+  }
+
+  T.bacaHalamanDenganAI = async function (input) {
+    var cfg = input || {};
+    var imageDataUrl = cfg.imageDataUrl || "";
+    var mimeType = cfg.mimeType || "image/jpeg";
+    var teksOcrAwal = (cfg.teksOcrAwal || "").trim();
+    var keys = getUserKeysSafe();
+    var geminiKey = String(keys.gemini || "").trim();
+    var openRouterKey = String(keys.openrouter || "").trim();
+    var promptText = buildVisionPrompt(cfg);
+
+    // 1. Gemini Vision direct (mendukung baca gambar scan Arab/Latin secara native)
+    if (imageDataUrl && geminiKey) {
+      var commaIdx = imageDataUrl.indexOf(",");
+      var b64 = commaIdx >= 0 ? imageDataUrl.slice(commaIdx + 1) : imageDataUrl;
+      var mMatch = imageDataUrl.match(/^data:([^;]+);base64,/);
+      var realMime = (mMatch && mMatch[1]) || mimeType;
+      var resG = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(geminiKey),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: realMime, data: b64 } }
+              ]
+            }],
+            generationConfig: { temperature: 0.1 }
+          })
+        }
+      );
+      var dataG = await resG.json();
+      var textG = dataG && dataG.candidates && dataG.candidates[0] &&
+        dataG.candidates[0].content && dataG.candidates[0].content.parts &&
+        dataG.candidates[0].content.parts[0] && dataG.candidates[0].content.parts[0].text;
+      if (!textG) {
+        throw new Error((dataG && dataG.error && dataG.error.message) || "Gemini Vision tidak mengembalikan teks.");
+      }
+      return { ok: true, provider: "Gemini Vision", text: String(textG).trim() };
+    }
+
+    // 2. OpenRouter Vision direct (google/gemini-2.0-flash-001)
+    if (imageDataUrl && openRouterKey) {
+      var resO = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + openRouterKey
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.0-flash-001",
+          temperature: 0.1,
+          messages: [{
+            role: "user",
+            content: [
+              { type: "text", text: promptText },
+              { type: "image_url", image_url: { url: imageDataUrl } }
+            ]
+          }]
+        })
+      });
+      var dataO = await resO.json();
+      var textO = dataO && dataO.choices && dataO.choices[0] &&
+        dataO.choices[0].message && dataO.choices[0].message.content;
+      if (!textO) {
+        throw new Error((dataO && dataO.error && dataO.error.message) || "OpenRouter Vision tidak mengembalikan teks.");
+      }
+      return { ok: true, provider: "OpenRouter Vision", text: String(textO).trim() };
+    }
+
+    // 3. Fallback Worker teks (hanya jika sudah ada teks OCR/PDF awal untuk dikoreksi/dirapikan)
+    if (teksOcrAwal) {
+      var appCfg = window.MZ_CONFIG || {};
+      var workerUrl = String(appCfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
+      var mzToken = "";
+      try { mzToken = (localStorage.getItem("mz_api_token") || appCfg.API_TOKEN || "").trim(); } catch (e) {}
+      var polishPrompt = "Rapikan dan perbaiki kesalahan baca OCR pada teks kitab Arab/Indonesia berikut. " +
+        "Pertahankan makna dan struktur asli, jangan menambah komentar pembuka/penutup, jangan memakai simbol markdown.\n\n" +
+        teksOcrAwal.slice(0, 6000);
+      var payload = {
+        action: "diskusiLanjutanIlmiah",
+        args: [{
+          pertanyaanAwal: polishPrompt,
+          jawabanAwal: "",
+          referensi: [],
+          riwayat: [],
+          pertanyaanDiskusi: polishPrompt,
+          aiConfig: { style: "ringkas", modelUtama: "gemini" }
+        }]
+      };
+      if (mzToken) payload.token = mzToken;
+      var wRes = await fetch(workerUrl, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      var wRaw = await wRes.text();
+      var wData = null;
+      try { wData = JSON.parse(wRaw); } catch (e) {}
+      var resObj = (wData && "result" in wData) ? wData.result : wData;
+      var jwb = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text));
+      if (jwb && String(jwb).trim() && !/^gagal mendapatkan respons ai/i.test(String(jwb).trim())) {
+        return { ok: true, provider: "AI Koreksi Teks", text: String(jwb).trim() };
+      }
+      throw new Error("Worker AI belum mengembalikan teks koreksi. Tambahkan API Key Gemini/OpenRouter di Pengaturan → Profil untuk Pembaca Halaman AI langsung.");
+    }
+
+    return {
+      ok: false,
+      needVisionKey: true,
+      message: "API Key Gemini atau OpenRouter belum diisi di Pengaturan → Profil. Untuk membaca gambar/PDF scan langsung dengan AI Vision, tambahkan API Key terlebih dahulu."
+    };
+  };
+})();
