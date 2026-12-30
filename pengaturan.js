@@ -1027,6 +1027,19 @@ function buatHtmlProfilPengguna() {
           <span id="statusKoneksiWorkerMZAI" style="font-size:12px;opacity:0.9;"></span>
         </div>
       </div>
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">05 · INDEKS PENCARIAN CEPAT (D1 FTS5)</h3>
+        <p class="mzai-section-desc">Sinkronkan katalog kitab dari Hugging Face ke database Cloudflare D1 (FTS5) agar pencarian judul dan ibarah jauh lebih cepat. Memerlukan login Google admin untuk sync massal.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <button type="button" class="mzai-btn-secondary" onclick="cekStatusD1MZAI()">Cek Status D1</button>
+          <button type="button" id="btnSyncD1MZAI" class="mzai-btn-primary" onclick="syncKatalogD1MZAI()">⚡ Sync Katalog ke D1</button>
+          <span id="statusD1MZAI" style="font-size:12px;opacity:0.9;"></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="inputKitabIdD1MZAI" placeholder="ID kitab (opsional, mis. fathul_qorib)" style="flex:1;min-width:180px;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.2);color:inherit;font-size:12px;">
+          <button type="button" class="mzai-btn-secondary" onclick="syncSatuKitabD1MZAI()">Sync Halaman Kitab</button>
+        </div>
+      </div>
     </div>
   `;
 }
@@ -1119,16 +1132,137 @@ async function cekKoneksiWorkerMZAI() {
     const warn = [];
     if (!d.hasAppToken) warn.push("APP_TOKEN belum diset (aman jika brankaz-mz tidak mewajibkan)");
     if (!d.hasGoogleClientId) warn.push("GOOGLE_CLIENT_ID belum diset");
+    const d1Info = d.hasD1 ? "D1 FTS5 aktif" : "D1 belum di-bind";
     if (el) {
       el.textContent = warn.length
-        ? "Worker OK · Catatan: " + warn.join("; ")
-        : "Worker OK · Semua siap (" + (d.brankas || "aktif") + ")";
+        ? "Worker OK (" + d1Info + ") · Catatan: " + warn.join("; ")
+        : "Worker OK (" + d1Info + ") · Semua siap (" + (d.brankas || "aktif") + ")";
     }
   } catch (e) {
     if (el) el.textContent = "Tidak terhubung: " + (e.message || e);
   }
 }
+
 window.cekKoneksiWorkerMZAI = cekKoneksiWorkerMZAI;
+
+function getWorkerBaseD1MZAI() {
+  const cfg = window.MZ_CONFIG || {};
+  return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+}
+
+async function cekStatusD1MZAI() {
+  const el = document.getElementById("statusD1MZAI");
+  if (el) el.textContent = "Memeriksa D1...";
+  try {
+    const r = await fetch(getWorkerBaseD1MZAI() + "/api/d1/status?t=" + Date.now());
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) {
+      if (el) el.textContent = "Gagal: " + (d.error || ("HTTP " + r.status));
+      return;
+    }
+    if (!d.bound) {
+      if (el) el.textContent = "Binding DB belum terpasang di Worker.";
+      return;
+    }
+    if (el) el.textContent = "D1 Aktif · " + (d.totalKitab || 0) + " kitab, " + (d.totalHalaman || 0) + " halaman terindeks.";
+  } catch (e) {
+    if (el) el.textContent = "Gagal cek D1: " + (e.message || e);
+  }
+}
+
+async function syncKatalogD1MZAI() {
+  const el = document.getElementById("statusD1MZAI");
+  const btn = document.getElementById("btnSyncD1MZAI");
+  const usr = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (!usr || !usr.token) {
+    if (el) el.textContent = "Silakan login Google admin terlebih dahulu.";
+    if (typeof window.mzPnLoginGoogleHF === "function") window.mzPnLoginGoogleHF();
+    return;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    let offset = 0;
+    const limit = 200;
+    let totalSynced = 0;
+    let totalIndex = 0;
+    while (true) {
+      if (el) el.textContent = "Menyinkronkan katalog (" + offset + (totalIndex ? " / " + totalIndex : "") + ")...";
+      const r = await fetch(getWorkerBaseD1MZAI() + "/api/d1/sync-kitab", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + usr.token
+        },
+        body: JSON.stringify({ mode: "index", offset: offset, limit: limit })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+        window.mzPnHandleAuth401(d.error || "Sesi Google kedaluwarsa. Login ulang untuk sync D1.");
+        if (el) el.textContent = "Sesi login berakhir.";
+        return;
+      }
+      if (!r.ok || !d.ok) {
+        if (el) el.textContent = "Gagal sync: " + (d.error || ("HTTP " + r.status));
+        return;
+      }
+      totalSynced += Number(d.synced || 0);
+      totalIndex = Number(d.totalIndex || totalSynced);
+      if (!d.hasMore) break;
+      offset = Number(d.nextOffset || (offset + limit));
+    }
+    if (el) el.textContent = "Selesai · " + totalSynced + " dari " + totalIndex + " katalog kitab masuk D1.";
+    if (typeof mzShowToast === "function") mzShowToast("⚡ Sync D1 selesai: " + totalSynced + " kitab");
+  } catch (e) {
+    if (el) el.textContent = "Error sync D1: " + (e.message || e);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function syncSatuKitabD1MZAI() {
+  const el = document.getElementById("statusD1MZAI");
+  const inp = document.getElementById("inputKitabIdD1MZAI");
+  const kitabId = String((inp && inp.value) || "").trim();
+  if (!kitabId) {
+    if (el) el.textContent = "Masukkan ID kitab terlebih dahulu.";
+    if (inp) inp.focus();
+    return;
+  }
+  const usr = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (!usr || !usr.token) {
+    if (el) el.textContent = "Silakan login Google terlebih dahulu.";
+    if (typeof window.mzPnLoginGoogleHF === "function") window.mzPnLoginGoogleHF();
+    return;
+  }
+  if (el) el.textContent = "Mengindeks halaman kitab " + kitabId + "...";
+  try {
+    const r = await fetch(getWorkerBaseD1MZAI() + "/api/d1/sync-kitab", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + usr.token
+      },
+      body: JSON.stringify({ id: kitabId, includePages: true })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+      window.mzPnHandleAuth401(d.error || "Sesi Google kedaluwarsa.");
+      if (el) el.textContent = "Sesi login berakhir.";
+      return;
+    }
+    if (!r.ok || !d.ok) {
+      if (el) el.textContent = "Gagal sync kitab: " + (d.error || ("HTTP " + r.status));
+      return;
+    }
+    if (el) el.textContent = "Berhasil · " + d.id + " (" + (d.pagesWritten || 0) + " halaman terindeks ke D1).";
+    if (typeof mzShowToast === "function") mzShowToast("⚡ " + d.id + " terindeks (" + (d.pagesWritten || 0) + " hal.)");
+  } catch (e) {
+    if (el) el.textContent = "Error: " + (e.message || e);
+  }
+}
+window.cekStatusD1MZAI = cekStatusD1MZAI;
+window.syncKatalogD1MZAI = syncKatalogD1MZAI;
+window.syncSatuKitabD1MZAI = syncSatuKitabD1MZAI;
 
 window.gantiPilihanApiKeyProfilMZAI = gantiPilihanApiKeyProfilMZAI;
 window.buatHtmlProfilPengguna = buatHtmlProfilPengguna;
