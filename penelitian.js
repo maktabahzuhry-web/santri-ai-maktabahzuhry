@@ -6884,6 +6884,7 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
     if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
     const m = document.getElementById("mzPnGoogleModal");
     if (m) m.remove();
+    const gate = document.getElementById("mzLoginGate"); if (gate) gate.remove();
     if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + pay.email);
     return true;
   };
@@ -6984,8 +6985,7 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       if (host) {
         host.innerHTML =
           '<button type="button" id="mzPnGsiRedirectBtn" class="mz-exp-cover-edit-btn" style="width:100%;padding:10px 14px;font-size:13px;">🔐 Masuk dengan Google</button>' +
-          '<button type="button" id="mzPnGsiPasteBtn" class="mz-exp-cover-reset-btn" style="width:100%;padding:8px 12px;font-size:12px;">📋 Tempel Kode Login</button>' +
-          '<div style="font-size:10.5px;opacity:.7;line-height:1.4;">Setelah login di halaman Google, tekan <b>Salin Kode Login</b> lalu tempel di sini (bebas error localhost).</div>';
+          '<div style="font-size:11px;opacity:.75;line-height:1.45;">Login otomatis &amp; aman — jendela akan tertutup sendiri setelah akun Google dipilih.</div>';
         const rb = document.getElementById("mzPnGsiRedirectBtn");
         if (rb) rb.onclick = function () {
           const authUrl = buildRedirectLoginUrl();
@@ -6995,11 +6995,7 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
             window.location.href = authUrl;
           }
         };
-        const pb = document.getElementById("mzPnGsiPasteBtn");
-        if (pb) pb.onclick = function () {
-          const tok = prompt("Tempel Kode Login Google di sini:");
-          if (tok) window.mzPnSimpanTokenManual(tok);
-        };
+
       }
       return;
     }
