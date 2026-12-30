@@ -11064,3 +11064,102 @@ html body[data-theme] .mz-pn-rich-ed td {
   border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
   padding: 5px 8px !important;
 }
+
+/* =========================================================
+   GLOBAL ACTIVE BUTTON STATE — SEMUA MENU (4 TEMA × 2 MODE)
+   ========================================================= */
+body[data-theme="jarvis"],
+body[data-theme="jarvis"][data-submode="dark"],
+body[data-theme="digital"],
+body[data-theme="kreator"] {
+  --mz-btn-act-bg: #00c2ff;
+  --mz-btn-act-bd: #6ce0ff;
+  --mz-btn-act-fg: #04131d;
+  --mz-btn-act-glow: 0 0 0 2px rgba(0, 194, 255, 0.28), 0 4px 12px rgba(0, 194, 255, 0.24);
+}
+body[data-theme="jarvis"][data-submode="light"] {
+  --mz-btn-act-bg: #0b6fa4;
+  --mz-btn-act-bd: #084e75;
+  --mz-btn-act-fg: #ffffff;
+  --mz-btn-act-glow: 0 0 0 2px rgba(11, 111, 164, 0.22), 0 3px 10px rgba(11, 111, 164, 0.22);
+}
+body[data-theme="jawa"],
+body[data-theme="jawa"][data-submode="dark"] {
+  --mz-btn-act-bg: #d89b42;
+  --mz-btn-act-bd: #f0be6e;
+  --mz-btn-act-fg: #1c1208;
+  --mz-btn-act-glow: 0 0 0 2px rgba(216, 155, 66, 0.30), 0 4px 12px rgba(216, 155, 66, 0.22);
+}
+body[data-theme="jawa"][data-submode="light"] {
+  --mz-btn-act-bg: #7a4419;
+  --mz-btn-act-bd: #5a3010;
+  --mz-btn-act-fg: #fffaf2;
+  --mz-btn-act-glow: 0 0 0 2px rgba(122, 68, 25, 0.22), 0 3px 10px rgba(122, 68, 25, 0.22);
+}
+body[data-theme="arab"],
+body[data-theme="arab"][data-submode="dark"] {
+  --mz-btn-act-bg: #2bbf8a;
+  --mz-btn-act-bd: #62e0b2;
+  --mz-btn-act-fg: #061f16;
+  --mz-btn-act-glow: 0 0 0 2px rgba(43, 191, 138, 0.30), 0 4px 12px rgba(43, 191, 138, 0.22);
+}
+body[data-theme="arab"][data-submode="light"] {
+  --mz-btn-act-bg: #146c4e;
+  --mz-btn-act-bd: #0d4d37;
+  --mz-btn-act-fg: #f4fff9;
+  --mz-btn-act-glow: 0 0 0 2px rgba(20, 108, 78, 0.22), 0 3px 10px rgba(20, 108, 78, 0.22);
+}
+body[data-theme="jepang"],
+body[data-theme="jepang"][data-submode="dark"],
+body[data-theme="kutub"],
+body[data-theme="kutub"][data-submode="dark"] {
+  --mz-btn-act-bg: #e85d75;
+  --mz-btn-act-bd: #f797a8;
+  --mz-btn-act-fg: #1f070c;
+  --mz-btn-act-glow: 0 0 0 2px rgba(232, 93, 117, 0.30), 0 4px 12px rgba(232, 93, 117, 0.22);
+}
+body[data-theme="jepang"][data-submode="light"],
+body[data-theme="kutub"][data-submode="light"] {
+  --mz-btn-act-bg: #b3354a;
+  --mz-btn-act-bd: #852132;
+  --mz-btn-act-fg: #fff7f8;
+  --mz-btn-act-glow: 0 0 0 2px rgba(179, 53, 74, 0.22), 0 3px 10px rgba(179, 53, 74, 0.22);
+}
+
+html body[data-theme] button.active,
+html body[data-theme] button.is-active,
+html body[data-theme] button.selected,
+html body[data-theme] button.is-selected,
+html body[data-theme] button.is-primary,
+html body[data-theme] button[aria-selected="true"],
+html body[data-theme] button[aria-pressed="true"],
+html body[data-theme] button[aria-current="page"],
+html body[data-theme] button[data-active="true"],
+html body[data-theme] .mz-exp-cmd.active,
+html body[data-theme] .mz-exp-cmd.is-active,
+html body[data-theme] .mz-pn-act-btn.is-primary,
+html body[data-theme] .mz-pn-mx-btn.is-active,
+html body[data-theme] .mz-pn-mx-btn.is-primary {
+  background: var(--mz-btn-act-bg) !important;
+  background-image: none !important;
+  border-color: var(--mz-btn-act-bd) !important;
+  color: var(--mz-btn-act-fg) !important;
+  box-shadow: var(--mz-btn-act-glow) !important;
+  font-weight: 800 !important;
+}
+html body[data-theme] button.active *,
+html body[data-theme] button.is-active *,
+html body[data-theme] button.selected *,
+html body[data-theme] button.is-selected *,
+html body[data-theme] button.is-primary *,
+html body[data-theme] button[aria-selected="true"] *,
+html body[data-theme] button[aria-pressed="true"] *,
+html body[data-theme] button[aria-current="page"] *,
+html body[data-theme] button[data-active="true"] *,
+html body[data-theme] .mz-exp-cmd.active *,
+html body[data-theme] .mz-exp-cmd.is-active *,
+html body[data-theme] .mz-pn-act-btn.is-primary *,
+html body[data-theme] .mz-pn-mx-btn.is-active *,
+html body[data-theme] .mz-pn-mx-btn.is-primary * {
+  color: var(--mz-btn-act-fg) !important;
+}
