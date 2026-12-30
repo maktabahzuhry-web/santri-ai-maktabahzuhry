@@ -170,8 +170,8 @@
 
   function getMzToken() {
     const cfg = window.MZ_CONFIG || {};
-    try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); }
-    catch (e) { return String(cfg.API_TOKEN || "").trim(); }
+    try { return ("").trim(); }
+    catch (e) { return String("").trim(); }
   }
 
   function getKeilmuanText() {

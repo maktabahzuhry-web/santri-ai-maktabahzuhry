@@ -1442,7 +1442,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     renderArticleList();
     renderPreview(false);
     if (typeof mzShowToast === "function") mzShowToast("Informasi artikel berhasil diperbarui.");
-    if (typeof window.mzPnKirimKeHF === "function") window.mzPnKirimKeHF(list[idx]);
+    if (typeof window.mzPnKirimKeHF === "function") {
+      const isiArt = String(list[idx].isi || "").trim();
+      const halObj = isiArt ? { "1": isiArt } : undefined;
+      window.mzPnKirimKeHF(list[idx], halObj);
+    }
   };
 
   window.mzPnPindahArtikel = function () {
@@ -2288,7 +2292,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   async function callAiWorker(promptText) {
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
-    const token = (function () { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return ""; } })();
+    const token = (function () { try { return ("").trim(); } catch (e) { return ""; } })();
     const activeEng = (typeof window.mzGetActiveEngine === "function") ? window.mzGetActiveEngine() : "gemini";
     const cands = [activeEng, "gemini", "groq", "openrouter"].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
     let lastErr = null;
@@ -2296,7 +2300,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       const payload = {
         action: "diskusiLanjutanIlmiah",
         args: [{
-          pertanyaanAwal: promptText,
+          pertanyaanAwal: "",
           jawabanAwal: "",
           referensi: [],
           riwayat: [],
@@ -2312,8 +2316,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
-        const r = (data && "result" in data) ? data.result : data;
+        const data = await res.json().catch(function () { return null; });
+        if (!res.ok || !data || data.ok === false) {
+          throw new Error((data && data.error) || ("HTTP " + res.status));
+        }
+        const r = ("result" in data) ? data.result : data;
+        if (r && typeof r === "object" && r.berhasil === false) {
+          throw new Error(r.error || r.jawaban || "Server AI gagal merespons.");
+        }
         const txt = r && (typeof r === "string" ? r : (r.jawaban || r.hasil || r.text || r.response));
         if (txt) return String(txt).trim();
       } catch (e) {
@@ -2475,7 +2485,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         if (st) st.textContent = "⏳ Situs jurnal membatasi akses langsung, mencoba lewat Worker...";
         const cfg = window.MZ_CONFIG || {};
         const workerBase = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
-        const mzToken = (function () { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return ""; } })();
+        const mzToken = (function () { try { return ("").trim(); } catch (e) { return ""; } })();
         const headers = { "Content-Type": "application/json" };
         if (mzToken) headers["X-App-Token"] = mzToken;
         const rProxy = await fetch(workerBase + "/api/fetch-pdf", {
@@ -3647,12 +3657,13 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   async function askAi(promptText) {
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
-    const token = (function () { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return ""; } })();
+    const token = (function () { try { return ("").trim(); } catch (e) { return ""; } })();
+    const activeEng = (typeof window.mzGetActiveEngine === "function") ? window.mzGetActiveEngine() : "gemini";
     const payload = {
       action: "diskusiLanjutanIlmiah",
       args: [{
-        pertanyaanAwal: promptText, jawabanAwal: "", referensi: [], riwayat: [],
-        pertanyaanDiskusi: promptText, aiConfig: { style: "ringkas", modelUtama: "gemini" }
+        pertanyaanAwal: "", jawabanAwal: "", referensi: [], riwayat: [],
+        pertanyaanDiskusi: promptText, aiConfig: { style: "ringkas", modelUtama: activeEng }
       }]
     };
     if (token) payload.token = token;
@@ -3661,8 +3672,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    const r = (data && "result" in data) ? data.result : data;
+    const data = await res.json().catch(function () { return null; });
+    if (!res.ok || !data || data.ok === false) {
+      throw new Error((data && data.error) || ("HTTP " + res.status));
+    }
+    const r = ("result" in data) ? data.result : data;
+    if (r && typeof r === "object" && r.berhasil === false) {
+      throw new Error(r.error || r.jawaban || "Server AI gagal merespons.");
+    }
     return String((r && (typeof r === "string" ? r : (r.jawaban || r.hasil || r.text || r.response))) || "").trim();
   }
 
@@ -3816,12 +3833,13 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   async function askAi(promptText) {
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
-    const token = (function () { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return ""; } })();
+    const token = (function () { try { return ("").trim(); } catch (e) { return ""; } })();
+    const activeEng = (typeof window.mzGetActiveEngine === "function") ? window.mzGetActiveEngine() : "gemini";
     const payload = {
       action: "diskusiLanjutanIlmiah",
       args: [{
-        pertanyaanAwal: promptText, jawabanAwal: "", referensi: [], riwayat: [],
-        pertanyaanDiskusi: promptText, aiConfig: { style: "ringkas", modelUtama: "gemini" }
+        pertanyaanAwal: "", jawabanAwal: "", referensi: [], riwayat: [],
+        pertanyaanDiskusi: promptText, aiConfig: { style: "ringkas", modelUtama: activeEng }
       }]
     };
     if (token) payload.token = token;
@@ -3830,8 +3848,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    const r = (data && "result" in data) ? data.result : data;
+    const data = await res.json().catch(function () { return null; });
+    if (!res.ok || !data || data.ok === false) {
+      throw new Error((data && data.error) || ("HTTP " + res.status));
+    }
+    const r = ("result" in data) ? data.result : data;
+    if (r && typeof r === "object" && r.berhasil === false) {
+      throw new Error(r.error || r.jawaban || "Server AI gagal merespons.");
+    }
     const txt = r && (typeof r === "string" ? r : (r.jawaban || r.hasil || r.text || r.response));
     if (!txt) throw new Error("Respons AI kosong.");
     return String(txt).trim();
@@ -4429,7 +4453,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     box.innerHTML = "⏳ AI sedang mengaudit kekuatan bukti &amp; konteks sitasi...";
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
-    const token = (function () { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return ""; } })();
+    const token = (function () { try { return ("").trim(); } catch (e) { return ""; } })();
     const prompt = "ATURAN: Jawab singkat, tajam, tanpa simbol # atau *.\n" +
       "Lakukan AUDIT ILMIAH terhadap artikel berikut dalam 4 poin:\n" +
       "1. Kekuatan Bukti & Metodologi (Kuat / Sedang / Terbatas + alasan)\n" +
@@ -4439,15 +4463,23 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       "JUDUL: " + art.judul + "\nPENULIS: " + (art.penulis || "-") + " (" + (art.tahun || "-") + ")\n" +
       "TEKS: " + String(art.abstrak || art.isi || "").slice(0, 3200);
     try {
+      const activeEng = (typeof window.mzGetActiveEngine === "function") ? window.mzGetActiveEngine() : "gemini";
       const payload = {
         action: "diskusiLanjutanIlmiah",
-        args: [{ pertanyaanAwal: prompt, jawabanAwal: "", referensi: [], riwayat: [], pertanyaanDiskusi: prompt, aiConfig: { style: "ringkas", modelUtama: "gemini" } }]
+        args: [{ pertanyaanAwal: "", jawabanAwal: "", referensi: [], riwayat: [], pertanyaanDiskusi: prompt, aiConfig: { style: "ringkas", modelUtama: activeEng } }]
       };
       if (token) payload.token = token;
       const res = await fetch(workerUrl, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-      const data = await res.json();
-      const r = (data && "result" in data) ? data.result : data;
+      const data = await res.json().catch(function () { return null; });
+      if (!res.ok || !data || data.ok === false) {
+        throw new Error((data && data.error) || ("HTTP " + res.status));
+      }
+      const r = ("result" in data) ? data.result : data;
+      if (r && typeof r === "object" && r.berhasil === false) {
+        throw new Error(r.error || r.jawaban || "Server AI gagal merespons.");
+      }
       const txt = String((r && (typeof r === "string" ? r : (r.jawaban || r.hasil || r.text || r.response))) || "").trim();
+      if (!txt) throw new Error("Respons AI kosong.");
       box.innerHTML = `<div style="font-size:10px;font-weight:900;letter-spacing:.08em;color:var(--pk-accent);margin-bottom:4px;">🔬 HASIL AUDIT BUKTI ILMIAH</div>` + cleanMd(txt);
     } catch (e) {
       box.innerHTML = "Gagal mengaudit artikel: " + esc(e.message || e);
@@ -6890,9 +6922,12 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
   };
 
   window.addEventListener("message", function (ev) {
-    if (ev && ev.data && ev.data.type === "mz_google_token" && ev.data.id_token) {
-      window.mzPnSimpanTokenManual(ev.data.id_token);
-    }
+    if (!ev || !ev.data || ev.data.type !== "mz_google_token" || !ev.data.id_token) return;
+    try {
+      const allowedOrigin = new URL(workerBase()).origin;
+      if (ev.origin && ev.origin !== allowedOrigin) return;
+    } catch (e) { return; }
+    window.mzPnSimpanTokenManual(ev.data.id_token);
   });
 
   function workerBase() {
@@ -7083,6 +7118,17 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       }
       return added;
     } catch (e) { return 0; }
+  };
+
+  window.mzPnTarikTeksDariHF = async function (artId) {
+    if (!artId) return null;
+    try {
+      const r = await fetch(workerBase() + "/api/artikel/teks?id=" + encodeURIComponent(artId));
+      if (!r.ok) return null;
+      const data = await r.json().catch(function () { return null; });
+      if (!data || !data.ok || !data.pages) return null;
+      return data.pages;
+    } catch (e) { return null; }
   };
 
   window.mzPnKirimKeHF = async function (art, halamanTeks) {

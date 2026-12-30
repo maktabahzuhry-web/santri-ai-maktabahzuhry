@@ -500,7 +500,7 @@
         var cfg = window.MZ_CONFIG || {};
         var workerBase = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
         var mzToken = "";
-        try { mzToken = (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) {}
+        try { mzToken = ("").trim(); } catch (e) {}
         var headers = { "Content-Type": "application/json" };
         if (mzToken) headers["X-App-Token"] = mzToken;
         var r2 = await fetch(workerBase + "/api/fetch-pdf", {
@@ -605,7 +605,7 @@
     var cfg = window.MZ_CONFIG || {};
     var workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
     var token = "";
-    try { token = (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) {}
+    try { token = ("").trim(); } catch (e) {}
     var activeEng = (typeof window.mzGetActiveEngine === "function") ? window.mzGetActiveEngine() : "gemini";
     var payload = {
       action: "diskusiLanjutanIlmiah",
@@ -673,19 +673,25 @@
 
       var cfg = window.MZ_CONFIG || {};
       var workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
+      var token = "";
+      try { token = ("").trim(); } catch (e) {}
+      var payloadOcr = {
+        action: "bacaHalamanKitabAI",
+        args: [{ imageDataUrl: dataUrl, mimeType: "image/jpeg", judulKitab: st.fileName, halaman: st.pageNum }]
+      };
+      if (token) payloadOcr.token = token;
+      var headersOcr = { "Content-Type": "text/plain;charset=utf-8" };
+      if (token) headersOcr["X-App-Token"] = token;
       var r = await fetch(workerUrl, {
         method: "POST",
         redirect: "follow",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "bacaHalamanKitabAI",
-          args: [{ imageDataUrl: dataUrl, mimeType: "image/jpeg", judulKitab: st.fileName, halaman: st.pageNum }]
-        })
+        headers: headersOcr,
+        body: JSON.stringify(payloadOcr)
       });
       var d = await r.json().catch(function () { return null; });
       var res = d && ("result" in d ? d.result : d);
-      if (!r.ok || !res || res.berhasil === false || !(res.text || res.jawaban)) {
-        throw new Error((res && res.error) || (d && d.error) || "Gagal membaca OCR.");
+      if (!r.ok || !d || d.ok === false || !res || res.berhasil === false || !(res.text || res.jawaban)) {
+        throw new Error((res && res.error) || (d && d.error) || ("HTTP " + r.status + " Gagal membaca OCR."));
       }
       var hasil = String(res.text || res.jawaban).trim();
       st.pageTexts[st.pageNum] = hasil;
