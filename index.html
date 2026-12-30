@@ -2156,7 +2156,11 @@ if ("serviceWorker" in navigator) {
 <script>
 window.mzShowStartupLogin = function(){
   try {
-    if (localStorage.getItem("mz_google_id_token") && localStorage.getItem("mz_google_user")) return;
+    if (typeof window.mzPnGetUser === "function") {
+      if (window.mzPnGetUser()) return;
+    } else if (localStorage.getItem("mz_google_id_token") && localStorage.getItem("mz_google_user")) {
+      return;
+    }
     if (sessionStorage.getItem("mz_skip_login_gate") === "1") return;
     if (document.getElementById("mzLoginGate")) return;
     var g = document.createElement("div");

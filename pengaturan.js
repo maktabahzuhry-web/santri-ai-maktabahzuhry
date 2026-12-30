@@ -1012,7 +1012,15 @@ function buatHtmlProfilPengguna() {
         <p id="statusApiKeyTersimpanMZAI" class="mzai-section-desc" style="margin:10px 0 0;font-size:11.5px;opacity:0.85;"></p>
       </div>
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">03 · STATUS KONEKSI WORKER</h3>
+        <h3 class="mzai-section-title">03 · AKUN GOOGLE (LOGIN APLIKASI)</h3>
+        <p id="statusAkunGoogleMZAI" class="mzai-section-desc">Memeriksa status akun Google...</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" id="btnAkunGoogleLoginMZAI" class="mzai-btn-primary" onclick="if(window.mzPnLoginGoogleHF)window.mzPnLoginGoogleHF();">🔐 Masuk dengan Google</button>
+          <button type="button" id="btnAkunGoogleLogoutMZAI" class="mzai-btn-secondary" style="display:none;" onclick="if(window.mzPnLogoutUser)window.mzPnLogoutUser();">Keluar</button>
+        </div>
+      </div>
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">04 · STATUS KONEKSI WORKER</h3>
         <p class="mzai-section-desc">Aplikasi berjalan dalam mode publik bebas (tanpa perlu mengisi token). Tekan tombol di bawah untuk memeriksa status koneksi server Santri AI.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="mzai-btn-primary" onclick="cekKoneksiWorkerMZAI()">Cek Koneksi Worker</button>
@@ -1053,7 +1061,23 @@ function muatProfilPenggunaMZAI() {
   const cur = (sel && sel.value) || "gemini";
   gantiPilihanApiKeyProfilMZAI(cur);
   perbaruiRingkasanApiKeyMZAI();
+  if (typeof perbaruiStatusAkunGoogleMZAI === "function") perbaruiStatusAkunGoogleMZAI();
 }
+
+function perbaruiStatusAkunGoogleMZAI() {
+  const st = document.getElementById("statusAkunGoogleMZAI");
+  const btnIn = document.getElementById("btnAkunGoogleLoginMZAI");
+  const btnOut = document.getElementById("btnAkunGoogleLogoutMZAI");
+  const u = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (st) {
+    st.textContent = u
+      ? ("Masuk sebagai: " + (u.name || "Pengguna") + " (" + u.email + ")")
+      : "Belum login. Masuk dengan Google untuk menyumbang & menyinkronkan artikel ke Hugging Face.";
+  }
+  if (btnIn) btnIn.style.display = u ? "none" : "";
+  if (btnOut) btnOut.style.display = u ? "" : "none";
+}
+window.perbaruiStatusAkunGoogleMZAI = perbaruiStatusAkunGoogleMZAI;
 
 function simpanProfilPenggunaMZAI() {
   const data = {
