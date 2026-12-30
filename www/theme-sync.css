@@ -10518,3 +10518,170 @@ html body[data-theme] .mz-pn-mx-ai-head {
   padding-bottom: 6px !important;
   border-bottom: 1px solid var(--pk-border) !important;
 }
+
+/* =========================================================
+   MATRIKS KOLEKSI MODAL, DRAF RIBBON & CARI ONLINE SPLIT
+   ========================================================= */
+html body[data-theme] .mz-pn-mx-kol-list {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  padding-right: 4px !important;
+}
+html body[data-theme] .mz-pn-mx-kol-item {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  padding: 9px 10px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface-2) !important;
+  cursor: pointer !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-mx-kol-item:hover {
+  border-color: var(--pk-accent) !important;
+}
+html body[data-theme] .mz-pn-mx-kol-item input[type="checkbox"] {
+  margin-top: 3px !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0 !important;
+}
+html body[data-theme] .mz-pn-mx-kol-item div {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+html body[data-theme] .mz-pn-mx-kol-item strong { font-size: 12.5px !important; line-height: 1.3 !important; }
+html body[data-theme] .mz-pn-mx-kol-item small { font-size: 11px !important; opacity: 0.78 !important; }
+
+/* Draf Karya Ribbon (Beranda & Sisipkan) */
+html body[data-theme] .mz-pn-draf-ribbon {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  margin-bottom: 10px !important;
+  border-radius: 10px !important;
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border) !important;
+}
+html body[data-theme] .mz-pn-ribbon-tabs {
+  display: inline-flex !important;
+  gap: 4px !important;
+  padding-right: 8px !important;
+  border-right: 1px solid var(--pk-border) !important;
+}
+html body[data-theme] .mz-pn-ribbon-body {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 1 1 auto !important;
+}
+html body[data-theme] .mz-pn-ribbon-body select {
+  height: 30px !important;
+  padding: 0 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  width: auto !important;
+}
+html body[data-theme] .mz-pn-fmt-btns {
+  display: inline-flex !important;
+  gap: 3px !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane.mz-pn-draf-paper {
+  font-family: var(--mz-paper-font, "Times New Roman", "Amiri", Georgia, serif) !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-body p {
+  font-family: var(--mz-paper-font, "Times New Roman", "Amiri", Georgia, serif) !important;
+  font-size: var(--mz-paper-size, 12.5px) !important;
+  line-height: var(--mz-paper-space, 1.65) !important;
+  text-align: var(--mz-paper-align, justify) !important;
+  text-indent: var(--mz-paper-indent, 0) !important;
+}
+
+/* Cari Online Split 2 Kolom */
+html body[data-theme] .mz-pn-online-split {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+@media (max-width: 960px) {
+  html body[data-theme] .mz-pn-online-split {
+    grid-template-columns: 1fr !important;
+  }
+}
+html body[data-theme] .mz-pn-online-right {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html body[data-theme] .mz-pn-portal-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+html body[data-theme] .mz-pn-portal-bar select {
+  flex: 1 1 180px !important;
+  height: 32px !important;
+  border-radius: 8px !important;
+  padding: 0 8px !important;
+  font-size: 12px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-online-right button.mz-pn-act-btn {
+  background: var(--pk-surface-2) !important;
+  background-image: none !important;
+  color: var(--pk-ink) !important;
+  border: 1px solid var(--pk-border) !important;
+  border-radius: 8px !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+html body[data-theme] .mz-pn-online-right button.mz-pn-act-btn.is-primary {
+  background: var(--pk-accent) !important;
+  background-image: none !important;
+  color: var(--pk-accent-ink, #fff) !important;
+  border-color: var(--pk-accent) !important;
+}
+html body[data-theme] .mz-pn-portal-url {
+  font-size: 10.5px !important;
+  opacity: 0.7 !important;
+  word-break: break-all !important;
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+  background: var(--pk-surface-2) !important;
+}
+html body[data-theme] .mz-pn-portal-note {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border) !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-portal-frame {
+  width: 100% !important;
+  min-height: 460px !important;
+  flex: 1 1 auto !important;
+  border: 1px solid var(--pk-border) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+}
