@@ -1515,6 +1515,113 @@ body[data-theme="arab"] #homeView .heading .line {
 <link rel="stylesheet" href="./theme-sync.css">
 </head>
 <body data-theme="jarvis" data-submode="dark">
+<!-- ===== SPLASH SCREEN SANTRI AI — MAKTABAH ZUHRY ===== -->
+<style>
+#mzSplashScreen{
+  position:fixed;inset:0;z-index:200000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;
+  background:radial-gradient(ellipse at 25% 15%, rgba(16,84,118,.38), transparent 52%),
+             radial-gradient(ellipse at 85% 85%, rgba(18,52,82,.35), transparent 50%),
+             linear-gradient(155deg,#04111d 0%,#030b14 55%,#02060c 100%);
+  color:#eaf6ff;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+  transition:opacity .42s ease,visibility .42s ease;cursor:pointer;
+}
+#mzSplashScreen.is-done{opacity:0;visibility:hidden;pointer-events:none;}
+.mz-sp-card{
+  width:100%;max-width:560px;border-radius:20px;
+  background:linear-gradient(145deg,rgba(8,25,44,.94),rgba(5,16,30,.96));
+  border:1px solid rgba(56,189,248,.42);
+  box-shadow:0 0 0 1px rgba(56,189,248,.12),0 24px 60px rgba(0,0,0,.62),0 0 42px rgba(14,165,233,.14);
+  overflow:hidden;
+}
+.mz-sp-top{display:flex;align-items:center;gap:18px;padding:24px 26px 20px;}
+.mz-sp-logo{
+  width:76px;height:76px;flex-shrink:0;border-radius:18px;padding:10px;box-sizing:border-box;
+  background:radial-gradient(circle at 30% 25%,rgba(14,165,233,.2),rgba(2,10,20,.96));
+  border:1px solid rgba(56,189,248,.38);
+  box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 18px rgba(56,189,248,.12);
+  display:flex;align-items:center;justify-content:center;
+}
+.mz-sp-logo img{width:100%;height:100%;object-fit:contain;border-radius:10px;}
+.mz-sp-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.22em;color:rgba(148,186,214,.85);text-transform:uppercase;margin-bottom:5px;}
+.mz-sp-title{margin:0;font-size:clamp(22px,4.4vw,30px);font-weight:800;line-height:1.15;letter-spacing:-.01em;color:#f8fbff;}
+.mz-sp-title span{color:#38bdf8;}
+.mz-sp-sub{margin-top:6px;font-size:12.5px;color:rgba(186,214,234,.82);font-weight:500;}
+.mz-sp-bot{padding:14px 26px 18px;background:rgba(2,10,20,.55);border-top:1px solid rgba(56,189,248,.18);}
+.mz-sp-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;margin-bottom:9px;}
+.mz-sp-status{color:#d7eeff;font-weight:600;}
+.mz-sp-pct{color:#7dd3fc;font-weight:700;font-variant-numeric:tabular-nums;}
+.mz-sp-bar{width:100%;height:3px;border-radius:999px;background:rgba(148,186,214,.2);overflow:hidden;}
+.mz-sp-fill{height:100%;width:8%;border-radius:999px;background:linear-gradient(90deg,#0284c7,#38bdf8,#7dd3fc);transition:width .18s linear;}
+.mz-sp-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:rgba(148,186,214,.7);margin-top:11px;}
+.mz-sp-hint{margin-top:14px;font-size:11px;color:rgba(148,186,214,.55);text-align:center;max-width:520px;line-height:1.45;}
+@media(max-width:480px){.mz-sp-top{padding:18px 18px 16px;gap:14px;}.mz-sp-logo{width:62px;height:62px;}.mz-sp-bot{padding:12px 18px 15px;}}
+</style>
+<div id="mzSplashScreen" role="status" aria-live="polite" onclick="window.mzHideSplash && window.mzHideSplash()">
+  <div class="mz-sp-card">
+    <div class="mz-sp-top">
+      <div class="mz-sp-logo">
+        <img src="./icon-192.png" alt="Logo Santri AI">
+      </div>
+      <div style="min-width:0;">
+        <div class="mz-sp-eyebrow">SELAMAT DATANG DI</div>
+        <h1 class="mz-sp-title">Santri AI <span>Maktabah Zuhry</span></h1>
+        <div class="mz-sp-sub">Riset Turats &amp; Perpustakaan Digital</div>
+      </div>
+    </div>
+    <div class="mz-sp-bot">
+      <div class="mz-sp-row">
+        <span class="mz-sp-status" id="mzSpStatus">Memulai antarmuka...</span>
+        <span class="mz-sp-pct" id="mzSpPct">8% · 0.1 dtk</span>
+      </div>
+      <div class="mz-sp-bar"><div class="mz-sp-fill" id="mzSpFill"></div></div>
+      <div class="mz-sp-meta">
+        <span>Maktabah Zuhry • Offline Ready</span>
+        <span>v3.6</span>
+      </div>
+    </div>
+  </div>
+  <div class="mz-sp-hint">Data, tema &amp; konfigurasi tersimpan lokal — pembaruan aplikasi tidak menghapus pengaturan. Ketuk layar untuk melewati.</div>
+</div>
+<script>
+(function(){
+  var el = document.getElementById("mzSplashScreen");
+  if (!el) return;
+  var fill = document.getElementById("mzSpFill");
+  var pctEl = document.getElementById("mzSpPct");
+  var stEl = document.getElementById("mzSpStatus");
+  var t0 = Date.now();
+  var done = false;
+  var msgs = [
+    [0, "Memulai antarmuka..."],
+    [32, "Menyiapkan Maktabah Zuhry..."],
+    [65, "Menyambungkan indeks riset..."],
+    [92, "Siap digunakan"]
+  ];
+  window.mzHideSplash = function(){
+    if (done) return;
+    done = true;
+    clearInterval(timer);
+    if (fill) fill.style.width = "100%";
+    if (pctEl) pctEl.textContent = "100% · " + ((Date.now()-t0)/1000).toFixed(1) + " dtk";
+    el.classList.add("is-done");
+    setTimeout(function(){ if (el && el.parentNode) el.parentNode.removeChild(el); }, 480);
+  };
+  var timer = setInterval(function(){
+    var elapsed = (Date.now() - t0) / 1000;
+    var pct = Math.min(100, Math.round(8 + (elapsed / 1.7) * 92));
+    if (fill) fill.style.width = pct + "%";
+    if (pctEl) pctEl.textContent = pct + "% · " + elapsed.toFixed(1) + " dtk";
+    if (stEl) {
+      for (var i = msgs.length - 1; i >= 0; i--) {
+        if (pct >= msgs[i][0]) { stEl.textContent = msgs[i][1]; break; }
+      }
+    }
+    if (pct >= 100) window.mzHideSplash();
+  }, 80);
+})();
+</script>
+
 <div class="atmosphere" aria-hidden="true"></div>
 <canvas id="pkAmbientCanvas" aria-hidden="true"></canvas>
 <div id="authContainer" hidden></div>
