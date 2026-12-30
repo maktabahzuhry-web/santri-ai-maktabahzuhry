@@ -12379,3 +12379,171 @@ html body[data-theme] #pageContent .mz-ars-file-acts button {
   line-height: 1.75;
   resize: vertical;
 }
+
+
+/* =========================================================
+   ARSIP FULLSCREEN + HEADER SEJAJAR KEMBALI + TEKS BESAR (v181)
+   ========================================================= */
+body.in-arsip #pageContent {
+  max-width: 100vw !important;
+  width: 100% !important;
+  padding: 10px 14px 12px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+body.in-arsip .page-back-row,
+body.in-arsip .back-button,
+body.in-arsip #btnBackHome,
+body.in-arsip .mz-back-bar,
+body.in-arsip > #app > main > button.back-btn,
+body.in-arsip #pageContent > .back-btn {
+  display: none !important;
+}
+.mz-ars-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border-radius: 13px;
+  border: 1.4px solid var(--pk-border-strong, var(--pk-border));
+  background: var(--pk-surface);
+  color: var(--pk-ink);
+}
+.mz-ars-topbar-left {
+  min-width: 0;
+}
+.mz-ars-topbar-left h2 {
+  margin: 0 !important;
+  font-size: 19px !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--pk-title-color, var(--pk-ink)) !important;
+}
+.mz-ars-topbar-left p {
+  margin: 3px 0 0 !important;
+  font-size: 12px !important;
+  opacity: 0.8 !important;
+}
+body.in-arsip .mz-ars-split {
+  min-height: calc(100vh - 175px) !important;
+  height: calc(100vh - 175px) !important;
+  grid-template-columns: minmax(220px, 270px) minmax(260px, 1fr) minmax(320px, 1.25fr) !important;
+}
+@media (max-width: 960px) {
+  body.in-arsip .mz-ars-split {
+    height: auto !important;
+    min-height: 0 !important;
+    grid-template-columns: 1fr !important;
+  }
+}
+body.in-arsip .mz-ars-tree,
+body.in-arsip .mz-ars-list,
+body.in-arsip .mz-ars-prev-content {
+  max-height: none !important;
+}
+/* Tulisan folder sedikit lebih besar & jelas */
+.mz-ars-tree-row {
+  font-size: 13.5px !important;
+  padding: 8px 10px !important;
+  gap: 7px !important;
+}
+.mz-ars-file-title {
+  font-size: 14px !important;
+}
+.mz-ars-file-meta {
+  font-size: 11.5px !important;
+}
+.mz-ars-toolbar {
+  padding: 7px 10px !important;
+  gap: 8px !important;
+  margin-bottom: 0 !important;
+}
+.mz-ars-tb-acts {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+@media (max-width: 680px) {
+  .mz-ars-tb-acts {
+    flex-wrap: wrap;
+  }
+}
+
+
+/* === ARSIP v182 + BAHTSUL MASAIL ARSIP PRE-CHECK === */
+.mz-ars-sort-sel {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1.2px solid var(--pk-border-strong, var(--pk-border));
+  background: var(--pk-surface);
+  color: var(--pk-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.mz-ars-ai-box {
+  margin: 8px 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.2px solid var(--pk-accent);
+  background: var(--pk-badge-bg, rgba(124,62,23,.09));
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.mz-ars-ai-box strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pk-accent);
+  font-size: 11.5px;
+  letter-spacing: .04em;
+}
+.mz-bm-arsip-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--pk-accent);
+  background: var(--pk-surface);
+  color: var(--pk-ink);
+  margin: 10px 0;
+}
+.mz-bm-arsip-head {
+  font-size: 14.5px;
+  color: var(--pk-accent);
+}
+.mz-bm-arsip-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--pk-border);
+  background: var(--pk-surface-2, rgba(128,128,128,.06));
+  margin-top: 7px;
+  flex-wrap: wrap;
+}
+html body[data-theme] #pageContent .mz-bm-arsip-open,
+html body[data-theme] #pageContent .mz-bm-arsip-btn-ok,
+html body[data-theme] #pageContent .mz-bm-arsip-btn-go {
+  padding: 7px 13px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  text-shadow: none !important;
+}
+html body[data-theme] #pageContent .mz-bm-arsip-open,
+html body[data-theme] #pageContent .mz-bm-arsip-btn-ok {
+  background: var(--mz-btn-act-bg) !important;
+  color: var(--mz-btn-act-fg) !important;
+  -webkit-text-fill-color: var(--mz-btn-act-fg) !important;
+  border: 1.3px solid var(--mz-btn-act-bd) !important;
+}
+html body[data-theme] #pageContent .mz-bm-arsip-btn-go {
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  -webkit-text-fill-color: var(--pk-ink) !important;
+  border: 1.3px solid var(--pk-border-strong, var(--pk-border)) !important;
+}

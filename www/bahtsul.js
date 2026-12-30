@@ -755,6 +755,43 @@
       return;
     }
 
+    // === CEK ARSIP DULU (HEMAT KUOTA AI) — PENGUMUMAN MODERATOR ===
+    if (!window._mzBmSkipArsipCheck && window.MZArsipAPI && typeof window.MZArsipAPI.search === "function") {
+      if (status) status.textContent = "Moderator sedang memeriksa Arsip Musyawarah untuk menghemat kuota...";
+      try {
+        const matches = await window.MZArsipAPI.search(masalah);
+        if (matches && matches.length && output) {
+          const escM = (s) => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+          const cards = matches.map(m => `
+            <div class="mz-bm-arsip-item">
+              <div style="min-width:0;flex:1;">
+                <strong>${escM(m.judul || "Arsip Musyawarah")}</strong>
+                <div style="font-size:11.5px;opacity:.8;margin-top:2px;">Kecocokan: <b>${m.score || 0}%</b> · ${escM(m.kategori || "")} · ${escM(m.tanggal || "")}</div>
+                <div style="font-size:12px;opacity:.88;margin-top:4px;line-height:1.45;">${escM((m.ringkasan || m.isiTeks || "").slice(0, 180))}...</div>
+              </div>
+              <button type="button" class="mz-bm-arsip-open" onclick="window.MZArsipAPI.openById('${escM(m.id)}')">🔗 Buka Arsip</button>
+            </div>
+          `).join("");
+          output.innerHTML = `
+            <div class="mz-bm-arsip-card">
+              <div class="mz-bm-arsip-head">📢 <strong>Pengumuman Moderator: Jawaban Sudah Ada di Arsip!</strong></div>
+              <p style="font-size:13px;line-height:1.55;margin:6px 0 10px;">
+                Sebelum memanggil seluruh agen AI (agar hemat kuota), saya menemukan <b>${matches.length} arsip</b> yang relevan dengan persoalan ini. Silakan buka tautan arsip di bawah ini:
+              </p>
+              ${cards}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                <button type="button" class="mz-bm-arsip-btn-ok" onclick="document.getElementById('statusBahtsulBar').textContent='Bahtsul Masail dihentikan — sail sudah puas dengan arsip (kuota AI hemat 100%).';">✅ Saya Puas (Hentikan — Hemat Kuota)</button>
+                <button type="button" class="mz-bm-arsip-btn-go" onclick="window._mzBmSkipArsipCheck=true;window.startDiscussion();">🔄 Kurang Puas (Lanjutkan Bahtsul Masail)</button>
+              </div>
+            </div>
+          `;
+          if (status) status.textContent = "Menunggu konfirmasi sail: puas dengan arsip atau lanjutkan diskusi AI.";
+          return;
+        }
+      } catch (_) {}
+    }
+    window._mzBmSkipArsipCheck = false;
+
     const { core, custom } = loadAllParticipants();
     const mod = core[0];     // AHMAD (Moderator)
     const rojih = core[1];   // ROJIH (Ahli Fikih)
