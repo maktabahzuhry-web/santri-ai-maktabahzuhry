@@ -1392,6 +1392,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (art) {
       if (!confirm('Hapus artikel "' + art.judul + '"?')) return;
       saveArticles(loadArticles().filter(function (a) { return a.id !== art.id; }));
+      if (typeof window.mzPnHapusDariHF === "function") window.mzPnHapusDariHF(art);
       artAktifId = null;
       renderNavTree();
       renderArticleList();
@@ -2861,33 +2862,533 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
   };
 
+  /* ===== KATALOG 120+ TEMPLATE JURNAL & KARYA ILMIAH ===== */
+  const DRAF_TEMPLATE_KATALOG = (function () {
+    const list = [];
+    const add = function (id, nama, kat, desk, labels) {
+      list.push({ id: id, nama: nama, kat: kat, desk: desk, labels: labels });
+    };
+
+    const lblImrad = [
+      "1. Introduction — Latar Belakang, Gap & Tujuan",
+      "2. Literature Review — Tinjauan Pustaka & Teori",
+      "3. Methodology — Metode, Sampel & Instrumen",
+      "4. Results & Discussion — Temuan & Diskusi Kritis",
+      "5. Conclusion — Simpulan, Keterbatasan & Implikasi",
+      "6. References — Daftar Pustaka"
+    ];
+    const lblMakalah = [
+      "1. Bab I — Latar Belakang & Rumusan Masalah",
+      "2. Bab II — Landasan Teori & Tinjauan Pustaka",
+      "3. Bab III — Pendekatan & Kerangka Kajian",
+      "4. Bab IV — Pembahasan & Analisis",
+      "5. Bab V — Penutup (Simpulan & Saran)",
+      "6. Daftar Pustaka"
+    ];
+    const lblSkripsi = [
+      "1. Bab I — Latar Belakang, Rumusan & Tujuan Penelitian",
+      "2. Bab II — Kajian Pustaka, Penelitian Terdahulu & Teori",
+      "3. Bab III — Metodologi, Sumber Data & Teknik Analisis",
+      "4. Bab IV — Hasil Penelitian & Pembahasan",
+      "5. Bab V — Kesimpulan, Implikasi & Saran",
+      "6. Daftar Pustaka"
+    ];
+    const lblReview = [
+      "1. Background & Review Objective",
+      "2. Search Strategy & Eligibility Criteria",
+      "3. Study Selection & Quality Appraisal (PRISMA)",
+      "4. Synthesis of Findings & Comparative Matrix",
+      "5. Research Gaps & Future Directions",
+      "6. References"
+    ];
+    const lblCase = [
+      "1. Pendahuluan & Konteks Kasus",
+      "2. Tinjauan Literatur Terkait",
+      "3. Desain Studi Kasus & Pengumpulan Data",
+      "4. Deskripsi Temuan & Analisis Kasus",
+      "5. Pelajaran Kunci & Rekomendasi",
+      "6. Daftar Pustaka"
+    ];
+    const lblTurats = [
+      "1. Muqaddimah — Isu Kontemporer & Signifikansi Kajian",
+      "2. Ibarat Kitab Turats & Qawaid Fiqhiyyah Terkait",
+      "3. Manhaj Istinbath & Metode Takhrij/Tarjih",
+      "4. Munaqasyah — Perbandingan Mazhab & Analisis Hukum",
+      "5. Natijah / Keputusan Hukum & Rekomendasi",
+      "6. Maraji' / Daftar Pustaka Kitab & Jurnal"
+    ];
+    const lblHukum = [
+      "1. Latar Belakang & Rumusan Isu Hukum",
+      "2. Kerangka Teori, Asas & Dasar Peraturan",
+      "3. Metode Penelitian Hukum (Normatif / Empiris)",
+      "4. Pembahasan, Putusan & Analisis Yuridis",
+      "5. Kesimpulan & Rekomendasi Kebijakan",
+      "6. Daftar Pustaka & Bahan Hukum"
+    ];
+    const lblTafsir = [
+      "1. Pendahuluan & Fokus Ayat / Hadis",
+      "2. Kajian Tafsir/Syarah Klasik & Kontemporer",
+      "3. Metode (Tahlili / Maudhu'i / Takhrij Sanad)",
+      "4. Analisis Kontekstual & Makna Lintas Era",
+      "5. Simpulan & Relevansi Praktis",
+      "6. Daftar Pustaka"
+    ];
+    const lblEkonomi = [
+      "1. Latar Belakang & Isu Ekonomi/Keuangan",
+      "2. Landasan Teori & Kerangka Konseptual",
+      "3. Data, Variabel & Model Analisis",
+      "4. Hasil Estimasi & Pembahasan Empiris",
+      "5. Simpulan & Implikasi Kebijakan/Industri",
+      "6. Daftar Pustaka"
+    ];
+
+    // 3 Template Utama (tetap kompatibel dengan kode lama)
+    add("imrad", "Artikel Jurnal Nasional (IMRAD / SINTA)", "Jurnal Nasional (Umum)", "Format standar jurnal ilmiah nasional OJS / SINTA (Pendahuluan–Metode–Hasil–Simpulan).", lblImrad);
+    add("makalah", "Makalah Akademik", "Akademik & Skripsi", "Struktur Bab I–V untuk makalah kuliah, seminar, atau diskusi ilmiah.", lblMakalah);
+    add("skripsi", "Proposal Skripsi (Bab I–III + Kerangka)", "Akademik & Skripsi", "Format baku proposal skripsi perguruan tinggi Indonesia.", lblSkripsi);
+
+    // Kategori 1: Jurnal Keislaman & Pesantren (36 template)
+    const islamNames = [
+      "Jurnal Fikih Klasik & Turats", "Jurnal Fikih Kontemporer (Waqi'iyyah)", "Jurnal Ushul Fikih & Maqasid Syariah",
+      "Jurnal Bahtsul Masail Ilmiah", "Jurnal Perbandingan Mazhab (Muqaran)", "Jurnal Qawaid Fiqhiyyah",
+      "Jurnal Fatwa & Lembaga Ifta'", "Jurnal Hukum Keluarga Islam (Ahwal Syakhshiyyah)", "Jurnal Zakat, Infaq & Wakaf",
+      "Jurnal Fikih Muamalah Maliyah", "Jurnal Fikih Siyasah & Tata Negara", "Jurnal Fikih Jinayah & Pidana Islam",
+      "Jurnal Fikih Lingkungan (Fiqh al-Bi'ah)", "Jurnal Fikih Medis & Bioetika Islam", "Jurnal Fikih Digital & AI",
+      "Jurnal Ilmu Falak & Hisab Rukyat", "Jurnal Filologi & Manuskrip Pesantren", "Jurnal Tradisi & Kurikulum Pesantren",
+      "Jurnal Pemikiran Islam Nusantara", "Jurnal Kiai, Sanad & Jaringan Ulama", "Jurnal Studi Islam Interdisipliner",
+      "Jurnal Moderasi Beragama", "Jurnal Peradaban & Sejarah Islam", "Jurnal Tasawuf & Psikoterapi Islam",
+      "Jurnal Akhlak & Pendidikan Karakter Islami", "Jurnal Aqidah & Ilmu Kalam", "Jurnal Filsafat Islam",
+      "Jurnal Dakwah & Komunikasi Islam", "Jurnal Manajemen Dakwah", "Jurnal Bimbingan Konseling Islam",
+      "Jurnal Pengembangan Masyarakat Islam", "Jurnal Pariwisata Halal", "Jurnal Industri & Sertifikasi Halal",
+      "Jurnal Wakaf Produktif & Filantropi", "Jurnal Kajian Gender dalam Islam", "Jurnal Hukum Positif & Syariah"
+    ];
+    islamNames.forEach(function (n, i) {
+      add("isl_" + (i + 1), n, "Keislaman & Pesantren", "Template jurnal studi keislaman & turats terstruktur 6 bagian.", lblTurats);
+    });
+
+    // Kategori 2: Tafsir, Hadis & Bahasa Arab (20 template)
+    const tafsirNames = [
+      "Jurnal Ilmu Al-Qur'an & Tafsir", "Jurnal Tafsir Maudhu'i (Tematik)", "Jurnal Tafsir Tahlili & Muqaran",
+      "Jurnal Living Qur'an", "Jurnal Qira'at & Rasm Utsmani", "Jurnal Ulumul Qur'an",
+      "Jurnal Ilmu Hadis & Musthalah", "Jurnal Takhrij & Naqd al-Sanad", "Jurnal Syarah Hadis Kontemporer",
+      "Jurnal Living Hadis", "Jurnal Studi Sunnah & Sirah Nabawiyah", "Jurnal Nahwu & Shorof",
+      "Jurnal Balaghah & Stilistika Arab", "Jurnal Sastra Arab Klasik & Modern", "Jurnal Pendidikan Bahasa Arab (PBA)",
+      "Jurnal Leksikografi & Kamus Arab", "Jurnal Penerjemahan Arab–Indonesia", "Jurnal Semantik Al-Qur'an",
+      "Jurnal Hermeneutika Teks Keagamaan", "Jurnal Linguistik Terapan Arab"
+    ];
+    tafsirNames.forEach(function (n, i) {
+      add("tfh_" + (i + 1), n, "Tafsir, Hadis & Arab", "Struktur analisis teks ayat, hadis, sanad, atau bahasa Arab.", lblTafsir);
+    });
+
+    // Kategori 3A: Format Jurnal Nasional PTN & Umum Indonesia (36 template)
+    const ptnNames = [
+      "Universitas Indonesia (UI) — Jurnal Nasional OJS",
+      "Universitas Gadjah Mada (UGM) — Jurnal Nasional OJS",
+      "Institut Teknologi Bandung (ITB) — Jurnal Nasional",
+      "IPB University — Jurnal Nasional OJS",
+      "Universitas Airlangga (UNAIR) — Jurnal Nasional",
+      "Universitas Diponegoro (UNDIP) — Jurnal Nasional",
+      "Universitas Padjadjaran (UNPAD) — Jurnal Nasional",
+      "Institut Teknologi Sepuluh Nopember (ITS) — Jurnal",
+      "Universitas Brawijaya (UB) — Jurnal Nasional",
+      "Universitas Sebelas Maret (UNS) — Jurnal Nasional",
+      "Universitas Hasanuddin (UNHAS) — Jurnal Nasional",
+      "Universitas Sumatera Utara (USU) — Jurnal Nasional",
+      "Universitas Andalas (UNAND) — Jurnal Nasional",
+      "Universitas Pendidikan Indonesia (UPI) — Jurnal",
+      "Universitas Negeri Yogyakarta (UNY) — Jurnal",
+      "Universitas Negeri Malang (UM) — Jurnal Nasional",
+      "Universitas Negeri Semarang (UNNES) — Jurnal",
+      "Universitas Negeri Surabaya (UNESA) — Jurnal",
+      "Universitas Negeri Jakarta (UNJ) — Jurnal",
+      "Universitas Negeri Medan (UNIMED) — Jurnal",
+      "Universitas Negeri Padang (UNP) — Jurnal",
+      "Universitas Negeri Makassar (UNM) — Jurnal",
+      "Universitas Lampung (UNILA) — Jurnal Nasional",
+      "Universitas Riau (UNRI) — Jurnal Nasional",
+      "Universitas Sriwijaya (UNSRI) — Jurnal Nasional",
+      "Universitas Bengkulu (UNIB) — Jurnal Nasional",
+      "Universitas Jambi (UNJA) — Jurnal Nasional",
+      "Universitas Syiah Kuala (USK Aceh) — Jurnal",
+      "Universitas Jenderal Soedirman (UNSOED) — Jurnal",
+      "Universitas Jember (UNEJ) — Jurnal Nasional",
+      "Universitas Udayana (UNUD Bali) — Jurnal",
+      "Universitas Mataram (UNRAM) — Jurnal Nasional",
+      "Universitas Mulawarman (UNMUL) — Jurnal",
+      "Universitas Lambung Mangkurat (ULM) — Jurnal",
+      "Universitas Tanjungpura (UNTAN) — Jurnal",
+      "Universitas Halu Oleo (UHO) — Jurnal Nasional"
+    ];
+    ptnNames.forEach(function (n, i) {
+      add("ptn_" + (i + 1), n, "Kampus PTN Indonesia", "Template artikel jurnal OJS/SINTA standar PTN Indonesia.", lblImrad);
+    });
+
+    // Kategori 3B: Jurnal PTKIN (UIN, IAIN & STAIN Seluruh Indonesia) (42 template)
+    const ptkinNames = [
+      "UIN Syarif Hidayatullah Jakarta — Jurnal",
+      "UIN Sunan Kalijaga Yogyakarta — Jurnal",
+      "UIN Maulana Malik Ibrahim Malang — Jurnal",
+      "UIN Sunan Ampel Surabaya — Jurnal",
+      "UIN Sunan Gunung Djati Bandung — Jurnal",
+      "UIN Walisongo Semarang — Jurnal",
+      "UIN Raden Intan Lampung — Jurnal",
+      "UIN Alauddin Makassar — Jurnal",
+      "UIN Imam Bonjol Padang — Jurnal",
+      "UIN Ar-Raniry Banda Aceh — Jurnal",
+      "UIN Antasari Banjarmasin — Jurnal",
+      "UIN Raden Fatah Palembang — Jurnal",
+      "UIN Sumatera Utara Medan — Jurnal",
+      "UIN Sultan Syarif Kasim Riau — Jurnal",
+      "UIN Mataram — Jurnal Keislaman",
+      "UIN Datokarama Palu — Jurnal",
+      "UIN Prof. K.H. Saifuddin Zuhri Purwokerto — Jurnal",
+      "UIN K.H. Abdurrahman Wahid Pekalongan — Jurnal",
+      "UIN Raden Mas Said Surakarta — Jurnal",
+      "UIN Salatiga — Jurnal Keislaman",
+      "UIN Sayyid Ali Rahmatullah Tulungagung — Jurnal",
+      "UIN KHAS Jember — Jurnal Keislaman",
+      "UIN Fatmawati Sukarno Bengkulu — Jurnal",
+      "UIN Sulthan Thaha Saifuddin Jambi — Jurnal",
+      "UIN Mahmud Yunus Batusangkar — Jurnal",
+      "UIN Sjech M. Djamil Djambek Bukittinggi — Jurnal",
+      "UIN Syekh Ali Hasan Ahmad Addary Padangsidimpuan",
+      "UIN Sultan Maulana Hasanuddin Banten — Jurnal",
+      "UIN Sultan Aji Muhammad Idris Samarinda — Jurnal",
+      "IAIN Kudus — Jurnal Keislaman & Pesantren",
+      "IAIN Kediri — Jurnal Keislaman",
+      "IAIN Madura — Jurnal Keislaman",
+      "IAIN Ponorogo — Jurnal Keislaman",
+      "IAIN Syekh Nurjati Cirebon — Jurnal",
+      "IAIN Metro Lampung — Jurnal",
+      "IAIN Parepare — Jurnal Keislaman",
+      "IAIN Kendari — Jurnal Keislaman",
+      "IAIN Manado — Jurnal Keislaman",
+      "IAIN Ambon — Jurnal Keislaman",
+      "IAIN Ternate — Jurnal Keislaman",
+      "IAIN Bone — Jurnal Keislaman",
+      "IAIN Lhokseumawe & Langsa — Jurnal"
+    ];
+    ptkinNames.forEach(function (n, i) {
+      add("ptkin_" + (i + 1), n, "Kampus PTKIN (UIN/IAIN)", "Template jurnal OJS/SINTA PTKIN dengan struktur kajian keislaman & turats.", lblTurats);
+    });
+
+    // Kategori 3C: Jurnal PTS, Muhammadiyah, NU & Pesantren Indonesia (28 template)
+    const ptsNames = [
+      "Universitas Islam Indonesia (UII) — Jurnal",
+      "Universitas Muhammadiyah Yogyakarta (UMY) — Jurnal",
+      "Universitas Muhammadiyah Surakarta (UMS) — Jurnal",
+      "Universitas Muhammadiyah Malang (UMM) — Jurnal",
+      "Universitas Ahmad Dahlan (UAD) — Jurnal",
+      "Universitas Muhammadiyah Prof. Dr. HAMKA (UHAMKA)",
+      "Universitas Muhammadiyah Sumatera Utara (UMSU)",
+      "Universitas Muhammadiyah Purwokerto (UMP)",
+      "Universitas Islam Sultan Agung (UNISSULA)",
+      "Universitas Islam Malang (UNISMA) — Jurnal",
+      "Universitas Wahid Hasyim (UNWAHAS Semarang)",
+      "Universitas Nahdlatul Ulama Surabaya (UNUSA)",
+      "Universitas Nahdlatul Ulama Indonesia (UNUSIA)",
+      "Universitas Sains Al-Qur'an (UNSIQ Wonosobo)",
+      "Universitas Darussalam Gontor (UNIDA) — Jurnal",
+      "Universitas Hasyim Asy'ari (UNHASY Tebuireng)",
+      "Universitas Nurul Jadid (UNUJA Probolinggo)",
+      "Universitas Ibrahimy (UNIB Sukorejo Situbondo)",
+      "Universitas Islam Nusantara (UNINUS Bandung)",
+      "Universitas Islam Bandung (UNISBA) — Jurnal",
+      "Universitas Islam Riau (UIR) — Jurnal",
+      "Universitas Muslim Indonesia (UMI Makassar)",
+      "STAI Al-Anwar Sarang Rembang — Jurnal Turats",
+      "IAI Darussalam Blokagung Banyuwangi — Jurnal",
+      "Institut Pesantren Mathali'ul Falah (IPMAFA Pati)",
+      "Binus University — Jurnal Nasional OJS",
+      "Telkom University — Jurnal Nasional OJS",
+      "Universitas Gunadarma / Trisakti / Atma Jaya"
+    ];
+    ptsNames.forEach(function (n, i) {
+      add("pts_" + (i + 1), n, "Kampus PTS & Pesantren", "Template jurnal nasional OJS/SINTA perguruan tinggi swasta & pesantren.", lblImrad);
+    });
+
+    // Kategori 3D: Format Nasional Khusus (SINTA / Prosiding / Kebijakan) (10 template)
+    const nasSpec = [
+      ["Tinjauan Pustaka Sistematis (SLR Nasional)", lblReview],
+      ["Analisis Bibliometrik Nasional (VOSviewer)", lblReview],
+      ["Studi Kasus Nasional", lblCase],
+      ["Prosiding Seminar Nasional", lblImrad],
+      ["Ringkasan Kebijakan (Policy Brief Nasional)", lblHukum],
+      ["Resensi Buku Akademik Nasional", lblMakalah],
+      ["Artikel Konseptual / Gagasan Ilmiah", lblMakalah],
+      ["Penelitian Tindakan Kelas (PTK Nasional)", lblCase],
+      ["Artikel Pengabdian Masyarakat (PkM Nasional)", lblCase],
+      ["Catatan Penelitian Nasional (Research Note)", lblImrad]
+    ];
+    nasSpec.forEach(function (sp, i) {
+      add("nas_" + (i + 1), sp[0], "Jurnal Nasional (Umum)", "Format khusus artikel jurnal & prosiding ilmiah nasional Indonesia.", sp[1]);
+    });
+
+    // Kategori 4: Pendidikan, Skripsi, Tesis & Disertasi (20 template)
+    const akadNames = [
+      "Skripsi Kuantitatif (Survei / Regresi)", "Skripsi Kualitatif (Deskriptif / Studi Kasus)", "Skripsi R&D (Pengembangan Media/Modul)",
+      "Skripsi PTK (Penelitian Tindakan Kelas)", "Skripsi Mixed Methods", "Tesis Magister (Standar Bab I–V)",
+      "Proposal Tesis Pascasarjana", "Disertasi Doktoral (Novelty & Kontribusi)", "Jurnal Pendidikan Agama Islam (PAI)",
+      "Jurnal Manajemen Pendidikan Islam (MPI)", "Jurnal Pendidikan Guru MI/SD", "Jurnal Pendidikan Anak Usia Dini Islam",
+      "Jurnal Kurikulum & Teknologi Pendidikan", "Jurnal Evaluasi & Asesmen Pembelajaran", "Jurnal Literasi Digital Pendidikan",
+      "Jurnal Psikologi Pendidikan", "Jurnal Kepemimpinan Sekolah & Madrasah", "Laporan Pengabdian Masyarakat (PkM)",
+      "Artikel Hasil KKN Tematik", "Jurnal Inovasi Pembelajaran Pesantren"
+    ];
+    akadNames.forEach(function (n, i) {
+      add("akd_" + (i + 1), n, "Akademik & Skripsi", "Struktur penulisan tugas akhir, jurnal pendidikan, & pengabdian.", lblSkripsi);
+    });
+
+    // Kategori 5: Hukum, Ekonomi Syariah & Sosial (20 template)
+    const ecoNames = [
+      ["Jurnal Ekonomi Syariah & Makro Islam", lblEkonomi],
+      ["Jurnal Perbankan Syariah", lblEkonomi],
+      ["Jurnal Pasar Modal Syariah & Sukuk", lblEkonomi],
+      ["Jurnal Akuntansi & Audit Syariah", lblEkonomi],
+      ["Jurnal Asuransi Syariah (Takaful)", lblEkonomi],
+      ["Jurnal Fintech & Ekonomi Digital Islam", lblEkonomi],
+      ["Jurnal Kewirausahaan & UMKM", lblEkonomi],
+      ["Jurnal Manajemen Bisnis & SDM", lblEkonomi],
+      ["Jurnal Hukum Tata Negara", lblHukum],
+      ["Jurnal Hukum Pidana & Kriminologi", lblHukum],
+      ["Jurnal Hukum Perdata & Bisnis", lblHukum],
+      ["Jurnal Hukum Internasional & HAM", lblHukum],
+      ["Jurnal Kebijakan Publik & Administrasi", lblHukum],
+      ["Jurnal Sosiologi & Antropologi", lblImrad],
+      ["Jurnal Ilmu Komunikasi & Media", lblImrad],
+      ["Jurnal Psikologi Sosial & Klinis", lblImrad],
+      ["Jurnal Kesehatan Masyarakat & Gizi", lblImrad],
+      ["Jurnal Sains, Informatika & AI", lblImrad],
+      ["Jurnal Lingkungan & Keberlanjutan (SDGs)", lblImrad],
+      ["Jurnal Agraria & Pembangunan Desa", lblCase]
+    ];
+    ecoNames.forEach(function (sp, i) {
+      add("eco_" + (i + 1), sp[0], "Hukum, Ekonomi & Sosial", "Struktur riset hukum, ekonomi syariah, manajemen, & sosial.", sp[1]);
+    });
+
+    return list;
+  })();
+  window.MZ_DRAF_TEMPLATES = DRAF_TEMPLATE_KATALOG;
+
+  /* ===== RIWAYAT UNDO / REDO DRAF KARYA (hingga 60 langkah) ===== */
+  const DRAF_UNDO_STACK = [];
+  const DRAF_REDO_STACK = [];
+  let _drafUndoTimer = null;
+  let _drafLastSnap = "";
+
+  function drafCaptureObj() {
+    return {
+      template: document.getElementById("mzPnDrafTpl")?.value || "imrad",
+      judul: document.getElementById("mzPnDrafJudul")?.value || "",
+      penulis: document.getElementById("mzPnDrafPenulis")?.value || "",
+      s1: document.getElementById("mzPnDrafS1")?.value || "",
+      s2: document.getElementById("mzPnDrafS2")?.value || "",
+      s3: document.getElementById("mzPnDrafS3")?.value || "",
+      s4: document.getElementById("mzPnDrafS4")?.value || "",
+      s5: document.getElementById("mzPnDrafS5")?.value || "",
+      s6: document.getElementById("mzPnDrafS6")?.value || ""
+    };
+  }
+
+  function drafApplyObj(d) {
+    if (!d) return;
+    const set = function (id, val) { const el = document.getElementById(id); if (el) el.value = val || ""; };
+    set("mzPnDrafTpl", d.template || "imrad");
+    set("mzPnDrafJudul", d.judul || "");
+    set("mzPnDrafPenulis", d.penulis || "");
+    set("mzPnDrafS1", d.s1 || "");
+    set("mzPnDrafS2", d.s2 || "");
+    set("mzPnDrafS3", d.s3 || "");
+    set("mzPnDrafS4", d.s4 || "");
+    set("mzPnDrafS5", d.s5 || "");
+    set("mzPnDrafS6", d.s6 || "");
+    if (typeof window.mzPnApplyDrafLabels === "function") window.mzPnApplyDrafLabels();
+    saveJson(KUNCI_DRAF, d);
+  }
+
+  function drafUpdateUndoButtons() {
+    const bu = document.getElementById("mzPnBtnUndo");
+    const br = document.getElementById("mzPnBtnRedo");
+    if (bu) bu.disabled = DRAF_UNDO_STACK.length <= 1;
+    if (br) br.disabled = DRAF_REDO_STACK.length === 0;
+  }
+
+  function drafPushHistory(force) {
+    const cur = JSON.stringify(drafCaptureObj());
+    if (cur === _drafLastSnap && !force) return;
+    if (DRAF_UNDO_STACK.length && DRAF_UNDO_STACK[DRAF_UNDO_STACK.length - 1] === cur) return;
+    DRAF_UNDO_STACK.push(cur);
+    if (DRAF_UNDO_STACK.length > 60) DRAF_UNDO_STACK.shift();
+    DRAF_REDO_STACK.length = 0;
+    _drafLastSnap = cur;
+    drafUpdateUndoButtons();
+  }
+
+  window.mzPnDrafUndo = function () {
+    if (DRAF_UNDO_STACK.length <= 1) {
+      if (typeof toast === "function") toast("Tidak ada perubahan sebelumnya untuk di-undo.");
+      return;
+    }
+    const cur = DRAF_UNDO_STACK.pop();
+    DRAF_REDO_STACK.push(cur);
+    const prev = DRAF_UNDO_STACK[DRAF_UNDO_STACK.length - 1];
+    _drafLastSnap = prev;
+    drafApplyObj(JSON.parse(prev));
+    drafUpdateUndoButtons();
+    const st = document.getElementById("mzPnDrafStatus");
+    if (st) st.textContent = "↶ Undo berhasil (" + (DRAF_UNDO_STACK.length - 1) + " langkah tersisa).";
+  };
+
+  window.mzPnDrafRedo = function () {
+    if (!DRAF_REDO_STACK.length) {
+      if (typeof toast === "function") toast("Tidak ada perubahan untuk di-redo.");
+      return;
+    }
+    const next = DRAF_REDO_STACK.pop();
+    DRAF_UNDO_STACK.push(next);
+    _drafLastSnap = next;
+    drafApplyObj(JSON.parse(next));
+    drafUpdateUndoButtons();
+    const st = document.getElementById("mzPnDrafStatus");
+    if (st) st.textContent = "↷ Redo berhasil.";
+  };
+
+  window.mzPnBukaPemilihTemplate = function () {
+    const old = document.getElementById("mzPnTplModal");
+    if (old) old.remove();
+    const curTpl = document.getElementById("mzPnDrafTpl")?.value || "imrad";
+    const cats = ["SEMUA"];
+    DRAF_TEMPLATE_KATALOG.forEach(function (t) { if (cats.indexOf(t.kat) === -1) cats.push(t.kat); });
+
+    const modal = document.createElement("div");
+    modal.id = "mzPnTplModal";
+    modal.className = "mz-pn-tpl-backdrop";
+    modal.innerHTML =
+      '<div class="mz-pn-tpl-card">' +
+        '<div class="mz-pn-tpl-head">' +
+          '<div><div class="mz-pn-tpl-title">📚 Pilih Template Jurnal &amp; Karya Ilmiah</div>' +
+          '<div class="mz-pn-tpl-sub">' + DRAF_TEMPLATE_KATALOG.length + ' template siap pakai lintas bidang. Memilih template hanya mengubah struktur judul bagian (isi tulisan aman).</div></div>' +
+          `<button type="button" class="mz-pn-tpl-close" onclick="document.getElementById('mzPnTplModal')?.remove()">✕</button>` +
+        '</div>' +
+        '<div class="mz-pn-tpl-filter">' +
+          '<input type="search" id="mzPnTplSearch" placeholder="Cari kampus / jurnal (mis. UIN, IAIN, UI, UGM, UNWAHAS, Fikih, Tafsir, Skripsi)..." autocomplete="off">' +
+          '<select id="mzPnTplCat">' + cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c === "SEMUA" ? "Semua Kategori (" + DRAF_TEMPLATE_KATALOG.length + ")" : c) + '</option>'; }).join("") + '</select>' +
+        '</div>' +
+        '<div id="mzPnTplGrid" class="mz-pn-tpl-grid"></div>' +
+      '</div>';
+    modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+
+    const renderList = function () {
+      const q = (document.getElementById("mzPnTplSearch")?.value || "").toLowerCase().trim();
+      const cat = document.getElementById("mzPnTplCat")?.value || "SEMUA";
+      const grid = document.getElementById("mzPnTplGrid");
+      if (!grid) return;
+      const items = DRAF_TEMPLATE_KATALOG.filter(function (t) {
+        if (cat !== "SEMUA" && t.kat !== cat) return false;
+        if (q && (t.nama + " " + t.kat + " " + t.desk).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      if (!items.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;opacity:.75;">Template tidak ditemukan untuk kata kunci tersebut.</div>';
+        return;
+      }
+      grid.innerHTML = items.map(function (t) {
+        const active = t.id === curTpl ? " is-active" : "";
+        return `<button type="button" class="mz-pn-tpl-item${active}" onclick="mzPnPilihTemplate('${esc(t.id)}')">` +
+          '<span class="mz-pn-tpl-badge">' + esc(t.kat) + '</span>' +
+          '<strong>' + esc(t.nama) + '</strong>' +
+          '<small>' + esc(t.desk) + '</small>' +
+        '</button>';
+      }).join("");
+    };
+
+    document.getElementById("mzPnTplSearch")?.addEventListener("input", renderList);
+    document.getElementById("mzPnTplCat")?.addEventListener("change", renderList);
+    renderList();
+  };
+
+  window.mzPnPilihTemplate = function (tplId) {
+    const found = DRAF_TEMPLATE_KATALOG.find(function (t) { return t.id === tplId; });
+    if (!found) return;
+    const sel = document.getElementById("mzPnDrafTpl");
+    if (sel) {
+      let opt = Array.from(sel.options).find(function (o) { return o.value === tplId; });
+      if (!opt) {
+        opt = document.createElement("option");
+        opt.value = found.id;
+        opt.textContent = found.nama;
+        sel.appendChild(opt);
+      }
+      sel.value = tplId;
+    }
+    window.mzPnApplyDrafLabels();
+    window.mzPnSaveDraf();
+    drafPushHistory(true);
+    const lbl = document.getElementById("mzPnTplActiveName");
+    if (lbl) lbl.textContent = found.nama;
+    document.getElementById("mzPnTplModal")?.remove();
+    const st = document.getElementById("mzPnDrafStatus");
+    if (st) st.textContent = "✓ Template diterapkan: " + found.nama;
+    if (typeof toast === "function") toast("Template aktif: " + found.nama);
+  };
+
   function renderDrafPanel(bodyEl) {
     const d = loadJson(KUNCI_DRAF, {
       judul: "", penulis: "", template: "imrad",
       s1: "", s2: "", s3: "", s4: "", s5: "", s6: ""
     });
+    const foundTpl = DRAF_TEMPLATE_KATALOG.find(function (t) { return t.id === d.template; }) || DRAF_TEMPLATE_KATALOG[0];
+    const tplOptionsHtml = DRAF_TEMPLATE_KATALOG.map(function (t) {
+      return '<option value="' + esc(t.id) + '"' + (t.id === foundTpl.id ? " selected" : "") + '>' + esc(t.nama) + '</option>';
+    }).join("");
+
     bodyEl.innerHTML = `
       <div class="mz-pn-pro-card">
-        <div class="mz-pn-pro-toolbar">
-          <select id="mzPnDrafTpl" onchange="mzPnSaveDraf();mzPnApplyDrafLabels();">
-            <option value="imrad"${d.template === "imrad" ? " selected" : ""}>Artikel Jurnal (IMRAD)</option>
-            <option value="makalah"${d.template === "makalah" ? " selected" : ""}>Makalah Akademik</option>
-            <option value="skripsi"${d.template === "skripsi" ? " selected" : ""}>Proposal Skripsi (Bab I–III)</option>
-          </select>
-          <button type="button" onclick="mzPnTarikPustakaKeDraf()">↺ Tarik Daftar Pustaka</button>
-          <button type="button" onclick="mzPnTambahFootnoteDraf()">⁺¹ Footnote Otomatis</button>
-          <button type="button" onclick="mzPnPolesBahasaDraf()">✦ Poles Bahasa AI</button>
-          <button type="button" class="is-gold" onclick="mzPnEksporDraf('pdf')">🖨 PDF</button>
-          <button type="button" onclick="mzPnEksporDraf('word')">📝 Word</button>
-          <button type="button" onclick="mzPnEksporSkripsiWord()">📘 Skripsi 4-3-3-3</button>
-          <button type="button" onclick="mzPnBukaSlideSidang()">📽 Slide Sidang</button>
-          <button type="button" onclick="mzPnCekKesamaanDraf()">🔍 Cek Mirip</button>
-          <button type="button" onclick="mzPnCekSiapJurnal()">✅ Cek Jurnal</button>
-          <button type="button" onclick="mzPnEksporLatex()">🧾 Ekspor .tex</button>
-          <button type="button" onclick="mzPnCekSikapSitasiAI()">⚖️ Sikap Sitasi</button>
-          <button type="button" onclick="mzPnSimpanSnapshot()">📌 Snapshot</button>
-          <button type="button" onclick="mzPnResetDraf()">Reset</button>
+        <div class="mz-pn-draf-groups">
+          <div class="mz-pn-draf-group">
+            <span class="mz-pn-draf-glabel">Riwayat &amp; Template</span>
+            <div class="mz-pn-draf-btns">
+              <button type="button" id="mzPnBtnUndo" onclick="mzPnDrafUndo()" title="Batalkan perubahan terakhir (Ctrl+Z)">↶ Undo <small>Batal</small></button>
+              <button type="button" id="mzPnBtnRedo" onclick="mzPnDrafRedo()" title="Ulangi perubahan yang dibatalkan (Ctrl+Y)">↷ Redo <small>Ulangi</small></button>
+              <select id="mzPnDrafTpl" title="Pilih cepat template struktur artikel" onchange="mzPnPilihTemplate(this.value)">${tplOptionsHtml}</select>
+              <button type="button" class="is-accent" onclick="mzPnBukaPemilihTemplate()" title="Buka katalog ${DRAF_TEMPLATE_KATALOG.length} template jurnal lengkap dengan pencarian &amp; kategori">📚 ${DRAF_TEMPLATE_KATALOG.length} Template <small>Cari</small></button>
+            </div>
+          </div>
+
+          <div class="mz-pn-draf-group">
+            <span class="mz-pn-draf-glabel">Otomatisasi Sitasi &amp; AI</span>
+            <div class="mz-pn-draf-btns">
+              <button type="button" onclick="mzPnTarikPustakaKeDraf()" title="Mengisi Bagian 6 (Daftar Pustaka) otomatis dari semua artikel di koleksi">↺ Tarik Pustaka <small>Ke Bab 6</small></button>
+              <button type="button" onclick="mzPnTambahFootnoteDraf()" title="Menyisipkan penomoran catatan kaki (footnote) otomatis ke draf">⁺¹ Footnote <small>Catatan kaki</small></button>
+              <button type="button" onclick="mzPnPolesBahasaDraf()" title="Merapikan ejaan dan gaya bahasa akademik dengan bantuan AI">✦ Poles AI <small>Bahasa baku</small></button>
+            </div>
+          </div>
+
+          <div class="mz-pn-draf-group">
+            <span class="mz-pn-draf-glabel">Audit &amp; Cadangan</span>
+            <div class="mz-pn-draf-btns">
+              <button type="button" onclick="mzPnCekKesamaanDraf()" title="Cek potensi kemiripan/plagiarisme dengan artikel di pustaka">🔍 Cek Mirip <small>Plagiarisme</small></button>
+              <button type="button" onclick="mzPnCekSiapJurnal()" title="Periksa kelengkapan struktur sebelum submit ke jurnal">✅ Cek Jurnal <small>Siap kirim</small></button>
+              <button type="button" onclick="mzPnCekSikapSitasiAI()" title="Analisis posisi/sikap sitasi (mendukung atau mengkritisi)">⚖️ Sikap Sitasi <small>Analisis AI</small></button>
+              <button type="button" onclick="mzPnSimpanSnapshot()" title="Simpan versi cadangan draf saat ini sebelum diedit besar">📌 Snapshot <small>Cadangan</small></button>
+            </div>
+          </div>
+
+          <div class="mz-pn-draf-group">
+            <span class="mz-pn-draf-glabel">Ekspor &amp; Kelola</span>
+            <div class="mz-pn-draf-btns">
+              <button type="button" class="is-gold" onclick="mzPnEksporDraf('pdf')" title="Cetak atau simpan draf sebagai dokumen PDF">🖨 PDF <small>Cetak</small></button>
+              <button type="button" onclick="mzPnEksporDraf('word')" title="Unduh draf sebagai dokumen Microsoft Word (.doc)">📝 Word <small>.doc</small></button>
+              <button type="button" onclick="mzPnEksporSkripsiWord()" title="Ekspor Word dengan margin baku skripsi 4-3-3-3 cm">📘 Skripsi <small>4-3-3-3</small></button>
+              <button type="button" onclick="mzPnBukaSlideSidang()" title="Buat kerangka slide presentasi untuk seminar/sidang">📽 Slide <small>Sidang</small></button>
+              <button type="button" onclick="mzPnEksporLatex()" title="Ekspor ke kode sumber LaTeX (.tex) siap kompilasi">🧾 LaTeX <small>.tex</small></button>
+              <button type="button" class="is-danger" onclick="mzPnResetDraf()" title="Hapus seluruh isi draf dan mulai dari kosong">🗑 Reset <small>Kosongkan</small></button>
+            </div>
+          </div>
         </div>
+
+        <div class="mz-pn-draf-tplbar">Template aktif: <strong id="mzPnTplActiveName">${esc(foundTpl.nama)}</strong></div>
+
         <div class="mz-pn-edit-form" style="margin-top:8px;">
           <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
             <label>Judul Karya Ilmiah<input id="mzPnDrafJudul" value="${esc(d.judul)}" placeholder="Judul makalah / artikel / skripsi..." oninput="mzPnSaveDraf()"></label>
@@ -2900,43 +3401,23 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           <label><span id="mzPnLblS5">5. Kesimpulan &amp; Saran</span><textarea id="mzPnDrafS5" rows="3" oninput="mzPnSaveDraf()">${esc(d.s5)}</textarea></label>
           <label><span id="mzPnLblS6">6. Daftar Pustaka</span><textarea id="mzPnDrafS6" rows="4" oninput="mzPnSaveDraf()">${esc(d.s6)}</textarea></label>
         </div>
-        <div id="mzPnDrafStatus" style="margin-top:8px;font-size:11.5px;color:var(--pk-accent);font-weight:700;">✓ Draf tersimpan otomatis di perangkat.</div>
+        <div id="mzPnDrafStatus" style="margin-top:8px;font-size:11.5px;color:var(--pk-accent);font-weight:700;">✓ Draf tersimpan otomatis di perangkat. Gunakan Ctrl+Z / Ctrl+Y untuk Undo/Redo.</div>
         <div id="mzPnDrafSnaps" style="margin-top:8px;"></div>
         <div id="mzPnDrafAuditOut" style="margin-top:10px;display:none;"></div>
       </div>
     `;
+    DRAF_UNDO_STACK.length = 0;
+    DRAF_REDO_STACK.length = 0;
+    _drafLastSnap = "";
+    drafPushHistory(true);
     if (typeof window.mzPnApplyDrafLabels === "function") window.mzPnApplyDrafLabels();
     if (typeof window.mzPnRenderSnaps === "function") window.mzPnRenderSnaps();
   }
 
   window.mzPnApplyDrafLabels = function () {
     const tpl = document.getElementById("mzPnDrafTpl")?.value || "imrad";
-    const labels = {
-      imrad: [
-        "1. Introduction — Latar Belakang & Tujuan",
-        "2. Literature Review — Tinjauan Pustaka (kutipan masuk sini)",
-        "3. Methods — Metodologi Penelitian",
-        "4. Results & Discussion — Hasil & Pembahasan (AI Artikel masuk sini)",
-        "5. Conclusion — Kesimpulan & Implikasi",
-        "6. References — Daftar Pustaka"
-      ],
-      makalah: [
-        "1. Bab I — Latar Belakang & Rumusan Masalah",
-        "2. Bab II — Landasan Teori / Tinjauan Pustaka",
-        "3. Bab III — Pendekatan / Kerangka Kajian",
-        "4. Bab IV — Pembahasan & Analisis",
-        "5. Bab V — Penutup (Kesimpulan & Saran)",
-        "6. Daftar Pustaka"
-      ],
-      skripsi: [
-        "1. Bab I — Latar Belakang, Rumusan & Tujuan Penelitian",
-        "2. Bab II — Kajian Pustaka, Penelitian Terdahulu & Teori",
-        "3. Bab III — Metodologi, Sumber Data & Teknik Analisis",
-        "4. Kerangka Analisis / Temuan Awal (AI Artikel masuk sini)",
-        "5. Rencana Kontribusi & Jadwal Penelitian",
-        "6. Daftar Pustaka Sementara"
-      ]
-    }[tpl] || [];
+    const found = DRAF_TEMPLATE_KATALOG.find(function (t) { return t.id === tpl; }) || DRAF_TEMPLATE_KATALOG[0];
+    const labels = (found && found.labels) ? found.labels : [];
     labels.forEach(function (t, i) {
       const el = document.getElementById("mzPnLblS" + (i + 1));
       if (el) el.textContent = t;
@@ -2944,19 +3425,27 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   window.mzPnSaveDraf = function () {
-    const d = {
-      template: document.getElementById("mzPnDrafTpl")?.value || "imrad",
-      judul: document.getElementById("mzPnDrafJudul")?.value || "",
-      penulis: document.getElementById("mzPnDrafPenulis")?.value || "",
-      s1: document.getElementById("mzPnDrafS1")?.value || "",
-      s2: document.getElementById("mzPnDrafS2")?.value || "",
-      s3: document.getElementById("mzPnDrafS3")?.value || "",
-      s4: document.getElementById("mzPnDrafS4")?.value || "",
-      s5: document.getElementById("mzPnDrafS5")?.value || "",
-      s6: document.getElementById("mzPnDrafS6")?.value || ""
-    };
+    const d = drafCaptureObj();
     saveJson(KUNCI_DRAF, d);
+    if (_drafUndoTimer) clearTimeout(_drafUndoTimer);
+    _drafUndoTimer = setTimeout(function () { drafPushHistory(false); }, 450);
   };
+
+  // Pintasan keyboard Ctrl+Z / Ctrl+Y untuk Undo/Redo Draf Karya
+  document.addEventListener("keydown", function (ev) {
+    const t = ev.target;
+    if (!t || !/^mzPnDraf(Judul|Penulis|S[1-6])$/.test(t.id || "")) return;
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+      const k = String(ev.key || "").toLowerCase();
+      if (k === "z" && !ev.shiftKey) {
+        ev.preventDefault();
+        window.mzPnDrafUndo();
+      } else if (k === "y" || (k === "z" && ev.shiftKey)) {
+        ev.preventDefault();
+        window.mzPnDrafRedo();
+      }
+    }
+  });
 
   window.mzPnTarikPustakaKeDraf = function () {
     const arts = loadJson(KUNCI_ARTIKEL, []);
@@ -3772,7 +4261,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   window.mzPnHapusDuplikat = function (id) {
-    saveJson(KUNCI_ARTIKEL, loadJson(KUNCI_ARTIKEL, []).filter(function (a) { return a.id !== id; }));
+    const _allArts = loadJson(KUNCI_ARTIKEL, []);
+    const _delArt = _allArts.find(function (a) { return a.id === id; });
+    saveJson(KUNCI_ARTIKEL, _allArts.filter(function (a) { return a.id !== id; }));
+    if (_delArt && typeof window.mzPnHapusDariHF === "function") window.mzPnHapusDariHF(_delArt);
     toast("Salinan duplikat dihapus.");
     window.mzPnCekDuplikat();
   };
@@ -7153,6 +7645,38 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       if (!data || !data.ok || !data.pages) return null;
       return data.pages;
     } catch (e) { return null; }
+  };
+
+  window.mzPnHapusDariHF = async function (art) {
+    if (!art || (!art.id && !art.judul && !art.doi)) return false;
+    const user = window.mzPnGetUser();
+    if (!user) {
+      if (typeof mzShowToast === "function") {
+        mzShowToast("Artikel dihapus lokal. Login Google untuk ikut menghapus dari Hugging Face.");
+      }
+      return false;
+    }
+    try {
+      const r = await fetch(workerBase() + "/api/artikel/hapus", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + user.token
+        },
+        body: JSON.stringify({ id: art.id || "", judul: art.judul || "", doi: art.doi || "" })
+      });
+      const data = await r.json().catch(function () { return null; });
+      if (r.ok && data && data.ok && data.deleted) {
+        if (typeof mzShowToast === "function") mzShowToast("☁ Artikel dihapus dari Hugging Face");
+        return true;
+      }
+      if (data && data.error && typeof mzShowToast === "function") {
+        mzShowToast("Hapus HF: " + data.error);
+      }
+    } catch (e) {
+      if (typeof mzShowToast === "function") mzShowToast("Hapus HF gagal: " + (e && e.message ? e.message : e));
+    }
+    return false;
   };
 
   window.mzPnKirimKeHF = async function (art, halamanTeks) {
