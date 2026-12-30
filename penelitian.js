@@ -3169,6 +3169,217 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   })();
   window.MZ_DRAF_TEMPLATES = DRAF_TEMPLATE_KATALOG;
 
+  /* ===== JENIS PENELITIAN & PENDEKATAN (menyesuaikan struktur Bagian 1–6 otomatis) ===== */
+  const DRAF_JENIS_PENELITIAN = {
+    otomatis: {
+      nama: "Otomatis (Ikut Template Jurnal)",
+      pendekatan: [["umum", "Standar Template"]],
+      labels: null,
+      placeholders: null
+    },
+    kualitatif: {
+      nama: "Kualitatif",
+      pendekatan: [
+        ["studi_kasus", "Studi Kasus"],
+        ["fenomenologi", "Fenomenologi"],
+        ["etnografi", "Etnografi / Lapangan"],
+        ["grounded", "Grounded Theory"],
+        ["deskriptif_kual", "Deskriptif Kualitatif"],
+        ["naratif", "Naratif / Biografis"]
+      ],
+      labels: [
+        "1. Pendahuluan — Konteks Sosial, Fokus & Rumusan Masalah",
+        "2. Kajian Pustaka — Perspektif Teoretis & Penelitian Terdahulu",
+        "3. Metode Kualitatif — Lokasi, Informan, Wawancara/Observasi & Triangulasi",
+        "4. Temuan & Pembahasan — Paparan Data, Kutipan Informan & Tema",
+        "5. Kesimpulan — Makna Temuan, Implikasi & Saran",
+        "6. Daftar Pustaka"
+      ],
+      placeholders: [
+        "Jelaskan fenomena lapangan, fokus penelitian, dan pertanyaan penelitian...",
+        "Uraikan teori kunci dan studi terdahulu yang relevan...",
+        "Tuliskan teknik sampling (purposive/snowball), informan, pengumpulan & keabsahan data...",
+        "Sajikan tema utama hasil wawancara/observasi beserta analisis mendalam...",
+        "Rangkum jawaban atas fokus penelitian dan implikasi praktisnya...",
+        "Daftar pustaka (otomatis terisi lewat tombol Tarik Pustaka)..."
+      ]
+    },
+    kuantitatif: {
+      nama: "Kuantitatif",
+      pendekatan: [
+        ["survei", "Survei"],
+        ["eksperimen", "Eksperimen / Kuasi-Eksperimen"],
+        ["korelasional", "Korelasional / Regresi"],
+        ["komparatif", "Komparatif (Uji Beda)"],
+        ["exp_post", "Ex Post Facto"]
+      ],
+      labels: [
+        "1. Pendahuluan — Latar Belakang, Gap, Rumusan & Tujuan",
+        "2. Tinjauan Pustaka — Kerangka Berpikir & Hipotesis (H1/H0)",
+        "3. Metode Kuantitatif — Populasi, Sampel, Variabel, Instrumen & Uji Statistik",
+        "4. Hasil & Pembahasan — Deskriptif, Uji Asumsi, Uji Hipotesis & Interpretasi",
+        "5. Kesimpulan — Jawaban Hipotesis, Keterbatasan & Rekomendasi",
+        "6. Daftar Pustaka"
+      ],
+      placeholders: [
+        "Jelaskan masalah terukur, urgensi data, dan rumusan masalah kuantitatif...",
+        "Rumuskan hubungan antarvariabel X→Y dan daftar hipotesis penelitian...",
+        "Cantumkan populasi, teknik sampling, skala pengukuran, validitas/reliabilitas & software uji...",
+        "Sajikan tabel/ringkasan statistik (mean, r, t, F, p-value, R²) dan maknanya...",
+        "Nyatakan hipotesis diterima/ditolak beserta implikasi praktis & riset lanjutan...",
+        "Daftar pustaka (otomatis terisi lewat tombol Tarik Pustaka)..."
+      ]
+    },
+    rnd: {
+      nama: "R&D (Pengembangan)",
+      pendekatan: [
+        ["addie", "ADDIE"],
+        ["four_d", "4D (Define-Design-Develop-Disseminate)"],
+        ["borg_gall", "Borg & Gall"],
+        ["dbr", "Design-Based Research (DBR)"]
+      ],
+      labels: [
+        "1. Pendahuluan — Analisis Kebutuhan & Spesifikasi Produk",
+        "2. Kajian Pustaka — Teori Pengembangan & Produk Sejenis",
+        "3. Metode R&D — Tahapan Model, Validasi Ahli & Desain Uji Coba",
+        "4. Hasil Pengembangan — Prototipe, Revisi Ahli & Hasil Uji Efektivitas",
+        "5. Kesimpulan — Kelayakan Produk & Rencana Diseminasi",
+        "6. Daftar Pustaka"
+      ],
+      placeholders: [
+        "Jelaskan masalah di lapangan dan produk apa (modul/aplikasi/media) yang dikembangkan...",
+        "Tinjau teori dasar produk dan perbandingan dengan solusi yang sudah ada...",
+        "Rinci langkah model (mis. ADDIE/4D), kisi-kisi validasi ahli, dan subjek uji coba...",
+        "Sajikan skor validasi ahli, revisi prototipe, serta hasil pre-test/post-test atau respon...",
+        "Simpulkan kelayakan produk dan saran implementasi/pengembangan lanjutan...",
+        "Daftar pustaka (otomatis terisi lewat tombol Tarik Pustaka)..."
+      ]
+    },
+    ptk: {
+      nama: "PTK (Tindakan Kelas)",
+      pendekatan: [
+        ["kemmis", "Kemmis & McTaggart (Siklus)"],
+        ["lewin", "Kurt Lewin"],
+        ["stringer", "Stringer"]
+      ],
+      labels: [
+        "1. Pendahuluan — Masalah Kelas, Diagnosis & Indikator Keberhasilan",
+        "2. Kajian Pustaka — Strategi/Model Pembelajaran & Kerangka Tindakan",
+        "3. Metode PTK — Setting Kelas, Prosedur Siklus I–II & Instrumen Observasi",
+        "4. Hasil & Pembahasan — Pelaksanaan Siklus I, Refleksi & Peningkatan Siklus II",
+        "5. Kesimpulan — Efektivitas Tindakan & Saran Guru",
+        "6. Daftar Pustaka"
+      ],
+      placeholders: [
+        "Jelaskan kondisi awal belajar siswa/santri dan target ketuntasan...",
+        "Uraikan metode/media pembelajaran yang diterapkan untuk mengatasi masalah...",
+        "Tuliskan subjek kelas, tahapan Perencanaan–Tindakan–Observasi–Refleksi...",
+        "Bandingkan nilai/keaktifan pra-siklus, Siklus I, dan Siklus II...",
+        "Simpulkan keberhasilan peningkatan dan catatan reflektif...",
+        "Daftar pustaka (otomatis terisi lewat tombol Tarik Pustaka)..."
+      ]
+    },
+    mixed: {
+      nama: "Mixed Methods (Campuran)",
+      pendekatan: [
+        ["sequential_exp", "Sequential Explanatory (Kuant → Kual)"],
+        ["sequential_expl", "Sequential Exploratory (Kual → Kuant)"],
+        ["concurrent", "Concurrent Triangulation"]
+      ],
+      labels: [
+        "1. Pendahuluan — Masalah Kompleks & Alasan Metode Campuran",
+        "2. Kajian Pustaka — Landasan Teori & Kerangka Integrasi",
+        "3. Metode Mixed Methods — Desain, Fase Kuantitatif & Kualitatif, Integrasi Data",
+        "4. Hasil & Pembahasan — Temuan Statistik, Penjelasan Kualitatif & Sintesis",
+        "5. Kesimpulan — Meta-Inferensi & Implikasi Praktis",
+        "6. Daftar Pustaka"
+      ],
+      placeholders: [
+        "Jelaskan mengapa satu pendekatan saja tidak cukup...",
+        "Sintesiskan teori kuantitatif dan kualitatif yang mendasari studi...",
+        "Rinci urutan fase pengumpulan data dan cara menggabungkan hasilnya...",
+        "Paparkan angka utama diikuti kutipan kualitatif yang menjelaskan angka tersebut...",
+        "Simpulkan temuan terpadu (meta-inferensi)...",
+        "Daftar pustaka..."
+      ]
+    },
+    pustaka_turats: {
+      nama: "Studi Pustaka / Turats",
+      pendekatan: [
+        ["muqaran", "Perbandingan Mazhab (Muqaran)"],
+        ["maqasid", "Maqasid Syariah"],
+        ["filologi", "Filologi / Kritik Manuskrip"],
+        ["tahlili", "Tahlili / Maudhu'i"],
+        ["ushuli", "Ushul Fikih & Qawaid"]
+      ],
+      labels: [
+        "1. Muqaddimah — Isu Kajian, Signifikansi & Rumusan Masalah",
+        "2. Ibarat Kitab Turats & Literatur Primer/Sekunder",
+        "3. Manhaj Kajian — Metode Istinbath, Takhrij & Teknik Analisis Teks",
+        "4. Munaqasyah — Analisis Ibarat, Perbandingan Pendapat & Tarjih",
+        "5. Natijah — Keputusan/Kesimpulan & Rekomendasi",
+        "6. Maraji' / Daftar Pustaka Kitab & Jurnal"
+      ],
+      placeholders: [
+        "Rumuskan persoalan fikih/turats atau teks klasik yang dikaji...",
+        "Cantumkan ibarat kitab mu'tabarah, ayat, hadis, atau kajian terdahulu...",
+        "Jelaskan pendekatan (mis. perbandingan mazhab, maqasid, filologi) dan sumber primer...",
+        "Uraikan titik sepakat/khilaf, dalil, qaid/syarat, serta argumentasi tarjih...",
+        "Tuliskan kesimpulan hukum atau temuan teks secara tegas...",
+        "Daftar kitab klasik (judul, muallif, penerbit, juz/hal) & jurnal..."
+      ]
+    },
+    hukum: {
+      nama: "Hukum (Normatif / Empiris)",
+      pendekatan: [
+        ["normatif", "Yuridis Normatif (Perundang-undangan)"],
+        ["empiris", "Yuridis Empiris (Sosiologis Hukum)"],
+        ["komparatif_hk", "Perbandingan Hukum"],
+        ["kasus_hk", "Pendekatan Kasus / Putusan"]
+      ],
+      labels: [
+        "1. Pendahuluan — Latar Belakang & Rumusan Isu Hukum",
+        "2. Kerangka Teori, Asas Hukum & Bahan Hukum Primer/Sekunder",
+        "3. Metode Penelitian Hukum — Sifat, Pendekatan & Teknik Analisis",
+        "4. Pembahasan — Analisis Norma, Putusan & Implikasi Yuridis",
+        "5. Kesimpulan & Rekomendasi Kebijakan",
+        "6. Daftar Pustaka & Peraturan Perundang-undangan"
+      ],
+      placeholders: [
+        "Identifikasi kekosongan/konflik/kaburnya norma hukum yang diteliti...",
+        "Cantumkan UU, PP, fatwa, putusan pengadilan, dan doktrin ahli...",
+        "Jelaskan sifat penelitian (normatif/empiris) dan sumber bahan hukum...",
+        "Analisis isu hukum menggunakan aturan, asas, dan fakta/putusan...",
+        "Rumuskan simpulan yuridis dan saran perbaikan regulasi...",
+        "Daftar buku, jurnal, dan peraturan perundang-undangan..."
+      ]
+    },
+    slr: {
+      nama: "SLR / Bibliometrik",
+      pendekatan: [
+        ["prisma", "SLR (Protokol PRISMA)"],
+        ["scoping", "Scoping Review"],
+        ["bibliometrik", "Analisis Bibliometrik (VOSviewer)"]
+      ],
+      labels: [
+        "1. Background — Rasional & Pertanyaan Review (RQ)",
+        "2. Search Strategy — Basis Data, Kata Kunci & Kriteria Inklusi/Eksklusi",
+        "3. Selection & Appraisal — Penyaringan Artikel & Penilaian Kualitas",
+        "4. Synthesis — Tren Publikasi, Matriks Temuan & Klaster Topik",
+        "5. Research Gaps — Celah Riset & Agenda Penelitian Masa Depan",
+        "6. References — Daftar Artikel Terpilih"
+      ],
+      placeholders: [
+        "Tuliskan urgensi tinjauan literatur dan pertanyaan review (RQ1, RQ2)...",
+        "Cantumkan database (SINTA, Garuda, DOAJ, OpenAlex), rentang tahun, dan string kata kunci...",
+        "Tuliskan jumlah artikel awal, tereliminasi duplikat, hingga artikel final...",
+        "Sajikan pola temuan, metode dominan, atau klaster bibliometrik...",
+        "Rangkum celah riset yang belum banyak dikaji...",
+        "Daftar artikel yang masuk dalam sintesis..."
+      ]
+    }
+  };
+
   /* ===== RIWAYAT UNDO / REDO DRAF KARYA (hingga 60 langkah) ===== */
   const DRAF_UNDO_STACK = [];
   const DRAF_REDO_STACK = [];
@@ -3178,6 +3389,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   function drafCaptureObj() {
     return {
       template: document.getElementById("mzPnDrafTpl")?.value || "imrad",
+      jenis: document.getElementById("mzPnDrafJenis")?.value || "otomatis",
+      pendekatan: document.getElementById("mzPnDrafPendekatan")?.value || "umum",
       judul: document.getElementById("mzPnDrafJudul")?.value || "",
       penulis: document.getElementById("mzPnDrafPenulis")?.value || "",
       s1: document.getElementById("mzPnDrafS1")?.value || "",
@@ -3193,6 +3406,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (!d) return;
     const set = function (id, val) { const el = document.getElementById(id); if (el) el.value = val || ""; };
     set("mzPnDrafTpl", d.template || "imrad");
+    set("mzPnDrafJenis", d.jenis || "otomatis");
+    if (typeof window.mzPnSyncPendekatanOptions === "function") window.mzPnSyncPendekatanOptions(d.pendekatan || "");
     set("mzPnDrafJudul", d.judul || "");
     set("mzPnDrafPenulis", d.penulis || "");
     set("mzPnDrafS1", d.s1 || "");
@@ -3233,6 +3448,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const prev = DRAF_UNDO_STACK[DRAF_UNDO_STACK.length - 1];
     _drafLastSnap = prev;
     drafApplyObj(JSON.parse(prev));
+    if (typeof window.mzPnRenderDrafPreview === "function") window.mzPnRenderDrafPreview();
     drafUpdateUndoButtons();
     const st = document.getElementById("mzPnDrafStatus");
     if (st) st.textContent = "↶ Undo berhasil (" + (DRAF_UNDO_STACK.length - 1) + " langkah tersisa).";
@@ -3247,6 +3463,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     DRAF_UNDO_STACK.push(next);
     _drafLastSnap = next;
     drafApplyObj(JSON.parse(next));
+    if (typeof window.mzPnRenderDrafPreview === "function") window.mzPnRenderDrafPreview();
     drafUpdateUndoButtons();
     const st = document.getElementById("mzPnDrafStatus");
     if (st) st.textContent = "↷ Redo berhasil.";
@@ -3332,101 +3549,234 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (typeof toast === "function") toast("Template aktif: " + found.nama);
   };
 
+  window.mzPnSyncPendekatanOptions = function (keepVal) {
+    const jSel = document.getElementById("mzPnDrafJenis");
+    const pSel = document.getElementById("mzPnDrafPendekatan");
+    if (!jSel || !pSel) return;
+    const spec = DRAF_JENIS_PENELITIAN[jSel.value] || DRAF_JENIS_PENELITIAN.otomatis;
+    const prev = keepVal || pSel.value || "";
+    pSel.innerHTML = spec.pendekatan.map(function (pair) {
+      return '<option value="' + esc(pair[0]) + '">' + esc(pair[1]) + '</option>';
+    }).join("");
+    if (prev && spec.pendekatan.some(function (pair) { return pair[0] === prev; })) {
+      pSel.value = prev;
+    }
+  };
+
+  window.mzPnGantiJenisPenelitian = function () {
+    window.mzPnSyncPendekatanOptions("");
+    window.mzPnApplyDrafLabels();
+    window.mzPnSaveDraf();
+    drafPushHistory(true);
+  };
+
+  window.mzPnFilterInlineTemplate = function (q) {
+    const box = document.getElementById("mzPnTplInlineResults");
+    if (!box) return;
+    const query = String(q || "").toLowerCase().trim();
+    if (!query) { box.style.display = "none"; box.innerHTML = ""; return; }
+    const hits = DRAF_TEMPLATE_KATALOG.filter(function (t) {
+      return (t.nama + " " + t.kat).toLowerCase().indexOf(query) !== -1;
+    }).slice(0, 8);
+    if (!hits.length) {
+      box.innerHTML = '<div class="mz-pn-tpl-dd-empty">Template tidak ditemukan.</div>';
+      box.style.display = "block";
+      return;
+    }
+    box.innerHTML = hits.map(function (t) {
+      return `<button type="button" class="mz-pn-tpl-dd-item" onclick="mzPnPilihTemplate('${esc(t.id)}');document.getElementById('mzPnTplQuickSearch').value='';document.getElementById('mzPnTplInlineResults').style.display='none';"><strong>${esc(t.nama)}</strong><small>${esc(t.kat)}</small></button>`;
+    }).join("");
+    box.style.display = "block";
+  };
+
   function renderDrafPanel(bodyEl) {
     const d = loadJson(KUNCI_DRAF, {
-      judul: "", penulis: "", template: "imrad",
+      judul: "", penulis: "", template: "imrad", jenis: "otomatis", pendekatan: "umum",
       s1: "", s2: "", s3: "", s4: "", s5: "", s6: ""
     });
     const foundTpl = DRAF_TEMPLATE_KATALOG.find(function (t) { return t.id === d.template; }) || DRAF_TEMPLATE_KATALOG[0];
-    const tplOptionsHtml = DRAF_TEMPLATE_KATALOG.map(function (t) {
-      return '<option value="' + esc(t.id) + '"' + (t.id === foundTpl.id ? " selected" : "") + '>' + esc(t.nama) + '</option>';
+    const jenisVal = DRAF_JENIS_PENELITIAN[d.jenis] ? d.jenis : "otomatis";
+    const jenisOpts = Object.keys(DRAF_JENIS_PENELITIAN).map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === jenisVal ? " selected" : "") + '>' + esc(DRAF_JENIS_PENELITIAN[k].nama) + '</option>';
     }).join("");
 
     bodyEl.innerHTML = `
-      <div class="mz-pn-pro-card">
-        <div class="mz-pn-draf-groups">
-          <div class="mz-pn-draf-group">
-            <span class="mz-pn-draf-glabel">Riwayat &amp; Template</span>
-            <div class="mz-pn-draf-btns">
-              <button type="button" id="mzPnBtnUndo" onclick="mzPnDrafUndo()" title="Batalkan perubahan terakhir (Ctrl+Z)">↶ Undo <small>Batal</small></button>
-              <button type="button" id="mzPnBtnRedo" onclick="mzPnDrafRedo()" title="Ulangi perubahan yang dibatalkan (Ctrl+Y)">↷ Redo <small>Ulangi</small></button>
-              <select id="mzPnDrafTpl" title="Pilih cepat template struktur artikel" onchange="mzPnPilihTemplate(this.value)">${tplOptionsHtml}</select>
-              <button type="button" class="is-accent" onclick="mzPnBukaPemilihTemplate()" title="Buka katalog ${DRAF_TEMPLATE_KATALOG.length} template jurnal lengkap dengan pencarian &amp; kategori">📚 ${DRAF_TEMPLATE_KATALOG.length} Template <small>Cari</small></button>
+      <div class="mz-pn-pro-card mz-pn-draf-shell">
+        <input type="hidden" id="mzPnDrafTpl" value="${esc(foundTpl.id)}">
+
+        <!-- Baris 1: Pencarian Template Kampus + Jenis Penelitian + Pendekatan -->
+        <div class="mz-pn-draf-setup">
+          <div class="mz-pn-draf-field mz-pn-draf-searchwrap">
+            <label for="mzPnTplQuickSearch">Template Jurnal (${DRAF_TEMPLATE_KATALOG.length} Nasional)</label>
+            <div class="mz-pn-draf-searchrow">
+              <input type="search" id="mzPnTplQuickSearch" placeholder="Ketik kampus / bidang (UIN, UI, Fikih...)" autocomplete="off" oninput="mzPnFilterInlineTemplate(this.value)">
+              <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnBukaPemilihTemplate()" title="Buka katalog lengkap ${DRAF_TEMPLATE_KATALOG.length} template jurnal nasional">Katalog</button>
             </div>
+            <div id="mzPnTplInlineResults" class="mz-pn-tpl-dd" style="display:none;"></div>
+            <div class="mz-pn-draf-active-chip">Aktif: <strong id="mzPnTplActiveName">${esc(foundTpl.nama)}</strong></div>
           </div>
 
-          <div class="mz-pn-draf-group">
-            <span class="mz-pn-draf-glabel">Otomatisasi Sitasi &amp; AI</span>
-            <div class="mz-pn-draf-btns">
-              <button type="button" onclick="mzPnTarikPustakaKeDraf()" title="Mengisi Bagian 6 (Daftar Pustaka) otomatis dari semua artikel di koleksi">↺ Tarik Pustaka <small>Ke Bab 6</small></button>
-              <button type="button" onclick="mzPnTambahFootnoteDraf()" title="Menyisipkan penomoran catatan kaki (footnote) otomatis ke draf">⁺¹ Footnote <small>Catatan kaki</small></button>
-              <button type="button" onclick="mzPnPolesBahasaDraf()" title="Merapikan ejaan dan gaya bahasa akademik dengan bantuan AI">✦ Poles AI <small>Bahasa baku</small></button>
-            </div>
+          <div class="mz-pn-draf-field">
+            <label for="mzPnDrafJenis">Jenis Penelitian</label>
+            <select id="mzPnDrafJenis" onchange="mzPnGantiJenisPenelitian()" title="Ubah struktur label &amp; panduan Bab 1–6 sesuai jenis penelitian">${jenisOpts}</select>
           </div>
 
-          <div class="mz-pn-draf-group">
-            <span class="mz-pn-draf-glabel">Audit &amp; Cadangan</span>
-            <div class="mz-pn-draf-btns">
-              <button type="button" onclick="mzPnCekKesamaanDraf()" title="Cek potensi kemiripan/plagiarisme dengan artikel di pustaka">🔍 Cek Mirip <small>Plagiarisme</small></button>
-              <button type="button" onclick="mzPnCekSiapJurnal()" title="Periksa kelengkapan struktur sebelum submit ke jurnal">✅ Cek Jurnal <small>Siap kirim</small></button>
-              <button type="button" onclick="mzPnCekSikapSitasiAI()" title="Analisis posisi/sikap sitasi (mendukung atau mengkritisi)">⚖️ Sikap Sitasi <small>Analisis AI</small></button>
-              <button type="button" onclick="mzPnSimpanSnapshot()" title="Simpan versi cadangan draf saat ini sebelum diedit besar">📌 Snapshot <small>Cadangan</small></button>
-            </div>
-          </div>
-
-          <div class="mz-pn-draf-group">
-            <span class="mz-pn-draf-glabel">Ekspor &amp; Kelola</span>
-            <div class="mz-pn-draf-btns">
-              <button type="button" class="is-gold" onclick="mzPnEksporDraf('pdf')" title="Cetak atau simpan draf sebagai dokumen PDF">🖨 PDF <small>Cetak</small></button>
-              <button type="button" onclick="mzPnEksporDraf('word')" title="Unduh draf sebagai dokumen Microsoft Word (.doc)">📝 Word <small>.doc</small></button>
-              <button type="button" onclick="mzPnEksporSkripsiWord()" title="Ekspor Word dengan margin baku skripsi 4-3-3-3 cm">📘 Skripsi <small>4-3-3-3</small></button>
-              <button type="button" onclick="mzPnBukaSlideSidang()" title="Buat kerangka slide presentasi untuk seminar/sidang">📽 Slide <small>Sidang</small></button>
-              <button type="button" onclick="mzPnEksporLatex()" title="Ekspor ke kode sumber LaTeX (.tex) siap kompilasi">🧾 LaTeX <small>.tex</small></button>
-              <button type="button" class="is-danger" onclick="mzPnResetDraf()" title="Hapus seluruh isi draf dan mulai dari kosong">🗑 Reset <small>Kosongkan</small></button>
-            </div>
+          <div class="mz-pn-draf-field">
+            <label for="mzPnDrafPendekatan">Pendekatan</label>
+            <select id="mzPnDrafPendekatan" onchange="mzPnApplyDrafLabels();mzPnSaveDraf();drafPushHistory(true);" title="Pilih pendekatan metodologis"></select>
           </div>
         </div>
 
-        <div class="mz-pn-draf-tplbar">Template aktif: <strong id="mzPnTplActiveName">${esc(foundTpl.nama)}</strong></div>
+        <!-- Baris 2: Toolbar Aksi Datar, Seragam & Elegan -->
+        <div class="mz-pn-draf-bar">
+          <div class="mz-pn-bar-group mz-pn-mode-group" role="tablist" aria-label="Mode tampilan draf">
+            <button type="button" id="mzPnModeEdit" class="mz-pn-act-btn" onclick="mzPnSetDrafViewMode('edit')" title="Fokus mengetik naskah">Edit</button>
+            <button type="button" id="mzPnModeSplit" class="mz-pn-act-btn is-primary" onclick="mzPnSetDrafViewMode('split')" title="Tulis sambil lihat pratinjau artikel secara langsung">Split</button>
+            <button type="button" id="mzPnModeRead" class="mz-pn-act-btn" onclick="mzPnSetDrafViewMode('read')" title="Pratinjau penuh menyerupai artikel jurnal siap cetak">Baca</button>
+          </div>
+          <div class="mz-pn-bar-group">
+            <button type="button" id="mzPnBtnUndo" class="mz-pn-act-btn" onclick="mzPnDrafUndo()" title="Batalkan perubahan terakhir (Ctrl+Z)">↶ Undo</button>
+            <button type="button" id="mzPnBtnRedo" class="mz-pn-act-btn" onclick="mzPnDrafRedo()" title="Ulangi perubahan yang dibatalkan (Ctrl+Y)">↷ Redo</button>
+          </div>
+          <div class="mz-pn-bar-group">
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnTarikPustakaKeDraf()" title="Tarik otomatis daftar pustaka dari koleksi artikel ke Bagian 6">↺ Pustaka</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnTambahFootnoteDraf()" title="Sisipkan penomoran catatan kaki (footnote) otomatis">⁺¹ Footnote</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnPolesBahasaDraf()" title="Rapikan ejaan dan gaya bahasa akademik dengan AI">✦ Poles AI</button>
+          </div>
+          <div class="mz-pn-bar-group">
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnCekKesamaanDraf()" title="Cek potensi kemiripan/plagiarisme dengan artikel di pustaka">Cek Mirip</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnCekSiapJurnal()" title="Periksa kelengkapan struktur sebelum kirim ke jurnal">Cek Jurnal</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnCekSikapSitasiAI()" title="Analisis sikap sitasi (mendukung / mengkritisi)">Sikap Sitasi</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnSimpanSnapshot()" title="Simpan versi cadangan draf saat ini">Snapshot</button>
+          </div>
+          <div class="mz-pn-bar-group">
+            <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnEksporDraf('pdf')" title="Cetak atau simpan sebagai PDF">PDF</button>
+            <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnEksporDraf('word')" title="Unduh sebagai dokumen Word (.doc)">Word</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnEksporSkripsiWord()" title="Ekspor Word format margin skripsi 4-3-3-3 cm">Skripsi</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnBukaSlideSidang()" title="Buat kerangka slide presentasi sidang">Slide</button>
+            <button type="button" class="mz-pn-act-btn" onclick="mzPnEksporLatex()" title="Ekspor kode sumber LaTeX (.tex)">LaTeX</button>
+            <button type="button" class="mz-pn-act-btn is-danger" onclick="mzPnResetDraf()" title="Kosongkan seluruh isi draf">Reset</button>
+          </div>
+        </div>
 
-        <div class="mz-pn-edit-form" style="margin-top:8px;">
+        <div id="mzPnDrafWorkspace" class="mz-pn-draf-workspace mode-split">
+        <div class="mz-pn-edit-form mz-pn-draf-editor-pane">
           <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
             <label>Judul Karya Ilmiah<input id="mzPnDrafJudul" value="${esc(d.judul)}" placeholder="Judul makalah / artikel / skripsi..." oninput="mzPnSaveDraf()"></label>
             <label>Penulis / Penyusun<input id="mzPnDrafPenulis" value="${esc(d.penulis)}" placeholder="Nama penyusun..." oninput="mzPnSaveDraf()"></label>
           </div>
-          <label><span id="mzPnLblS1">1. Pendahuluan / Latar Belakang &amp; Rumusan Masalah</span><textarea id="mzPnDrafS1" rows="4" oninput="mzPnSaveDraf()">${esc(d.s1)}</textarea></label>
-          <label><span id="mzPnLblS2">2. Tinjauan Pustaka / Landasan Teori (kutipan masuk sini)</span><textarea id="mzPnDrafS2" rows="4" oninput="mzPnSaveDraf()">${esc(d.s2)}</textarea></label>
+          <label><span id="mzPnLblS1">1. Pendahuluan</span><textarea id="mzPnDrafS1" rows="4" oninput="mzPnSaveDraf()">${esc(d.s1)}</textarea></label>
+          <label><span id="mzPnLblS2">2. Tinjauan Pustaka</span><textarea id="mzPnDrafS2" rows="4" oninput="mzPnSaveDraf()">${esc(d.s2)}</textarea></label>
           <label><span id="mzPnLblS3">3. Metodologi Penelitian</span><textarea id="mzPnDrafS3" rows="3" oninput="mzPnSaveDraf()">${esc(d.s3)}</textarea></label>
-          <label><span id="mzPnLblS4">4. Hasil &amp; Pembahasan (hasil AI Artikel masuk sini)</span><textarea id="mzPnDrafS4" rows="5" oninput="mzPnSaveDraf()">${esc(d.s4)}</textarea></label>
+          <label><span id="mzPnLblS4">4. Hasil &amp; Pembahasan</span><textarea id="mzPnDrafS4" rows="5" oninput="mzPnSaveDraf()">${esc(d.s4)}</textarea></label>
           <label><span id="mzPnLblS5">5. Kesimpulan &amp; Saran</span><textarea id="mzPnDrafS5" rows="3" oninput="mzPnSaveDraf()">${esc(d.s5)}</textarea></label>
           <label><span id="mzPnLblS6">6. Daftar Pustaka</span><textarea id="mzPnDrafS6" rows="4" oninput="mzPnSaveDraf()">${esc(d.s6)}</textarea></label>
         </div>
-        <div id="mzPnDrafStatus" style="margin-top:8px;font-size:11.5px;color:var(--pk-accent);font-weight:700;">✓ Draf tersimpan otomatis di perangkat. Gunakan Ctrl+Z / Ctrl+Y untuk Undo/Redo.</div>
+        </div>
+        <article id="mzPnDrafPreviewPane" class="mz-pn-draf-paper" aria-label="Pratinjau Artikel"></article>
+        </div>
+        <div id="mzPnDrafStatus" style="margin-top:8px;font-size:11.5px;color:var(--pk-accent);font-weight:700;">✓ Tersimpan otomatis · Gunakan Ctrl+Z / Ctrl+Y untuk Undo/Redo.</div>
         <div id="mzPnDrafSnaps" style="margin-top:8px;"></div>
         <div id="mzPnDrafAuditOut" style="margin-top:10px;display:none;"></div>
       </div>
     `;
+    window.mzPnSyncPendekatanOptions(d.pendekatan || "");
     DRAF_UNDO_STACK.length = 0;
     DRAF_REDO_STACK.length = 0;
     _drafLastSnap = "";
     drafPushHistory(true);
     if (typeof window.mzPnApplyDrafLabels === "function") window.mzPnApplyDrafLabels();
+    if (typeof window.mzPnRenderDrafPreview === "function") window.mzPnRenderDrafPreview();
+    if (typeof window.mzPnSetDrafViewMode === "function") {
+      let savedMode = "split";
+      try { savedMode = localStorage.getItem("mz_draf_view_mode") || "split"; } catch (e) {}
+      if (window.innerWidth < 860 && savedMode === "split") savedMode = "edit";
+      window.mzPnSetDrafViewMode(savedMode);
+    }
     if (typeof window.mzPnRenderSnaps === "function") window.mzPnRenderSnaps();
   }
 
+  window.mzPnSetDrafViewMode = function (mode) {
+    const m = (mode === "edit" || mode === "read" || mode === "split") ? mode : "split";
+    const ws = document.getElementById("mzPnDrafWorkspace");
+    if (ws) ws.className = "mz-pn-draf-workspace mode-" + m;
+    ["Edit", "Split", "Read"].forEach(function (lbl) {
+      const btn = document.getElementById("mzPnMode" + lbl);
+      if (btn) btn.classList.toggle("is-primary", lbl.toLowerCase() === m);
+    });
+    try { localStorage.setItem("mz_draf_view_mode", m); } catch (e) {}
+    if (m !== "edit" && typeof window.mzPnRenderDrafPreview === "function") {
+      window.mzPnRenderDrafPreview();
+    }
+  };
+
+  window.mzPnRenderDrafPreview = function () {
+    const pane = document.getElementById("mzPnDrafPreviewPane");
+    if (!pane) return;
+    const d = drafCaptureObj();
+    const tplName = document.getElementById("mzPnTplActiveName")?.textContent || "Artikel Jurnal Nasional";
+    const jSel = document.getElementById("mzPnDrafJenis");
+    const jText = (jSel && jSel.selectedIndex >= 0 && jSel.value !== "otomatis") ? jSel.options[jSel.selectedIndex].text : "";
+    const pSel = document.getElementById("mzPnDrafPendekatan");
+    const pText = (pSel && pSel.selectedIndex >= 0 && jText) ? pSel.options[pSel.selectedIndex].text : "";
+
+    const fmtParas = function (txt) {
+      const clean = String(txt || "").trim();
+      if (!clean) return '<p class="mz-pn-paper-empty"><em>Belum ada isi di bagian ini. Mulai menulis di panel Edit...</em></p>';
+      return clean.split(/\n\s*\n/).map(function (blk) {
+        return '<p>' + esc(blk).replace(/\n/g, '<br>') + '</p>';
+      }).join("");
+    };
+
+    const sections = [1, 2, 3, 4, 5, 6].map(function (n) {
+      const head = document.getElementById("mzPnLblS" + n)?.textContent || ("Bagian " + n);
+      const val = d["s" + n] || "";
+      const cls = n === 6 ? ' class="mz-pn-paper-refs"' : '';
+      return '<section' + cls + '><h2>' + esc(head) + '</h2>' + fmtParas(val) + '</section>';
+    }).join("");
+
+    const wordCount = [d.s1, d.s2, d.s3, d.s4, d.s5].join(" ").trim().split(/\s+/).filter(Boolean).length;
+    const metaTags = [tplName, jText, pText, wordCount + " kata"].filter(Boolean).map(function (t) {
+      return '<span>' + esc(t) + '</span>';
+    }).join(" · ");
+
+    pane.innerHTML =
+      '<div class="mz-pn-paper-head">' +
+        '<div class="mz-pn-paper-kicker">' + metaTags + '</div>' +
+        '<h1>' + esc(d.judul || "Judul Karya Ilmiah Anda") + '</h1>' +
+        '<div class="mz-pn-paper-author">' + esc(d.penulis || "Nama Penulis / Penyusun") + '</div>' +
+      '</div>' +
+      '<div class="mz-pn-paper-body">' + sections + '</div>';
+  };
+
   window.mzPnApplyDrafLabels = function () {
     const tpl = document.getElementById("mzPnDrafTpl")?.value || "imrad";
-    const found = DRAF_TEMPLATE_KATALOG.find(function (t) { return t.id === tpl; }) || DRAF_TEMPLATE_KATALOG[0];
-    const labels = (found && found.labels) ? found.labels : [];
+    const jenisKey = document.getElementById("mzPnDrafJenis")?.value || "otomatis";
+    const pSel = document.getElementById("mzPnDrafPendekatan");
+    const pText = (pSel && pSel.options && pSel.selectedIndex >= 0) ? pSel.options[pSel.selectedIndex].text : "";
+    const jenisSpec = DRAF_JENIS_PENELITIAN[jenisKey];
+    const foundTpl = DRAF_TEMPLATE_KATALOG.find(function (t) { return t.id === tpl; }) || DRAF_TEMPLATE_KATALOG[0];
+
+    const labels = (jenisSpec && jenisSpec.labels) ? jenisSpec.labels : ((foundTpl && foundTpl.labels) ? foundTpl.labels : []);
+    const phs = (jenisSpec && jenisSpec.placeholders) ? jenisSpec.placeholders : null;
+
     labels.forEach(function (t, i) {
       const el = document.getElementById("mzPnLblS" + (i + 1));
-      if (el) el.textContent = t;
+      if (el) {
+        const suffix = (i === 2 && jenisKey !== "otomatis" && pText) ? (" — [" + pText + "]") : "";
+        el.textContent = t + suffix;
+      }
+      const ta = document.getElementById("mzPnDrafS" + (i + 1));
+      if (ta && phs && phs[i]) ta.placeholder = phs[i];
+      else if (ta) ta.placeholder = "";
     });
+    if (typeof window.mzPnRenderDrafPreview === "function") window.mzPnRenderDrafPreview();
   };
 
   window.mzPnSaveDraf = function () {
     const d = drafCaptureObj();
     saveJson(KUNCI_DRAF, d);
+    if (typeof window.mzPnRenderDrafPreview === "function") window.mzPnRenderDrafPreview();
     if (_drafUndoTimer) clearTimeout(_drafUndoTimer);
     _drafUndoTimer = setTimeout(function () { drafPushHistory(false); }, 450);
   };
