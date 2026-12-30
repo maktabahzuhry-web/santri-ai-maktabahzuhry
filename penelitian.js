@@ -3666,14 +3666,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           </div>
         </div>
 
-        <!-- Ribbon Beranda & Sisipkan (Format Manual seperti Baca Kitab) -->
+        <!-- Toolbar Format & Sisip Draf Karya (Langsung, Rapi & Seragam) -->
         <div class="mz-pn-draf-ribbon">
-          <div class="mz-pn-ribbon-tabs" role="tablist">
-            <button type="button" id="mzPnRibTabBeranda" class="mz-pn-act-btn is-primary" onclick="mzPnSwitchDrafRibbon('beranda')">Beranda</button>
-            <button type="button" id="mzPnRibTabSisipkan" class="mz-pn-act-btn" onclick="mzPnSwitchDrafRibbon('sisipkan')">Sisipkan</button>
-          </div>
-          <div id="mzPnRibBeranda" class="mz-pn-ribbon-body">
-            <select id="mzPnFmtFont" title="Pilih jenis font pratinjau &amp; ekspor" onchange="mzPnUpdateDrafFmt()">
+          <div class="mz-pn-ribbon-body">
+            <select id="mzPnFmtFont" title="Pilih jenis font pratinjau" onchange="mzPnUpdateDrafFmt()">
               <option value='"Times New Roman", "Amiri", Georgia, serif'>Times New Roman</option>
               <option value='Georgia, "Amiri", serif'>Georgia</option>
               <option value='"Garamond", "Amiri", serif'>Garamond</option>
@@ -3702,27 +3698,21 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               <option value="2.4em">Indent 1 cm</option>
               <option value="3.0em">Indent 1.25 cm</option>
             </select>
-            <div class="mz-pn-fmt-btns">
-              <button type="button" class="mz-pn-act-btn" title="Rata Kiri" onclick="mzPnSetDrafAlign('left')">≡L</button>
-              <button type="button" class="mz-pn-act-btn" title="Rata Tengah" onclick="mzPnSetDrafAlign('center')">≡C</button>
-              <button type="button" class="mz-pn-act-btn" title="Rata Kanan" onclick="mzPnSetDrafAlign('right')">≡R</button>
-              <button type="button" class="mz-pn-act-btn" title="Rata Kiri-Kanan (Justify)" onclick="mzPnSetDrafAlign('justify')">≡J</button>
-            </div>
-            <div class="mz-pn-fmt-btns">
-              <button type="button" class="mz-pn-act-btn" title="Tebalkan teks terpilih (**teks**)" onclick="mzPnWrapSel('**','**')"><b>B</b></button>
-              <button type="button" class="mz-pn-act-btn" title="Miringkan teks terpilih (*teks*)" onclick="mzPnWrapSel('*','*')"><i>I</i></button>
-              <button type="button" class="mz-pn-act-btn" title="Garis bawah teks terpilih" onclick="mzPnWrapSel('<u>','</u>')"><u>U</u></button>
-            </div>
-          </div>
-          <div id="mzPnRibSisipkan" class="mz-pn-ribbon-body" style="display:none;">
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet('\n> Kutipan penting dari sumber...\n')">❝ Kutipan</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet('\n- Poin pertama\n- Poin kedua\n')">• Poin</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet('\n1. Langkah pertama\n2. Langkah kedua\n')">1. Bernomor</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet(' [^1]')">¹ Footnote</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet('\n### Subjudul Baru\n')">¶ Subjudul</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet('\n| Kolom 1 | Kolom 2 | Kolom 3 |\n|---|---|---|\n| Isi A | Isi B | Isi C |\n')">⊞ Tabel</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet(' «نص عربي / dalil» ')">ع Dalil Arab</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnInsertSnippet('\n---\n')">― Garis</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri" onclick="mzPnSetDrafAlign('left')">≡L</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Tengah" onclick="mzPnSetDrafAlign('center')">≡C</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kanan" onclick="mzPnSetDrafAlign('right')">≡R</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri-Kanan (Justify)" onclick="mzPnSetDrafAlign('justify')">≡J</button>
+            <button type="button" id="mzPnFmtRtlBtn" class="mz-pn-act-btn mz-pn-sq-btn" title="Ubah arah teks LTR / RTL (untuk Arab)" onclick="mzPnToggleDrafRtl()">RTL</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Tebalkan teks terpilih (**teks**)" onclick="mzPnWrapSel('**','**')"><b>B</b></button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Miringkan teks terpilih (*teks*)" onclick="mzPnWrapSel('*','*')"><i>I</i></button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Garis bawah teks terpilih" onclick="mzPnWrapSel('<u>','</u>')"><u>U</u></button>
+            <button type="button" class="mz-pn-act-btn" title="Sisipkan Kutipan Blok" onclick="mzPnInsertSnippet('\n> Kutipan penting dari sumber...\n')">❝ Kutipan</button>
+            <button type="button" class="mz-pn-act-btn" title="Sisipkan Daftar Poin (Bullet)" onclick="mzPnInsertSnippet('\n- Poin pertama\n- Poin kedua\n')">• Bullet</button>
+            <button type="button" class="mz-pn-act-btn" title="Sisipkan Daftar Bernomor (Numbering)" onclick="mzPnInsertSnippet('\n1. Langkah pertama\n2. Langkah kedua\n')">1. Nomor</button>
+            <button type="button" class="mz-pn-act-btn" title="Sisipkan Tabel Sederhana" onclick="mzPnInsertSnippet('\n| Kolom 1 | Kolom 2 | Kolom 3 |\n|---|---|---|\n| Isi A | Isi B | Isi C |\n')">⊞ Tabel</button>
+            <button type="button" class="mz-pn-act-btn" title="Sisipkan Subjudul Baru" onclick="mzPnInsertSnippet('\n### Subjudul Baru\n')">¶ Subjudul</button>
+            <button type="button" class="mz-pn-act-btn" title="Sisipkan Garis Pemisah" onclick="mzPnInsertSnippet('\n---\n')">― Garis</button>
+            <button type="button" class="mz-pn-act-btn" title="Sisipkan Teks/Dalil Arab" onclick="mzPnInsertSnippet(' «نص عربي / dalil» ')">ع Dalil Arab</button>
           </div>
         </div>
 
@@ -3790,7 +3780,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       size: f.size || "12.5px",
       space: f.space || "1.65",
       indent: f.indent || "0",
-      align: f.align || "justify"
+      align: f.align || "justify",
+      rtl: !!f.rtl
     };
   }
 
@@ -3810,8 +3801,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       pane.style.setProperty("--mz-paper-size", f.size);
       pane.style.setProperty("--mz-paper-space", f.space);
       pane.style.setProperty("--mz-paper-indent", f.indent);
-      pane.style.setProperty("--mz-paper-align", f.align);
+      pane.style.setProperty("--mz-paper-align", f.rtl ? "right" : f.align);
+      pane.setAttribute("dir", f.rtl ? "rtl" : "ltr");
     }
+    const rtlBtn = document.getElementById("mzPnFmtRtlBtn");
+    if (rtlBtn) rtlBtn.classList.toggle("is-primary", !!f.rtl);
   };
 
   window.mzPnUpdateDrafFmt = function () {
@@ -3830,6 +3824,13 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   window.mzPnSetDrafAlign = function (al) {
     const cur = drafLoadFmt();
     cur.align = al;
+    try { localStorage.setItem("mz_draf_fmt_v1", JSON.stringify(cur)); } catch (e) {}
+    window.mzPnApplyDrafFmt();
+  };
+
+  window.mzPnToggleDrafRtl = function () {
+    const cur = drafLoadFmt();
+    cur.rtl = !cur.rtl;
     try { localStorage.setItem("mz_draf_fmt_v1", JSON.stringify(cur)); } catch (e) {}
     window.mzPnApplyDrafFmt();
   };
@@ -4561,20 +4562,37 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (old) old.remove();
     const arts = loadJson(KUNCI_ARTIKEL, []);
     const meta = loadMxMeta();
+    const customFolders = loadJson(KUNCI_FOLDER, []);
+    const folderSet = [];
+    const pushFolder = function (nm) {
+      const s = String(nm || "").trim();
+      if (s && folderSet.indexOf(s) === -1) folderSet.push(s);
+    };
+    (Array.isArray(customFolders) ? customFolders : []).forEach(pushFolder);
+    arts.forEach(function (a) { pushFolder(a.kategori || "Metodologi & Umum"); });
+    folderSet.sort(function (a, b) { return a.localeCompare(b); });
+
+    const folderOpts = '<option value="SEMUA">📁 Semua Folder (' + arts.length + ')</option>' +
+      folderSet.map(function (fl) {
+        const cnt = arts.filter(function (a) { return (a.kategori || "Metodologi & Umum") === fl; }).length;
+        return '<option value="' + esc(fl) + '">📁 ' + esc(fl) + ' (' + cnt + ')</option>';
+      }).join("");
+
     const modal = document.createElement("div");
     modal.id = "mzPnMxKoleksiModal";
     modal.className = "mz-pn-tpl-backdrop";
     modal.innerHTML =
-      '<div class="mz-pn-tpl-card" style="max-width:660px;max-height:86vh;display:flex;flex-direction:column;">' +
+      '<div class="mz-pn-tpl-card" style="max-width:680px;max-height:86vh;display:flex;flex-direction:column;">' +
         '<div class="mz-pn-tpl-head">' +
-          '<div><div class="mz-pn-tpl-title">📚 Pilih Artikel dari Koleksi untuk Matriks</div>' +
-          '<div class="mz-pn-tpl-sub">Centang artikel yang ingin dimasukkan &amp; dibandingkan di Matriks Sintesis (' + arts.length + ' artikel tersedia di koleksi).</div></div>' +
+          '<div><div class="mz-pn-tpl-title">📚 Pilih Artikel dari Folder &amp; Koleksi</div>' +
+          '<div class="mz-pn-tpl-sub">Pilih folder koleksi atau cari judul/penulis, lalu centang artikel yang ingin dibandingkan di Matriks (' + arts.length + ' artikel).</div></div>' +
           '<button type="button" class="mz-pn-tpl-close" onclick="document.getElementById(\'mzPnMxKoleksiModal\')?.remove()">✕</button>' +
         '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">' +
-          '<input type="search" id="mzPnMxKolQ" placeholder="Cari judul, penulis, tahun, atau jurnal..." style="flex:1;min-width:180px;" autocomplete="off">' +
-          '<select id="mzPnMxKolF" style="width:auto;min-width:140px;">' +
-            '<option value="all">Semua Artikel</option>' +
+        '<div style="display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(140px,1fr) minmax(130px,0.9fr);gap:8px;margin:10px 0 8px;">' +
+          '<input type="search" id="mzPnMxKolQ" placeholder="Cari judul, penulis, folder..." autocomplete="off">' +
+          '<select id="mzPnMxKolFolder">' + folderOpts + '</select>' +
+          '<select id="mzPnMxKolF">' +
+            '<option value="all">Semua Status</option>' +
             '<option value="out">Belum di Matriks</option>' +
             '<option value="in">Sudah di Matriks</option>' +
           '</select>' +
@@ -4593,30 +4611,35 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
     const renderList = function () {
       const q = (document.getElementById("mzPnMxKolQ")?.value || "").toLowerCase().trim();
+      const fl = document.getElementById("mzPnMxKolFolder")?.value || "SEMUA";
       const f = document.getElementById("mzPnMxKolF")?.value || "all";
       const box = document.getElementById("mzPnMxKolList");
       if (!box) return;
       const list = arts.filter(function (a) {
+        const kat = a.kategori || "Metodologi & Umum";
         const isIn = meta.excludedIds.indexOf(a.id) === -1;
+        if (fl !== "SEMUA" && kat !== fl) return false;
         if (f === "in" && !isIn) return false;
         if (f === "out" && isIn) return false;
-        if (q && ((a.judul || "") + " " + (a.penulis || "") + " " + (a.tahun || "") + " " + (a.jurnal || a.sumber || "")).toLowerCase().indexOf(q) === -1) return false;
+        if (q && ((a.judul || "") + " " + (a.penulis || "") + " " + (a.tahun || "") + " " + kat + " " + (a.jurnal || a.sumber || "")).toLowerCase().indexOf(q) === -1) return false;
         return true;
       });
       if (!list.length) {
-        box.innerHTML = '<div class="mz-pn-mx-empty">Tidak ada artikel yang cocok di koleksi. Gunakan tombol <b>+ Referensi Manual</b> jika ingin menambah sumber di luar Pustaka.</div>';
+        box.innerHTML = '<div class="mz-pn-mx-empty">Tidak ada artikel yang cocok di folder/pencarian ini.</div>';
         return;
       }
       box.innerHTML = list.map(function (a) {
+        const kat = a.kategori || "Metodologi & Umum";
         const isIn = meta.excludedIds.indexOf(a.id) === -1;
         return '<label class="mz-pn-mx-kol-item">' +
           '<input type="checkbox" class="mz-pn-mx-kol-chk" value="' + esc(a.id) + '"' + (isIn ? " checked" : "") + '>' +
           '<div><strong>' + esc(a.judul || "(Tanpa judul)") + '</strong>' +
-          '<small>' + esc(a.penulis || "-") + ' (' + esc(a.tahun || "-") + ')' + (a.jurnal ? ' · ' + esc(a.jurnal) : '') + '</small></div>' +
+          '<small>📁 ' + esc(kat) + ' · ' + esc(a.penulis || "-") + ' (' + esc(a.tahun || "-") + ')' + (a.jurnal ? ' · ' + esc(a.jurnal) : '') + '</small></div>' +
         '</label>';
       }).join("");
     };
     document.getElementById("mzPnMxKolQ")?.addEventListener("input", renderList);
+    document.getElementById("mzPnMxKolFolder")?.addEventListener("change", renderList);
     document.getElementById("mzPnMxKolF")?.addEventListener("change", renderList);
     renderList();
   };
@@ -4919,23 +4942,37 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     return portal.search + encodeURIComponent(query) + (portal.searchEnd || "");
   }
 
-  window.mzPnPortalLoad = function (openExternal) {
+  window.mzPnPortalLoad = function (action) {
     const pid = document.getElementById("mzPnPortalSelect")?.value || "garuda";
     const q = (document.getElementById("mzPnOnlineQ")?.value || "").trim();
     const portal = findPortalById(pid);
     const url = buildPortalUrl(portal, q);
     const urlEl = document.getElementById("mzPnPortalUrlLbl");
     if (urlEl) urlEl.textContent = url;
-    if (openExternal === "float") { bukaDiBrowserMengambang(url); return; }
-    if (openExternal === "tab") { window.open(url, "_blank", "noopener"); return; }
-    const frame = document.getElementById("mzPnPortalFrame");
-    const note = document.getElementById("mzPnPortalNote");
-    if (note) {
-      note.innerHTML = portal.iframe
-        ? 'Memuat <b>' + esc(portal.name) + '</b> di panel kanan. Jika layar kosong karena pembatasan browser, klik <b>Browser Mengambang</b> atau <b>Tab Baru</b>.'
-        : '<b>' + esc(portal.name) + '</b> biasanya memblokir tampilan di dalam frame (<i>X-Frame-Options</i>). Klik <b>Browser Mengambang</b> (APK) atau <b>Tab Baru</b> untuk akses penuh.';
+    const cardTitle = document.getElementById("mzPnPortalCardTitle");
+    if (cardTitle) cardTitle.textContent = portal.name;
+    const cardDesc = document.getElementById("mzPnPortalCardDesc");
+    if (cardDesc) {
+      cardDesc.textContent = q
+        ? 'Kata kunci "' + q + '" sudah disiapkan. Klik Browser Mengambang (APK) atau Tab Baru untuk membuka hasil pencarian penuh.'
+        : 'Portal siap diakses. Ketik topik di kolom kiri (opsional) lalu klik Browser Mengambang (APK) atau Tab Baru.';
     }
-    if (frame) frame.src = url;
+    const frameBtn = document.getElementById("mzPnPortalFrameBtn");
+    const frame = document.getElementById("mzPnPortalFrame");
+    const card = document.getElementById("mzPnPortalCard");
+
+    if (action === "float") { bukaDiBrowserMengambang(url); return; }
+    if (action === "tab") { window.open(url, "_blank", "noopener"); return; }
+    if (action === "frame") {
+      if (card) card.style.display = "none";
+      if (frame) { frame.style.display = "block"; frame.src = url; }
+      return;
+    }
+
+    // Saat ganti portal, tampilkan kartu peluncur bersih (hindari ERR_BLOCKED_BY_RESPONSE!)
+    if (frame) { frame.style.display = "none"; frame.src = "about:blank"; }
+    if (card) card.style.display = "flex";
+    if (frameBtn) frameBtn.style.display = portal.iframe ? "inline-flex" : "none";
   };
 
   function renderCariOnline(bodyEl) {
@@ -4950,7 +4987,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <!-- Split Kiri: Pencarian Topik Global & Hasil -->
         <div class="mz-pn-pro-card mz-pn-online-left">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-            <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI..." style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()">
+            <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI..." style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()" oninput="mzPnPortalLoad()">
             <button type="button" class="is-gold" onclick="mzPnCariCrossRef()">🌐 Cari Global</button>
             <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnImporOaiOjs()" title="Impor metadata artikel dari endpoint OAI-PMH jurnal OJS kampus/pesantren">🏛 OJS</button>
           </div>
@@ -4970,7 +5007,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </label>
             <label style="display:inline-flex;align-items:center;gap:5px;">
               <span>Mode Garuda:</span>
-              <select id="mzPnGarudaMode" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;">
+              <select id="mzPnGarudaMode" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;" onchange="mzPnPortalLoad()">
                 <option value="">Umum</option>
                 <option value="title">Judul</option>
                 <option value="abstract">Abstrak</option>
@@ -4980,26 +5017,39 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </label>
           </div>
           <div id="mzPnOnlineStats" style="font-size:11px;opacity:.82;margin-bottom:8px;">
-            Terhubung ke <b>OpenAlex</b>, <b>CrossRef</b>, dan <b>DOAJ</b>. Pilih portal jurnal di panel kanan untuk menjelajahi web penyedia jurnal secara langsung.
+            Terhubung ke <b>OpenAlex</b>, <b>CrossRef</b>, dan <b>DOAJ</b>. Pilih portal jurnal di panel kanan untuk membuka situs resminya.
           </div>
           <div id="mzPnOnlineResults" style="font-size:12.5px;opacity:.92;max-height:58vh;overflow-y:auto;">Masukkan kata kunci lalu tekan <b>Cari Global</b> untuk mencari jutaan artikel ilmiah dunia &amp; Indonesia.</div>
         </div>
 
-        <!-- Split Kanan: Portal Jurnal & Browser Mengambang -->
+        <!-- Split Kanan: Portal Jurnal & Peluncur Browser Mengambang -->
         <div class="mz-pn-pro-card mz-pn-online-right">
           <div class="mz-pn-portal-bar">
+            <label for="mzPnPortalSelect" class="mz-pn-portal-lbl">Pilih Portal Web Penyedia Jurnal (32 Portal)</label>
             <select id="mzPnPortalSelect" onchange="mzPnPortalLoad()" title="Pilih portal web penyedia jurnal">${portalOpts}</select>
-            <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad()">Muat</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnPortalLoad('float')" title="Buka di Browser Mengambang (APK)">Browser</button>
-            <button type="button" class="mz-pn-act-btn" onclick="mzPnPortalLoad('tab')" title="Buka di tab browser baru">Tab Baru</button>
+            <div class="mz-pn-portal-actions">
+              <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad('float')" title="Buka di Browser Mengambang (APK) atau tab baru">🌐 Browser Mengambang</button>
+              <button type="button" class="mz-pn-act-btn" onclick="mzPnPortalLoad('tab')" title="Buka langsung di tab browser baru">↗ Tab Baru</button>
+              <button type="button" id="mzPnPortalFrameBtn" class="mz-pn-act-btn" style="display:none;" onclick="mzPnPortalLoad('frame')" title="Coba tampilkan di dalam frame (hanya untuk situs yang mengizinkan)">Coba Frame</button>
+            </div>
           </div>
           <div id="mzPnPortalUrlLbl" class="mz-pn-portal-url">https://garuda.kemdiktisaintek.go.id/</div>
-          <div id="mzPnPortalNote" class="mz-pn-portal-note">Pilih portal jurnal di atas lalu tekan <b>Muat</b>, atau klik <b>Browser</b> / <b>Tab Baru</b> untuk akses penuh ke situs yang memblokir iframe (seperti Google Scholar &amp; Scribd).</div>
-          <iframe id="mzPnPortalFrame" class="mz-pn-portal-frame" title="Browser Portal Jurnal" src="about:blank" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+          <div id="mzPnPortalCard" class="mz-pn-portal-card">
+            <div id="mzPnPortalCardTitle" class="mz-pn-portal-card-title">Garuda Kemdiktisaintek</div>
+            <p id="mzPnPortalCardDesc" class="mz-pn-portal-card-desc">Portal siap diakses. Ketik topik di kolom kiri (opsional) lalu klik Browser Mengambang (APK) atau Tab Baru.</p>
+            <div class="mz-pn-portal-card-tip">Sebagian besar portal akademik (Garuda, Google Scholar, SINTA, Scribd, Moraref, Semantic Scholar) memblokir tampilan di dalam frame browser (<code>ERR_BLOCKED_BY_RESPONSE</code>). Gunakan <b>Browser Mengambang</b> (APK) atau <b>Tab Baru</b> untuk akses penuh tanpa error.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad('float')">Buka di Browser Mengambang</button>
+              <button type="button" class="mz-pn-act-btn" onclick="mzPnPortalLoad('tab')">Buka di Tab Baru</button>
+            </div>
+          </div>
+
+          <iframe id="mzPnPortalFrame" class="mz-pn-portal-frame" title="Browser Portal Jurnal" src="about:blank" style="display:none;" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
       </div>
     `;
-    setTimeout(function () { window.mzPnPortalLoad(); }, 60);
+    setTimeout(function () { window.mzPnPortalLoad(); }, 40);
   }
 
   function bukaDiBrowserMengambang(url) {

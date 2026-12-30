@@ -10685,3 +10685,118 @@ html body[data-theme] .mz-pn-portal-frame {
   border-radius: 10px !important;
   background: #fff !important;
 }
+
+/* =========================================================
+   DRAF TOOLBAR v5, MATRIKS FOLDER & CARI ONLINE LAUNCHER
+   ========================================================= */
+html body[data-theme] .mz-pn-draf-ribbon {
+  display: block !important;
+  padding: 8px 10px !important;
+}
+html body[data-theme] .mz-pn-ribbon-body {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+}
+html body[data-theme] .mz-pn-ribbon-body select {
+  height: 30px !important;
+  padding: 0 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 7px !important;
+  width: auto !important;
+  max-width: 185px !important;
+  flex: 0 1 auto !important;
+}
+html body[data-theme] .mz-pn-ribbon-body button.mz-pn-act-btn {
+  height: 30px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  border-radius: 7px !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+}
+html body[data-theme] .mz-pn-ribbon-body button.mz-pn-sq-btn {
+  min-width: 34px !important;
+  padding: 0 7px !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane[dir="rtl"] .mz-pn-paper-body h2,
+html body[data-theme] #mzPnDrafPreviewPane[dir="rtl"] .mz-pn-paper-body p {
+  text-align: right !important;
+  direction: rtl !important;
+}
+
+/* Cari Online: Select Portal Full-Width (tidak terpotong) + Kartu Peluncur */
+html body[data-theme] .mz-pn-portal-bar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+}
+html body[data-theme] .mz-pn-portal-lbl {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: var(--pk-accent) !important;
+}
+html body[data-theme] .mz-pn-portal-bar select {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: none !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  font-size: 12.5px !important;
+  border-radius: 9px !important;
+}
+html body[data-theme] .mz-pn-portal-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+html body[data-theme] .mz-pn-portal-card {
+  flex: 1 1 auto !important;
+  min-height: 290px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 10px !important;
+  padding: 24px 18px !important;
+  border-radius: 12px !important;
+  background: var(--pk-surface-2) !important;
+  border: 1.5px dashed var(--pk-border-strong, var(--pk-border)) !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-portal-card-title {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: var(--pk-accent) !important;
+}
+html body[data-theme] .mz-pn-portal-card-desc {
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  max-width: 420px !important;
+  margin: 0 !important;
+}
+html body[data-theme] .mz-pn-portal-card-tip {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  opacity: 0.78 !important;
+  max-width: 430px !important;
+  padding: 8px 10px !important;
+  border-radius: 8px !important;
+  background: var(--pk-surface) !important;
+  border: 1px solid var(--pk-border) !important;
+}
+@media (max-width: 640px) {
+  html body[data-theme] #mzPnMxKoleksiModal .mz-pn-tpl-card > div[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+}
