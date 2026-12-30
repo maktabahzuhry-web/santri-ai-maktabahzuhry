@@ -1040,3 +1040,88 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
       .getKoleksiKitab();
   };
 })();
+
+
+/* ===== PENCARIAN TERPADU LINTAS 3 PILAR (D1 FTS5: Kitab + Artikel + Arsip) ===== */
+(function () {
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getWorkerBase() {
+    var cfg = window.MZ_CONFIG || {};
+    return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+  }
+
+  window.mzIbarahUnifiedSearch = async function (rawQuery, opts) {
+    var q = String(rawQuery || "").trim();
+    var options = opts || {};
+    var statusEl = document.getElementById("statusIbarat");
+    var hasilEl = document.getElementById("hasilIbarat");
+    if (!q) {
+      if (statusEl) statusEl.textContent = "Masukkan kata kunci untuk mencari di Kitab, Artikel, dan Arsip.";
+      return { ok: false, total: 0 };
+    }
+    if (statusEl) statusEl.textContent = "⚡ Mencari cepat lintas 3 pilar (D1 FTS5)...";
+    try {
+      var r = await fetch(getWorkerBase() + "/api/d1/unified-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: q,
+          limit: Number(options.limit) || 10,
+          sources: Array.isArray(options.sources) ? options.sources : ["kitab", "artikel", "arsip"]
+        })
+      });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.ok) {
+        if (statusEl) statusEl.textContent = "Pencarian D1 gagal: " + (d.error || ("HTTP " + r.status));
+        return d;
+      }
+      if (statusEl) {
+        statusEl.textContent = "Ditemukan " + (d.total || 0) + " hasil lintas 3 pilar (" +
+          ((d.kitab && d.kitab.length) || 0) + " kitab, " +
+          ((d.artikel && d.artikel.length) || 0) + " artikel, " +
+          ((d.arsip && d.arsip.length) || 0) + " arsip).";
+      }
+      if (hasilEl && options.render !== false) {
+        var boxId = "mzIbUnifiedPanel";
+        var box = document.getElementById(boxId);
+        if (!box) {
+          box = document.createElement("div");
+          box.id = boxId;
+          box.style.cssText = "margin-bottom:14px;display:flex;flex-direction:column;gap:8px;";
+          hasilEl.parentNode.insertBefore(box, hasilEl);
+        }
+        var html = "";
+        (d.kitab || []).forEach(function (k) {
+          html += '<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(200,160,80,0.35);background:rgba(20,30,24,0.65);">' +
+            '<div style="font-size:11px;opacity:0.8;margin-bottom:4px;">📚 KITAB · ' + escHtml(k.kitab) + ' (Hal. ' + escHtml(k.halaman) + ')</div>' +
+            '<div style="font-size:14px;line-height:1.65;direction:rtl;text-align:right;">' + escHtml(String(k.text || "").slice(0, 320)) + '</div>' +
+            '</div>';
+        });
+        (d.artikel || []).forEach(function (a) {
+          html += '<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(80,170,220,0.35);background:rgba(16,28,38,0.65);">' +
+            '<div style="font-size:11px;opacity:0.8;margin-bottom:4px;">📄 ARTIKEL · ' + escHtml(a.judul) + (a.tahun ? ' (' + escHtml(a.tahun) + ')' : '') + '</div>' +
+            '<div style="font-size:12.5px;opacity:0.9;line-height:1.5;">' + escHtml(String(a.abstrak || "").slice(0, 260)) + '</div>' +
+            '</div>';
+        });
+        (d.arsip || []).forEach(function (ar) {
+          html += '<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(150,120,220,0.35);background:rgba(26,20,38,0.65);">' +
+            '<div style="font-size:11px;opacity:0.8;margin-bottom:4px;">🗂 ARSIP · ' + escHtml(ar.judul) + ' (' + escHtml(ar.kategori || "") + ')</div>' +
+            '<div style="font-size:12.5px;opacity:0.9;line-height:1.5;">' + escHtml(String(ar.snippet || ar.ringkasan || "").slice(0, 260)) + '</div>' +
+            '</div>';
+        });
+        box.innerHTML = html || '<div style="font-size:12.5px;opacity:0.75;padding:6px 2px;">Belum ada hasil cocok di indeks D1 untuk kata kunci ini.</div>';
+      }
+      return d;
+    } catch (e) {
+      if (statusEl) statusEl.textContent = "Error pencarian D1: " + (e.message || e);
+      return { ok: false, error: e.message || String(e) };
+    }
+  };
+})();
