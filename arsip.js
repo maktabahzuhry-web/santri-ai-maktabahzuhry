@@ -41,6 +41,47 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
   let activeFolderId = "__all__";
   let activeItemId = null;
   let searchQuery = "";
+  let d1MatchedIds = null;
+  let d1SearchItems = [];
+  let d1SearchTimer = null;
+  let d1SearchEngine = "";
+  let d1LastQuery = "";
+
+  function triggerD1ArsipSearch(rawQ) {
+    const q = String(rawQ || "").trim();
+    if (d1SearchTimer) { clearTimeout(d1SearchTimer); d1SearchTimer = null; }
+    if (!q || q.length < 2) {
+      d1MatchedIds = null; d1SearchItems = []; d1SearchEngine = ""; d1LastQuery = "";
+      return;
+    }
+    d1SearchTimer = setTimeout(async () => {
+      try {
+        const r = await fetch(getWorkerBase() + "/api/d1/unified-search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q, sources: ["arsip"], limit: 30 })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (searchQuery.trim() !== q) return;
+        if (d && d.ok && Array.isArray(d.arsip)) {
+          d1LastQuery = q;
+          d1SearchEngine = d.engine || "d1-fts5";
+          d1MatchedIds = new Set(d.arsip.map(x => String(x.id || "")));
+          d1SearchItems = d.arsip;
+          if (typeof hfItems !== "undefined" && Array.isArray(hfItems)) {
+            const seen = new Set(hfItems.map(x => String(x.id || "")));
+            d.arsip.forEach(x => {
+              if (x.id && !seen.has(String(x.id))) {
+                hfItems.push(Object.assign({ _source: "hf", _d1: true }, x));
+                seen.add(String(x.id));
+              }
+            });
+          }
+          renderArsipView();
+        }
+      } catch (_) {}
+    }, 220);
+  }
   let sortMode = "fav";
   let rightMode = "preview"; // preview | edit | web | ocr | converter
   let expandedFolders = new Set(); // Subfolder seperti Arsip PISS-KTB TERSEMBUNYI hingga induk diklik!
@@ -397,7 +438,8 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
       const desc = activeFolderId === "__all__" ? null : getDescendantIds(folders, activeFolderId);
       const inFolder = !desc || desc.has(it.folderId);
       const hay = (String(it.judul || "") + " " + String(it.tag || "") + " " + String(it.bab || "") + " " + String(it.bidang || "") + " " + String(it.isiTeks || "") + " " + String(it.kategori || "") + " " + String(it.ringkasan || "")).toLowerCase();
-      return q ? hay.includes(q) : inFolder;
+      const d1Hit = q && d1MatchedIds && d1LastQuery === searchQuery.trim() && d1MatchedIds.has(String(it.id || ""));
+      return q ? (hay.includes(q) || !!d1Hit) : inFolder;
     });
     const visibleItems = sortItems(filtered);
 
@@ -406,7 +448,8 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
 
     const crumbEl = document.getElementById("mzArsBreadcrumb");
     if (crumbEl) {
-      crumbEl.innerHTML = `<span>🏠 Arsip</span><span class="mz-win11-sep">›</span><strong>${esc(getFolderPathLabel(folders, activeFolderId))}</strong><span class="mz-exp-crumb-book">${visibleItems.length} arsip</span>`;
+      const engTag = (q && d1SearchEngine && d1LastQuery === searchQuery.trim()) ? " · ⚡ D1" : "";
+      crumbEl.innerHTML = `<span>🏠 Arsip</span><span class="mz-win11-sep">›</span><strong>${esc(getFolderPathLabel(folders, activeFolderId))}</strong><span class="mz-exp-crumb-book">${visibleItems.length} arsip${engTag}</span>`;
     }
 
     const listEl = document.getElementById("mzArsListScroll");
@@ -669,7 +712,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     }
     renderArsipView();
   };
-  window.mzArsOnSearch = function (v) { searchQuery = String(v || ""); renderArsipView(); };
+  window.mzArsOnSearch = function (v) { searchQuery = String(v || ""); renderArsipView(); triggerD1ArsipSearch(searchQuery); };
   window.mzArsSetSort = function (m) { sortMode = m || "fav"; renderArsipView(); };
   window.mzArsNewFolder = function () {
     const folders = loadFolders();
@@ -1014,14 +1057,34 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
         const hit = toks.filter(t => hay.includes(t)).length;
         return { item: it, score: Math.round((hit / toks.length) * 100) };
       }).filter(x => x.score >= 90).sort((a, b) => b.score - a.score).map(x => Object.assign({ score: x.score }, x.item)) : [];
+      const seenIds = new Set(localMatches.map(x => x.id));
+      let d1Ok = false;
       try {
-        const r = await fetch(getWorkerBase() + "/api/arsip/match?q=" + encodeURIComponent(query));
-        const d = await r.json().catch(() => ({}));
-        if (d && d.ok && Array.isArray(d.matches)) {
-          const seen = new Set(localMatches.map(x => x.id));
-          d.matches.forEach(m => { if (!seen.has(m.id)) { localMatches.push(Object.assign({ _source: "hf" }, m)); seen.add(m.id); } });
+        const r1 = await fetch(getWorkerBase() + "/api/d1/unified-search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: query, sources: ["arsip"], limit: 10 })
+        });
+        const d1 = await r1.json().catch(() => ({}));
+        if (d1 && d1.ok && Array.isArray(d1.arsip) && d1.arsip.length) {
+          d1Ok = true;
+          d1.arsip.forEach((m, idx) => {
+            if (m.id && !seenIds.has(m.id)) {
+              localMatches.push(Object.assign({ _source: "d1", score: Math.max(80, 98 - idx * 3) }, m));
+              seenIds.add(m.id);
+            }
+          });
         }
       } catch (_) {}
+      if (!d1Ok) {
+        try {
+          const r = await fetch(getWorkerBase() + "/api/arsip/match?q=" + encodeURIComponent(query));
+          const d = await r.json().catch(() => ({}));
+          if (d && d.ok && Array.isArray(d.matches)) {
+            d.matches.forEach(m => { if (!seenIds.has(m.id)) { localMatches.push(Object.assign({ _source: "hf" }, m)); seenIds.add(m.id); } });
+          }
+        } catch (_) {}
+      }
       return localMatches.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 5);
     },
     openById: function (id) {

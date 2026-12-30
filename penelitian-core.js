@@ -1131,6 +1131,59 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   let filterPenulis = "";
   let filterTahun = "";
   let filterStatus = "";
+  let d1ArtIds = null;
+  let d1ArtEngine = "";
+  let d1ArtLastQ = "";
+  let d1ArtTimer = null;
+
+  function mzPnWorkerBase() {
+    if (typeof window.mzHfKitabWorkerBase === "function") return window.mzHfKitabWorkerBase();
+    const cfg = window.MZ_CONFIG || {};
+    return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+  }
+
+  function triggerD1ArtikelSearch(rawQ) {
+    const q = String(rawQ || "").trim();
+    if (d1ArtTimer) { clearTimeout(d1ArtTimer); d1ArtTimer = null; }
+    if (!q || q.length < 2) {
+      d1ArtIds = null; d1ArtEngine = ""; d1ArtLastQ = "";
+      return;
+    }
+    d1ArtTimer = setTimeout(async function () {
+      try {
+        const r = await fetch(mzPnWorkerBase() + "/api/d1/unified-search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q, sources: ["artikel"], limit: 30 })
+        });
+        const d = await r.json().catch(function () { return {}; });
+        if (kataCari.trim() !== q) return;
+        if (d && d.ok && Array.isArray(d.artikel)) {
+          d1ArtLastQ = q;
+          d1ArtEngine = d.engine || "d1-fts5";
+          d1ArtIds = new Set(d.artikel.map(function (x) { return String(x.id || ""); }));
+          renderBreadcrumb();
+          renderArticleList();
+        }
+      } catch (_) {}
+    }, 220);
+  }
+
+  window.mzPnSearchD1Artikel = async function (rawQ, limit) {
+    const q = String(rawQ || "").trim();
+    if (!q) return [];
+    try {
+      const r = await fetch(mzPnWorkerBase() + "/api/d1/unified-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q, sources: ["artikel"], limit: Number(limit || 12) })
+      });
+      const d = await r.json().catch(function () { return {}; });
+      return (d && d.ok && Array.isArray(d.artikel)) ? d.artikel : [];
+    } catch (_) {
+      return [];
+    }
+  };
 
   function getSelectedArticle() {
     const list = loadArticles();
@@ -1146,6 +1199,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       if (filterTahun && String(a.tahun || "").indexOf(filterTahun) === -1) return false;
       if (filterStatus && (a.statusBaca || "Belum Dibaca") !== filterStatus) return false;
       if (!kataCari) return true;
+      if (d1ArtIds && d1ArtLastQ === kataCari.trim() && d1ArtIds.has(String(a.id || ""))) return true;
       const hay = [a.judul, a.penulis, a.jurnal, a.tahun, a.kataKunci, a.abstrak, a.isi, a.turatsLink || ""].join(" ").toLowerCase();
       if (window.mzPnCrossLingualMatch) return window.mzPnCrossLingualMatch(hay, kataCari);
       return hay.indexOf(kataCari.toLowerCase()) !== -1;
@@ -1192,7 +1246,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const head = document.getElementById("mzPnListTitle");
     if (!wrap) return;
     const filtered = getFilteredArticles();
-    if (head) head.textContent = "ISI FOLDER · " + (folderAktif === "SEMUA" ? "SEMUA ARTIKEL" : folderAktif.toUpperCase()) + " (" + filtered.length + ")";
+    const engSuffix = (kataCari && d1ArtEngine && d1ArtLastQ === kataCari.trim()) ? " · ⚡ D1" : "";
+    if (head) head.textContent = "ISI FOLDER · " + (folderAktif === "SEMUA" ? "SEMUA ARTIKEL" : folderAktif.toUpperCase()) + " (" + filtered.length + ")" + engSuffix;
     if (!filtered.length) {
       wrap.innerHTML = `<div class="mz-exp-empty">Belum ada artikel jurnal di folder ini.<br><small>Tekan <b>Artikel Baru</b> atau <b>OCR</b> untuk menambahkan.</small></div>`;
       return;
@@ -1352,6 +1407,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     kataCari = String(val || "").trim();
     renderBreadcrumb();
     renderArticleList();
+    triggerD1ArtikelSearch(kataCari);
   };
   window.mzPnSetExtraFilters = function (pen, thn, kw, st) {
     filterPenulis = String(pen || "").trim();
