@@ -2231,3 +2231,80 @@ function toggleDrawerAnalisisReader() {
 }
 
 
+
+
+/* ===== PENCARIAN CEPAT D1 FTS5 MAKTABAH (KATALOG 20K KITAB & LINTAS HALAMAN) ===== */
+window.mzMaktabahSearchD1Katalog = async function(rawQ, kategori, limit) {
+  const q = String(rawQ || "").trim();
+  const kat = String(kategori || "").trim();
+  const lim = Math.min(Math.max(1, Number(limit || 40)), 100);
+  try {
+    const base = (typeof window.mzHfKitabWorkerBase === "function")
+      ? window.mzHfKitabWorkerBase()
+      : String((window.MZ_CONFIG || {}).WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+    const u = base + "/api/d1/katalog?q=" + encodeURIComponent(q) +
+      (kat ? "&kategori=" + encodeURIComponent(kat) : "") +
+      "&limit=" + lim;
+    const r = await fetch(u);
+    const d = await r.json().catch(function() { return {}; });
+    if (d && d.ok && Array.isArray(d.items)) {
+      return { ok: true, engine: d.engine || "d1-fts5", items: d.items };
+    }
+  } catch (_) {}
+  // Fallback lokal bila offline atau D1 belum terisi
+  const semua = (typeof mzApplyLocalOverrides === "function")
+    ? mzApplyLocalOverrides(window.dataKoleksiKitab || [])
+    : (window.dataKoleksiKitab || []);
+  const qLow = q.toLowerCase();
+  const local = semua.filter(function(k) {
+    const okKat = !kat || (typeof mzNormalisasiKategori === "function"
+      ? mzNormalisasiKategori(k.KATEGORI) === mzNormalisasiKategori(kat)
+      : String(k.KATEGORI || "") === kat);
+    if (!okKat) return false;
+    if (!qLow) return true;
+    return [k.JUDUL_KITAB, k.PENGARANG, k.KATEGORI, k.JENIS_KOLEKSI].join(" ").toLowerCase().indexOf(qLow) !== -1;
+  }).slice(0, lim);
+  return { ok: true, engine: "local-fallback", items: local };
+};
+
+window.mzMaktabahSearchD1Pages = async function(rawQ, limit) {
+  const q = String(rawQ || "").trim();
+  if (!q) return { ok: true, engine: "empty", items: [] };
+  try {
+    const base = (typeof window.mzHfKitabWorkerBase === "function")
+      ? window.mzHfKitabWorkerBase()
+      : String((window.MZ_CONFIG || {}).WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+    const r = await fetch(base + "/api/d1/unified-search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: q, sources: ["kitab"], limit: Number(limit || 15) })
+    });
+    const d = await r.json().catch(function() { return {}; });
+    if (d && d.ok && Array.isArray(d.kitab)) {
+      return { ok: true, engine: d.engine || "d1-fts5", items: d.kitab };
+    }
+  } catch (_) {}
+  return { ok: false, engine: "offline", items: [] };
+};
+
+window.mzMaktabahCariCepatD1 = async function(rawQ, kategori) {
+  const res = await window.mzMaktabahSearchD1Katalog(rawQ, kategori, 40);
+  const mapped = (res.items || []).map(function(it) {
+    if (it.JUDUL_KITAB) return it;
+    return {
+      KITAB_ID: it.id || it.kitabId || "",
+      JUDUL_KITAB: it.judul || it.JUDUL_KITAB || "Tanpa Judul",
+      PENGARANG: it.pengarang || it.PENGARANG || "",
+      KATEGORI: it.kategori || it.KATEGORI || "Umum",
+      JENIS_KOLEKSI: it.jenis || it.JENIS_KOLEKSI || "Kitab",
+      JUMLAH_HALAMAN: it.totalHalaman || it.JUMLAH_HALAMAN || 0,
+      FILE_JSON: it.fileJson || it.FILE_JSON || "",
+      _source: res.engine
+    };
+  });
+  if (typeof tampilkanKatalogKitab === "function") {
+    const label = rawQ ? ('Hasil: "' + rawQ + '"' + (res.engine === "d1-fts5" ? " · ⚡ D1" : "")) : (kategori || "Semua Kitab");
+    tampilkanKatalogKitab(mapped, label);
+  }
+  return res;
+};

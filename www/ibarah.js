@@ -1189,3 +1189,34 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
     }
   };
 })();
+
+
+/* ===== SHARED CROSS-MENU D1 FTS5 HUB (Maktabah · Artikel · Arsip · Ibarah · Bahtsul) ===== */
+window.mzD1Hub = {
+  base: function () {
+    const cfg = window.MZ_CONFIG || {};
+    return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+  },
+  search: async function (query, sources, limit) {
+    const q = String(query || "").trim();
+    if (!q) return { ok: true, kitab: [], artikel: [], arsip: [] };
+    const src = Array.isArray(sources) && sources.length ? sources : ["kitab", "artikel", "arsip"];
+    const r = await fetch(this.base() + "/api/d1/unified-search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: q, sources: src, limit: Number(limit || 10) })
+    });
+    return r.json().catch(function () { return { ok: false, kitab: [], artikel: [], arsip: [] }; });
+  },
+  katalog: async function (query, kategori, limit) {
+    const u = this.base() + "/api/d1/katalog?q=" + encodeURIComponent(String(query || "").trim()) +
+      (kategori ? "&kategori=" + encodeURIComponent(String(kategori)) : "") +
+      "&limit=" + Number(limit || 30);
+    const r = await fetch(u);
+    return r.json().catch(function () { return { ok: false, items: [] }; });
+  },
+  status: async function () {
+    const r = await fetch(this.base() + "/api/d1/status");
+    return r.json().catch(function () { return { ok: false }; });
+  }
+};
