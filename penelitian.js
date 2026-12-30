@@ -2171,10 +2171,6 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               <span class="mz-exp-cmd-ico" aria-hidden="true">🧠</span>
               <span>Multi-AI</span>
             </button>
-            <button type="button" class="mz-exp-cmd" id="mzPnCmdPeta" onclick="mzPnBukaV92Panel('peta')" title="Peta Keterkaitan Literatur &amp; Tren Tahun">
-              <span class="mz-exp-cmd-ico" aria-hidden="true">🕸</span>
-              <span>Peta Riset</span>
-            </button>
             <button type="button" class="mz-exp-cmd" id="mzPnCmdPublik" onclick="mzPnBukaV95Panel('publik')" title="Feed Publikasi Ilmiah Komunitas (Open Access)">
               <span class="mz-exp-cmd-ico" aria-hidden="true">🏛</span>
               <span>Publikasi</span>
@@ -6865,30 +6861,169 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   /* ---- 2. STUDIO POSTER & KARTU ILMIAH (ALA CANVA — CANVAS PNG) ---- */
+  const MZ_STUDIO_THEMES = (function () {
+    const names = [
+      // 1-20: Pesantren & Klasik Islami
+      ["emerald_gold", "Emerald Gold"], ["zamrud_madinah", "Zamrud Madinah"], ["parchment_turats", "Turats Parchment"], ["khat_andalus", "Khat Andalus"],
+      ["hijau_pesantren", "Hijau Pesantren"], ["sutra_hijaz", "Sutra Hijaz"], ["emas_nabawi", "Emas Nabawi"], ["marmer_nabawi", "Marmer Nabawi"],
+      ["kubah_aqsa", "Kubah Aqsa"], ["tint_qalam", "Tinta Qalam"], ["safran_fustat", "Safran Fustat"], ["zaitun_syam", "Zaitun Syam"],
+      ["kurma_madinah", "Kurma Madinah"], ["pualam_cordoba", "Pualam Cordoba"], ["nilam_baghdad", "Nilam Baghdad"], ["langit_fajar", "Langit Fajar"],
+      ["rembang_maghrib", "Rembang Maghrib"], ["malam_qiyam", "Malam Qiyam"], ["firdaus_sage", "Firdaus Sage"], ["manuskrip_kuno", "Manuskrip Kuno"],
+      // 21-40: Akademik & Jurnal Elegan
+      ["royal_navy", "Royal Navy"], ["oxford_blue", "Oxford Blue"], ["cambridge_teal", "Cambridge Teal"], ["harvard_crimson", "Harvard Crimson"],
+      ["slate_scholar", "Slate Scholar"], ["ivory_thesis", "Ivory Thesis"], ["charcoal_paper", "Charcoal Paper"], ["graphite_ink", "Graphite Ink"],
+      ["library_oak", "Library Oak"], ["burgundy_folio", "Burgundy Folio"], ["prussian_desk", "Prussian Desk"], ["sepia_archive", "Sepia Archive"],
+      ["academic_plum", "Academic Plum"], ["sage_journal", "Sage Journal"], ["cobalt_review", "Cobalt Review"], ["stone_monograph", "Stone Monograph"],
+      ["linen_abstract", "Linen Abstract"], ["steel_citation", "Steel Citation"], ["indigo_campus", "Indigo Campus"], ["amber_library", "Amber Library"],
+      // 41-60: Nusantara & Alam
+      ["sogan_jawa", "Sogan Jawa"], ["batik_parang", "Batik Parang"], ["jati_jepara", "Jati Jepara"], ["merapi_mist", "Merapi Mist"],
+      ["rimba_borneo", "Rimba Borneo"], ["samudra_nusa", "Samudra Nusa"], ["senja_bali", "Senja Bali"], ["kabut_bromo", "Kabut Bromo"],
+      ["padi_menguning", "Padi Menguning"], ["daun_kelor", "Daun Kelor"], ["tanah_liat", "Tanah Liat"], ["cendana_timur", "Cendana Timur"],
+      ["kopi_gayo", "Kopi Gayo"], ["teh_preanger", "Teh Preanger"], ["kayu_manis", "Kayu Manis"], ["pandan_wangi", "Pandan Wangi"],
+      ["terumbu_karimun", "Terumbu Karimun"], ["ombak_parangtritis", "Ombak Parangtritis"], ["mentari_pagi", "Mentari Pagi"], ["gerimis_senja", "Gerimis Senja"],
+      // 61-80: Pastel & Minimalis Lembut
+      ["cream_minimal", "Cream Minimal"], ["blush_soft", "Blush Soft"], ["lavender_mist", "Lavender Mist"], ["sky_breeze", "Sky Breeze"],
+      ["mint_whisper", "Mint Whisper"], ["peach_paper", "Peach Paper"], ["sand_dune", "Sand Dune"], ["rose_quartz", "Rose Quartz"],
+      ["lilac_cloud", "Lilac Cloud"], ["butter_silk", "Butter Silk"], ["ice_porcelain", "Ice Porcelain"], ["pearl_gray", "Pearl Gray"],
+      ["apricot_glow", "Apricot Glow"], ["pistachio_light", "Pistachio Light"], ["periwinkle_soft", "Periwinkle Soft"], ["cotton_candy", "Cotton Candy"],
+      ["oat_milk", "Oat Milk"], ["warm_alabaster", "Warm Alabaster"], ["dusty_rose", "Dusty Rose"], ["seafoam_calm", "Seafoam Calm"],
+      // 81-100: Modern, Mewah & Tegas
+      ["minimal_midnight", "Minimal Midnight"], ["obsidian_gold", "Obsidian Gold"], ["cyber_teal", "Cyber Teal"], ["aurora_violet", "Aurora Violet"],
+      ["sunset_coral", "Sunset Coral"], ["electric_indigo", "Electric Indigo"], ["emerald_noir", "Emerald Noir"], ["ruby_velvet", "Ruby Velvet"],
+      ["copper_bronze", "Copper Bronze"], ["silver_frost", "Silver Frost"], ["nordic_fjord", "Nordic Fjord"], ["tokyo_sakura", "Tokyo Sakura"],
+      ["kyoto_moss", "Kyoto Moss"], ["graphite_lime", "Graphite Lime"], ["velvet_wine", "Velvet Wine"], ["ocean_abyss", "Ocean Abyss"],
+      ["solar_amber", "Solar Amber"], ["metro_carbon", "Metro Carbon"], ["plum_aurora", "Plum Aurora"], ["pure_monochrome", "Pure Monochrome"]
+    ];
+    function hslToHex(h, s, l) {
+      h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+      const a = s * Math.min(l, 1 - l);
+      const f = function (n) {
+        const k = (n + h / 30) % 12;
+        const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * c).toString(16).padStart(2, "0");
+      };
+      return "#" + f(0) + f(8) + f(4);
+    }
+    const baseHue = [
+      158,152,38,24,142,165,42,35,44,210,36,88,28,32,225,205,18,238,118,34,
+      216,220,182,350,210,40,220,215,28,345,208,32,290,135,218,35,36,204,232,38,
+      28,22,26,195,148,200,14,22,48,132,16,32,20,120,24,145,188,204,34,212,
+      38,348,265,200,152,22,36,342,272,48,195,210,24,98,228,332,38,36,345,168,
+      224,42,182,268,12,235,160,348,24,212,196,344,128,88,336,206,36,220,292,0
+    ];
+    const obj = {};
+    names.forEach(function (pair, idx) {
+      const id = pair[0], label = pair[1];
+      const h = baseHue[idx] || ((idx * 37) % 360);
+      const isLight = (idx >= 60 && idx < 80) || [2, 7, 13, 25, 31, 36, 48].indexOf(idx) !== -1;
+      const isMono = idx === 99;
+      if (isMono) {
+        obj[id] = { label: label, bg1: "#141414", bg2: "#2d2d2d", accent: "#e5e5e5", text: "#ffffff", sub: "#d4d4d4" };
+      } else if (isLight) {
+        obj[id] = {
+          label: label,
+          bg1: hslToHex(h, 38, 95),
+          bg2: hslToHex(h + 10, 32, 87),
+          accent: hslToHex(h, 58, 30),
+          text: hslToHex(h, 30, 14),
+          sub: hslToHex(h, 20, 28)
+        };
+      } else {
+        obj[id] = {
+          label: label,
+          bg1: hslToHex(h, 46, 13),
+          bg2: hslToHex(h + 14, 48, 23),
+          accent: hslToHex((h + 38) % 360, 72, 66),
+          text: "#f8f6f0",
+          sub: hslToHex(h, 18, 84)
+        };
+      }
+    });
+    // Tetap pertahankan 4 warna favorit klasik persis
+    obj.emerald_gold = { label: "Emerald Gold", bg1: "#0d281f", bg2: "#1b4d3e", accent: "#e0be68", text: "#f7f3e8", sub: "#cbd5d0" };
+    obj.royal_navy = { label: "Royal Navy", bg1: "#0f1e36", bg2: "#1d3557", accent: "#eab308", text: "#f8fafc", sub: "#cbd5e1" };
+    obj.parchment_turats = { label: "Turats Parchment", bg1: "#f5ebd6", bg2: "#e8d6b3", accent: "#7c5319", text: "#261e12", sub: "#5a4628" };
+    obj.minimal_midnight = { label: "Minimal Midnight", bg1: "#0b0d12", bg2: "#1c2029", accent: "#d4af37", text: "#f5f5f4", sub: "#a8a29e" };
+    return obj;
+  })();
+
+  let _mzStAlign = "center";
+  let _mzStBold = false;
+  let _mzStItalic = true;
+
+  window.mzPnStudioSetAlign = function (al) {
+    _mzStAlign = al;
+    ["Left","Center","Right","Justify"].forEach(function (k) {
+      const b = document.getElementById("mzStAl" + k);
+      if (b) b.classList.toggle("is-primary", k.toLowerCase() === al);
+    });
+    window.mzPnStudioDraw();
+  };
+  window.mzPnStudioToggleStyle = function (kind) {
+    if (kind === "bold") {
+      _mzStBold = !_mzStBold;
+      document.getElementById("mzStBtnB")?.classList.toggle("is-primary", _mzStBold);
+    } else {
+      _mzStItalic = !_mzStItalic;
+      document.getElementById("mzStBtnI")?.classList.toggle("is-primary", _mzStItalic);
+    }
+    window.mzPnStudioDraw();
+  };
+
   function renderStudioPanel(bodyEl) {
     const arts = loadJson(KUNCI_ARTIKEL, []);
     const first = arts[0] || { judul: "Integrasi Maqashid al-Syariah dalam Fatwa Modern", penulis: "Dr. H. Ahmad Fauzi", jurnal: "Jurnal Al-Ahkam", tahun: "2024", abstrak: "Prinsip maqashid al-syariah diterapkan secara proporsional tanpa meninggalkan kaidah ushul fikih klasik." };
     const opts = arts.map(function (a, i) {
-      return `<option value="${i}">${esc(a.judul.slice(0, 60))}</option>`;
+      return `<option value="${i}">${esc((a.judul || "").slice(0, 60))}</option>`;
     }).join("");
+    const themeKeys = Object.keys(MZ_STUDIO_THEMES);
+    const themeOpts = themeKeys.map(function (k, idx) {
+      return `<option value="${k}">${idx + 1}. ${esc(MZ_STUDIO_THEMES[k].label)}</option>`;
+    }).join("");
+
     bodyEl.innerHTML = `
       <div class="mz-pn-pro-card">
         <div class="mz-pn-studio-grid">
           <div class="mz-pn-edit-form">
             <label>Tarik dari Pustaka Artikel<select id="mzPnStPick" onchange="mzPnStudioLoadArt(this.value)"><option value="">— Pilih artikel —</option>${opts}</select></label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <label>Tema Poster<select id="mzPnStTheme" onchange="mzPnStudioDraw()">
-                <option value="emerald">Emerald Gold</option>
-                <option value="navy">Royal Navy</option>
-                <option value="parchment">Turats Parchment</option>
-                <option value="midnight">Minimal Midnight</option>
-              </select></label>
+              <label>Tema Poster (${themeKeys.length} Tema)<select id="mzPnStTheme" onchange="mzPnStudioDraw()">${themeOpts}</select></label>
               <label>Ukuran Kanvas<select id="mzPnStRatio" onchange="mzPnStudioDraw()">
                 <option value="1:1">1:1 (Feed IG / WA)</option>
                 <option value="4:5">4:5 (Portrait)</option>
                 <option value="9:16">9:16 (Story)</option>
               </select></label>
             </div>
+
+            <!-- Toolbar Edit Poster (Font, Ukuran, Perataan, B/I) -->
+            <div class="mz-pn-draf-ribbon" style="margin:6px 0 4px;">
+              <div class="mz-pn-ribbon-body">
+                <select id="mzPnStFont" class="mz-pn-fmt-select" onchange="mzPnStudioDraw()" title="Pilih font poster">
+                  <option value='Georgia, "Amiri", serif'>Georgia</option>
+                  <option value='"Times New Roman", "Amiri", serif'>Times New Roman</option>
+                  <option value='"Amiri", Georgia, serif'>Amiri (Arab)</option>
+                  <option value='"Garamond", serif'>Garamond</option>
+                  <option value='Arial, sans-serif'>Arial</option>
+                  <option value='"Plus Jakarta Sans", sans-serif'>Plus Jakarta Sans</option>
+                  <option value='"Courier New", monospace'>Courier New</option>
+                </select>
+                <label class="mz-pn-fmt-num" title="Ukuran font judul (px)">
+                  <span>Judul</span>
+                  <input id="mzPnStTitleSize" type="number" min="20" max="72" step="1" value="38" onchange="mzPnStudioDraw()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnStudioDraw();}">
+                </label>
+                <label class="mz-pn-fmt-num" title="Ukuran font kutipan/isi (px)">
+                  <span>Isi</span>
+                  <input id="mzPnStBodySize" type="number" min="14" max="44" step="1" value="24" onchange="mzPnStudioDraw()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnStudioDraw();}">
+                </label>
+                <button type="button" id="mzStAlLeft" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri" onclick="mzPnStudioSetAlign('left')">≡L</button>
+                <button type="button" id="mzStAlCenter" class="mz-pn-act-btn mz-pn-sq-btn is-primary" title="Rata Tengah" onclick="mzPnStudioSetAlign('center')">≡C</button>
+                <button type="button" id="mzStAlRight" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kanan" onclick="mzPnStudioSetAlign('right')">≡R</button>
+                <button type="button" id="mzStAlJustify" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri-Kanan (Justify)" onclick="mzPnStudioSetAlign('justify')">≡J</button>
+                <button type="button" id="mzStBtnB" class="mz-pn-act-btn mz-pn-sq-btn" title="Tebalkan isi" onclick="mzPnStudioToggleStyle('bold')"><b>B</b></button>
+                <button type="button" id="mzStBtnI" class="mz-pn-act-btn mz-pn-sq-btn is-primary" title="Miringkan isi" onclick="mzPnStudioToggleStyle('italic')"><i>I</i></button>
+              </div>
+            </div>
+
             <label>Judul Poster<input id="mzPnStTitle" value="${esc(first.judul)}" oninput="mzPnStudioDraw()"></label>
             <label>Kutipan / Intisari<textarea id="mzPnStBody" rows="4" oninput="mzPnStudioDraw()">${esc(first.abstrak || first.isi || "")}</textarea></label>
             <label>Penulis · Jurnal · Tahun<input id="mzPnStMeta" value="${esc((first.penulis || "-") + " · " + (first.jurnal || "") + " (" + (first.tahun || "") + ")")}" oninput="mzPnStudioDraw()"></label>
@@ -6929,11 +7064,45 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     return lines;
   }
 
+  function drawAlignedLine(ctx, text, xLeft, maxW, y, align, isLast) {
+    if (align === "left") {
+      ctx.textAlign = "left";
+      ctx.fillText(text, xLeft, y);
+    } else if (align === "right") {
+      ctx.textAlign = "right";
+      ctx.fillText(text, xLeft + maxW, y);
+    } else if (align === "justify" && !isLast) {
+      const words = text.trim().split(/\s+/);
+      if (words.length <= 1) {
+        ctx.textAlign = "left";
+        ctx.fillText(text, xLeft, y);
+        return;
+      }
+      const totalWordW = words.reduce(function (s, wd) { return s + ctx.measureText(wd).width; }, 0);
+      const gap = (maxW - totalWordW) / (words.length - 1);
+      ctx.textAlign = "left";
+      let cx = xLeft;
+      words.forEach(function (wd) {
+        ctx.fillText(wd, cx, y);
+        cx += ctx.measureText(wd).width + gap;
+      });
+    } else if (align === "justify" && isLast) {
+      ctx.textAlign = "left";
+      ctx.fillText(text, xLeft, y);
+    } else {
+      ctx.textAlign = "center";
+      ctx.fillText(text, xLeft + maxW / 2, y);
+    }
+  }
+
   window.mzPnStudioDraw = function () {
     const c = document.getElementById("mzPnStudioCanvas");
     if (!c) return;
     const ratio = document.getElementById("mzPnStRatio")?.value || "1:1";
-    const theme = document.getElementById("mzPnStTheme")?.value || "emerald";
+    const theme = document.getElementById("mzPnStTheme")?.value || "emerald_gold";
+    const fontFam = document.getElementById("mzPnStFont")?.value || 'Georgia, "Amiri", serif';
+    const titleSz = Math.min(72, Math.max(20, parseFloat(document.getElementById("mzPnStTitleSize")?.value) || 38));
+    const bodySz = Math.min(44, Math.max(14, parseFloat(document.getElementById("mzPnStBodySize")?.value) || 24));
     const title = document.getElementById("mzPnStTitle")?.value || "Judul Artikel";
     const body = document.getElementById("mzPnStBody")?.value || "";
     const meta = document.getElementById("mzPnStMeta")?.value || "";
@@ -6943,12 +7112,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     c.width = w; c.height = h;
     const ctx = c.getContext("2d");
 
-    const palettes = {
-      emerald: { bg1: "#0d281f", bg2: "#1b4d3e", accent: "#e0be68", text: "#f7f3e8", sub: "#cbd5d0" },
-      navy: { bg1: "#0f1e36", bg2: "#1d3557", accent: "#eab308", text: "#f8fafc", sub: "#cbd5e1" },
-      parchment: { bg1: "#f5ebd6", bg2: "#e8d6b3", accent: "#7c5319", text: "#261e12", sub: "#5a4628" },
-      midnight: { bg1: "#0b0d12", bg2: "#1c2029", accent: "#d4af37", text: "#f5f5f4", sub: "#a8a29e" }
-    }[theme];
+    const palettes = MZ_STUDIO_THEMES[theme] || MZ_STUDIO_THEMES.emerald_gold;
 
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, palettes.bg1);
@@ -6956,52 +7120,63 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Inner gold frame
+    // Bingkai ganda rapi (beri ruang di bawah untuk watermark kecil di luar bingkai)
     ctx.strokeStyle = palettes.accent;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(34, 34, w - 68, h - 68);
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(46, 46, w - 92, h - 92);
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(34, 34, w - 68, h - 76);
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(46, 46, w - 92, h - 100);
 
-    // Kicker badge
+    const padX = 76;
+    const maxW = w - padX * 2;
+
+    // Judul
+    ctx.fillStyle = palettes.text;
+    ctx.font = "bold " + titleSz + "px " + fontFam;
+    const tLines = wrapLines(ctx, title, maxW, 4);
+    let y = ratio === "9:16" ? 250 : (ratio === "4:5" ? 185 : 155);
+    const tLineH = Math.round(titleSz * 1.28);
+    tLines.forEach(function (ln, idx) {
+      drawAlignedLine(ctx, ln, padX, maxW, y, _mzStAlign === "justify" ? "center" : _mzStAlign, idx === tLines.length - 1);
+      y += tLineH;
+    });
+
+    // Garis pemisah tipis
+    ctx.fillStyle = palettes.accent;
+    const divX = _mzStAlign === "left" ? padX : (_mzStAlign === "right" ? (padX + maxW - 110) : (w / 2 - 55));
+    ctx.fillRect(divX, y - 10, 110, 3);
+    y += 38;
+
+    // Kutipan / Isi
+    ctx.fillStyle = palettes.sub;
+    const weight = _mzStBold ? "bold " : "";
+    const style = _mzStItalic ? "italic " : "";
+    ctx.font = style + weight + bodySz + "px " + fontFam;
+    const bLines = wrapLines(ctx, '"' + body + '"', maxW, ratio === "9:16" ? 14 : 9);
+    const bLineH = Math.round(bodySz * 1.5);
+    bLines.forEach(function (ln, idx) {
+      drawAlignedLine(ctx, ln, padX, maxW, y, _mzStAlign, idx === bLines.length - 1);
+      y += bLineH;
+    });
+
+    // Metadata penulis / jurnal / tahun
     ctx.fillStyle = palettes.accent;
     ctx.font = "bold 20px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("✦  MAKTABAH ZUHRY · SANTRI AI  ✦", w / 2, 108);
-
-    // Title
-    ctx.fillStyle = palettes.text;
-    ctx.font = "bold 40px Georgia, serif";
-    const tLines = wrapLines(ctx, title, w - 150, 4);
-    let y = ratio === "9:16" ? 280 : (ratio === "4:5" ? 220 : 190);
-    tLines.forEach(function (ln) {
-      ctx.fillText(ln, w / 2, y);
-      y += 52;
+    const mLines = wrapLines(ctx, meta, maxW, 2);
+    let fy = h - 98;
+    mLines.forEach(function (ln, idx) {
+      drawAlignedLine(ctx, ln, padX, maxW, fy, _mzStAlign === "justify" ? "center" : _mzStAlign, idx === mLines.length - 1);
+      fy += 26;
     });
 
-    // Divider
-    ctx.fillStyle = palettes.accent;
-    ctx.fillRect(w / 2 - 60, y - 14, 120, 4);
-    y += 42;
-
-    // Body quote
+    // Watermark kecil & sederhana di pojok kiri bawah DI LUAR border/bingkai
+    ctx.save();
+    ctx.globalAlpha = 0.68;
     ctx.fillStyle = palettes.sub;
-    ctx.font = "italic 25px Georgia, serif";
-    const bLines = wrapLines(ctx, '"' + body + '"', w - 150, ratio === "9:16" ? 12 : 7);
-    bLines.forEach(function (ln) {
-      ctx.fillText(ln, w / 2, y);
-      y += 38;
-    });
-
-    // Footer metadata
-    ctx.fillStyle = palettes.accent;
-    ctx.font = "bold 21px sans-serif";
-    const mLines = wrapLines(ctx, meta, w - 140, 2);
-    let fy = h - 92;
-    mLines.forEach(function (ln) {
-      ctx.fillText(ln, w / 2, fy);
-      fy += 28;
-    });
+    ctx.font = "500 12px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Santri AI · Maktabah Zuhry", 36, h - 18);
+    ctx.restore();
   };
 
   window.mzPnStudioDownload = function () {
