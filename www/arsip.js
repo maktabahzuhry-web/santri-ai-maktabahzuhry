@@ -95,6 +95,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
       }
     }, 200);
   }
+  let _arsPortalRO = null;
   function syncArsNativePortalRect(forceLoad) {
     if (!hasNativePortalBrowser() || rightMode !== "web") return;
     const host = document.getElementById("mzArsPortalStage");
@@ -106,13 +107,19 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     try {
       window.AndroidLauncher.showEmbeddedAiForKey(
         "portal_bahtsul", _arsPortalLastUrl,
-        r.left, r.top, r.width, r.height,
+        Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height),
         window.innerWidth || 1024, window.innerHeight || 768
       );
       _arsPortalShown = true;
       startArsPortalWatcher();
       if (forceLoad && typeof window.AndroidLauncher.loadEmbeddedAiUrl === "function") {
         window.AndroidLauncher.loadEmbeddedAiUrl("portal_bahtsul", _arsPortalLastUrl);
+      }
+      if (!_arsPortalRO && typeof ResizeObserver === "function") {
+        _arsPortalRO = new ResizeObserver(function () {
+          if (rightMode === "web") syncArsNativePortalRect(false);
+        });
+        _arsPortalRO.observe(host);
       }
     } catch (_) {}
   }
@@ -289,29 +296,34 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     ).join("");
     const native = hasNativePortalBrowser();
     return `
-      <div class="mz-exp-pane-head" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>🌐 BROWSER BAHTSUL MASAIL (LOKAL, MESIR &amp; TIMUR TENGAH)</span>
-        <button type="button" class="mz-exp-cmd" style="height:26px;padding:0 9px;" onclick="mzArsSetRightMode('preview')">✕</button>
+      <div class="mz-exp-pane-head" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;">
+        <span>🌐 BROWSER BAHTSUL MASAIL</span>
+        <button type="button" class="mz-ars-icon-btn" onclick="mzArsSetRightMode('preview')" title="Tutup Browser">✕</button>
       </div>
       <div class="mz-ars-web-bar">
-        <select id="mzArsPortalSel" onchange="mzArsLoadPortalUrl(this.value)">${opts}</select>
-        <button type="button" class="mz-exp-cmd" style="height:30px;padding:0 9px;" onclick="mzArsPortalNav('back')" title="Kembali">←</button>
-        <button type="button" class="mz-exp-cmd" style="height:30px;padding:0 9px;" onclick="mzArsPortalNav('reload')" title="Muat ulang">↻</button>
-        <button type="button" class="mz-exp-cmd" style="height:30px;padding:0 9px;" onclick="mzArsOpenPortalExternal()" title="Buka di luar">↗</button>
+        <select id="mzArsPortalSel" onchange="mzArsLoadPortalUrl(this.value)" title="Pilih web kumpulan hasil bahtsul masail">${opts}</select>
+        <button type="button" class="mz-ars-icon-btn" onclick="mzArsTogglePortalSearch()" title="Cari di web terpilih">🔍</button>
+        <button type="button" class="mz-ars-icon-btn" onclick="mzArsPortalNav('back')" title="Kembali">←</button>
+        <button type="button" class="mz-ars-icon-btn" onclick="mzArsPortalNav('reload')" title="Muat ulang">↻</button>
+        <button type="button" class="mz-ars-icon-btn" onclick="mzArsOpenPortalExternal()" title="Buka di browser luar">↗</button>
+      </div>
+      <div id="mzArsPortalSearchRow" class="mz-ars-web-search-row" style="display:none;">
+        <input id="mzArsPortalSearchInput" type="text" placeholder="Ketik kata kunci masalah bahtsul masail..." onkeydown="if(event.key==='Enter')mzArsRunPortalSearch()">
+        <button type="button" class="mz-ars-icon-btn" style="width:auto;padding:0 10px;" onclick="mzArsRunPortalSearch()">Cari</button>
       </div>
       <div id="mzArsPortalStage" class="mz-ars-portal-stage">
         ${native
-          ? `<div style="padding:18px;text-align:center;opacity:.72;font-size:12px;">Memuat browser mengambang Android...</div>`
+          ? `<div style="padding:18px;text-align:center;opacity:.7;font-size:12px;">Memuat browser mengambang...</div>`
           : `<div class="mz-ars-web-fallback">
               <div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">Pratinjau Portal Bahtsul Masail</div>
-              <p style="font-size:12px;opacity:.82;margin:0 0 12px;line-height:1.5;">Di APK Android halaman terbuka otomatis di jendela mengambang tepat di area ini. Di browser desktop, klik tombol berikut:</p>
+              <p style="font-size:12px;opacity:.82;margin:0 0 12px;line-height:1.5;">Di APK Android, halaman web tampil langsung di seluruh area ini. Di browser desktop, klik tombol berikut:</p>
               <a class="mz-exp-cmd" style="text-decoration:none;display:inline-flex;padding:8px 14px;" href="${esc(_arsPortalLastUrl)}" target="_blank" rel="noopener">↗ Buka ${esc(_arsPortalLastUrl)}</a>
             </div>`
         }
       </div>
       <div class="mz-ars-web-quick">
-        <textarea id="mzArsWebPaste" dir="auto" rows="2" placeholder="Tempel teks hasil dari web di sini untuk ditulis ulang AI &amp; diarsipkan..."></textarea>
-        <button type="button" class="mz-exp-cmd" onclick="mzArsRewriteAndSave()">✦ Arsipkan</button>
+        <input id="mzArsWebPaste" type="text" dir="auto" placeholder="Tempel ringkasan / ibarat dari web untuk ditulis ulang & diarsipkan...">
+        <button type="button" class="mz-ars-quick-btn" onclick="mzArsRewriteAndSave()">✦ Arsipkan</button>
       </div>
     `;
   }
@@ -429,7 +441,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     if (!prevEl) return;
     if (rightMode === "web") {
       prevEl.innerHTML = buildArsWebRightHtml();
-      setTimeout(function () { syncArsNativePortalRect(true); }, 60);
+      setTimeout(function () { syncArsNativePortalRect(true); }, 40); setTimeout(function () { syncArsNativePortalRect(false); }, 220); setTimeout(function () { syncArsNativePortalRect(false); }, 550);
       return;
     }
     if (rightMode === "ocr") {
@@ -605,6 +617,25 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     _arsPortalLastUrl = u;
     if (hasNativePortalBrowser()) syncArsNativePortalRect(true);
     else renderArsipView();
+  };
+  window.mzArsTogglePortalSearch = function () {
+    const row = document.getElementById("mzArsPortalSearchRow");
+    if (!row) return;
+    const show = row.style.display === "none";
+    row.style.display = show ? "flex" : "none";
+    if (show) { const inp = document.getElementById("mzArsPortalSearchInput"); if (inp) setTimeout(() => inp.focus(), 40); }
+    setTimeout(function () { syncArsNativePortalRect(false); }, 60);
+  };
+  window.mzArsRunPortalSearch = function () {
+    const inp = document.getElementById("mzArsPortalSearchInput");
+    const q = inp ? String(inp.value || "").trim() : "";
+    if (!q) return;
+    let host = "";
+    try { host = new URL(_arsPortalLastUrl).hostname.replace(/^www\./, ""); } catch (_) {}
+    const url = "https://www.google.com/search?q=" + encodeURIComponent((host ? "site:" + host + " " : "") + q);
+    _arsPortalLastUrl = url;
+    if (hasNativePortalBrowser()) syncArsNativePortalRect(true);
+    else window.open(url, "_blank");
   };
   window.mzArsPortalNav = function (act) {
     if (hasNativePortalBrowser()) {
