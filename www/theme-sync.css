@@ -11163,3 +11163,50 @@ html body[data-theme] .mz-pn-mx-btn.is-active *,
 html body[data-theme] .mz-pn-mx-btn.is-primary * {
   color: var(--mz-btn-act-fg) !important;
 }
+
+/* =========================================================
+   EFEK 3D AKTIF & TEKAN (:active) — SEMUA TOMBOL APLIKASI
+   ========================================================= */
+html body[data-theme] button {
+  transition: transform 0.09s ease, box-shadow 0.14s ease, filter 0.14s ease !important;
+}
+html body[data-theme] button:hover:not(:disabled) {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18), 0 6px 12px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+html body[data-theme] button:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985) !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25), inset 0 2px 5px rgba(0, 0, 0, 0.22) !important;
+}
+html body[data-theme] button.active,
+html body[data-theme] button.is-active,
+html body[data-theme] button.selected,
+html body[data-theme] button.is-selected,
+html body[data-theme] button.is-primary,
+html body[data-theme] button[aria-selected="true"],
+html body[data-theme] button[aria-pressed="true"],
+html body[data-theme] button[aria-current="page"],
+html body[data-theme] button[data-active="true"],
+html body[data-theme] .mz-exp-cmd.active,
+html body[data-theme] .mz-exp-cmd.is-active,
+html body[data-theme] .mz-pn-act-btn.is-primary,
+html body[data-theme] .mz-pn-mx-btn.is-active,
+html body[data-theme] .mz-pn-mx-btn.is-primary {
+  transform: translateY(-1px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.26),
+    0 3px 0 rgba(0, 0, 0, 0.28),
+    var(--mz-btn-act-glow, 0 5px 14px rgba(0, 0, 0, 0.22)) !important;
+}
+html body[data-theme] button.active:active,
+html body[data-theme] button.is-active:active,
+html body[data-theme] button.selected:active,
+html body[data-theme] button.is-primary:active,
+html body[data-theme] .mz-exp-cmd.active:active,
+html body[data-theme] .mz-exp-cmd.is-active:active {
+  transform: translateY(2px) scale(0.985) !important;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.30),
+    0 1px 0 rgba(0, 0, 0, 0.22) !important;
+}
