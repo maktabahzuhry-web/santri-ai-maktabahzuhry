@@ -3056,7 +3056,9 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI (mis. maqashid syariah, fikih AI, pesantren)..." style="flex:1;min-width:210px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()">
           <button type="button" class="is-gold" onclick="mzPnCariCrossRef()">🌐 Cari Global</button>
-          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnBukaGaruda()" title="Buka pencarian resmi di Garuda Kemdiktisaintek">🦅 Cari di Garuda</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnBukaScholar()" title="Buka pencarian Google Scholar di browser mengambang">🎓 Scholar</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnBukaSemantic()" title="Buka pencarian Semantic Scholar di browser mengambang">🔬 Semantic</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnBukaGaruda()" title="Buka pencarian Garuda Kemdiktisaintek di browser mengambang">🦅 Garuda</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnImporOaiOjs()" title="Impor metadata artikel dari endpoint OAI-PMH jurnal OJS kampus/pesantren">🏛 Impor OJS</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:11.5px;">
@@ -3085,24 +3087,50 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           </label>
         </div>
         <div id="mzPnOnlineStats" style="font-size:11px;opacity:.8;margin-bottom:8px;">
-          Terhubung langsung ke database <b>OpenAlex</b>, <b>CrossRef</b>, dan <b>DOAJ Open Access</b>, serta pintasan resmi <b>Garuda Kemdiktisaintek</b>.
+          Terhubung ke <b>OpenAlex</b>, <b>CrossRef</b>, dan <b>DOAJ</b>. Tombol <b>Scholar</b>, <b>Semantic</b>, dan <b>Garuda</b> langsung membuka di <b>Browser Mengambang</b> (APK) atau tab baru (Web).
         </div>
         <div id="mzPnOnlineResults" style="font-size:12.5px;opacity:.92;">Masukkan kata kunci lalu tekan <b>Cari Global</b> untuk mencari jutaan artikel ilmiah dunia &amp; Indonesia, atau tekan <b>Cari di Garuda</b> untuk membuka portal resmi Kemdiktisaintek.</div>
       </div>
     `;
   }
 
+  function bukaDiBrowserMengambang(url) {
+    if (!url) return;
+    if (window.AndroidLauncher && typeof window.AndroidLauncher.openOwnBrowser === "function") {
+      window.AndroidLauncher.openOwnBrowser(url);
+      return;
+    }
+    window.open(url, "_blank", "noopener");
+  }
+  window.mzPnBukaBrowserMengambang = bukaDiBrowserMengambang;
+
+  window.mzPnBukaScholar = function () {
+    const q = (document.getElementById("mzPnOnlineQ")?.value || "").trim();
+    const url = q
+      ? "https://scholar.google.com/scholar?q=" + encodeURIComponent(q)
+      : "https://scholar.google.com/";
+    bukaDiBrowserMengambang(url);
+  };
+
+  window.mzPnBukaSemantic = function () {
+    const q = (document.getElementById("mzPnOnlineQ")?.value || "").trim();
+    const url = q
+      ? "https://www.semanticscholar.org/search?q=" + encodeURIComponent(q)
+      : "https://www.semanticscholar.org/";
+    bukaDiBrowserMengambang(url);
+  };
+
   window.mzPnBukaGaruda = function () {
     const q = (document.getElementById("mzPnOnlineQ")?.value || "").trim();
     const mode = (document.getElementById("mzPnGarudaMode")?.value || "").trim();
     if (!q) {
-      window.open("https://garuda.kemdiktisaintek.go.id/", "_blank", "noopener");
+      bukaDiBrowserMengambang("https://garuda.kemdiktisaintek.go.id/");
       return;
     }
     const url = mode
       ? "https://garuda.kemdiktisaintek.go.id/documents?select=" + encodeURIComponent(mode) + "&q=" + encodeURIComponent(q)
       : "https://garuda.kemdiktisaintek.go.id/documents?q=" + encodeURIComponent(q);
-    window.open(url, "_blank", "noopener");
+    bukaDiBrowserMengambang(url);
   };
 
   function rebuildOpenAlexAbstract(inv) {
@@ -3278,8 +3306,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           ${h.doi ? `<div style="font-size:10.5px;opacity:.75;margin-bottom:6px;">DOI: ${esc(h.doi)}</div>` : ""}
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnSimpanOnlineHit(${i})">＋ Simpan ke Pustaka</button>
-            ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" class="mz-exp-cover-reset-btn" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;">📄 Buka PDF / Sumber</a>` : ""}
-            ${h.doi ? `<a href="https://garuda.kemdiktisaintek.go.id/documents?select=doi&q=${encodeURIComponent(h.doi)}" target="_blank" rel="noopener" class="mz-exp-cover-reset-btn" style="text-decoration:none;display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;">🦅 Cek di Garuda</a>` : ""}
+            ${h.url ? `<button type="button" class="mz-exp-cover-reset-btn" style="display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;" onclick="mzPnBukaBrowserMengambang((window.__mzPnOnlineHits[${i}]||{}).url)">📄 Buka PDF / Sumber</button>` : ""}
+            ${h.doi ? `<button type="button" class="mz-exp-cover-reset-btn" style="display:inline-flex;align-items:center;padding:5px 10px;font-size:11.5px;" onclick="mzPnBukaBrowserMengambang('https://garuda.kemdiktisaintek.go.id/documents?select=doi&q=' + encodeURIComponent((window.__mzPnOnlineHits[${i}]||{}).doi||''))">🦅 Cek di Garuda</button>` : ""}
             ${h.doi ? `<button type="button" class="mz-exp-cover-reset-btn" style="padding:5px 10px;font-size:11.5px;" onclick="mzPnCariSerupaS2('${esc(h.doi)}')">🔗 Paper Serupa</button>` : ""}
           </div>
         </div>
