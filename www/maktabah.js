@@ -1061,6 +1061,20 @@ function mzAksiTambahFileKitab() {
       };
       const customBooks = mzLoadJson(MZ_CUSTOM_BOOKS_KEY, []);
       const staged = Array.isArray(window.__mzPendingJsonBooks) ? window.__mzPendingJsonBooks : [];
+      const toSyncHf = [];
+      const toPagesMap = function(lp) {
+        if (!lp) return null;
+        if (Array.isArray(lp)) {
+          const obj = {};
+          lp.forEach(function(p, i) {
+            const k = String((p && (p.halaman || p.nomor || p.page)) || (i + 1));
+            const v = (typeof p === "string") ? p : (p && (p.teks || p.text || p.isi || p.teksArab || ""));
+            if (v) obj[k] = obj[k] ? (obj[k] + "\n" + v) : String(v);
+          });
+          return Object.keys(obj).length ? obj : null;
+        }
+        return (typeof lp === "object" && Object.keys(lp).length) ? lp : null;
+      };
       if (staged.length > 1) {
         staged.forEach(function(sb, idx) {
           const id = "LOCAL_" + Date.now() + "_" + idx;
@@ -1078,16 +1092,30 @@ function mzAksiTambahFileKitab() {
           };
           customBooks.push(b);
           if (sb.localPages) mzSaveLocalPages(id, sb.localPages);
+          toSyncHf.push({ book: b, pages: toPagesMap(sb.localPages) });
         });
       } else {
         if (staged.length === 1 && staged[0].bahasa) newBook.BAHASA = staged[0].bahasa;
         customBooks.push(newBook);
-        if (staged.length === 1 && staged[0].localPages) {
-          mzSaveLocalPages(newBook.ID_KITAB, staged[0].localPages);
+        const lpOne = (staged.length === 1 && staged[0].localPages) ? staged[0].localPages : null;
+        if (lpOne) {
+          mzSaveLocalPages(newBook.ID_KITAB, lpOne);
         }
+        toSyncHf.push({ book: newBook, pages: toPagesMap(lpOne) });
       }
       window.__mzPendingJsonBooks = null;
       mzSaveJson(MZ_CUSTOM_BOOKS_KEY, customBooks);
+      if (typeof window.mzHfSimpanKitab === "function") {
+        toSyncHf.forEach(function(entry) {
+          window.mzHfSimpanKitab(entry.book, entry.pages).then(function(hfRes) {
+            if (hfRes && !hfRes.ok && hfRes.skipped && typeof mzShowToast === "function") {
+              mzShowToast("Kitab tersimpan lokal. Login Google untuk ikut sinkron ke Hugging Face.");
+            } else if (hfRes && !hfRes.ok && hfRes.error && typeof mzShowToast === "function") {
+              mzShowToast("Gagal sync kitab ke HF: " + hfRes.error);
+            }
+          });
+        });
+      }
       mzCloseModal();
       mzUpdateFolderCounts();
       const targetKat = window.kategoriAktifMaktabah === "SEMUA" ? "Semua Kitab" : newBook.KATEGORI;
