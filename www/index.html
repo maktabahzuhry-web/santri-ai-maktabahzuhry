@@ -1605,7 +1605,10 @@ body[data-theme="arab"] #homeView .heading .line {
     if (fill) fill.style.width = "100%";
     if (pctEl) pctEl.textContent = "100% · " + ((Date.now()-t0)/1000).toFixed(1) + " dtk";
     el.classList.add("is-done");
-    setTimeout(function(){ if (el && el.parentNode) el.parentNode.removeChild(el); }, 480);
+    setTimeout(function(){
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      if (window.mzShowStartupLogin) window.mzShowStartupLogin();
+    }, 480);
   };
   var timer = setInterval(function(){
     var elapsed = (Date.now() - t0) / 1000;
@@ -2149,6 +2152,39 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+</script>
+<script>
+window.mzShowStartupLogin = function(){
+  try {
+    if (localStorage.getItem("mz_google_id_token") && localStorage.getItem("mz_google_user")) return;
+    if (sessionStorage.getItem("mz_skip_login_gate") === "1") return;
+    if (document.getElementById("mzLoginGate")) return;
+    var g = document.createElement("div");
+    g.id = "mzLoginGate";
+    g.style.cssText = "position:fixed;inset:0;z-index:190000;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:radial-gradient(ellipse at 25% 15%, rgba(16,84,118,.38), transparent 52%),linear-gradient(155deg,#04111d 0%,#030b14 55%,#02060c 100%);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#eaf6ff;";
+    g.innerHTML =
+      '<div style="width:100%;max-width:400px;background:linear-gradient(145deg,rgba(8,25,44,.95),rgba(5,16,30,.97));border:1px solid rgba(56,189,248,.4);border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 22px 54px rgba(0,0,0,.6);">' +
+        '<img src="./icon-192.png" alt="Logo Santri AI" style="width:68px;height:68px;object-fit:contain;border-radius:14px;margin-bottom:12px;border:1px solid rgba(56,189,248,.35);padding:8px;background:rgba(2,10,20,.9);">' +
+        '<div style="font-size:10.5px;letter-spacing:.2em;color:rgba(148,186,214,.85);font-weight:700;margin-bottom:4px;">SANTRI AI</div>' +
+        '<div style="font-size:21px;font-weight:800;margin-bottom:6px;color:#f8fbff;">Maktabah <span style="color:#38bdf8;">Zuhry</span></div>' +
+        '<div style="font-size:12px;color:rgba(186,214,234,.8);line-height:1.5;margin-bottom:18px;">Masuk dengan akun Google untuk menyumbang &amp; menyimpan katalog artikel ke cloud, atau lanjut langsung dalam mode baca.</div>' +
+        '<button type="button" id="mzGateGoogleBtn" style="width:100%;padding:12px 16px;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#03101d;font-weight:800;font-size:13.5px;cursor:pointer;margin-bottom:10px;">🔐 Masuk dengan Google</button>' +
+        '<button type="button" id="mzGateSkipBtn" style="width:100%;padding:10px 16px;border:1px solid rgba(148,186,214,.35);border-radius:999px;background:transparent;color:#cde4f7;font-weight:600;font-size:12.5px;cursor:pointer;">Lanjut Tanpa Login (Mode Baca)</button>' +
+      '</div>';
+    document.body.appendChild(g);
+    document.getElementById("mzGateSkipBtn").onclick = function(){
+      try { sessionStorage.setItem("mz_skip_login_gate", "1"); } catch (e) {}
+      g.remove();
+    };
+    document.getElementById("mzGateGoogleBtn").onclick = function(){
+      if (typeof window.mzPnLoginGoogleHF === "function") {
+        window.mzPnLoginGoogleHF();
+      } else {
+        alert("Modul login belum siap, coba tekan Lanjut Tanpa Login.");
+      }
+    };
+  } catch (e) {}
+};
 </script>
 </body>
 </html>
