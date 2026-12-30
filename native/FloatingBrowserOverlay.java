@@ -79,7 +79,10 @@ public class FloatingBrowserOverlay {
         int idx = url.indexOf("id_token=");
         String rest = url.substring(idx + 9);
         int amp = rest.indexOf("&");
-        final String tok = amp >= 0 ? rest.substring(0, amp) : rest;
+        final String rawTok = amp >= 0 ? rest.substring(0, amp) : rest;
+        String decodedTok = rawTok;
+        try { decodedTok = java.net.URLDecoder.decode(rawTok, "UTF-8"); } catch (Exception ignore) {}
+        final String tok = decodedTok;
         if (tok.isEmpty()) return false;
         mainHandler.post(() -> {
             googleTokenListener.onGoogleToken(tok);
