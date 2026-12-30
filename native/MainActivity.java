@@ -206,6 +206,13 @@ public class MainActivity extends BridgeActivity {
             ));
             floatingBrowser = new FloatingBrowserOverlay(this, rootOverlay, this::openInAppBrowser, this::notifyAiLoginStatus);
             floatingBrowser.setFileChooserHost((cb, params) -> openWebFileChooser(cb, params));
+            floatingBrowser.setGoogleTokenListener(idToken -> runOnUiThread(() -> {
+                WebView mainWv = getBridge() != null ? getBridge().getWebView() : null;
+                if (mainWv != null) {
+                    String js = "window.mzPnSimpanTokenManual && window.mzPnSimpanTokenManual(" + JSONObject.quote(idToken) + ");";
+                    mainWv.evaluateJavascript(js, null);
+                }
+            }));
             floatingBrowser.setPdfReaderListener((pdfUrl, fileName, b64) -> runOnUiThread(() -> {
                 WebView mainWv = getBridge() != null ? getBridge().getWebView() : null;
                 if (mainWv != null) {

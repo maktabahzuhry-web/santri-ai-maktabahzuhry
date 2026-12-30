@@ -67,6 +67,27 @@ public class FloatingBrowserOverlay {
     public interface PdfReaderListener {
         void onPdfCaptured(String url, String fileName, String base64Pdf);
     }
+    public interface GoogleTokenListener {
+        void onGoogleToken(String idToken);
+    }
+    private GoogleTokenListener googleTokenListener;
+    public void setGoogleTokenListener(GoogleTokenListener listener) { this.googleTokenListener = listener; }
+
+    private boolean tryCaptureGoogleIdToken(final BrowserWin win, final String url) {
+        if (googleTokenListener == null || url == null) return false;
+        if (!url.contains("/api/auth/callback") || !url.contains("id_token=")) return false;
+        int idx = url.indexOf("id_token=");
+        String rest = url.substring(idx + 9);
+        int amp = rest.indexOf("&");
+        final String tok = amp >= 0 ? rest.substring(0, amp) : rest;
+        if (tok.isEmpty()) return false;
+        mainHandler.post(() -> {
+            googleTokenListener.onGoogleToken(tok);
+            if (win != null) closeWindow(win);
+        });
+        return true;
+    }
+
     private PdfReaderListener pdfReaderListener;
     public void setPdfReaderListener(PdfReaderListener listener) { this.pdfReaderListener = listener; }
 
@@ -543,6 +564,7 @@ public class FloatingBrowserOverlay {
             }
             @Override
             public void onPageFinished(WebView view, String url) {
+                if (tryCaptureGoogleIdToken(win, url)) return;
                 if (url == null) return;
                 tab.url = url;
                 String t = view != null ? view.getTitle() : "";
@@ -1272,6 +1294,14 @@ public class FloatingBrowserOverlay {
     }
 
     private class FloatBlobBridge {
+        @JavascriptInterface
+        public void sendGoogleIdToken(String idToken) {
+            if (googleTokenListener == null || idToken == null || idToken.isEmpty()) return;
+            mainHandler.post(() -> {
+                googleTokenListener.onGoogleToken(idToken);
+                if (activeWin != null) closeWindow(activeWin);
+            });
+        }
         @JavascriptInterface
         public void saveBlobDataUrl(String dataUrl, String fileName, String mimeType) {
             if (dataUrl == null || dataUrl.isEmpty()) return;
