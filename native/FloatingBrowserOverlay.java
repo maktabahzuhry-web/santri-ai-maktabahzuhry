@@ -469,7 +469,7 @@ public class FloatingBrowserOverlay {
             } else {
                 boolean isPdf = (mimeType != null && mimeType.toLowerCase().contains("pdf"))
                         || guessed.toLowerCase().endsWith(".pdf")
-                        || dlUrl.toLowerCase().matches(".*(\.pdf(\?.*)?|/article/download/|/pdf/download|/download/pdf).*");
+                        || dlUrl.toLowerCase().matches(".*(\\.pdf(\\?.*)?|/article/download/|/pdf/download|/download/pdf).*");
                 if (isPdf && pdfReaderListener != null) {
                     sendPdfUrlToSantri(win, wv, dlUrl, guessed, userAgent);
                 } else {
