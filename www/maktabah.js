@@ -1266,20 +1266,105 @@ window.MZAI_MODULES.maktabah = function(content) {
 let kitabTerpilih = null;
 
 
+
+/* ===== SINKRONISASI KATALOG & HALAMAN KITAB KE HUGGING FACE ===== */
+window.mzHfKitabWorkerBase = function() {
+  const cfg = window.MZ_CONFIG || {};
+  return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+};
+
+window.mzHfLoadIndeksKitab = async function(forceRefresh) {
+  try {
+    const r = await fetch(window.mzHfKitabWorkerBase() + "/api/kitab/indeks" + (forceRefresh ? "?refresh=1" : ""));
+    if (!r.ok) return [];
+    const data = await r.json().catch(function() { return null; });
+    return (data && data.ok && Array.isArray(data.items)) ? data.items : [];
+  } catch (e) { return []; }
+};
+
+window.mzHfLoadHalamanKitab = async function(idKitab, halaman) {
+  if (!idKitab) return null;
+  try {
+    let u = window.mzHfKitabWorkerBase() + "/api/kitab/halaman?id=" + encodeURIComponent(idKitab);
+    if (halaman) u += "&hal=" + encodeURIComponent(halaman);
+    const r = await fetch(u);
+    if (!r.ok) return null;
+    const data = await r.json().catch(function() { return null; });
+    return (data && data.ok) ? data : null;
+  } catch (e) { return null; }
+};
+
+window.mzHfSimpanKitab = async function(kitabMeta, halamanObj) {
+  const user = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (!user || !kitabMeta || !(kitabMeta.judul || kitabMeta.JUDUL_KITAB)) {
+    return { ok: false, skipped: true, reason: "Belum login Google" };
+  }
+  try {
+    const payload = { kitab: kitabMeta };
+    if (halamanObj && typeof halamanObj === "object" && Object.keys(halamanObj).length) {
+      payload.halaman = halamanObj;
+    }
+    const r = await fetch(window.mzHfKitabWorkerBase() + "/api/kitab/simpan", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + user.token
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json().catch(function() { return null; });
+    if (data && data.ok && typeof mzShowToast === "function") {
+      mzShowToast("☁ Kitab tersinkron ke Hugging Face (" + user.email + ")");
+    }
+    return data || { ok: false, error: "HTTP " + r.status };
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+};
+
+function mzGabungKoleksiDenganHf(gasItems, hfItems) {
+  const hasil = Array.isArray(gasItems) ? gasItems.slice() : [];
+  const seen = new Set(hasil.map(function(k) {
+    return String(k.ID_KITAB || k.id || k.JUDUL_KITAB || k.judul || "").toLowerCase().trim();
+  }).filter(Boolean));
+  (hfItems || []).forEach(function(hk) {
+    const key = String(hk.ID_KITAB || hk.id || hk.JUDUL_KITAB || hk.judul || "").toLowerCase().trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    hasil.push(hk);
+  });
+  return hasil;
+}
+
 function muatKatalogKitab() {
   const list = document.getElementById("daftarKitabList");
   if (!list) return;
   list.innerHTML = `<div class="mz-exp-empty">Memuat koleksi kitab...</div>`;
-  google.script.run
-    .withSuccessHandler(function(kitab) {
-      window.dataKoleksiKitab = kitab || [];
+  const renderGabung = function(gasList) {
+    window.mzHfLoadIndeksKitab(false).then(function(hfList) {
+      window.dataKoleksiKitab = mzGabungKoleksiDenganHf(gasList, hfList);
       mzUpdateFolderCounts();
       const btnAll = document.querySelector('.mz-exp-nav-item[data-kategori="SEMUA"]');
       if (btnAll) btnAll.classList.add("active");
       tampilkanKatalogKitab(mzApplyLocalOverrides(window.dataKoleksiKitab), "Semua Kitab");
+    });
+  };
+  google.script.run
+    .withSuccessHandler(function(kitab) {
+      renderGabung(kitab || []);
     })
     .withFailureHandler(function(error) {
-      list.innerHTML = `<div class="mz-exp-empty">Gagal memuat koleksi: ${escapeHTML(error.message)}</div>`;
+      window.mzHfLoadIndeksKitab(false).then(function(hfList) {
+        if (hfList && hfList.length) {
+          window.dataKoleksiKitab = hfList;
+          mzUpdateFolderCounts();
+          const btnAll = document.querySelector('.mz-exp-nav-item[data-kategori="SEMUA"]');
+          if (btnAll) btnAll.classList.add("active");
+          tampilkanKatalogKitab(mzApplyLocalOverrides(window.dataKoleksiKitab), "Semua Kitab (Hugging Face)");
+        } else {
+          list.innerHTML = `<div class="mz-exp-empty">Gagal memuat koleksi: ${escapeHTML(error.message)}</div>`;
+        }
+      });
     })
     .getKoleksiKitab();
 }
@@ -4251,7 +4336,17 @@ function simpanOcrKitabKeDrive() {
     window.MZEditorTools.simpanKeDrive("Kitab_OCR", namaDasar, teks, statusEl),
     window.MZEditorTools.simpanJsonKeDrive("Kitab_OCR", namaDasar, payloadJson, statusEl)
   ]).then(function(res) {
-    if (statusEl) statusEl.textContent = "Tersimpan di Maktabah_Zuhry_DB/Kitab_OCR sebagai TXT & JSON (" + (res[0]?.namaFile || namaDasar) + ").";
+    const baseMsg = "Tersimpan di Maktabah_Zuhry_DB/Kitab_OCR sebagai TXT & JSON (" + (res[0]?.namaFile || namaDasar) + ").";
+    if (statusEl) statusEl.textContent = baseMsg;
+    if (typeof window.mzHfSimpanKitab === "function") {
+      const halObj = {};
+      halObj[String(Number(halaman) || 1)] = teks;
+      window.mzHfSimpanKitab({ judul: judul, kategori: "Umum", jenisKoleksi: "Turats" }, halObj).then(function(hfRes) {
+        if (hfRes && hfRes.ok && statusEl) {
+          statusEl.textContent = baseMsg + " · ☁ Tersinkron ke Hugging Face (" + hfRes.id + ").";
+        }
+      });
+    }
   }).catch(function(err) {
     if (statusEl) statusEl.textContent = "Gagal simpan ke Google Drive: " + (err.message || err);
   });
