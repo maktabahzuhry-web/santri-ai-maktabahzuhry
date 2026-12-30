@@ -6845,6 +6845,28 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
   const KUNCI_GTOK = "mz_google_id_token";
   const KUNCI_GUSER = "mz_google_user";
 
+  // Tangkap hasil login Google dari redirect (#id_token=...) supaya tidak pernah layar putih di APK WebView
+  (function captureGoogleRedirectToken() {
+    try {
+      const h = String(window.location.hash || "");
+      if (h.indexOf("id_token=") === -1) return;
+      const params = new URLSearchParams(h.replace(/^#/, ""));
+      const tok = params.get("id_token");
+      if (!tok) return;
+      const part = tok.split(".")[1];
+      const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      const pay = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      localStorage.setItem(KUNCI_GTOK, tok);
+      localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
+      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+      setTimeout(function () {
+        const btn = document.getElementById("mzPnBtnAuthHF");
+        if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
+        if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + (pay.email || "Google"));
+      }, 400);
+    } catch (e) {}
+  })();
+
   function workerBase() {
     const cfg = window.MZ_CONFIG || {};
     return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
@@ -6908,12 +6930,39 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       '<div style="width:100%;max-width:340px;background:#fffdf8;border:1.5px solid #8a5634;border-radius:16px;padding:20px;text-align:center;color:#2c1810;box-shadow:0 12px 34px rgba(0,0,0,.28);">' +
         '<div style="font-size:15px;font-weight:800;color:#5c240c;margin-bottom:6px;">☁ Login Akun Kontributor</div>' +
         '<div style="font-size:12px;opacity:.82;line-height:1.5;margin-bottom:14px;">Masuk dengan akun Google agar artikel yang kamu tambah/edit otomatis tersimpan ke Hugging Face Dataset.</div>' +
-        '<div id="mzPnGsiBtnHost" style="display:flex;justify-content:center;min-height:44px;align-items:center;"><span style="font-size:12px;opacity:.7;">Memuat tombol Google...</span></div>' +
+        '<div id="mzPnGsiBtnHost" style="display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:44px;align-items:center;"><span style="font-size:12px;opacity:.7;">Memuat tombol Google...</span></div>' +
         '<div id="mzPnGsiErr" style="font-size:11px;color:#8a2c0f;margin-top:8px;"></div>' +
         '<button type="button" class="mz-exp-cover-reset-btn" style="margin-top:12px;width:100%;" onclick="document.getElementById(\'mzPnGoogleModal\')?.remove()">Tutup</button>' +
       '</div>';
     modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.remove(); });
     document.body.appendChild(modal);
+
+    const isCapacitor = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform())
+      || (window.location.hostname === "localhost" && window.location.protocol === "https:");
+
+    const buildRedirectLoginUrl = function () {
+      const redir = window.location.origin + window.location.pathname;
+      const nonce = "mz_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
+      return "https://accounts.google.com/o/oauth2/v2/auth?" +
+        "client_id=" + encodeURIComponent(clientId) +
+        "&redirect_uri=" + encodeURIComponent(redir) +
+        "&response_type=id_token" +
+        "&scope=" + encodeURIComponent("openid email profile") +
+        "&prompt=select_account" +
+        "&nonce=" + encodeURIComponent(nonce);
+    };
+
+    if (isCapacitor) {
+      const host = document.getElementById("mzPnGsiBtnHost");
+      if (host) {
+        host.innerHTML =
+          '<button type="button" id="mzPnGsiRedirectBtn" class="mz-exp-cover-edit-btn" style="width:100%;padding:10px 14px;font-size:13px;">🔐 Masuk dengan Google</button>' +
+          '<div style="font-size:10.5px;opacity:.7;line-height:1.4;">Mode APK Android — memakai redirect agar tidak muncul layar putih.</div>';
+        const rb = document.getElementById("mzPnGsiRedirectBtn");
+        if (rb) rb.onclick = function () { window.location.href = buildRedirectLoginUrl(); };
+      }
+      return;
+    }
 
     const startGsi = function () {
       const host = document.getElementById("mzPnGsiBtnHost");
