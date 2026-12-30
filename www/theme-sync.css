@@ -10800,3 +10800,120 @@ html body[data-theme] .mz-pn-portal-card-tip {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* =========================================================
+   DRAF TOOLBAR v6 (NO CLIP, INPUT MANUAL, PREVIEW MARKDOWN)
+   ========================================================= */
+html body[data-theme] .mz-pn-ribbon-body {
+  gap: 6px !important;
+  align-items: center !important;
+}
+html body[data-theme] .mz-pn-ribbon-body select#mzPnFmtFont.mz-pn-fmt-select {
+  height: 34px !important;
+  min-height: 34px !important;
+  line-height: 1.2 !important;
+  padding: 0 26px 0 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--pk-border) !important;
+  background-color: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  min-width: 150px !important;
+  max-width: 185px !important;
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+}
+html body[data-theme] .mz-pn-ribbon-body label.mz-pn-fmt-num {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: 34px !important;
+  padding: 0 6px 0 8px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+html body[data-theme] .mz-pn-ribbon-body label.mz-pn-fmt-num span {
+  opacity: 0.72 !important;
+  white-space: nowrap !important;
+  font-size: 10.5px !important;
+}
+html body[data-theme] .mz-pn-ribbon-body label.mz-pn-fmt-num input[type="number"] {
+  width: 52px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-left: 1px solid var(--pk-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--pk-ink) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+html body[data-theme] .mz-pn-ribbon-body button.mz-pn-act-btn {
+  height: 32px !important;
+  min-height: 32px !important;
+  line-height: 1 !important;
+  padding: 0 9px !important;
+  border-radius: 8px !important;
+}
+
+/* Pratinjau Markdown di Draf Karya */
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-body h3 {
+  font-family: var(--mz-paper-font, "Times New Roman", "Amiri", Georgia, serif) !important;
+  font-size: calc(var(--mz-paper-size, 12pt) + 0.5pt) !important;
+  font-weight: 700 !important;
+  margin: 10px 0 4px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-body blockquote {
+  margin: 8px 0 8px 14px !important;
+  padding: 6px 12px !important;
+  border-left: 3px solid var(--pk-accent) !important;
+  background: var(--pk-surface-2) !important;
+  font-style: italic !important;
+  font-size: var(--mz-paper-size, 12pt) !important;
+  line-height: var(--mz-paper-space, 1.5) !important;
+  border-radius: 0 6px 6px 0 !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-body ul,
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-body ol {
+  margin: 6px 0 10px 20px !important;
+  padding: 0 !important;
+  font-size: var(--mz-paper-size, 12pt) !important;
+  line-height: var(--mz-paper-space, 1.5) !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-hr {
+  border: none !important;
+  border-top: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  margin: 12px 0 !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-tbl {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  margin: 8px 0 12px !important;
+  font-size: calc(var(--mz-paper-size, 12pt) - 0.5pt) !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-tbl th,
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-tbl td {
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  padding: 5px 8px !important;
+  text-align: left !important;
+}
+html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-tbl th {
+  background: var(--pk-surface-2) !important;
+  font-weight: 700 !important;
+}

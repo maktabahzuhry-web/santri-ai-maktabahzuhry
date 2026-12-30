@@ -3666,53 +3666,51 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           </div>
         </div>
 
-        <!-- Toolbar Format & Sisip Draf Karya (Langsung, Rapi & Seragam) -->
+        <!-- Toolbar Format & Sisip Draf Karya (Font rapi, input manual, seleksi aman) -->
         <div class="mz-pn-draf-ribbon">
           <div class="mz-pn-ribbon-body">
-            <select id="mzPnFmtFont" title="Pilih jenis font pratinjau" onchange="mzPnUpdateDrafFmt()">
+            <select id="mzPnFmtFont" class="mz-pn-fmt-select" title="Pilih jenis font pratinjau" onchange="mzPnUpdateDrafFmt()">
               <option value='"Times New Roman", "Amiri", Georgia, serif'>Times New Roman</option>
               <option value='Georgia, "Amiri", serif'>Georgia</option>
               <option value='"Garamond", "Amiri", serif'>Garamond</option>
-              <option value='"Amiri", "Traditional Arabic", serif'>Amiri (Arab/Turats)</option>
+              <option value='"Amiri", "Traditional Arabic", serif'>Amiri (Arab)</option>
               <option value='Arial, "Plus Jakarta Sans", sans-serif'>Arial</option>
               <option value='Calibri, "Plus Jakarta Sans", sans-serif'>Calibri</option>
               <option value='"Plus Jakarta Sans", system-ui, sans-serif'>Plus Jakarta Sans</option>
             </select>
-            <select id="mzPnFmtSize" title="Ukuran font isi artikel" onchange="mzPnUpdateDrafFmt()">
-              <option value="10.5px">10 pt</option>
-              <option value="11.5px">11 pt</option>
-              <option value="12.5px" selected>12 pt</option>
-              <option value="13.5px">13 pt</option>
-              <option value="14.5px">14 pt</option>
-              <option value="16px">16 pt</option>
-            </select>
-            <select id="mzPnFmtSpace" title="Spasi baris paragraf" onchange="mzPnUpdateDrafFmt()">
-              <option value="1.2">Spasi 1.0</option>
-              <option value="1.4">Spasi 1.15</option>
-              <option value="1.65" selected>Spasi 1.5</option>
-              <option value="2.0">Spasi 2.0</option>
-            </select>
-            <select id="mzPnFmtIndent" title="Indentasi baris pertama paragraf" onchange="mzPnUpdateDrafFmt()">
-              <option value="0" selected>Tanpa Indent</option>
-              <option value="1.2em">Indent 0.5 cm</option>
-              <option value="2.4em">Indent 1 cm</option>
-              <option value="3.0em">Indent 1.25 cm</option>
-            </select>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri" onclick="mzPnSetDrafAlign('left')">≡L</button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Tengah" onclick="mzPnSetDrafAlign('center')">≡C</button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kanan" onclick="mzPnSetDrafAlign('right')">≡R</button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri-Kanan (Justify)" onclick="mzPnSetDrafAlign('justify')">≡J</button>
-            <button type="button" id="mzPnFmtRtlBtn" class="mz-pn-act-btn mz-pn-sq-btn" title="Ubah arah teks LTR / RTL (untuk Arab)" onclick="mzPnToggleDrafRtl()">RTL</button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Tebalkan teks terpilih (**teks**)" onclick="mzPnWrapSel('**','**')"><b>B</b></button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Miringkan teks terpilih (*teks*)" onclick="mzPnWrapSel('*','*')"><i>I</i></button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" title="Garis bawah teks terpilih" onclick="mzPnWrapSel('<u>','</u>')"><u>U</u></button>
-            <button type="button" class="mz-pn-act-btn" title="Sisipkan Kutipan Blok" onclick="mzPnInsertSnippet('\n> Kutipan penting dari sumber...\n')">❝ Kutipan</button>
-            <button type="button" class="mz-pn-act-btn" title="Sisipkan Daftar Poin (Bullet)" onclick="mzPnInsertSnippet('\n- Poin pertama\n- Poin kedua\n')">• Bullet</button>
-            <button type="button" class="mz-pn-act-btn" title="Sisipkan Daftar Bernomor (Numbering)" onclick="mzPnInsertSnippet('\n1. Langkah pertama\n2. Langkah kedua\n')">1. Nomor</button>
-            <button type="button" class="mz-pn-act-btn" title="Sisipkan Tabel Sederhana" onclick="mzPnInsertSnippet('\n| Kolom 1 | Kolom 2 | Kolom 3 |\n|---|---|---|\n| Isi A | Isi B | Isi C |\n')">⊞ Tabel</button>
-            <button type="button" class="mz-pn-act-btn" title="Sisipkan Subjudul Baru" onclick="mzPnInsertSnippet('\n### Subjudul Baru\n')">¶ Subjudul</button>
-            <button type="button" class="mz-pn-act-btn" title="Sisipkan Garis Pemisah" onclick="mzPnInsertSnippet('\n---\n')">― Garis</button>
-            <button type="button" class="mz-pn-act-btn" title="Sisipkan Teks/Dalil Arab" onclick="mzPnInsertSnippet(' «نص عربي / dalil» ')">ع Dalil Arab</button>
+            <label class="mz-pn-fmt-num" title="Ketik ukuran font (pt) lalu tekan Enter">
+              <span>pt</span>
+              <input id="mzPnFmtSize" type="number" min="8" max="36" step="0.5" value="12" list="mzPnSizeList" onchange="mzPnUpdateDrafFmt()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt();}">
+            </label>
+            <datalist id="mzPnSizeList"><option value="10"><option value="11"><option value="12"><option value="13"><option value="14"><option value="16"></datalist>
+
+            <label class="mz-pn-fmt-num" title="Ketik spasi baris (mis. 1, 1.15, 1.5, 2) lalu tekan Enter">
+              <span>Spasi</span>
+              <input id="mzPnFmtSpace" type="number" min="1" max="3" step="0.05" value="1.5" list="mzPnSpaceList" onchange="mzPnUpdateDrafFmt()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt();}">
+            </label>
+            <datalist id="mzPnSpaceList"><option value="1"><option value="1.15"><option value="1.5"><option value="2"></datalist>
+
+            <label class="mz-pn-fmt-num" title="Ketik indentasi awal paragraf (cm) lalu tekan Enter">
+              <span>Indent</span>
+              <input id="mzPnFmtIndent" type="number" min="0" max="4" step="0.25" value="0" list="mzPnIndentList" onchange="mzPnUpdateDrafFmt()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt();}">
+            </label>
+            <datalist id="mzPnIndentList"><option value="0"><option value="0.5"><option value="1"><option value="1.25"><option value="1.5"></datalist>
+
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Rata Kiri" onclick="mzPnSetDrafAlign('left')">≡L</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Rata Tengah" onclick="mzPnSetDrafAlign('center')">≡C</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Rata Kanan" onclick="mzPnSetDrafAlign('right')">≡R</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Rata Kiri-Kanan (Justify)" onclick="mzPnSetDrafAlign('justify')">≡J</button>
+            <button type="button" id="mzPnFmtRtlBtn" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Ubah arah teks LTR / RTL (untuk Arab)" onclick="mzPnToggleDrafRtl()">RTL</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Tebalkan teks terpilih (**teks**)" onclick="mzPnWrapSel('**','**')"><b>B</b></button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Miringkan teks terpilih (*teks*)" onclick="mzPnWrapSel('*','*')"><i>I</i></button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Garis bawah teks terpilih" onclick="mzPnWrapSel('<u>','</u>')"><u>U</u></button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Kutipan Blok" onclick="mzPnInsertSnippet('\n> Kutipan penting dari sumber...\n')">❝ Kutipan</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Daftar Poin (Bullet)" onclick="mzPnInsertSnippet('\n- Poin pertama\n- Poin kedua\n')">• Bullet</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Daftar Bernomor (Numbering)" onclick="mzPnInsertSnippet('\n1. Langkah pertama\n2. Langkah kedua\n')">1. Nomor</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Tabel Sederhana" onclick="mzPnInsertSnippet('\n| Kolom 1 | Kolom 2 | Kolom 3 |\n|---|---|---|\n| Isi A | Isi B | Isi C |\n')">⊞ Tabel</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Subjudul Baru" onclick="mzPnInsertSnippet('\n### Subjudul Baru\n')">¶ Subjudul</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Garis Pemisah" onclick="mzPnInsertSnippet('\n---\n')">― Garis</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Teks/Dalil Arab" onclick="mzPnInsertSnippet(' «نص عربي / dalil» ')">ع Dalil Arab</button>
           </div>
         </div>
 
@@ -3754,32 +3752,32 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   }
 
   let _drafLastTaId = "mzPnDrafS1";
-  document.addEventListener("focusin", function (ev) {
-    if (ev.target && /^mzPnDrafS[1-6]$/.test(ev.target.id || "")) {
-      _drafLastTaId = ev.target.id;
-    }
-  });
+  let _drafLastSel = { id: "mzPnDrafS1", start: 0, end: 0 };
 
-  window.mzPnSwitchDrafRibbon = function (tab) {
-    const b = document.getElementById("mzPnRibBeranda");
-    const s = document.getElementById("mzPnRibSisipkan");
-    const tb = document.getElementById("mzPnRibTabBeranda");
-    const ts = document.getElementById("mzPnRibTabSisipkan");
-    const isB = tab !== "sisipkan";
-    if (b) b.style.display = isB ? "flex" : "none";
-    if (s) s.style.display = isB ? "none" : "flex";
-    if (tb) tb.classList.toggle("is-primary", isB);
-    if (ts) ts.classList.toggle("is-primary", !isB);
-  };
+  function saveDrafSel(el) {
+    if (!el || !/^mzPnDrafS[1-6]$/.test(el.id || "")) return;
+    _drafLastTaId = el.id;
+    _drafLastSel = {
+      id: el.id,
+      start: typeof el.selectionStart === "number" ? el.selectionStart : 0,
+      end: typeof el.selectionEnd === "number" ? el.selectionEnd : 0
+    };
+  }
+  ["focusin", "mouseup", "keyup", "select", "input"].forEach(function (evName) {
+    document.addEventListener(evName, function (ev) { saveDrafSel(ev.target); });
+  });
 
   function drafLoadFmt() {
     let f = {};
     try { f = JSON.parse(localStorage.getItem("mz_draf_fmt_v1") || "{}") || {}; } catch (e) {}
+    const szNum = parseFloat(f.size);
+    const spNum = parseFloat(f.space);
+    const inNum = parseFloat(f.indent);
     return {
       font: f.font || '"Times New Roman", "Amiri", Georgia, serif',
-      size: f.size || "12.5px",
-      space: f.space || "1.65",
-      indent: f.indent || "0",
+      size: (!isNaN(szNum) && szNum >= 8 && szNum <= 36) ? szNum : 12,
+      space: (!isNaN(spNum) && spNum >= 1 && spNum <= 3) ? spNum : 1.5,
+      indent: (!isNaN(inNum) && inNum >= 0 && inNum <= 4) ? inNum : 0,
       align: f.align || "justify",
       rtl: !!f.rtl
     };
@@ -3792,15 +3790,15 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const selSpace = document.getElementById("mzPnFmtSpace");
     const selIndent = document.getElementById("mzPnFmtIndent");
     if (selFont) selFont.value = f.font;
-    if (selSize) selSize.value = f.size;
-    if (selSpace) selSpace.value = f.space;
-    if (selIndent) selIndent.value = f.indent;
+    if (selSize) selSize.value = String(f.size);
+    if (selSpace) selSpace.value = String(f.space);
+    if (selIndent) selIndent.value = String(f.indent);
     const pane = document.getElementById("mzPnDrafPreviewPane");
     if (pane) {
       pane.style.setProperty("--mz-paper-font", f.font);
-      pane.style.setProperty("--mz-paper-size", f.size);
-      pane.style.setProperty("--mz-paper-space", f.space);
-      pane.style.setProperty("--mz-paper-indent", f.indent);
+      pane.style.setProperty("--mz-paper-size", f.size + "pt");
+      pane.style.setProperty("--mz-paper-space", String(f.space));
+      pane.style.setProperty("--mz-paper-indent", f.indent + "cm");
       pane.style.setProperty("--mz-paper-align", f.rtl ? "right" : f.align);
       pane.setAttribute("dir", f.rtl ? "rtl" : "ltr");
     }
@@ -3810,12 +3808,16 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
   window.mzPnUpdateDrafFmt = function () {
     const cur = drafLoadFmt();
+    const rawSz = parseFloat(document.getElementById("mzPnFmtSize")?.value);
+    const rawSp = parseFloat(document.getElementById("mzPnFmtSpace")?.value);
+    const rawIn = parseFloat(document.getElementById("mzPnFmtIndent")?.value);
     const next = {
       font: document.getElementById("mzPnFmtFont")?.value || cur.font,
-      size: document.getElementById("mzPnFmtSize")?.value || cur.size,
-      space: document.getElementById("mzPnFmtSpace")?.value || cur.space,
-      indent: document.getElementById("mzPnFmtIndent")?.value || cur.indent,
-      align: cur.align
+      size: (!isNaN(rawSz)) ? Math.min(36, Math.max(8, rawSz)) : cur.size,
+      space: (!isNaN(rawSp)) ? Math.min(3, Math.max(1, rawSp)) : cur.space,
+      indent: (!isNaN(rawIn)) ? Math.min(4, Math.max(0, rawIn)) : cur.indent,
+      align: cur.align,
+      rtl: cur.rtl
     };
     try { localStorage.setItem("mz_draf_fmt_v1", JSON.stringify(next)); } catch (e) {}
     window.mzPnApplyDrafFmt();
@@ -3824,6 +3826,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   window.mzPnSetDrafAlign = function (al) {
     const cur = drafLoadFmt();
     cur.align = al;
+    cur.rtl = false;
     try { localStorage.setItem("mz_draf_fmt_v1", JSON.stringify(cur)); } catch (e) {}
     window.mzPnApplyDrafFmt();
   };
@@ -3836,28 +3839,37 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   window.mzPnWrapSel = function (pre, post) {
-    const ta = document.getElementById(_drafLastTaId) || document.getElementById("mzPnDrafS1");
+    const targetId = _drafLastSel.id || _drafLastTaId || "mzPnDrafS1";
+    const ta = document.getElementById(targetId) || document.getElementById("mzPnDrafS1");
     if (!ta) return;
-    const s = ta.selectionStart || 0;
-    const e = ta.selectionEnd || 0;
     const val = ta.value || "";
+    const s = (document.activeElement === ta && typeof ta.selectionStart === "number")
+      ? ta.selectionStart : Math.min(_drafLastSel.start || 0, val.length);
+    const e = (document.activeElement === ta && typeof ta.selectionEnd === "number")
+      ? ta.selectionEnd : Math.min(_drafLastSel.end || s, val.length);
     const sel = val.slice(s, e) || "teks";
     ta.value = val.slice(0, s) + pre + sel + post + val.slice(e);
     ta.focus();
     ta.selectionStart = s + pre.length;
     ta.selectionEnd = s + pre.length + sel.length;
+    saveDrafSel(ta);
     window.mzPnSaveDraf();
   };
 
   window.mzPnInsertSnippet = function (snip) {
-    const ta = document.getElementById(_drafLastTaId) || document.getElementById("mzPnDrafS1");
+    const targetId = _drafLastSel.id || _drafLastTaId || "mzPnDrafS1";
+    const ta = document.getElementById(targetId) || document.getElementById("mzPnDrafS1");
     if (!ta) return;
-    const s = ta.selectionStart != null ? ta.selectionStart : ta.value.length;
-    const e = ta.selectionEnd != null ? ta.selectionEnd : s;
-    ta.value = ta.value.slice(0, s) + snip + ta.value.slice(e);
+    const val = ta.value || "";
+    const s = (document.activeElement === ta && typeof ta.selectionStart === "number")
+      ? ta.selectionStart : Math.min(_drafLastSel.start != null ? _drafLastSel.start : val.length, val.length);
+    const e = (document.activeElement === ta && typeof ta.selectionEnd === "number")
+      ? ta.selectionEnd : Math.min(_drafLastSel.end != null ? _drafLastSel.end : s, val.length);
+    ta.value = val.slice(0, s) + snip + val.slice(e);
     ta.focus();
     const pos = s + snip.length;
     ta.selectionStart = ta.selectionEnd = pos;
+    saveDrafSel(ta);
     window.mzPnSaveDraf();
   };
 
@@ -3946,11 +3958,40 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const pSel = document.getElementById("mzPnDrafPendekatan");
     const pText = (pSel && pSel.selectedIndex >= 0 && jText) ? pSel.options[pSel.selectedIndex].text : "";
 
+    const fmtInline = function (raw) {
+      let s = esc(raw);
+      s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(^|[^\*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+      s = s.replace(/&lt;u&gt;([\s\S]+?)&lt;\/u&gt;/gi, "<u>$1</u>");
+      return s;
+    };
     const fmtParas = function (txt) {
       const clean = String(txt || "").trim();
       if (!clean) return '<p class="mz-pn-paper-empty"><em>Belum ada isi di bagian ini. Mulai menulis di panel Edit...</em></p>';
       return clean.split(/\n\s*\n/).map(function (blk) {
-        return '<p>' + esc(blk).replace(/\n/g, '<br>') + '</p>';
+        const lines = blk.split("\n");
+        if (blk.trim() === "---") return '<hr class="mz-pn-paper-hr">';
+        if (/^###\s+/.test(blk.trim()) && lines.length === 1) {
+          return '<h3>' + fmtInline(blk.trim().replace(/^###\s+/, "")) + '</h3>';
+        }
+        if (lines.every(function (ln) { return /^>\s?/.test(ln.trim()); })) {
+          return '<blockquote>' + lines.map(function (ln) { return fmtInline(ln.trim().replace(/^>\s?/, "")); }).join("<br>") + '</blockquote>';
+        }
+        if (lines.every(function (ln) { return /^[-•]\s+/.test(ln.trim()); })) {
+          return '<ul>' + lines.map(function (ln) { return '<li>' + fmtInline(ln.trim().replace(/^[-•]\s+/, "")) + '</li>'; }).join("") + '</ul>';
+        }
+        if (lines.every(function (ln) { return /^\d+\.\s+/.test(ln.trim()); })) {
+          return '<ol>' + lines.map(function (ln) { return '<li>' + fmtInline(ln.trim().replace(/^\d+\.\s+/, "")) + '</li>'; }).join("") + '</ol>';
+        }
+        if (lines.length >= 2 && /^\|/.test(lines[0].trim()) && /^\|[\s\-:|]+\|?$/.test(lines[1].trim())) {
+          const splitRow = function (r) { return r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return fmtInline(c.trim()); }); };
+          const hdr = '<tr>' + splitRow(lines[0]).map(function (c) { return '<th>' + c + '</th>'; }).join("") + '</tr>';
+          const body = lines.slice(2).map(function (r) {
+            return '<tr>' + splitRow(r).map(function (c) { return '<td>' + c + '</td>'; }).join("") + '</tr>';
+          }).join("");
+          return '<table class="mz-pn-paper-tbl"><thead>' + hdr + '</thead><tbody>' + body + '</tbody></table>';
+        }
+        return '<p>' + fmtInline(blk).replace(/\n/g, "<br>") + '</p>';
       }).join("");
     };
 
@@ -4954,25 +4995,27 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const cardDesc = document.getElementById("mzPnPortalCardDesc");
     if (cardDesc) {
       cardDesc.textContent = q
-        ? 'Kata kunci "' + q + '" sudah disiapkan. Klik Browser Mengambang (APK) atau Tab Baru untuk membuka hasil pencarian penuh.'
-        : 'Portal siap diakses. Ketik topik di kolom kiri (opsional) lalu klik Browser Mengambang (APK) atau Tab Baru.';
+        ? 'Kata kunci "' + q + '" siap dibuka di ' + portal.name + '.'
+        : 'Pilih portal jurnal di atas. Di aplikasi Android (APK), halaman dan tombol unduh PDF berjalan penuh di Browser Mengambang.';
     }
-    const frameBtn = document.getElementById("mzPnPortalFrameBtn");
     const frame = document.getElementById("mzPnPortalFrame");
     const card = document.getElementById("mzPnPortalCard");
 
-    if (action === "float") { bukaDiBrowserMengambang(url); return; }
-    if (action === "tab") { window.open(url, "_blank", "noopener"); return; }
-    if (action === "frame") {
+    if (action === "float") {
+      bukaDiBrowserMengambang(url);
+      return;
+    }
+
+    // Jika portal mengizinkan embed di browser web, langsung tempel di split kanan!
+    if (portal.iframe && action !== "card") {
       if (card) card.style.display = "none";
       if (frame) { frame.style.display = "block"; frame.src = url; }
       return;
     }
 
-    // Saat ganti portal, tampilkan kartu peluncur bersih (hindari ERR_BLOCKED_BY_RESPONSE!)
+    // Jika portal memblokir iframe (X-Frame-Options), hindari ERR_BLOCKED_BY_RESPONSE
     if (frame) { frame.style.display = "none"; frame.src = "about:blank"; }
     if (card) card.style.display = "flex";
-    if (frameBtn) frameBtn.style.display = portal.iframe ? "inline-flex" : "none";
   };
 
   function renderCariOnline(bodyEl) {
@@ -4987,7 +5030,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <!-- Split Kiri: Pencarian Topik Global & Hasil -->
         <div class="mz-pn-pro-card mz-pn-online-left">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-            <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI..." style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()" oninput="mzPnPortalLoad()">
+            <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI..." style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()" oninput="mzPnPortalLoad('card')">
             <button type="button" class="is-gold" onclick="mzPnCariCrossRef()">🌐 Cari Global</button>
             <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnImporOaiOjs()" title="Impor metadata artikel dari endpoint OAI-PMH jurnal OJS kampus/pesantren">🏛 OJS</button>
           </div>
@@ -5007,7 +5050,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </label>
             <label style="display:inline-flex;align-items:center;gap:5px;">
               <span>Mode Garuda:</span>
-              <select id="mzPnGarudaMode" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;" onchange="mzPnPortalLoad()">
+              <select id="mzPnGarudaMode" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;" onchange="mzPnPortalLoad('card')">
                 <option value="">Umum</option>
                 <option value="title">Judul</option>
                 <option value="abstract">Abstrak</option>
@@ -5017,35 +5060,30 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </label>
           </div>
           <div id="mzPnOnlineStats" style="font-size:11px;opacity:.82;margin-bottom:8px;">
-            Terhubung ke <b>OpenAlex</b>, <b>CrossRef</b>, dan <b>DOAJ</b>. Pilih portal jurnal di panel kanan untuk membuka situs resminya.
+            Terhubung ke <b>OpenAlex</b>, <b>CrossRef</b>, dan <b>DOAJ</b>. Pilih portal jurnal nasional maupun internasional di panel kanan.
           </div>
           <div id="mzPnOnlineResults" style="font-size:12.5px;opacity:.92;max-height:58vh;overflow-y:auto;">Masukkan kata kunci lalu tekan <b>Cari Global</b> untuk mencari jutaan artikel ilmiah dunia &amp; Indonesia.</div>
         </div>
 
-        <!-- Split Kanan: Portal Jurnal & Peluncur Browser Mengambang -->
+        <!-- Split Kanan: Portal Jurnal & Referensi Ilmiah (Browser Menempel) -->
         <div class="mz-pn-pro-card mz-pn-online-right">
           <div class="mz-pn-portal-bar">
-            <label for="mzPnPortalSelect" class="mz-pn-portal-lbl">Pilih Portal Web Penyedia Jurnal (32 Portal)</label>
-            <select id="mzPnPortalSelect" onchange="mzPnPortalLoad()" title="Pilih portal web penyedia jurnal">${portalOpts}</select>
-            <div class="mz-pn-portal-actions">
-              <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad('float')" title="Buka di Browser Mengambang (APK) atau tab baru">🌐 Browser Mengambang</button>
-              <button type="button" class="mz-pn-act-btn" onclick="mzPnPortalLoad('tab')" title="Buka langsung di tab browser baru">↗ Tab Baru</button>
-              <button type="button" id="mzPnPortalFrameBtn" class="mz-pn-act-btn" style="display:none;" onclick="mzPnPortalLoad('frame')" title="Coba tampilkan di dalam frame (hanya untuk situs yang mengizinkan)">Coba Frame</button>
+            <label for="mzPnPortalSelect" class="mz-pn-portal-lbl">Portal Jurnal &amp; Referensi Ilmiah (32 Nasional &amp; Global)</label>
+            <div style="display:flex;gap:6px;align-items:center;width:100%;">
+              <select id="mzPnPortalSelect" onchange="mzPnPortalLoad()" title="Pilih situs portal jurnal yang ingin dikunjungi">${portalOpts}</select>
+              <button type="button" class="mz-pn-act-btn is-primary" style="white-space:nowrap;flex-shrink:0;" onclick="mzPnPortalLoad('float')" title="Buka di Browser Mengambang (mendukung unduh PDF di APK)">Buka Browser</button>
             </div>
           </div>
           <div id="mzPnPortalUrlLbl" class="mz-pn-portal-url">https://garuda.kemdiktisaintek.go.id/</div>
 
           <div id="mzPnPortalCard" class="mz-pn-portal-card">
-            <div id="mzPnPortalCardTitle" class="mz-pn-portal-card-title">Garuda Kemdiktisaintek</div>
-            <p id="mzPnPortalCardDesc" class="mz-pn-portal-card-desc">Portal siap diakses. Ketik topik di kolom kiri (opsional) lalu klik Browser Mengambang (APK) atau Tab Baru.</p>
-            <div class="mz-pn-portal-card-tip">Sebagian besar portal akademik (Garuda, Google Scholar, SINTA, Scribd, Moraref, Semantic Scholar) memblokir tampilan di dalam frame browser (<code>ERR_BLOCKED_BY_RESPONSE</code>). Gunakan <b>Browser Mengambang</b> (APK) atau <b>Tab Baru</b> untuk akses penuh tanpa error.</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-              <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad('float')">Buka di Browser Mengambang</button>
-              <button type="button" class="mz-pn-act-btn" onclick="mzPnPortalLoad('tab')">Buka di Tab Baru</button>
-            </div>
+            <div id="mzPnPortalCardTitle" class="mz-pn-portal-card-title">Portal Jurnal Nasional &amp; Global</div>
+            <p id="mzPnPortalCardDesc" class="mz-pn-portal-card-desc">Pilih situs portal jurnal di atas. Di APK Android, halaman dan tombol unduh PDF berjalan penuh di Browser Mengambang.</p>
+            <div class="mz-pn-portal-card-tip">Pada versi web, situs seperti Garuda, Google Scholar, SINTA, dan Scribd menolak ditempel di dalam frame (<code>ERR_BLOCKED_BY_RESPONSE</code>). Klik <b>Buka Browser</b> untuk membuka lewat Browser Mengambang (APK Android sudah mendukung <b>unduh PDF/file langsung</b>).</div>
+            <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad('float')">Buka di Browser Mengambang</button>
           </div>
 
-          <iframe id="mzPnPortalFrame" class="mz-pn-portal-frame" title="Browser Portal Jurnal" src="about:blank" style="display:none;" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <iframe id="mzPnPortalFrame" class="mz-pn-portal-frame" title="Portal Jurnal & Referensi Ilmiah" src="about:blank" style="display:none;" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
       </div>
     `;
