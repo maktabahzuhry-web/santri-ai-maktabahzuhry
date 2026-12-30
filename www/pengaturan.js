@@ -1011,6 +1011,20 @@ function buatHtmlProfilPengguna() {
         </div>
         <p id="statusApiKeyTersimpanMZAI" class="mzai-section-desc" style="margin:10px 0 0;font-size:11.5px;opacity:0.85;"></p>
       </div>
+      <div class="mzai-panel">
+        <h3 class="mzai-section-title">03 · TOKEN GATEWAY WORKER (MZ_API_TOKEN)</h3>
+        <p class="mzai-section-desc">Isi jika Cloudflare Worker mengaktifkan <code>MZ_API_TOKEN</code> (<code>requiresApiToken: true</code>). Disimpan lokal di perangkat Anda dan otomatis dikirim pada semua permintaan AI, Debat, OCR, dan proxy PDF.</p>
+        <div class="mzai-model-row" style="grid-template-columns:1fr;gap:10px;">
+          <div class="mzai-model-field">
+            <label for="mzApiTokenInput">Token Akses Worker (MZ_API_TOKEN)</label>
+            <input type="password" id="mzApiTokenInput" placeholder="Tempel MZ_API_TOKEN yang sama dengan di Cloudflare..." autocomplete="off">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="mzai-btn-primary" onclick="cekKoneksiWorkerMZAI()">Cek Koneksi Worker</button>
+            <span id="statusKoneksiWorkerMZAI" style="font-size:12px;opacity:0.9;"></span>
+          </div>
+        </div>
+      </div>
     </div>
   `;
 }
@@ -1040,6 +1054,10 @@ function muatProfilPenggunaMZAI() {
   if (n) n.value = p.nama || "";
   if (l) l.value = p.lembaga || "";
   if (e) e.value = p.email || "";
+  const tokInp = document.getElementById("mzApiTokenInput");
+  if (tokInp) {
+    try { tokInp.value = (localStorage.getItem("mz_api_token") || (window.MZ_CONFIG && window.MZ_CONFIG.API_TOKEN) || "").trim(); } catch (err) {}
+  }
   const sel = document.getElementById("userApiKeyProvider");
   const cur = (sel && sel.value) || "gemini";
   gantiPilihanApiKeyProfilMZAI(cur);
@@ -1061,14 +1079,48 @@ function simpanProfilPenggunaMZAI() {
     if (val) keys[sel.value] = val;
     else delete keys[sel.value];
   }
+  const tokInp = document.getElementById("mzApiTokenInput");
   try {
     localStorage.setItem("mzai_profil_pengguna_v1", JSON.stringify(data));
     localStorage.setItem("mzai_user_api_keys_v1", JSON.stringify(keys));
+    if (tokInp) {
+      const tokVal = tokInp.value.trim();
+      if (tokVal) localStorage.setItem("mz_api_token", tokVal);
+      else localStorage.removeItem("mz_api_token");
+    }
   } catch (err) {}
   perbaruiRingkasanApiKeyMZAI();
   const st = document.getElementById("statusProfilMZAI");
-  if (st) st.textContent = "Profil & API key pribadi berhasil disimpan.";
+  if (st) st.textContent = "Profil, API key pribadi, dan Token Worker berhasil disimpan.";
 }
+
+async function cekKoneksiWorkerMZAI() {
+  const el = document.getElementById("statusKoneksiWorkerMZAI");
+  const cfg = window.MZ_CONFIG || {};
+  const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+  if (el) el.textContent = "Memeriksa...";
+  try {
+    const r = await fetch(workerUrl + "/api/health");
+    const d = await r.json();
+    if (!r.ok || !d || !d.ok) {
+      if (el) el.textContent = "Gagal: HTTP " + r.status;
+      return;
+    }
+    const tokenSaved = Boolean((localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim());
+    const warn = [];
+    if (d.requiresApiToken && !tokenSaved) warn.push("Token Worker belum diisi di aplikasi");
+    if (!d.hasAppToken) warn.push("APP_TOKEN belum diset (aman jika brankaz-mz tidak mewajibkan)");
+    if (!d.hasGoogleClientId) warn.push("GOOGLE_CLIENT_ID belum diset");
+    if (el) {
+      el.textContent = warn.length
+        ? "Worker OK · Catatan: " + warn.join("; ")
+        : "Worker OK · Semua siap (" + (d.brankas || "aktif") + ")";
+    }
+  } catch (e) {
+    if (el) el.textContent = "Tidak terhubung: " + (e.message || e);
+  }
+}
+window.cekKoneksiWorkerMZAI = cekKoneksiWorkerMZAI;
 
 window.gantiPilihanApiKeyProfilMZAI = gantiPilihanApiKeyProfilMZAI;
 window.buatHtmlProfilPengguna = buatHtmlProfilPengguna;
