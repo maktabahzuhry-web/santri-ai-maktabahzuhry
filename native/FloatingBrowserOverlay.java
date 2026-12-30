@@ -43,6 +43,9 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,6 +64,12 @@ public class FloatingBrowserOverlay {
     public interface TaskbarListener {
         void onTaskbarChanged(String jsonArray);
     }
+    public interface PdfReaderListener {
+        void onPdfCaptured(String url, String fileName, String base64Pdf);
+    }
+    private PdfReaderListener pdfReaderListener;
+    public void setPdfReaderListener(PdfReaderListener listener) { this.pdfReaderListener = listener; }
+
     private TaskbarListener taskbarListener;
     public void setTaskbarListener(TaskbarListener listener) {
         this.taskbarListener = listener;
@@ -256,6 +265,7 @@ public class FloatingBrowserOverlay {
         TextView btnSafe = hudSmallBtn("Login", colorEmerald, Color.parseColor("#072a23"));
         TextView btnTile = hudSmallBtn("2×2", colorViolet, Color.parseColor("#1d1638"));
         TextView btnNewWin = hudSmallBtn("+W", colorCyan, Color.parseColor("#0a243b"));
+        TextView btnReadPdf = hudSmallBtn("📖 PDF", colorEmerald, Color.parseColor("#072a23"));
 
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(dp(26), dp(28));
         sLp.rightMargin = dp(3);
@@ -268,6 +278,7 @@ public class FloatingBrowserOverlay {
         toolbar.addView(btnDesktop, rLp);
         toolbar.addView(btnSafe, rLp);
         toolbar.addView(btnTile, rLp);
+        toolbar.addView(btnReadPdf, rLp);
         toolbar.addView(btnNewWin, rLp);
 
         FrameLayout contentHost = new FrameLayout(context);
@@ -311,6 +322,14 @@ public class FloatingBrowserOverlay {
         btnBack.setOnClickListener(v -> { BrowserTab t = win.activeTab(); if (t != null && t.webView.canGoBack()) t.webView.goBack(); });
         btnFwd.setOnClickListener(v -> { BrowserTab t = win.activeTab(); if (t != null && t.webView.canGoForward()) t.webView.goForward(); });
         btnReload.setOnClickListener(v -> { BrowserTab t = win.activeTab(); if (t != null) t.webView.reload(); });
+        btnReadPdf.setOnClickListener(v -> {
+            BrowserTab t = win.activeTab();
+            if (t == null || t.webView == null) return;
+            String curUrl = t.webView.getUrl();
+            if (curUrl != null && !curUrl.isEmpty()) {
+                sendPdfUrlToSantri(win, t.webView, curUrl, null, t.webView.getSettings().getUserAgentString());
+            }
+        });
         urlInput.setOnEditorActionListener((v, actionId, ev) -> {
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_SEARCH) {
                 BrowserTab t = win.activeTab();
@@ -448,9 +467,16 @@ public class FloatingBrowserOverlay {
                 String sm = (mimeType != null ? mimeType : "").replace("'", "\\'");
                 wv.evaluateJavascript("(function(){fetch('" + sb + "').then(function(r){return r.blob();}).then(function(b){var fr=new FileReader();fr.onloadend=function(){if(window.PkFloatBridge)window.PkFloatBridge.saveBlobDataUrl(fr.result,'" + sn + "',b.type||'" + sm + "');};fr.readAsDataURL(b);});})();", null);
             } else {
-                String cookie = CookieManager.getInstance().getCookie(dlUrl);
-                PkDownloadEngine.enqueue(context, dlUrl, guessed, contentDisposition, mimeType, userAgent, cookie);
-                Toast.makeText(context, "Mengunduh: " + guessed, Toast.LENGTH_SHORT).show();
+                boolean isPdf = (mimeType != null && mimeType.toLowerCase().contains("pdf"))
+                        || guessed.toLowerCase().endsWith(".pdf")
+                        || dlUrl.toLowerCase().matches(".*(\.pdf(\?.*)?|/article/download/|/pdf/download|/download/pdf).*");
+                if (isPdf && pdfReaderListener != null) {
+                    sendPdfUrlToSantri(win, wv, dlUrl, guessed, userAgent);
+                } else {
+                    String cookie = CookieManager.getInstance().getCookie(dlUrl);
+                    PkDownloadEngine.enqueue(context, dlUrl, guessed, contentDisposition, mimeType, userAgent, cookie);
+                    Toast.makeText(context, "Mengunduh: " + guessed, Toast.LENGTH_SHORT).show();
+                }
             }
         });
 
@@ -1165,10 +1191,98 @@ public class FloatingBrowserOverlay {
         return Math.round(v * context.getResources().getDisplayMetrics().density);
     }
 
+    private void sendPdfUrlToSantri(final BrowserWin win, final WebView wv, final String rawUrl, final String suggestedName, final String userAgent) {
+        if (rawUrl == null || rawUrl.isEmpty()) return;
+        if (pdfReaderListener == null) {
+            Toast.makeText(context, "Pembaca Santri AI belum terhubung.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(context, "Membuka PDF di Santri AI...", Toast.LENGTH_SHORT).show();
+        final String cookie = CookieManager.getInstance().getCookie(rawUrl);
+        final String ua = (userAgent != null && !userAgent.isEmpty()) ? userAgent : desktopUa;
+        final String fName = (suggestedName != null && !suggestedName.isEmpty()) ? suggestedName : "Artikel.pdf";
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String current = rawUrl;
+                byte[] pdfBytes = null;
+                for (int hop = 0; hop < 6; hop++) {
+                    URL u = new URL(current);
+                    conn = (HttpURLConnection) u.openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(25000);
+                    conn.setRequestProperty("User-Agent", ua);
+                    conn.setRequestProperty("Accept", "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8");
+                    if (cookie != null && !cookie.isEmpty()) conn.setRequestProperty("Cookie", cookie);
+                    int code = conn.getResponseCode();
+                    if (code >= 300 && code < 400) {
+                        String loc = conn.getHeaderField("Location");
+                        if (loc == null || loc.isEmpty()) break;
+                        current = new URL(u, loc).toString();
+                        conn.disconnect();
+                        conn = null;
+                        continue;
+                    }
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    InputStream is = conn.getInputStream();
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[16384];
+                    int n;
+                    int total = 0;
+                    int maxBytes = 20 * 1024 * 1024;
+                    while ((n = is.read(buf)) != -1) {
+                        total += n;
+                        if (total > maxBytes) throw new Exception("PDF > 20 MB");
+                        bos.write(buf, 0, n);
+                    }
+                    is.close();
+                    byte[] data = bos.toByteArray();
+                    if (data.length >= 5 && data[0] == '%' && data[1] == 'P' && data[2] == 'D' && data[3] == 'F' && data[4] == '-') {
+                        pdfBytes = data;
+                    }
+                    break;
+                }
+                if (pdfBytes != null) {
+                    final String b64 = Base64.encodeToString(pdfBytes, Base64.NO_WRAP);
+                    final String finalUrl = current;
+                    mainHandler.post(() -> {
+                        pdfReaderListener.onPdfCaptured(finalUrl, fName, b64);
+                        if (win != null && win.container != null) {
+                            win.isMinimized = true;
+                            win.container.setVisibility(View.GONE);
+                            renderMinBar();
+                        }
+                    });
+                } else {
+                    // Fallback: jika bukan file PDF langsung, tetap unduh / beritahu user
+                    mainHandler.post(() -> Toast.makeText(context, "Klik tombol PDF/Download di halaman jurnal tersebut agar terbuka di Santri AI.", Toast.LENGTH_LONG).show());
+                }
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    Toast.makeText(context, "Gagal menarik PDF: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    try {
+                        PkDownloadEngine.enqueue(context, rawUrl, fName, null, "application/pdf", ua, cookie);
+                    } catch (Exception ignored) {}
+                });
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
+    }
+
     private class FloatBlobBridge {
         @JavascriptInterface
         public void saveBlobDataUrl(String dataUrl, String fileName, String mimeType) {
             if (dataUrl == null || dataUrl.isEmpty()) return;
+            final boolean isPdf = (mimeType != null && mimeType.toLowerCase().contains("pdf"))
+                    || (fileName != null && fileName.toLowerCase().endsWith(".pdf"));
+            if (isPdf && pdfReaderListener != null) {
+                int comma = dataUrl.indexOf(',');
+                final String b64 = comma >= 0 ? dataUrl.substring(comma + 1) : dataUrl;
+                mainHandler.post(() -> pdfReaderListener.onPdfCaptured("", (fileName != null && !fileName.isEmpty()) ? fileName : "Artikel.pdf", b64));
+                return;
+            }
             new Handler(Looper.getMainLooper()).post(() -> {
                 JSONObject r = PkDownloadEngine.saveDataUrl(
                         context,
