@@ -41,6 +41,8 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
   let activeFolderId = "__all__";
   let activeItemId = null;
   let searchQuery = "";
+  const BIDANG_KEILMUAN_41 = ["Fiqih Ibadah", "Fiqih Muamalah", "Fiqih Munakahat", "Fiqih Jinayat", "Fiqih Siyasah", "Fiqih Mawaris", "Fiqih Kontemporer", "Ushul Fiqih", "Qawaid Fiqhiyyah", "Maqashid Syariah", "Tafsir", "Ulumul Qur'an", "Tajwid", "Qira'at", "Rasm Utsmani", "Hadits", "Musthalah Hadits", "Ilmu Rijal", "Takhrij Hadits", "Aqidah", "Ilmu Kalam", "Tasawuf", "Akhlak", "Filsafat Islam", "Nahwu", "Shorof", "Balaghah", "Ma'ani", "Bayan", "Badi'", "Ilmu Lughah", "Fiqhul Lughah", "Arudh", "Qafiyah", "Adab", "Khat", "Mantiq", "Tarikh Islam", "Sirah Nabawiyah", "Ilmu Falak", "Ilmu Hisab"];
+
   let d1MatchedIds = null;
   let d1SearchItems = [];
   let d1SearchTimer = null;
@@ -511,7 +513,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
 
     if (rightMode === "edit" && activeItem._source === "lokal") {
       const sec = splitArsipSections(activeItem);
-      const bidangOpts = ["Fiqih Ibadah","Fiqih Muamalah","Fiqih Munakahat","Fiqih Jinayat","Ushul Fiqih","Aqidah & Tasawuf","Tafsir & Hadits","Kontemporer / Umum"];
+      const bidangOpts = BIDANG_KEILMUAN_41;
       prevEl.innerHTML = `
         <div class="mz-exp-pane-head" style="display:flex;justify-content:space-between;align-items:center;">
           <span>✏️ EDIT ARSIP</span>
@@ -532,7 +534,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
           <label style="font-size:12px;font-weight:700;">Judul Arsip / Masalah *<input id="mzArsEditJudul" type="text" value="${esc(activeItem.judul || "")}" style="width:100%;margin-top:3px;padding:8px;border-radius:8px;"></label>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label style="font-size:12px;font-weight:700;">Folder Penyimpanan<select id="mzArsEditFolder" style="width:100%;margin-top:3px;padding:8px;border-radius:8px;">${folders.map(f => `<option value="${esc(f.id)}"${f.id === activeItem.folderId ? " selected" : ""}>${esc(getFolderPathLabel(folders, f.id))}</option>`).join("")}</select></label>
-            <label style="font-size:12px;font-weight:700;">Bidang Keilmuan<select id="mzArsEditBidang" style="width:100%;margin-top:3px;padding:8px;border-radius:8px;">${bidangOpts.map(b => `<option value="${esc(b)}"${String(activeItem.bidang || "") === b ? " selected" : ""}>${esc(b)}</option>`).join("")}</select></label>
+            <label style="font-size:12px;font-weight:700;">Bidang Keilmuan<input id="mzArsEditBidang" type="text" list="mzBidangKeilmuanList" value="${esc(activeItem.bidang || "")}" placeholder="Pilih atau ketik manual (mis. Qira'at)" style="width:100%;margin-top:3px;padding:8px;border-radius:8px;"><datalist id="mzBidangKeilmuanList">${bidangOpts.map(b => `<option value="${esc(b)}">`).join("")}</datalist></label>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label style="font-size:12px;font-weight:700;">Bab / Sub-Bahasan<input id="mzArsEditBab" type="text" value="${esc(activeItem.bab || "")}" placeholder="mis. Bab Zakat" style="width:100%;margin-top:3px;padding:8px;border-radius:8px;"></label>
@@ -876,12 +878,32 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     } else if (/ushul|qiyas|ijma|qawaid|kaidah/.test(allLow)) {
       out.bidang = "Ushul Fiqih";
       out.bab = "Bab Ushul Fiqih";
-    } else if (/aqidah|tauhid|tasawuf|akhlak|bid'ah|tawassul|dzikir/.test(allLow)) {
-      out.bidang = "Aqidah & Tasawuf";
-    } else if (/tafsir|hadits|sanad|rawi|ayat/.test(allLow)) {
-      out.bidang = "Tafsir & Hadits";
+    } else if (/tashil|qira'at|qiraat|hafs|ashim|warsh/.test(allLow)) {
+      out.bidang = "Qira'at";
+    } else if (/tajwid|makhraj|mad |idgham|ikhfa|izhar/.test(allLow)) {
+      out.bidang = "Tajwid";
+    } else if (/nahwu|i'rab|irab|mubtada|khabar|fa'il/.test(allLow)) {
+      out.bidang = "Nahwu";
+    } else if (/shorof|sharaf|wazan|tashrif|fi'il/.test(allLow)) {
+      out.bidang = "Shorof";
+    } else if (/balaghah|balaghoh/.test(allLow)) {
+      out.bidang = "Balaghah";
+    } else if (/mantiq|qiyas mantiq|silogisme/.test(allLow)) {
+      out.bidang = "Mantiq";
+    } else if (/tasawuf|tarekat|suluk|dzikir/.test(allLow)) {
+      out.bidang = "Tasawuf";
+    } else if (/akhlak|adab/.test(allLow)) {
+      out.bidang = "Akhlak";
+    } else if (/aqidah|tauhid|kalam|tawassul/.test(allLow)) {
+      out.bidang = "Aqidah";
+    } else if (/musthalah|sanad|rawi|takhrij/.test(allLow)) {
+      out.bidang = "Musthalah Hadits";
+    } else if (/hadits|hadis|riwayat/.test(allLow)) {
+      out.bidang = "Hadits";
+    } else if (/tafsir|ayat|surah/.test(allLow)) {
+      out.bidang = "Tafsir";
     } else {
-      out.bidang = "Kontemporer / Umum";
+      out.bidang = "Fiqih Kontemporer";
     }
 
     if (/piss-?ktb/i.test(raw)) out.sumber = "PISS-KTB";
@@ -908,14 +930,9 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     setVal("Desk", parsed.deskripsi);
     setVal("Jawab", parsed.jawaban);
     setVal("Ibarat", parsed.ibarat);
-    const bidSel = document.getElementById(prefix + "Bidang");
-    if (bidSel && parsed.bidang) {
-      const bLow = String(parsed.bidang).toLowerCase();
-      for (let i = 0; i < bidSel.options.length; i++) {
-        if (bidSel.options[i].value.toLowerCase() === bLow || bidSel.options[i].value.toLowerCase().includes(bLow)) {
-          bidSel.selectedIndex = i; break;
-        }
-      }
+    const bidEl = document.getElementById(prefix + "Bidang");
+    if (bidEl && parsed.bidang != null && String(parsed.bidang).trim()) {
+      bidEl.value = String(parsed.bidang).trim();
     }
   }
 
@@ -945,7 +962,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
 Ekstrak isi dokumen berikut ke dalam JSON VALID SAJA (tanpa markdown, tanpa \`\`\`json, tanpa penjelasan tambahan) dengan kunci persis berikut:
 {
   "judul": "judul arsip atau masalah yang ringkas dan jelas (tanpa nomor urut di depan)",
-  "bidang": "pilih SATU yang paling sesuai dari: Fiqih Ibadah | Fiqih Muamalah | Fiqih Munakahat | Fiqih Jinayat | Ushul Fiqih | Aqidah & Tasawuf | Tafsir & Hadits | Kontemporer / Umum",
+  "bidang": "pilih SATU bidang tunggal (tanpa tanda & atau gabungan) dari: ${BIDANG_KEILMUAN_41.join(" | ")}",
   "bab": "bab atau sub-bahasan singkat (mis. Bab Sholat / Bab Zakat)",
   "sumber": "sumber forum/lembaga/penjawab jika ada (mis. PISS-KTB / LBMNU)",
   "tag": "3 sampai 6 kata kunci dipisah koma",
@@ -1122,16 +1139,8 @@ ${sample}`;
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label>Folder Penyimpanan<select id="mzNewArsFolder">${folders.map(f => `<option value="${esc(f.id)}"${f.id === defFid ? " selected" : ""}>${esc(getFolderPathLabel(folders, f.id))}</option>`).join("")}</select></label>
             <label>Bidang Keilmuan
-              <select id="mzNewArsBidang">
-                <option value="Fiqih Ibadah">Fiqih Ibadah</option>
-                <option value="Fiqih Muamalah">Fiqih Muamalah</option>
-                <option value="Fiqih Munakahat">Fiqih Munakahat</option>
-                <option value="Fiqih Jinayat">Fiqih Jinayat</option>
-                <option value="Ushul Fiqih">Ushul Fiqih</option>
-                <option value="Aqidah & Tasawuf">Aqidah &amp; Tasawuf</option>
-                <option value="Tafsir & Hadits">Tafsir &amp; Hadits</option>
-                <option value="Kontemporer / Umum">Kontemporer / Umum</option>
-              </select>
+              <input id="mzNewArsBidang" type="text" list="mzNewBidangKeilmuanList" value="Fiqih Ibadah" placeholder="Pilih atau ketik manual (mis. Qira'at)">
+              <datalist id="mzNewBidangKeilmuanList">${BIDANG_KEILMUAN_41.map(b => `<option value="${esc(b)}">`).join("")}</datalist>
             </label>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">

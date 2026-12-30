@@ -317,7 +317,7 @@
   }
   window.mzCleanRenderAiOutput = renderCleanAiHtml;
 
-  async function callWorkerAI(promptText, riwayatArr) {
+  async function callWorkerAI(promptText, riwayatArr, sharedRefs) {
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
     const token = getMzToken();
@@ -327,7 +327,7 @@
       args: [{
         pertanyaanAwal: "",
         jawabanAwal: "",
-        referensi: [],
+        referensi: Array.isArray(sharedRefs) ? sharedRefs : [],
         riwayat: Array.isArray(riwayatArr) ? riwayatArr : [],
         pertanyaanDiskusi: promptText,
         aiConfig: {
@@ -715,7 +715,66 @@
       const meta = formatRefLengkap(item);
       htmlCards += buildIbaratResultCard(cuplikanHtml, (idx + 1) + ". " + (item.judul || "Tanpa Judul"), meta, "db_" + idx, Boolean(item.idKitab), idx);
     });
-    if (hasil && htmlCards) hasil.innerHTML = htmlCards;
+    // === CARI INTERNAL DULU: D1 FTS5 (Maktabah + Arsip + Artikel) + fallback Arsip lokal ===
+    let d1Kitab = [], d1Arsip = [], d1Artikel = [];
+    const internalRefs = [];
+    const internalLines = [];
+    let internalCardsHtml = "";
+    try {
+      if (status) status.textContent = "⏳ Mencari ibarat & jawaban internal (Maktabah, Arsip & Artikel)...";
+      let d1Res = null;
+      if (window.mzD1Hub && typeof window.mzD1Hub.search === "function") {
+        d1Res = await window.mzD1Hub.search(kata, ["kitab", "arsip", "artikel"], 4);
+      }
+      if (d1Res && d1Res.ok) {
+        d1Kitab = Array.isArray(d1Res.kitab) ? d1Res.kitab : [];
+        d1Arsip = Array.isArray(d1Res.arsip) ? d1Res.arsip : [];
+        d1Artikel = Array.isArray(d1Res.artikel) ? d1Res.artikel : [];
+      }
+      // Fallback arsip lokal bila D1 arsip belum ada hasil
+      if (!d1Arsip.length && window.MZArsipAPI && typeof window.MZArsipAPI.search === "function") {
+        const locAr = await window.MZArsipAPI.search(kata).catch(function () { return []; });
+        if (Array.isArray(locAr) && locAr.length) d1Arsip = locAr;
+      }
+      const escI = function (s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+      let rowsHtml = "";
+      d1Arsip.forEach(function (ar) {
+        const lbl = "[Arsip] " + (ar.judul || "Arsip Musyawarah") + (ar.kategori ? " (" + ar.kategori + ")" : "");
+        const snip = String(ar.snippet || ar.ringkasan || ar.jawaban || ar.isiTeks || "").replace(/\s+/g, " ").trim().slice(0, 280);
+        internalRefs.push({ sumber: lbl, isi: snip, tipe: "arsip", id: ar.id || "" });
+        internalLines.push(lbl + ": " + snip);
+        const btn = (ar.id && window.MZArsipAPI && typeof window.MZArsipAPI.openById === "function")
+          ? '<button type="button" onclick="window.MZArsipAPI.openById(' + escI(JSON.stringify(String(ar.id))) + ')" style="border:1px solid rgba(150,120,220,0.5);background:rgba(150,120,220,0.18);color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap;">🗂 Buka Arsip</button>'
+          : "";
+        rowsHtml += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(128,128,128,0.18);">' +
+          '<div style="min-width:0;flex:1;"><strong style="font-size:12.5px;">' + escI(lbl) + '</strong><div style="font-size:12px;opacity:.88;margin-top:2px;line-height:1.45;">' + escI(snip) + '</div></div>' + btn + '</div>';
+      });
+      d1Kitab.forEach(function (k) {
+        const lbl = "[Maktabah] " + (k.kitab || k.judul || "Kitab") + (k.halaman ? " (Hal. " + k.halaman + ")" : "");
+        const snip = String(k.teks || k.snippet || "").replace(/\s+/g, " ").trim().slice(0, 280);
+        internalRefs.push({ sumber: lbl, isi: snip, tipe: "kitab", kitabId: k.kitabId || "", halaman: k.halaman || "" });
+        internalLines.push(lbl + ": " + snip);
+        const btn = (k.kitabId && typeof window.mzBukaKitabDariSumber === "function")
+          ? '<button type="button" onclick="window.mzBukaKitabDariSumber(' + escI(JSON.stringify(String(k.kitabId))) + ',' + escI(JSON.stringify(String(k.halaman || ""))) + ',' + escI(JSON.stringify(String(k.kitab || ""))) + ')" style="border:1px solid rgba(200,160,80,0.5);background:rgba(200,160,80,0.18);color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap;">📖 Buka Kitab</button>'
+          : "";
+        rowsHtml += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(128,128,128,0.18);">' +
+          '<div style="min-width:0;flex:1;"><strong style="font-size:12.5px;">' + escI(lbl) + '</strong><div dir="auto" style="font-size:12.5px;opacity:.9;margin-top:2px;line-height:1.55;">' + escI(snip) + '</div></div>' + btn + '</div>';
+      });
+      d1Artikel.forEach(function (a) {
+        const lbl = "[Artikel] " + (a.judul || "Artikel Jurnal") + (a.penulis ? " — " + a.penulis : "");
+        const snip = String(a.snippet || a.abstrak || "").replace(/\s+/g, " ").trim().slice(0, 240);
+        internalRefs.push({ sumber: lbl, isi: snip, tipe: "artikel", id: a.id || "" });
+        internalLines.push(lbl + ": " + snip);
+        rowsHtml += '<div style="padding:8px 0;border-top:1px solid rgba(128,128,128,0.18);"><strong style="font-size:12.5px;">' + escI(lbl) + '</strong><div style="font-size:12px;opacity:.88;margin-top:2px;line-height:1.45;">' + escI(snip) + '</div></div>';
+      });
+      if (rowsHtml) {
+        internalCardsHtml = '<div style="margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(212,175,55,0.4);background:rgba(212,175,55,0.08);">' +
+          '<div style="font-size:12.5px;font-weight:800;margin-bottom:4px;">⚡ Sumber Internal Ditemukan (' + internalRefs.length + ') — ' +
+          d1Arsip.length + ' Arsip · ' + d1Kitab.length + ' Kitab · ' + d1Artikel.length + ' Artikel</div>' + rowsHtml + '</div>';
+      }
+    } catch (_) {}
+
+    if (hasil && (internalCardsHtml || htmlCards)) hasil.innerHTML = internalCardsHtml + htmlCards;
 
     const fanList = activeBidang.length ? activeBidang.join(", ") : "Semua Fan";
     const mzList = activeMazhab.length ? activeMazhab.join(", ") : "Semua Madzhab";
@@ -725,14 +784,14 @@ Karakter Anda: ${agent.karakter}
 Pertanyaan: "${kata}"
 Fan aktif: ${fanList}
 Madzhab/Manhaj aktif: ${mzList}
-${daftarKitabStr ? "Koleksi kitab Maktabah:\n" + daftarKitabStr + "\n" : ""}
+${internalLines.length ? "DATA & JAWABAN INTERNAL YANG SUDAH ADA (WAJIB DIRUJUK & DIUTAMAKAN PERTAMA):\n" + internalLines.join("\n") + "\n\n" : ""}${daftarKitabStr ? "Koleksi kitab Maktabah:\n" + daftarKitabStr + "\n" : ""}
 Format wajib untuk setiap ibarat:
 1. Ibarat Arab asli yang relevan.
 2. Referensi LENGKAP: Nama Kitab, Pengarang/Muallif, Penerbit/Kota & Tahun Terbit (bila diketahui), Jilid (bila ada), serta Bab/Halaman (bila ada). Jangan mengarang data yang tidak pasti — tulis "perlu cek cetakan" jika tahun/halaman tidak tersedia.
 3. Kesimpulan singkat 1-3 kalimat (gunakan tabel bila lintas madzhab).`;
 
     try {
-      const out = await callWorkerAI(prompt, []);
+      const out = await callWorkerAI(prompt, [], internalRefs);
       aiIbarahText = out.text;
 
       // Simpan ke riwayat pencarian ibarat AI agar Simpulkan & PDF mencakup seluruh riwayat
@@ -755,9 +814,9 @@ Format wajib untuk setiap ibarat:
         false,
         -1
       );
-      if (hasil) hasil.innerHTML = aiCard + htmlCards;
+      if (hasil) hasil.innerHTML = internalCardsHtml + aiCard + htmlCards;
       if (status) {
-        status.textContent = "Selesai · " + dbResults.length + " dokumen Maktabah + ibarat oleh " + agent.nama + ".";
+        status.textContent = "Selesai · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel) + ibarat oleh " + agent.nama + ".";
       }
     } catch (err) {
       if (status) status.textContent = "Gagal: " + err.message;
