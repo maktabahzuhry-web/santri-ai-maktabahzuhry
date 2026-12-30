@@ -310,21 +310,29 @@
 
     // 6. Debat Antar Mesin AI (Moderator + AI A + AI B)
     debatAI: async function (topic, personaA, personaB) {
-      var workerUrl =
-        (window.MZ_CONFIG && window.MZ_CONFIG.WORKER_API_URL) ||
-        "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+      var cfg = window.MZ_CONFIG || {};
+      var workerUrl = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+      var token = "";
+      try { token = ("").trim(); } catch (e) {}
+      var headers = { "Content-Type": "application/json" };
+      if (token) headers["X-App-Token"] = token;
+      var payload = {
+        topic: topic,
+        personaA: personaA || "syafii",
+        personaB: personaB || "muqarin",
+        withModerator: true
+      };
+      if (token) payload.token = token;
       var res = await fetch(workerUrl.replace(/\/+$/, "") + "/api/debate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          topic: topic,
-          personaA: personaA || "syafii",
-          personaB: personaB || "muqarin",
-          withModerator: true
-        })
+        headers: headers,
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
+      var data = await res.json().catch(function () { return null; });
+      if (!res.ok || (data && data.ok === false)) {
+        throw new Error((data && data.error) || ("HTTP " + res.status));
+      }
+      return data;
     },
 
     // 7. Helper salin teks ke clipboard
@@ -878,7 +886,7 @@
     var appCfg = window.MZ_CONFIG || {};
     var workerUrl = String(appCfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
     var mzToken = "";
-    try { mzToken = (localStorage.getItem("mz_api_token") || appCfg.API_TOKEN || "").trim(); } catch (e) {}
+    try { mzToken = ("").trim(); } catch (e) {}
 
     var workerError = "";
     if (workerUrl && (imageDataUrl || teksOcrAwal)) {

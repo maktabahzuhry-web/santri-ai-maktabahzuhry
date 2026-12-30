@@ -41,7 +41,7 @@ function mzRailAnalisisCepat(jenis) {
   box.innerHTML = "<p style='color:var(--pk-accent);font-weight:700;margin-top:8px;'>⏳ AI sedang menganalisis (" + escapeHTML(jenis) + ")...</p>";
   const cfg = window.MZ_CONFIG || {};
   const workerUrl = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
-  const mzToken = (function() { try { return (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim(); } catch (e) { return String(cfg.API_TOKEN || "").trim(); } })();
+  const mzToken = (function() { try { return ("").trim(); } catch (e) { return String("").trim(); } })();
   const promptText = promptMap[jenis] || promptMap.terjemah;
   const activeEng = (typeof window.mzGetActiveEngine === "function") ? window.mzGetActiveEngine() : "gemini";
   const directPrompt = "ATURAN: Jawab to the point, padat, tanpa basa-basi, tanpa simbol # atau *. Gunakan tabel jika membandingkan.\n\n" + promptText;

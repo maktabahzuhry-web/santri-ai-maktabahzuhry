@@ -422,7 +422,7 @@
       try {
         const cfg = window.MZ_CONFIG || {};
         const workerBase = cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
-        const mzToken = (localStorage.getItem("mz_api_token") || cfg.API_TOKEN || "").trim();
+        const mzToken = ("").trim();
         const recent = [];
         try {
           const allChats = loadChats();
@@ -471,7 +471,7 @@
         const jawaban = resObj && (typeof resObj === "string" ? resObj : (resObj.jawaban || resObj.hasil || resObj.response || resObj.text || resObj.pesan));
         if (jawaban && String(jawaban).trim()) {
           const cleanJwb = String(jawaban).trim();
-          if (/^gagal mendapatkan respons ai\.?$/i.test(cleanJwb)) {
+          if (/^gagal (dari brankaz-mz|mendapatkan respons ai)/i.test(cleanJwb)) {
             return cleanJwb + "\n\nKoneksi ke Worker utama sudah berhasil, tetapi Worker belum mendapat balasan dari provider AI (cek log/secret API key di brankaz-mz atau nama model di Worker santri-ai-maktabahzuhry). Alternatif cepat: isi API Key pribadi di Pengaturan → Profil.";
           }
           return cleanJwb;

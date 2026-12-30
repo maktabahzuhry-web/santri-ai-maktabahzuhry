@@ -48,11 +48,7 @@
   ];
 
   function getAuthToken() {
-    try {
-      return (localStorage.getItem("mz_api_token") || CFG.API_TOKEN || "").trim();
-    } catch (e) {
-      return String(CFG.API_TOKEN || "").trim();
-    }
+    return "";
   }
 
   // Jika sedang berjalan di dalam iframe Apps Script asli, jangan ditimpa.
@@ -146,5 +142,42 @@
   window.google = window.google || {};
   window.google.script = window.google.script || {};
   window.google.script.run = createRunner(null, null, null);
+  window.mzGetApiToken = getAuthToken;
+  window.mzCallWorker = async function (action, args, opts) {
+    const options = opts || {};
+    const token = getAuthToken();
+    const timeoutMs = Number(options.timeoutMs) || TIMEOUT_MS;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const payload = { action: action, args: Array.isArray(args) ? args : [] };
+      if (token) payload.token = token;
+      const headers = { "Content-Type": "text/plain;charset=utf-8" };
+      if (token) headers["X-App-Token"] = token;
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        redirect: "follow",
+        signal: controller ? controller.signal : undefined,
+        headers: headers,
+        body: JSON.stringify(payload)
+      });
+      const raw = await res.text();
+      let data = null;
+      try { data = JSON.parse(raw); } catch (e) {}
+      if (!res.ok) {
+        throw new Error((data && data.error) || ("HTTP " + res.status));
+      }
+      if (!data || data.ok === false) {
+        throw new Error((data && data.error) || "Permintaan ke Worker gagal.");
+      }
+      const r = ("result" in data) ? data.result : data;
+      if (r && typeof r === "object" && r.berhasil === false) {
+        throw new Error(r.error || r.jawaban || "Server AI gagal memproses permintaan.");
+      }
+      return r;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
   window.MZ_API_BRIDGE = { GAS_URL, WORKER_URL, FORCE_GAS_FUNCTIONS, WORKER_FUNCTIONS, getAuthToken };
 })();
