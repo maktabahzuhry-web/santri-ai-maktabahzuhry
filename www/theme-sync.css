@@ -12750,3 +12750,71 @@ html body[data-theme] #pageContent .mz-ars-btn {
   font-size: 12.5px !important;
   opacity: 0.94;
 }
+
+/* === ARSIP v186 EXACT MAKTABAH PARITY === */
+.mz-ars-mini-sort {
+  width: auto !important;
+  min-width: 68px !important;
+  max-width: 92px !important;
+  height: 24px !important;
+  padding: 0 6px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  background: var(--pk-input-bg, var(--pk-surface)) !important;
+  color: var(--pk-ink) !important;
+  box-shadow: none !important;
+}
+#mzArsExpShell .mz-exp-cmd.active {
+  background: var(--pk-accent, #7d411c) !important;
+  color: var(--pk-accent-ink, #ffffff) !important;
+  border-color: var(--pk-accent, #7d411c) !important;
+}
+#mzArsExpShell .mz-exp-nav-item.is-sub {
+  padding-left: 32px !important;
+}
+#mzArsExpShell .mz-exp-nav-item .mz-exp-nav-label {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+}
+#mzArsExpShell .mz-exp-file-ico {
+  font-size: 18px !important;
+  line-height: 1 !important;
+  flex: 0 0 auto !important;
+}
+#mzArsNewModal label {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--pk-ink) !important;
+}
+#mzArsNewModal input[type="text"],
+#mzArsNewModal select,
+#mzArsNewModal textarea {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  background: var(--pk-input-bg, var(--pk-surface)) !important;
+  color: var(--pk-ink) !important;
+  font-size: 12.5px !important;
+  font-family: inherit !important;
+}
+#mzArsNewModal .mz-exp-close-x {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  background: transparent !important;
+  color: var(--pk-ink) !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
