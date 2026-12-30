@@ -1,11 +1,14 @@
 /* =========================================================
-   MODUL 05: ARSIP EXPLORER 3-SPLIT (v182)
-   - Fullscreen 3-panel ala Windows Explorer / Maktabah
-   - Folder bercabang, Sort, Pin/Favorit, Upload PDF, Konversi
-   - Cari Web Online (PISS-KTB, NU Online, dll.) + Tulis Ulang AI
-   - Ringkas AI, Backup/Restore JSON
-   - Sinkron Bersama Hugging Face Dataset (arsip/)
-   - Terhubung ke Bahtsul Masail (hemat kuota), Ibarat & Penelitian
+   MODUL 05: ARSIP EXPLORER 3-SPLIT (v184 — FULL UPGRADE)
+   1) Halaman terkunci (no outer scroll) & padding sempit fullscreen
+   2) Tanpa tombol Kembali di atas judul (judul naik otomatis)
+   3) Semua tombol seragam 4 tema x 2 mode (AAA contrast)
+   4) Label tombol Favorit tidak terpotong
+   5) Tanpa ikon panah (▾/▸) di depan folder bercabang
+   6) Modal popup Tambah Arsip lengkap (Folder, Bidang Fiqih, Bab, Sumber, Tag, Masalah, Isi)
+   7) Tombol Upload bebas format + Konverter 2 arah bebas di Split Kanan
+   8) Tombol Web = Browser MengambangDocked di Split Kanan (lokal, Mesir, Timur Tengah)
+   9) Tombol OCR = Panel OCR persis Maktabah di Split Kanan
 ========================================================= */
 window.MZAI_MODULES = window.MZAI_MODULES || {};
 
@@ -20,16 +23,40 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     { id: "f_nasihat", name: "Nasihat Spiritual", parentId: null, builtIn: true }
   ];
 
+  const PORTAL_BAHTSUL = [
+    // Lokal / Nusantara
+    { g: "Lokal / Nusantara", name: "PISS-KTB (Pustaka Ilmu Sunni Salafiyah)", url: "https://www.piss-ktb.com/" },
+    { g: "Lokal / Nusantara", name: "NU Online — Bahtsul Masail", url: "https://islam.nu.or.id/bahtsul-masail" },
+    { g: "Lokal / Nusantara", name: "BincangSyariah", url: "https://bincangsyariah.com/" },
+    { g: "Lokal / Nusantara", name: "MUI — Fatwa Majelis Ulama Indonesia", url: "https://mui.or.id/fatwa/" },
+    { g: "Lokal / Nusantara", name: "Lirboyo.net", url: "https://lirboyo.net/" },
+    { g: "Lokal / Nusantara", name: "KonsultasiSyariah", url: "https://konsultasisyariah.com/" },
+    { g: "Lokal / Nusantara", name: "Rumaysho", url: "https://rumaysho.com/" },
+    { g: "Lokal / Nusantara", name: "NU Online — Syariah", url: "https://islam.nu.or.id/syariah" },
+    // Mesir
+    { g: "Mesir", name: "Dar al-Ifta al-Misriyyah (دار الإفتاء المصرية)", url: "https://www.dar-alifta.org/ar/fatawa" },
+    { g: "Mesir", name: "Portal Resmi Al-Azhar (بوابة الأزهر)", url: "https://www.azhar.eg/" },
+    { g: "Mesir", name: "Dar al-Ifta — English Fatwas", url: "https://www.dar-alifta.org/en/fatwa" },
+    // Timur Tengah & Global
+    { g: "Timur Tengah & Global", name: "IslamWeb Fatwa (إسلام ويب)", url: "https://www.islamweb.net/ar/fatwa/" },
+    { g: "Timur Tengah & Global", name: "IslamQA (الإسلام سؤال وجواب)", url: "https://islamqa.info/ar" },
+    { g: "Timur Tengah & Global", name: "Al-Dorar al-Saniyyah (الدرر السنية)", url: "https://dorar.net/" },
+    { g: "Timur Tengah & Global", name: "Maktabah Shamela (المكتبة الشاملة)", url: "https://shamela.ws/" },
+    { g: "Timur Tengah & Global", name: "Al-Maktaba al-Waqfiyya (المكتبة الوقفية)", url: "https://waqfeya.net/" },
+    { g: "Timur Tengah & Global", name: "Bin Baz Official (ابن باز)", url: "https://binbaz.org.sa/fatwas" }
+  ];
+
   let activeFolderId = "__all__";
   let activeItemId = null;
   let searchQuery = "";
-  let sortMode = "fav"; // fav | newest | oldest | az | za
-  let editMode = false;
-  let ocrOpen = false;
-  let webOpen = false;
-  let expandedFolders = new Set(["f_riil", "f_ai", "f_diskusi", "f_nasihat"]);
-  let hfCache = []; // arsip bersama dari Hugging Face Dataset
-  let remoteCache = []; // hasil dari Google Drive
+  let sortMode = "fav";
+  let rightMode = "preview"; // preview | edit | web | ocr | converter
+  let hfCache = [];
+  let remoteCache = [];
+  let _arsPortalLastUrl = PORTAL_BAHTSUL[0].url;
+  let _arsPortalWatchTimer = 0;
+  let _arsPortalShown = false;
+  let _arsPortalRaf = 0;
 
   function getWorkerBase() {
     try {
@@ -50,6 +77,76 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     const st = document.getElementById("statusArsip");
     if (st) st.textContent = msg;
   }
+
+  function hasNativePortalBrowser() {
+    return !!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function");
+  }
+
+  function stopArsPortalWatcher() {
+    if (_arsPortalWatchTimer) { clearInterval(_arsPortalWatchTimer); _arsPortalWatchTimer = 0; }
+  }
+
+  window.mzArsHideNativePortal = function () {
+    _arsPortalShown = false;
+    stopArsPortalWatcher();
+    if (window.AndroidLauncher && typeof window.AndroidLauncher.hideEmbeddedAi === "function") {
+      try { window.AndroidLauncher.hideEmbeddedAi(); } catch (_) {}
+    }
+  };
+
+  function startArsPortalWatcher() {
+    stopArsPortalWatcher();
+    _arsPortalWatchTimer = setInterval(function () {
+      const host = document.getElementById("mzArsPortalStage");
+      const ok = !!(host && host.isConnected && host.offsetParent !== null && rightMode === "web" && document.body.classList.contains("in-arsip"));
+      if (!ok) { window.mzArsHideNativePortal(); return; }
+      const r = host.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40 || r.bottom <= 0 || r.top >= (window.innerHeight || 768)) {
+        window.mzArsHideNativePortal();
+      }
+    }, 200);
+  }
+
+  function syncArsNativePortalRect(forceLoad) {
+    if (!hasNativePortalBrowser() || rightMode !== "web") return;
+    const host = document.getElementById("mzArsPortalStage");
+    if (!host || !host.isConnected) { window.mzArsHideNativePortal(); return; }
+    const r = host.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40 || r.bottom <= 0 || r.top >= (window.innerHeight || 768)) {
+      window.mzArsHideNativePortal(); return;
+    }
+    try {
+      window.AndroidLauncher.showEmbeddedAiForKey(
+        "portal_bahtsul", _arsPortalLastUrl,
+        r.left, r.top, r.width, r.height,
+        window.innerWidth || 1024, window.innerHeight || 768
+      );
+      _arsPortalShown = true;
+      startArsPortalWatcher();
+      if (forceLoad && typeof window.AndroidLauncher.loadEmbeddedAiUrl === "function") {
+        window.AndroidLauncher.loadEmbeddedAiUrl("portal_bahtsul", _arsPortalLastUrl);
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener("resize", function () {
+    if (_arsPortalRaf || !hasNativePortalBrowser() || rightMode !== "web") return;
+    _arsPortalRaf = requestAnimationFrame(function () {
+      _arsPortalRaf = 0;
+      syncArsNativePortalRect(false);
+    });
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) window.mzArsHideNativePortal();
+  });
+  document.addEventListener("click", function (ev) {
+    if (!_arsPortalShown) return;
+    const btn = ev.target && ev.target.closest ? ev.target.closest("[onclick*='goHome'],[onclick*='openPage'],.mz-nav-btn,#mzBtnHome") : null;
+    if (btn) {
+      window.mzArsHideNativePortal();
+      document.body.classList.remove("in-arsip");
+    }
+  }, true);
 
   function loadFolders() {
     let arr = [];
@@ -77,10 +174,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     };
     arr.forEach(it => {
       if (!it.id) { it.id = "ars_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6); changed = true; }
-      if (!it.folderId) {
-        it.folderId = catMap[String(it.kategori || "").toLowerCase().trim()] || "f_riil";
-        changed = true;
-      }
+      if (!it.folderId) { it.folderId = catMap[String(it.kategori || "").toLowerCase().trim()] || "f_riil"; changed = true; }
       if (!it.ts) { it.ts = Date.now(); changed = true; }
     });
     if (changed) saveItems(arr);
@@ -96,9 +190,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     while (added) {
       added = false;
       folders.forEach(f => {
-        if (f.parentId && out.has(f.parentId) && !out.has(f.id)) {
-          out.add(f.id); added = true;
-        }
+        if (f.parentId && out.has(f.parentId) && !out.has(f.id)) { out.add(f.id); added = true; }
       });
     }
     return out;
@@ -140,28 +232,23 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     return copy;
   }
 
+  // TANPA ikon panah (▾/▸) di depan folder sesuai permintaan #5!
   function renderTreeNodes(folders, items, parentId, depth) {
     const children = folders.filter(f => (f.parentId || null) === (parentId || null));
     if (!children.length) return "";
     return children.map(f => {
-      const hasSub = folders.some(x => x.parentId === f.id);
-      const isExp = expandedFolders.has(f.id);
       const isAct = activeFolderId === f.id;
       const desc = getDescendantIds(folders, f.id);
       const count = items.filter(it => desc.has(it.folderId)).length;
       const pad = 10 + depth * 14;
-      const caret = hasSub
-        ? `<button type="button" class="mz-ars-caret" onclick="event.stopPropagation();mzArsToggleExpand('${esc(f.id)}')" title="Buka/Tutup">${isExp ? "▾" : "▸"}</button>`
-        : `<span class="mz-ars-caret is-empty">•</span>`;
       const row = `
         <div class="mz-ars-tree-row${isAct ? " is-active" : ""}" style="padding-left:${pad}px;" onclick="mzArsSelectFolder('${esc(f.id)}')">
-          ${caret}
           <span class="mz-ars-tree-ico">${isAct ? "📂" : "📁"}</span>
           <span class="mz-ars-tree-name" title="${esc(f.name)}">${esc(f.name)}</span>
           <span class="mz-ars-tree-cnt">${count}</span>
         </div>
       `;
-      return row + (hasSub && isExp ? renderTreeNodes(folders, items, f.id, depth + 1) : "");
+      return row + renderTreeNodes(folders, items, f.id, depth + 1);
     }).join("");
   }
 
@@ -177,28 +264,140 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     return txt;
   }
 
+  // Panel OCR persis seperti Maktabah di Split Kanan (#9)
+  function buildArsOcrRightHtml() {
+    if (typeof window.buatHtmlPanelOcrKitabMaktabah === "function") {
+      return `
+        <div class="mz-ars-prev-head">
+          <strong>📷 AI OCR &amp; Pembaca Dokumen (Persis Maktabah)</strong>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="mz-ars-btn is-active" onclick="mzArsKirimOcrKeArsip()">💾 Ke Arsip</button>
+            <button type="button" class="mz-ars-btn" onclick="mzArsSetRightMode('preview')">Tutup ✕</button>
+          </div>
+        </div>
+        <div class="mz-ars-right-scroll">${window.buatHtmlPanelOcrKitabMaktabah()}</div>
+      `;
+    }
+    return `
+      <div class="mz-ars-prev-head">
+        <strong>📷 AI OCR &amp; Pembaca Dokumen</strong>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="mz-ars-btn is-active" onclick="mzArsKirimOcrKeArsip()">💾 Ke Arsip</button>
+          <button type="button" class="mz-ars-btn" onclick="mzArsSetRightMode('preview')">Tutup ✕</button>
+        </div>
+      </div>
+      <div class="mz-ars-right-scroll">
+        <div id="panelOcrKitabMaktabah" class="mz-exp-ocr-clean">
+          <div class="mz-exp-ocr-inputs">
+            <input id="ocrJudulKitab" type="text" placeholder="Judul arsip / dokumen...">
+            <input id="ocrHalamanKitab" type="number" min="1" placeholder="Hal.">
+          </div>
+          <div class="mz-ocr-mode-bar">
+            <label for="modeBacaOcrKitab">Mode Pembaca:</label>
+            <select id="modeBacaOcrKitab" class="mz-ocr-mode-select">
+              <option value="auto" selected>🤝 Auto (AI Vision + Fallback OCR)</option>
+              <option value="ai">🧠 Pembaca Halaman AI (Akurat untuk Scan/Arab)</option>
+              <option value="ocr">🔤 OCR Cepat (Tesseract / Teks PDF)</option>
+            </select>
+          </div>
+          <div class="mz-exp-ocr-row mz-exp-ocr-row-3">
+            <label class="mz-exp-ocr-btn"><span>📷</span><span>Foto Kamera</span><input id="inputKameraOcrKitab" type="file" accept="image/*" capture="environment" style="display:none" onchange="window.jalankanOcrFotoKitabMaktabah && jalankanOcrFotoKitabMaktabah(this.files[0]); this.value='';"></label>
+            <label class="mz-exp-ocr-btn"><span>🖼️</span><span>Gambar</span><input id="inputFileOcrKitab" type="file" accept="image/*" style="display:none" onchange="window.jalankanOcrFotoKitabMaktabah && jalankanOcrFotoKitabMaktabah(this.files[0]); this.value='';"></label>
+            <label class="mz-exp-ocr-btn mz-exp-ocr-btn-pdf"><span>📄</span><span>Upload PDF</span><input id="inputPdfOcrKitab" type="file" accept="application/pdf,.pdf" style="display:none" onchange="window.tanganiUploadPdfKitabMaktabah && tanganiUploadPdfKitabMaktabah(this.files[0]); this.value='';"></label>
+          </div>
+          <div id="statusOcrKitab" class="mz-exp-ocr-status">Status: Siap menerima foto atau PDF halaman dokumen.</div>
+          <textarea id="hasilOcrKitab" dir="auto" placeholder="Teks hasil pembacaan AI atau OCR akan muncul di sini..." class="mz-exp-ocr-textarea"></textarea>
+        </div>
+      </div>
+    `;
+  }
+
+  // Panel Browser Mengambang Docked di Split Kanan (#8)
+  function buildArsWebRightHtml() {
+    const groups = [...new Set(PORTAL_BAHTSUL.map(p => p.g))];
+    const opts = groups.map(g =>
+      `<optgroup label="${esc(g)}">${PORTAL_BAHTSUL.filter(p => p.g === g).map(p => `<option value="${esc(p.url)}"${p.url === _arsPortalLastUrl ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`
+    ).join("");
+    const native = hasNativePortalBrowser();
+    return `
+      <div class="mz-ars-prev-head">
+        <strong>🌐 Browser Bahtsul Masail (Lokal, Mesir &amp; Timur Tengah)</strong>
+        <button type="button" class="mz-ars-btn" onclick="mzArsSetRightMode('preview')">Tutup ✕</button>
+      </div>
+      <div class="mz-ars-web-bar">
+        <select id="mzArsPortalSel" onchange="mzArsLoadPortalUrl(this.value)">${opts}</select>
+        <button type="button" class="mz-ars-btn" onclick="mzArsPortalNav('back')" title="Kembali">←</button>
+        <button type="button" class="mz-ars-btn" onclick="mzArsPortalNav('reload')" title="Muat ulang">↻</button>
+        <button type="button" class="mz-ars-btn" onclick="window.open(_arsPortalLastUrl,'_blank')" title="Buka di tab luar">↗</button>
+      </div>
+      <div id="mzArsPortalStage" class="mz-ars-portal-stage">
+        ${native
+          ? `<div style="padding:18px;text-align:center;opacity:.7;font-size:12px;">Memuat browser mengambang Android...</div>`
+          : `<div class="mz-ars-web-fallback">
+              <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Pratinjau Web Langsung</div>
+              <p style="font-size:12px;opacity:.82;margin:0 0 10px;line-height:1.5;">Pada APK Android, halaman otomatis terbuka di jendela mengambang tepat di area ini. Di browser biasa, beberapa situs memblokir iframe — klik tombol di bawah untuk membuka langsung:</p>
+              <a class="mz-ars-btn is-active" style="text-decoration:none;display:inline-flex;" href="${esc(_arsPortalLastUrl)}" target="_blank" rel="noopener">↗ Buka ${esc(_arsPortalLastUrl)}</a>
+            </div>`
+        }
+      </div>
+      <div class="mz-ars-web-quick">
+        <textarea id="mzArsWebPaste" dir="auto" rows="2" placeholder="Tempel teks hasil dari web di sini untuk ditulis ulang AI &amp; diarsipkan..."></textarea>
+        <button type="button" class="mz-ars-btn is-active" onclick="mzArsRewriteAndSave()">✦ Tulis Ulang &amp; Arsipkan</button>
+      </div>
+    `;
+  }
+
+  // Panel Konverter 2 Arah Bebas di Split Kanan (#7)
+  function buildArsConverterRightHtml() {
+    const activeItem = activeItemId ? allCombinedItems().find(x => x.id === activeItemId) : null;
+    const sample = activeItem ? (activeItem.isiTeks || "") : "";
+    return `
+      <div class="mz-ars-prev-head">
+        <strong>⇄ Konverter Dokumen Dua Arah Bebas</strong>
+        <button type="button" class="mz-ars-btn" onclick="mzArsSetRightMode('preview')">Tutup ✕</button>
+      </div>
+      <div class="mz-ars-right-scroll" style="padding:12px;display:flex;flex-direction:column;gap:9px;">
+        <div style="font-size:12px;opacity:.85;line-height:1.45;">
+          Unggah file jenis apa pun (<b>PDF, DOCX, HTML, MD, TXT, CSV, JSON</b>) lalu ubah bebas dua arah ke format tujuan.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label class="mz-ars-btn" style="cursor:pointer;height:36px;">
+            ⬆ Pilih File Sumber
+            <input type="file" accept=".pdf,.docx,.doc,.html,.htm,.md,.txt,.csv,.json,text/*,application/pdf" style="display:none" onchange="mzArsConvLoadFile(this.files[0])">
+          </label>
+          <select id="mzArsConvTarget" class="mz-ars-sort-sel" style="height:36px;">
+            <option value="html">→ HTML (.html)</option>
+            <option value="pdf">→ PDF (Cetak / Simpan PDF)</option>
+            <option value="doc">→ Word (.doc)</option>
+            <option value="md">→ Markdown (.md)</option>
+            <option value="txt">→ Teks Polos (.txt)</option>
+            <option value="json">→ JSON (.json)</option>
+            <option value="csv">→ CSV (.csv)</option>
+          </select>
+        </div>
+        <input id="mzArsConvTitle" type="text" value="${esc(activeItem ? (activeItem.judul || "Hasil_Konversi") : "Hasil_Konversi")}" placeholder="Nama file hasil konversi..." style="padding:8px 10px;border-radius:8px;border:1.2px solid var(--pk-border-strong,var(--pk-border));background:var(--pk-input-bg,var(--pk-surface-2));color:var(--pk-ink);font-size:12.5px;">
+        <textarea id="mzArsConvText" dir="auto" placeholder="Teks sumber (otomatis terisi saat upload atau dari arsip aktif)..." style="min-height:220px;padding:10px;border-radius:9px;border:1.2px solid var(--pk-border-strong,var(--pk-border));background:var(--pk-input-bg,var(--pk-surface-2));color:var(--pk-ink);font-size:13px;line-height:1.65;">${esc(sample)}</textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="mz-ars-btn is-active" onclick="mzArsConvExport()">⬇ Konversi &amp; Unduh</button>
+          <button type="button" class="mz-ars-btn" onclick="mzArsConvSaveAsArsip()">💾 Simpan Jadi Arsip</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderArsipExplorer() {
     const root = document.getElementById("mzArsExplorerRoot");
     if (!root) return;
+    if (rightMode !== "web") window.mzArsHideNativePortal();
+
     const folders = loadFolders();
     const items = allCombinedItems();
     const q = searchQuery.toLowerCase().trim();
 
-    const ocrSel = document.getElementById("ocrKategoriArsip");
-    if (ocrSel) {
-      const prev = ocrSel.value;
-      ocrSel.innerHTML = folders.map(f => `<option value="${esc(f.id)}">${esc(getFolderPathLabel(folders, f.id))}</option>`).join("");
-      if (prev && folders.some(f => f.id === prev)) ocrSel.value = prev;
-      else if (activeFolderId !== "__all__") ocrSel.value = activeFolderId;
-    }
-
-    if (activeFolderId !== "__all__" && !folders.some(f => f.id === activeFolderId)) {
-      activeFolderId = "__all__";
-    }
+    if (activeFolderId !== "__all__" && !folders.some(f => f.id === activeFolderId)) activeFolderId = "__all__";
 
     const treeHtml = `
       <div class="mz-ars-tree-row${activeFolderId === "__all__" ? " is-active" : ""}" style="padding-left:10px;" onclick="mzArsSelectFolder('__all__')">
-        <span class="mz-ars-caret is-empty">★</span>
         <span class="mz-ars-tree-ico">🗂️</span>
         <span class="mz-ars-tree-name">Semua Arsip</span>
         <span class="mz-ars-tree-cnt">${items.length}</span>
@@ -209,8 +408,8 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     const subFolders = q ? [] : folders.filter(f => (activeFolderId === "__all__" ? f.parentId === null : f.parentId === activeFolderId));
     const filtered = items.filter(it => {
       const inFolder = activeFolderId === "__all__" ? true : (it.folderId === activeFolderId);
-      const matchQ = !q || (String(it.judul || "") + " " + String(it.tag || "") + " " + String(it.isiTeks || "") + " " + String(it.kategori || "") + " " + String(it.ringkasan || "")).toLowerCase().includes(q);
-      return q ? matchQ : inFolder;
+      const hay = (String(it.judul || "") + " " + String(it.tag || "") + " " + String(it.bab || "") + " " + String(it.bidang || "") + " " + String(it.isiTeks || "") + " " + String(it.kategori || "") + " " + String(it.ringkasan || "")).toLowerCase();
+      return q ? hay.includes(q) : inFolder;
     });
     const visibleItems = sortItems(filtered);
 
@@ -230,89 +429,92 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
 
     const filesHtml = visibleItems.map(it => {
       const isAct = activeItemId === it.id;
-      const badge = it._source === "hf" ? "HF Bersama" : (it._source === "drive" ? "Drive" : (it.tipeFile === "pdf" ? "PDF" : "Lokal"));
+      const badge = it._source === "hf" ? "HF" : (it.tipeFile ? String(it.tipeFile).toUpperCase() : "Lokal");
       return `
         <div class="mz-ars-file-row${isAct ? " is-active" : ""}" onclick="mzArsSelectItem('${esc(it.id)}')">
-          <div class="mz-ars-file-ico">${it.fav ? "⭐" : (it._source === "hf" ? "🌐" : (it.tipeFile === "pdf" ? "📕" : "📄"))}</div>
+          <div class="mz-ars-file-ico">${it.fav ? "⭐" : (it._source === "hf" ? "🌐" : "📄")}</div>
           <div class="mz-ars-file-info">
             <div class="mz-ars-file-title">${esc(it.judul || "Tanpa Judul")}</div>
-            <div class="mz-ars-file-meta">${badge} · ${esc(it.tanggal || it.kategori || "")}${it.tag ? " · " + esc(it.tag) : ""}</div>
+            <div class="mz-ars-file-meta">${badge}${it.bidang ? " · " + esc(it.bidang) : ""}${it.bab ? " · " + esc(it.bab) : ""}</div>
           </div>
         </div>
       `;
     }).join("");
 
-    const activeItem = activeItemId ? items.find(it => it.id === activeItemId) : null;
-    let previewHtml = "";
-    if (!activeItem) {
-      previewHtml = `
-        <div class="mz-ars-prev-empty">
-          <div style="font-size:38px;margin-bottom:8px;">📑</div>
-          <div style="font-weight:800;font-size:15px;margin-bottom:5px;">Pratinjau Arsip</div>
-          <div style="font-size:12.5px;opacity:.8;max-width:290px;margin:0 auto 14px;line-height:1.5;">
-            Pilih arsip di kolom tengah untuk membaca, meringkas dengan AI, mengunggah PDF, atau mempublikasikan ke Hugging Face.
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-            <button type="button" class="mz-ars-btn is-active" onclick="mzArsNewItem()">＋ Buat Arsip Baru</button>
-            <button type="button" class="mz-ars-btn" onclick="mzArsSyncHF()">🔄 Sinkron HF</button>
-          </div>
-        </div>
-      `;
-    } else if (editMode && activeItem._source === "lokal") {
-      previewHtml = `
-        <div class="mz-ars-prev-head">
-          <strong>✎ Edit Arsip</strong>
-          <div style="display:flex;gap:5px;">
-            <button type="button" class="mz-ars-btn is-active" onclick="mzArsSaveEdit()">💾 Simpan</button>
-            <button type="button" class="mz-ars-btn" onclick="mzArsToggleEdit(false)">Batal</button>
-          </div>
-        </div>
-        <div class="mz-ars-edit-body">
-          <label>Judul Arsip<input id="mzArsEditJudul" type="text" value="${esc(activeItem.judul || "")}"></label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <label>Folder Penyimpanan
-              <select id="mzArsEditFolder">
-                ${folders.map(f => `<option value="${esc(f.id)}"${f.id === activeItem.folderId ? " selected" : ""}>${esc(getFolderPathLabel(folders, f.id))}</option>`).join("")}
-              </select>
-            </label>
-            <label>Tag Topik (pisahkan koma)
-              <input id="mzArsEditTag" type="text" value="${esc(activeItem.tag || "")}" placeholder="fiqih, zakat, piss-ktb">
-            </label>
-          </div>
-          <label>Isi Arsip (Arab / Latin)<textarea id="mzArsEditIsi" dir="auto">${esc(activeItem.isiTeks || "")}</textarea></label>
-        </div>
-      `;
+    let rightHtml = "";
+    if (rightMode === "web") {
+      rightHtml = buildArsWebRightHtml();
+    } else if (rightMode === "ocr") {
+      rightHtml = buildArsOcrRightHtml();
+    } else if (rightMode === "converter") {
+      rightHtml = buildArsConverterRightHtml();
     } else {
-      const isiPlain = activeItem.isiTeks || activeItem.ringkasan || "";
-      const isiView = activeItem.isiHtml || esc(isiPlain).replace(/\n/g, "<br>");
-      previewHtml = `
-        <div class="mz-ars-prev-head">
-          <div style="min-width:0;">
-            <div class="mz-ars-prev-title">${activeItem.fav ? "⭐ " : ""}${esc(activeItem.judul || "Tanpa Judul")}</div>
-            <div class="mz-ars-prev-meta">${esc(activeItem.folderPath || getFolderPathLabel(folders, activeItem.folderId))} · ${esc(activeItem.tanggal || "")} · ${esc(activeItem.sumber || (activeItem._source === "hf" ? "HF Bersama" : "Lokal"))}${activeItem.tag ? " · #" + esc(activeItem.tag) : ""}</div>
+      const activeItem = activeItemId ? items.find(it => it.id === activeItemId) : null;
+      if (!activeItem) {
+        rightHtml = `
+          <div class="mz-ars-prev-empty">
+            <div style="font-size:36px;margin-bottom:8px;">📑</div>
+            <div style="font-weight:800;font-size:15px;margin-bottom:5px;">Pratinjau Arsip</div>
+            <div style="font-size:12.5px;opacity:.8;max-width:290px;margin:0 auto 14px;line-height:1.5;">
+              Pilih arsip di kolom tengah, atau buka <b>Web</b>, <b>OCR</b>, maupun <b>Konversi</b> langsung di panel ini.
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="mz-ars-btn is-active" onclick="mzArsOpenNewModal()">＋ Tambah Arsip</button>
+              <button type="button" class="mz-ars-btn" onclick="mzArsSyncHF()">🔄 Sinkron HF</button>
+            </div>
           </div>
-        </div>
-        <div class="mz-ars-prev-actions">
-          <button type="button" class="mz-ars-btn${activeItem.fav ? " is-active" : ""}" onclick="mzArsToggleFav('${esc(activeItem.id)}')">${activeItem.fav ? "★ Difavorit" : "☆ Favorit"}</button>
-          ${activeItem._source === "lokal" ? `<button type="button" class="mz-ars-btn" onclick="mzArsToggleEdit(true)">✎ Edit</button>` : ""}
-          <button type="button" class="mz-ars-btn" onclick="mzArsRingkasAI()">✦ Ringkas AI</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsCopyActive()">📋 Salin</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsReadAudio()">🔊 Audio</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsExportPdf()">📄 PDF</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsExportWord()">📝 Word</button>
-          <button type="button" class="mz-ars-btn is-active" onclick="mzArsPublishHF()">☁ Publikasi HF</button>
-          ${activeItem._source === "lokal" ? `<button type="button" class="mz-ars-btn" onclick="mzArsMoveItem('${esc(activeItem.id)}')">📁 Pindah</button>` : ""}
-          ${activeItem._source === "lokal" ? `<button type="button" class="mz-ars-btn is-del" onclick="mzArsDeleteItem('${esc(activeItem.id)}')">🗑</button>` : ""}
-        </div>
-        ${activeItem.ringkasanAI ? `<div class="mz-ars-ai-box"><strong>✦ Ringkasan &amp; Poin Keputusan AI</strong><div dir="auto">${esc(activeItem.ringkasanAI).replace(/\n/g, "<br>")}</div></div>` : ""}
-        <div id="mzArsPrevContent" class="mz-ars-prev-content" dir="auto">${isiView || '<span style="opacity:.65;">Klik Sinkron HF atau Edit untuk memuat isi lengkap.</span>'}</div>
-      `;
+        `;
+      } else if (rightMode === "edit" && activeItem._source === "lokal") {
+        rightHtml = `
+          <div class="mz-ars-prev-head">
+            <strong>✎ Edit Arsip</strong>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="mz-ars-btn is-active" onclick="mzArsSaveEdit()">💾 Simpan</button>
+              <button type="button" class="mz-ars-btn" onclick="mzArsSetRightMode('preview')">Batal</button>
+            </div>
+          </div>
+          <div class="mz-ars-edit-body mz-ars-right-scroll">
+            <label>Judul Arsip<input id="mzArsEditJudul" type="text" value="${esc(activeItem.judul || "")}"></label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label>Folder<select id="mzArsEditFolder">${folders.map(f => `<option value="${esc(f.id)}"${f.id === activeItem.folderId ? " selected" : ""}>${esc(getFolderPathLabel(folders, f.id))}</option>`).join("")}</select></label>
+              <label>Bidang / Bab<input id="mzArsEditBab" type="text" value="${esc(activeItem.bab || "")}" placeholder="mis. Bab Zakat"></label>
+            </div>
+            <label>Tag Topik (pisahkan koma)<input id="mzArsEditTag" type="text" value="${esc(activeItem.tag || "")}" placeholder="fiqih, zakat, piss-ktb"></label>
+            <label>Isi Arsip (Arab / Latin)<textarea id="mzArsEditIsi" dir="auto">${esc(activeItem.isiTeks || "")}</textarea></label>
+          </div>
+        `;
+      } else {
+        const isiPlain = activeItem.isiTeks || activeItem.ringkasan || "";
+        const isiView = activeItem.isiHtml || esc(isiPlain).replace(/\n/g, "<br>");
+        rightHtml = `
+          <div class="mz-ars-prev-head">
+            <div style="min-width:0;">
+              <div class="mz-ars-prev-title">${activeItem.fav ? "⭐ " : ""}${esc(activeItem.judul || "Tanpa Judul")}</div>
+              <div class="mz-ars-prev-meta">${esc(activeItem.folderPath || getFolderPathLabel(folders, activeItem.folderId))}${activeItem.bidang ? " · " + esc(activeItem.bidang) : ""}${activeItem.bab ? " · " + esc(activeItem.bab) : ""} · ${esc(activeItem.tanggal || "")}</div>
+            </div>
+          </div>
+          <div class="mz-ars-prev-actions">
+            <button type="button" class="mz-ars-btn${activeItem.fav ? " is-active" : ""}" onclick="mzArsToggleFav('${esc(activeItem.id)}')">${activeItem.fav ? "★ Favorit" : "☆ Favorit"}</button>
+            ${activeItem._source === "lokal" ? `<button type="button" class="mz-ars-btn" onclick="mzArsSetRightMode('edit')">✎ Edit</button>` : ""}
+            <button type="button" class="mz-ars-btn" onclick="mzArsRingkasAI()">✦ Ringkas AI</button>
+            <button type="button" class="mz-ars-btn" onclick="mzArsCopyActive()">📋 Salin</button>
+            <button type="button" class="mz-ars-btn" onclick="mzArsReadAudio()">🔊 Audio</button>
+            <button type="button" class="mz-ars-btn" onclick="mzArsSetRightMode('converter')">⇄ Konversi</button>
+            <button type="button" class="mz-ars-btn is-active" onclick="mzArsPublishHF()">☁ HF</button>
+            ${activeItem._source === "lokal" ? `<button type="button" class="mz-ars-btn is-del" onclick="mzArsDeleteItem('${esc(activeItem.id)}')">🗑</button>` : ""}
+          </div>
+          <div class="mz-ars-right-scroll">
+            ${activeItem.ringkasanAI ? `<div class="mz-ars-ai-box"><strong>✦ Ringkasan &amp; Poin Keputusan AI</strong><div dir="auto">${esc(activeItem.ringkasanAI).replace(/\n/g, "<br>")}</div></div>` : ""}
+            <div id="mzArsPrevContent" class="mz-ars-prev-content" dir="auto">${isiView || '<span style="opacity:.65;">Belum ada isi teks.</span>'}</div>
+          </div>
+        `;
+      }
     }
 
     root.innerHTML = `
       <div class="mz-ars-toolbar">
         <div class="mz-ars-search-wrap">
-          <input id="cariArsip" type="text" value="${esc(searchQuery)}" placeholder="Cari judul, tag, pembahasan, atau istilah Arab..." oninput="mzArsOnSearch(this.value)" onkeydown="if(event.key==='Enter') jalankanCariArsip()">
+          <input id="cariArsip" type="text" value="${esc(searchQuery)}" placeholder="Cari judul, bab, tag, atau istilah Arab..." oninput="mzArsOnSearch(this.value)" onkeydown="if(event.key==='Enter') jalankanCariArsip()">
           <button type="button" class="mz-ars-btn" onclick="jalankanCariArsip()">Cari</button>
         </div>
         <div class="mz-ars-tb-acts">
@@ -324,14 +526,14 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
             <option value="za"${sortMode === "za" ? " selected" : ""}>Z – A</option>
           </select>
           <button type="button" class="mz-ars-btn" onclick="mzArsNewFolder(null)">＋ Folder</button>
-          <button type="button" class="mz-ars-btn is-active" onclick="mzArsNewItem()">＋ Arsip</button>
-          <label class="mz-ars-btn" style="cursor:pointer;" title="Upload file PDF ke Arsip">📎 PDF<input type="file" accept=".pdf,application/pdf" style="display:none" onchange="mzArsUploadPdf(this.files[0])"></label>
-          <button type="button" class="mz-ars-btn" onclick="mzArsOpenConverter()" title="Konversi dokumen">⇄ Konversi</button>
-          <button type="button" class="mz-ars-btn${webOpen ? " is-active" : ""}" onclick="mzArsToggleWeb()">🌐 Web</button>
-          <button type="button" class="mz-ars-btn${ocrOpen ? " is-active" : ""}" onclick="mzArsToggleOcr()">📷 OCR</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsSyncHF()" title="Tarik arsip bersama dari Hugging Face">🔄 HF</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsBackupJson()" title="Download backup JSON">⬇ Backup</button>
-          <label class="mz-ars-btn" style="cursor:pointer;" title="Pulihkan backup JSON">⬆ Restore<input type="file" accept=".json,application/json" style="display:none" onchange="mzArsRestoreJson(this.files[0])"></label>
+          <button type="button" class="mz-ars-btn is-active" onclick="mzArsOpenNewModal()">＋ Arsip</button>
+          <label class="mz-ars-btn" style="cursor:pointer;" title="Upload file jenis apa pun & otomatis konversi">⬆ Upload<input type="file" style="display:none" onchange="mzArsUploadAnyFile(this.files[0]); this.value='';"></label>
+          <button type="button" class="mz-ars-btn${rightMode === "converter" ? " is-active" : ""}" onclick="mzArsSetRightMode(rightMode==='converter'?'preview':'converter')">⇄ Konversi</button>
+          <button type="button" class="mz-ars-btn${rightMode === "web" ? " is-active" : ""}" onclick="mzArsSetRightMode(rightMode==='web'?'preview':'web')">🌐 Web</button>
+          <button type="button" class="mz-ars-btn${rightMode === "ocr" ? " is-active" : ""}" onclick="mzArsSetRightMode(rightMode==='ocr'?'preview':'ocr')">📷 OCR</button>
+          <button type="button" class="mz-ars-btn" onclick="mzArsSyncHF()" title="Sinkron arsip bersama Hugging Face">🔄 HF</button>
+          <button type="button" class="mz-ars-btn" onclick="mzArsBackupJson()" title="Backup JSON">⬇</button>
+          <label class="mz-ars-btn" style="cursor:pointer;" title="Restore JSON">⬆<input type="file" accept=".json,application/json" style="display:none" onchange="mzArsRestoreJson(this.files[0])"></label>
         </div>
       </div>
 
@@ -343,245 +545,328 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
 
         <section class="mz-ars-pane mz-ars-mid">
           <div class="mz-ars-pane-head">
-            <span>${q ? 'HASIL PENCARIAN' : 'ISI FOLDER'} (${subFolders.length + visibleItems.length})</span>
-            ${q ? `<button type="button" class="mz-ars-mini-ico" onclick="mzArsClearSearch()">✕ Reset</button>` : ""}
+            <span>${q ? 'HASIL CARI' : 'ISI FOLDER'} (${subFolders.length + visibleItems.length})</span>
+            ${q ? `<button type="button" class="mz-ars-mini-ico" onclick="mzArsClearSearch()">✕</button>` : ""}
           </div>
           <div class="mz-ars-list">
             ${subHtml}
             ${filesHtml}
-            ${(!subFolders.length && !visibleItems.length) ? `<div class="mz-ars-empty-mid">Folder ini masih kosong.<br><button type="button" class="mz-ars-btn" style="margin-top:8px;" onclick="mzArsNewItem()">＋ Tambah Arsip</button></div>` : ""}
+            ${(!subFolders.length && !visibleItems.length) ? `<div class="mz-ars-empty-mid">Folder kosong.<br><button type="button" class="mz-ars-btn" style="margin-top:8px;" onclick="mzArsOpenNewModal()">＋ Tambah Arsip</button></div>` : ""}
           </div>
         </section>
 
-        <main class="mz-ars-pane mz-ars-right">${previewHtml}</main>
+        <main class="mz-ars-pane mz-ars-right">${rightHtml}</main>
       </div>
     `;
+
+    if (rightMode === "web") {
+      setTimeout(function () { syncArsNativePortalRect(true); }, 60);
+    }
   }
 
+  // Tanpa tombol ← Kembali di atas judul (#2) — judul langsung naik paling atas!
   window.MZAI_MODULES.arsip = function (content) {
+    document.documentElement.classList.add("in-arsip");
     document.body.classList.add("in-arsip");
     content.innerHTML = `
       <div class="mz-ars-topbar">
         <div class="mz-ars-topbar-left">
           <h2>ARSIP MUSYAWARAH</h2>
-          <p>Hasil Musyawarah &amp; Diskusi · Folder Bercabang · Hugging Face · Terhubung Bahtsul Masail</p>
+          <p>Hasil Musyawarah &amp; Diskusi · Folder Bercabang · Konverter 2 Arah · Browser &amp; OCR · Hugging Face</p>
         </div>
-        <button type="button" class="mz-ars-btn mz-ars-back-btn" onclick="document.body.classList.remove('in-arsip');if(typeof goHome==='function'){goHome();}else if(typeof backToHome==='function'){backToHome();}else{history.back();}">← Kembali</button>
+        <div id="statusArsip" class="mz-ars-status-pill">Siap</div>
       </div>
-
-      <!-- Panel Cari Web Online (PISS-KTB, NU Online, dll.) + Tulis Ulang AI -->
-      <div id="mzArsWebDrawer" class="mz-ars-ocr-drawer" style="display:${webOpen ? "block" : "none"};">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:13px;">🌐 Cari Hasil Bahtsul Masail Online (PISS-KTB, NU Online, dll.)</strong>
-          <button type="button" class="mz-ars-btn" onclick="mzArsToggleWeb()">Tutup ✕</button>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <input id="mzArsWebQ" type="text" placeholder="Ketik topik masalah (mis. hukum zakat profesi, shalat jamak...)" style="flex:1;min-width:220px;">
-          <button type="button" class="mz-ars-btn is-active" onclick="mzArsSearchWeb('piss')">Cari PISS-KTB</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsSearchWeb('nu')">NU Online</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsSearchWeb('islamweb')">Islamweb</button>
-          <button type="button" class="mz-ars-btn" onclick="mzArsSearchWeb('google')">Google Umum</button>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <input id="mzArsWebJudul" type="text" placeholder="Judul arsip hasil tulis ulang..." style="flex:1;min-width:180px;">
-          <button type="button" class="mz-ars-btn is-active" onclick="mzArsRewriteAndSave()">✦ Tulis Ulang AI &amp; Arsipkan</button>
-        </div>
-        <textarea id="mzArsWebPaste" dir="auto" placeholder="Tempel (paste) teks hasil pencarian dari PISS-KTB / NU Online / website lain di sini untuk ditulis ulang secara rapi &amp; diarsipkan..." style="width:100%;min-height:110px;"></textarea>
-      </div>
-
-      <!-- Panel OCR Dokumen -->
-      <div id="mzArsOcrDrawer" class="mz-ars-ocr-drawer" style="display:${ocrOpen ? "block" : "none"};">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:13px;">📷 Scan Foto Dokumen → Arsip (AI OCR)</strong>
-          <button type="button" class="mz-ars-btn" onclick="mzArsToggleOcr()">Tutup ✕</button>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <input id="ocrJudulArsip" type="text" placeholder="Judul rujukan / arsip..." style="flex:2;min-width:160px;">
-          <select id="ocrKategoriArsip" style="flex:1;min-width:150px;"></select>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <label class="mz-ars-btn" style="cursor:pointer;">📷 Kamera<input type="file" accept="image/*" capture="environment" style="display:none" onchange="jalankanOcrDokumenArsip(this.files[0])"></label>
-          <label class="mz-ars-btn" style="cursor:pointer;">🖼️ Pilih Gambar<input type="file" accept="image/*" style="display:none" onchange="jalankanOcrDokumenArsip(this.files[0])"></label>
-          <button type="button" class="mz-ars-btn" onclick="MZEditorTools && MZEditorTools.rapikanTeksOCR('hasilOcrArsip','statusOcrArsip')">🧹 Rapikan</button>
-          <button type="button" class="mz-ars-btn" onclick="MZEditorTools && MZEditorTools.bersihkanArtefakOCR('hasilOcrArsip','statusOcrArsip')">✨ Bersihkan</button>
-          <button type="button" class="mz-ars-btn is-active" onclick="mzArsSimpanOcrLokal()">💾 Simpan ke Folder</button>
-          <button type="button" class="mz-ars-btn" onclick="simpanOcrArsipKeDrive()">☁ Drive</button>
-        </div>
-        <div class="mz-ocr-preview-wrap" style="display:none;margin-bottom:8px;text-align:center;"><img id="previewOcrArsip" alt="Pratinjau" style="max-width:100%;max-height:180px;border-radius:8px;display:none;margin:0 auto;"></div>
-        <div id="statusOcrArsip" style="font-size:12px;margin-bottom:6px;opacity:.85;">Status: Siap memindai foto dokumen rujukan.</div>
-        <textarea id="hasilOcrArsip" dir="auto" placeholder="Teks hasil OCR akan muncul di sini..." style="width:100%;min-height:110px;"></textarea>
-      </div>
-
       <div id="mzArsExplorerRoot" class="mz-ars-shell"></div>
-      <div id="statusArsip" style="font-size:12px;margin-top:6px;opacity:.85;"></div>
     `;
     renderArsipExplorer();
-    // Auto-sync ringan indeks arsip bersama dari Hugging Face di background
     window.mzArsSyncHF(true);
   };
 
-  // === AKSI EXPLORER ===
-  window.mzArsToggleExpand = function (id) {
-    if (expandedFolders.has(id)) expandedFolders.delete(id); else expandedFolders.add(id);
+  // === AKSI UTAMA ===
+  window.mzArsSetRightMode = function (m) {
+    rightMode = m || "preview";
     renderArsipExplorer();
   };
+  window.mzArsLoadPortalUrl = function (u) {
+    _arsPortalLastUrl = u;
+    if (hasNativePortalBrowser()) syncArsNativePortalRect(true);
+    else renderArsipExplorer();
+  };
+  window.mzArsPortalNav = function (act) {
+    if (hasNativePortalBrowser()) {
+      try {
+        if (act === "back" && window.AndroidLauncher.embeddedAiGoBack) window.AndroidLauncher.embeddedAiGoBack();
+        if (act === "reload" && window.AndroidLauncher.reloadEmbeddedAi) window.AndroidLauncher.reloadEmbeddedAi();
+      } catch (_) {}
+    }
+  };
   window.mzArsSelectFolder = function (fid) {
-    activeFolderId = fid; searchQuery = ""; editMode = false;
-    if (fid !== "__all__") expandedFolders.add(fid);
+    activeFolderId = fid; searchQuery = "";
+    if (rightMode === "edit") rightMode = "preview";
     renderArsipExplorer();
   };
   window.mzArsSelectItem = async function (id) {
-    activeItemId = id; editMode = false;
+    activeItemId = id; rightMode = "preview";
     const hfIt = hfCache.find(x => x.id === id);
     if (hfIt && !hfIt.isiTeks) {
-      setStatus("Memuat isi arsip dari Hugging Face...");
+      setStatus("Memuat HF...");
       try {
         const r = await fetch(getWorkerBase() + "/api/arsip/item/" + encodeURIComponent(id));
         const d = await r.json().catch(() => ({}));
-        if (d && d.ok && d.item) {
-          Object.assign(hfIt, d.item);
-          setStatus("✓ Arsip HF berhasil dimuat.");
-        }
-      } catch (e) { setStatus("Gagal memuat detail HF: " + e.message); }
+        if (d && d.ok && d.item) { Object.assign(hfIt, d.item); setStatus("HF Dimuat"); }
+      } catch (_) { setStatus("Gagal HF"); }
     }
     renderArsipExplorer();
   };
   window.mzArsOnSearch = function (val) { searchQuery = String(val || ""); renderArsipExplorer(); };
   window.mzArsClearSearch = function () { searchQuery = ""; renderArsipExplorer(); };
   window.mzArsSetSort = function (m) { sortMode = m || "fav"; renderArsipExplorer(); };
-  window.mzArsToggleOcr = function () {
-    ocrOpen = !ocrOpen;
-    if (ocrOpen) webOpen = false;
-    const d = document.getElementById("mzArsOcrDrawer");
-    const w = document.getElementById("mzArsWebDrawer");
-    if (d) d.style.display = ocrOpen ? "block" : "none";
-    if (w) w.style.display = webOpen ? "block" : "none";
-    renderArsipExplorer();
-  };
-  window.mzArsToggleWeb = function () {
-    webOpen = !webOpen;
-    if (webOpen) ocrOpen = false;
-    const d = document.getElementById("mzArsOcrDrawer");
-    const w = document.getElementById("mzArsWebDrawer");
-    if (d) d.style.display = ocrOpen ? "block" : "none";
-    if (w) w.style.display = webOpen ? "block" : "none";
-    renderArsipExplorer();
-  };
-  window.mzArsSearchWeb = function (site) {
-    const q = (document.getElementById("mzArsWebQ")?.value || "").trim();
-    if (!q) { setStatus("Ketik topik pencarian terlebih dahulu."); return; }
-    let url = "https://www.google.com/search?q=" + encodeURIComponent(q + " bahtsul masail");
-    if (site === "piss") url = "https://www.google.com/search?q=" + encodeURIComponent("site:piss-ktb.com " + q);
-    else if (site === "nu") url = "https://www.google.com/search?q=" + encodeURIComponent("site:islam.nu.or.id/bahtsul-masail " + q);
-    else if (site === "islamweb") url = "https://www.google.com/search?q=" + encodeURIComponent("site:islamweb.net " + q);
-    window.open(url, "_blank");
-  };
-  window.mzArsRewriteAndSave = async function () {
-    const raw = (document.getElementById("mzArsWebPaste")?.value || "").trim();
-    const judulIn = (document.getElementById("mzArsWebJudul")?.value || "").trim();
-    if (!raw) { setStatus("Tempel teks dari website terlebih dahulu."); return; }
-    setStatus("AI sedang menulis ulang teks secara rapi...");
-    let hasil = raw;
-    try {
-      hasil = await askWorkerAI(
-        "Tulis ulang hasil bahtsul masail/diskusi berikut menjadi arsip ilmiah yang rapi, sistematis, mudah dibaca (format: Pertanyaan, Keputusan/Jawaban, Dasar/Ibarat bila ada), tanpa mengarang dalil baru:\n\n" + raw.slice(0, 8000)
-      );
-    } catch (e) {
-      setStatus("AI sedang sibuk, menyimpan teks asli apa adanya.");
-    }
+  window.mzArsNewFolder = function (pidOverride) {
     const folders = loadFolders();
-    const fid = activeFolderId !== "__all__" ? activeFolderId : "f_riil";
-    const fObj = folders.find(x => x.id === fid);
+    const pid = pidOverride !== null && pidOverride !== undefined ? pidOverride : (activeFolderId !== "__all__" ? activeFolderId : null);
+    const pObj = pid ? folders.find(f => f.id === pid) : null;
+    const name = (prompt(pObj ? `Nama subfolder di "${pObj.name}":` : "Nama folder utama baru:") || "").trim();
+    if (!name) return;
+    const nf = { id: "f_" + Date.now().toString(36), name, parentId: pid || null, builtIn: false };
+    folders.push(nf); saveFolders(folders); activeFolderId = nf.id;
+    renderArsipExplorer();
+  };
+
+  // #6 MODAL POPUP TAMBAH ARSIP LENGKAP
+  window.mzArsOpenNewModal = function () {
+    const old = document.getElementById("mzArsNewModal");
+    if (old) old.remove();
+    const folders = loadFolders();
+    const defFid = activeFolderId !== "__all__" ? activeFolderId : (folders[0] ? folders[0].id : "f_riil");
+    const m = document.createElement("div");
+    m.id = "mzArsNewModal";
+    m.className = "mz-exp-modal-bg";
+    m.innerHTML = `
+      <div class="mz-exp-modal" style="max-width:560px;width:94vw;">
+        <div class="mz-exp-modal-head">
+          <strong>＋ Tambah Arsip Musyawarah Baru</strong>
+          <button type="button" class="mz-exp-close-x" onclick="document.getElementById('mzArsNewModal')?.remove()">✕</button>
+        </div>
+        <div class="mz-exp-modal-body" style="display:flex;flex-direction:column;gap:8px;max-height:76vh;overflow-y:auto;">
+          <label>Judul Arsip / Masalah *<input id="mzNewArsJudul" type="text" placeholder="mis. Hukum Zakat Profesi Pegawai Negeri"></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <label>Folder Penyimpanan
+              <select id="mzNewArsFolder">${folders.map(f => `<option value="${esc(f.id)}"${f.id === defFid ? " selected" : ""}>${esc(getFolderPathLabel(folders, f.id))}</option>`).join("")}</select>
+            </label>
+            <label>Bidang Keilmuan
+              <select id="mzNewArsBidang">
+                <option value="Fiqih Ibadah">Fiqih Ibadah</option>
+                <option value="Fiqih Muamalah">Fiqih Muamalah</option>
+                <option value="Fiqih Munakahat">Fiqih Munakahat</option>
+                <option value="Fiqih Jinayat">Fiqih Jinayat</option>
+                <option value="Ushul Fiqih">Ushul Fiqih</option>
+                <option value="Aqidah & Tasawuf">Aqidah &amp; Tasawuf</option>
+                <option value="Tafsir & Hadits">Tafsir &amp; Hadits</option>
+                <option value="Kontemporer / Umum">Kontemporer / Umum</option>
+              </select>
+            </label>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <label>Bab / Sub-Bahasan<input id="mzNewArsBab" type="text" placeholder="mis. Bab Zakat, Bab Shalat"></label>
+            <label>Sumber / Forum<input id="mzNewArsSumber" type="text" placeholder="mis. LBMNU / PISS-KTB / Pondok"></label>
+          </div>
+          <label>Tag Kata Kunci (pisahkan koma)<input id="mzNewArsTag" type="text" placeholder="zakat, profesi, kontemporer"></label>
+          <label>Isi / Keputusan / Ibarat (Arab &amp; Indonesia)<textarea id="mzNewArsIsi" dir="auto" rows="6" placeholder="Tuliskan deskripsi masalah, keputusan musyawarah, serta ibarah/dalil rujukan..."></textarea></label>
+          <label style="flex-direction:row !important;align-items:center;gap:7px;font-weight:600;cursor:pointer;">
+            <input id="mzNewArsPubHf" type="checkbox" style="width:auto !important;"> Sekaligus publikasikan ke Hugging Face (bisa diakses pengguna lain)
+          </label>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+            <button type="button" class="mz-ars-btn" onclick="document.getElementById('mzArsNewModal')?.remove()">Batal</button>
+            <button type="button" class="mz-ars-btn is-active" onclick="mzArsSubmitNewModal()">💾 Simpan Arsip</button>
+          </div>
+        </div>
+      </div>
+    `;
+    m.addEventListener("click", ev => { if (ev.target === m) m.remove(); });
+    document.body.appendChild(m);
+  };
+  window.mzArsSubmitNewModal = async function () {
+    const judul = (document.getElementById("mzNewArsJudul")?.value || "").trim();
+    if (!judul) { alert("Judul arsip wajib diisi."); return; }
+    const fid = document.getElementById("mzNewArsFolder")?.value || "f_riil";
+    const bidang = document.getElementById("mzNewArsBidang")?.value || "";
+    const bab = (document.getElementById("mzNewArsBab")?.value || "").trim();
+    const sumber = (document.getElementById("mzNewArsSumber")?.value || "Lokal").trim();
+    const tag = (document.getElementById("mzNewArsTag")?.value || "").trim();
+    const isiTeks = (document.getElementById("mzNewArsIsi")?.value || "").trim();
+    const pubHf = !!document.getElementById("mzNewArsPubHf")?.checked;
+    const fObj = loadFolders().find(x => x.id === fid);
     const items = loadItems();
     const ni = {
       id: "ars_" + Date.now().toString(36),
-      folderId: fid,
-      kategori: fObj ? fObj.name : "Musyawarah Riil",
-      judul: judulIn || (document.getElementById("mzArsWebQ")?.value || "Arsip Web Online").trim(),
-      sumber: "Web / Tulis Ulang AI",
-      tag: "web, referensi",
-      isiTeks: hasil,
-      tanggal: new Date().toLocaleDateString("id-ID"),
-      ts: Date.now()
+      folderId: fid, kategori: fObj ? fObj.name : "Musyawarah Riil",
+      judul, bidang, bab, sumber, tag, isiTeks,
+      tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now()
     };
-    items.unshift(ni);
-    saveItems(items);
-    activeItemId = ni.id;
-    webOpen = false;
-    const w = document.getElementById("mzArsWebDrawer");
-    if (w) w.style.display = "none";
-    setStatus("✓ Berhasil ditulis ulang & diarsipkan!");
+    items.unshift(ni); saveItems(items);
+    activeFolderId = fid; activeItemId = ni.id; rightMode = "preview";
+    document.getElementById("mzArsNewModal")?.remove();
     renderArsipExplorer();
+    if (pubHf && isiTeks) await window.mzArsPublishHF();
+    else setStatus("✓ Arsip baru tersimpan");
   };
-  window.mzArsNewFolder = function (parentIdOverride) {
-    const folders = loadFolders();
-    const pid = (parentIdOverride !== undefined && parentIdOverride !== null)
-      ? parentIdOverride
-      : (activeFolderId !== "__all__" ? activeFolderId : null);
-    const pObj = pid ? folders.find(f => f.id === pid) : null;
-    const name = (prompt(pObj ? `Nama subfolder baru di dalam "${pObj.name}":` : "Nama folder utama baru:") || "").trim();
-    if (!name) return;
-    const nf = { id: "f_" + Date.now().toString(36), name, parentId: pid || null, builtIn: false };
-    folders.push(nf); saveFolders(folders);
-    if (pid) expandedFolders.add(pid);
-    expandedFolders.add(nf.id); activeFolderId = nf.id;
-    renderArsipExplorer();
-  };
-  window.mzArsNewItem = function () {
-    const judul = (prompt("Judul arsip / catatan baru:") || "").trim();
-    if (!judul) return;
-    const folders = loadFolders();
+
+  // #7 UPLOAD BEBAS JENIS FILE & OTOMATIS KONVERSI
+  async function extractFileTextAuto(file) {
+    const name = String(file.name || "");
+    const ext = name.split(".").pop().toLowerCase();
+    try {
+      if (ext === "pdf" && window.pdfjsLib) {
+        const buf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        let out = "";
+        for (let p = 1; p <= Math.min(pdf.numPages, 40); p++) {
+          const pg = await pdf.getPage(p);
+          const tc = await pg.getTextContent();
+          out += "\n--- Hal. " + p + " ---\n" + tc.items.map(x => x.str).join(" ");
+        }
+        return { text: out.trim(), ext };
+      }
+      if ((ext === "docx" || ext === "doc") && window.mammoth) {
+        const buf = await file.arrayBuffer();
+        const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+        return { text: String(res.value || "").trim(), ext };
+      }
+      const txt = await file.text();
+      if (ext === "html" || ext === "htm") {
+        const tmp = document.createElement("div"); tmp.innerHTML = txt;
+        return { text: (tmp.innerText || tmp.textContent || "").trim(), ext };
+      }
+      return { text: txt.trim(), ext };
+    } catch (_) {
+      return { text: "File terlampir: " + name + " (" + Math.round(file.size / 1024) + " KB).", ext };
+    }
+  }
+
+  window.mzArsUploadAnyFile = async function (file) {
+    if (!file) return;
+    setStatus("Mengonversi " + file.name + "...");
+    const { text, ext } = await extractFileTextAuto(file);
     const fid = activeFolderId !== "__all__" ? activeFolderId : "f_riil";
-    const fObj = folders.find(x => x.id === fid);
+    const fObj = loadFolders().find(x => x.id === fid);
     const items = loadItems();
     const ni = {
       id: "ars_" + Date.now().toString(36), folderId: fid,
       kategori: fObj ? fObj.name : "Musyawarah Riil",
-      judul, isiTeks: "", tag: "", sumber: "Lokal",
+      judul: file.name.replace(/\.[^.]+$/, ""),
+      tipeFile: ext || "file", sumber: "Upload (" + (ext || "file").toUpperCase() + ")",
+      tag: ext || "", isiTeks: text,
       tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now()
     };
     items.unshift(ni); saveItems(items);
-    activeItemId = ni.id; editMode = true;
+    activeItemId = ni.id; rightMode = "preview";
+    setStatus("✓ File dikonversi & diarsipkan");
     renderArsipExplorer();
   };
+
+  window.mzArsConvLoadFile = async function (file) {
+    if (!file) return;
+    const { text } = await extractFileTextAuto(file);
+    const ta = document.getElementById("mzArsConvText");
+    const ti = document.getElementById("mzArsConvTitle");
+    if (ta) ta.value = text;
+    if (ti) ti.value = file.name.replace(/\.[^.]+$/, "");
+    setStatus("✓ File sumber dimuat ke konverter");
+  };
+
+  window.mzArsConvExport = function () {
+    const target = document.getElementById("mzArsConvTarget")?.value || "html";
+    const title = (document.getElementById("mzArsConvTitle")?.value || "Hasil_Konversi").trim();
+    const text = document.getElementById("mzArsConvText")?.value || "";
+    if (!text.trim()) { setStatus("Isi sumber konverter masih kosong."); return; }
+    if (target === "pdf" && window.MZEditorTools) {
+      window.MZEditorTools.eksporCetakPDF(title, text, { isHtml: false }); return;
+    }
+    if (target === "doc" && window.MZEditorTools) {
+      window.MZEditorTools.eksporWordDoc(title, text); return;
+    }
+    let out = text, mime = "text/plain;charset=utf-8", ext = target;
+    if (target === "html") {
+      out = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title></head><body style="font-family:system-ui;max-width:780px;margin:24px auto;line-height:1.75;padding:0 16px;"><h1>${esc(title)}</h1><div dir="auto">${esc(text).replace(/\n/g, "<br>")}</div></body></html>`;
+      mime = "text/html;charset=utf-8";
+    } else if (target === "json") {
+      out = JSON.stringify({ judul: title, tanggal: new Date().toISOString(), isi: text }, null, 2);
+      mime = "application/json;charset=utf-8";
+    } else if (target === "csv") {
+      out = "Baris,Teks\n" + text.split("\n").map((ln, i) => `${i + 1},"${ln.replace(/"/g, '""')}"`).join("\n");
+      mime = "text/csv;charset=utf-8";
+    }
+    const blob = new Blob([out], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = title.replace(/[^a-zA-Z0-9_-]+/g, "_") + "." + ext;
+    a.click();
+    setStatus("✓ Diunduh sebagai ." + ext);
+  };
+
+  window.mzArsConvSaveAsArsip = function () {
+    const judul = (document.getElementById("mzArsConvTitle")?.value || "Hasil Konversi").trim();
+    const isiTeks = (document.getElementById("mzArsConvText")?.value || "").trim();
+    if (!isiTeks) return;
+    const fid = activeFolderId !== "__all__" ? activeFolderId : "f_riil";
+    const fObj = loadFolders().find(x => x.id === fid);
+    const items = loadItems();
+    const ni = { id: "ars_" + Date.now().toString(36), folderId: fid, kategori: fObj ? fObj.name : "Musyawarah Riil", judul, isiTeks, sumber: "Konverter 2 Arah", tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now() };
+    items.unshift(ni); saveItems(items);
+    activeItemId = ni.id; rightMode = "preview";
+    setStatus("✓ Hasil konversi disimpan ke arsip");
+    renderArsipExplorer();
+  };
+
+  window.mzArsKirimOcrKeArsip = function () {
+    const judul = (document.getElementById("ocrJudulKitab")?.value || "Hasil OCR Arsip").trim();
+    const isiTeks = (document.getElementById("hasilOcrKitab")?.value || "").trim();
+    if (!isiTeks) { setStatus("Hasil OCR masih kosong."); return; }
+    const fid = activeFolderId !== "__all__" ? activeFolderId : "f_riil";
+    const fObj = loadFolders().find(x => x.id === fid);
+    const items = loadItems();
+    const ni = { id: "ars_" + Date.now().toString(36), folderId: fid, kategori: fObj ? fObj.name : "Musyawarah Riil", judul, isiTeks, sumber: "AI OCR", tag: "ocr", tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now() };
+    items.unshift(ni); saveItems(items);
+    activeItemId = ni.id; rightMode = "preview";
+    setStatus("✓ Hasil OCR disimpan ke arsip");
+    renderArsipExplorer();
+  };
+
+  window.mzArsRewriteAndSave = async function () {
+    const raw = (document.getElementById("mzArsWebPaste")?.value || "").trim();
+    if (!raw) { setStatus("Tempel teks dari web dulu."); return; }
+    setStatus("Menulis ulang AI...");
+    let hasil = raw;
+    try { hasil = await askWorkerAI("Tulis ulang hasil bahtsul masail berikut secara rapi (Pertanyaan, Keputusan, Ibarat/Dalil) tanpa mengarang dalil:\n\n" + raw.slice(0, 8000)); } catch (_) {}
+    const fid = activeFolderId !== "__all__" ? activeFolderId : "f_riil";
+    const fObj = loadFolders().find(x => x.id === fid);
+    const items = loadItems();
+    const ni = { id: "ars_" + Date.now().toString(36), folderId: fid, kategori: fObj ? fObj.name : "Musyawarah Riil", judul: "Arsip Web " + new Date().toLocaleDateString("id-ID"), sumber: "Web / Tulis Ulang AI", tag: "web", isiTeks: hasil, tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now() };
+    items.unshift(ni); saveItems(items);
+    activeItemId = ni.id; rightMode = "preview";
+    setStatus("✓ Ditulis ulang & diarsipkan");
+    renderArsipExplorer();
+  };
+
   window.mzArsToggleFav = function (id) {
     const items = loadItems();
     const it = items.find(x => x.id === id);
-    if (!it) { setStatus("Publikasikan/simpan lokal dulu untuk memfavoritkan."); return; }
-    it.fav = !it.fav;
-    saveItems(items);
-    renderArsipExplorer();
+    if (!it) return;
+    it.fav = !it.fav; saveItems(items); renderArsipExplorer();
   };
-  window.mzArsToggleEdit = function (on) { editMode = !!on; renderArsipExplorer(); };
   window.mzArsSaveEdit = function () {
     const items = loadItems();
     const it = items.find(x => x.id === activeItemId);
     if (!it) return;
     it.judul = (document.getElementById("mzArsEditJudul")?.value || it.judul).trim();
+    it.bab = (document.getElementById("mzArsEditBab")?.value || "").trim();
     it.tag = (document.getElementById("mzArsEditTag")?.value || "").trim();
     const nextFid = document.getElementById("mzArsEditFolder")?.value;
-    if (nextFid) {
-      it.folderId = nextFid;
-      const f = loadFolders().find(x => x.id === nextFid);
-      if (f) it.kategori = f.name;
-    }
+    if (nextFid) { it.folderId = nextFid; const f = loadFolders().find(x => x.id === nextFid); if (f) it.kategori = f.name; }
     it.isiTeks = document.getElementById("mzArsEditIsi")?.value || "";
     delete it.isiHtml;
-    it.tanggal = new Date().toLocaleDateString("id-ID");
     it.ts = Date.now();
-    saveItems(items); editMode = false;
-    renderArsipExplorer();
-  };
-  window.mzArsMoveItem = function (id) {
-    const folders = loadFolders();
-    const listStr = folders.map((f, i) => `${i + 1}. ${getFolderPathLabel(folders, f.id)}`).join("\n");
-    const idx = Number((prompt("Pindahkan ke folder nomor:\n" + listStr) || "").trim()) - 1;
-    if (isNaN(idx) || !folders[idx]) return;
-    const items = loadItems();
-    const it = items.find(x => x.id === id);
-    if (!it) return;
-    it.folderId = folders[idx].id; it.kategori = folders[idx].name;
-    saveItems(items); activeFolderId = folders[idx].id;
+    saveItems(items); rightMode = "preview";
     renderArsipExplorer();
   };
   window.mzArsDeleteItem = function (id) {
@@ -592,125 +877,64 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
   };
   window.mzArsRingkasAI = async function () {
     const it = allCombinedItems().find(x => x.id === activeItemId);
-    if (!it || !(it.isiTeks || "").trim()) { setStatus("Arsip belum memiliki isi untuk diringkas."); return; }
-    setStatus("AI sedang meringkas arsip...");
+    if (!it || !(it.isiTeks || "").trim()) return;
+    setStatus("Meringkas AI...");
     try {
-      const sum = await askWorkerAI("Ringkas hasil musyawarah berikut menjadi: (1) Inti Pertanyaan, (2) Keputusan/Jawaban, (3) Daftar Dalil/Ibarat singkat:\n\n" + it.isiTeks.slice(0, 8000));
+      const sum = await askWorkerAI("Ringkas hasil musyawarah berikut (1. Inti Pertanyaan, 2. Keputusan, 3. Daftar Ibarat):\n\n" + it.isiTeks.slice(0, 8000));
       const locals = loadItems();
       const loc = locals.find(x => x.id === it.id);
-      if (loc) { loc.ringkasanAI = sum; saveItems(locals); }
-      else { it.ringkasanAI = sum; }
-      setStatus("✓ Ringkasan AI selesai.");
-      renderArsipExplorer();
-    } catch (e) { setStatus("Gagal meringkas: " + e.message); }
+      if (loc) { loc.ringkasanAI = sum; saveItems(locals); } else { it.ringkasanAI = sum; }
+      setStatus("✓ Ringkasan selesai"); renderArsipExplorer();
+    } catch (e) { setStatus("Gagal AI"); }
   };
   window.mzArsPublishHF = async function () {
     const it = allCombinedItems().find(x => x.id === activeItemId);
-    if (!it || !(it.isiTeks || "").trim()) { setStatus("Arsip kosong tidak dapat dipublikasikan."); return; }
-    setStatus("Mempublikasikan arsip ke Hugging Face Dataset (arsip/)...");
-    const folders = loadFolders();
+    if (!it || !(it.isiTeks || "").trim()) { setStatus("Isi arsip kosong."); return; }
+    setStatus("Mengirim ke HF...");
     try {
       const r = await fetch(getWorkerBase() + "/api/arsip/publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: it.id,
-          judul: it.judul,
-          kategori: it.kategori || "Musyawarah Riil",
-          folderPath: getFolderPathLabel(folders, it.folderId),
-          sumber: it.sumber || "Kontributor Santri AI",
-          tag: it.tag || "",
-          tanggal: it.tanggal || new Date().toLocaleDateString("id-ID"),
-          ringkasan: it.ringkasanAI || it.isiTeks.slice(0, 280),
-          isiTeks: it.isiTeks
-        })
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: it.id, judul: it.judul, kategori: it.kategori || "Musyawarah Riil", folderPath: getFolderPathLabel(loadFolders(), it.folderId), sumber: it.sumber || "Santri AI", tag: it.tag || "", tanggal: it.tanggal || new Date().toLocaleDateString("id-ID"), ringkasan: it.ringkasanAI || it.isiTeks.slice(0, 280), isiTeks: it.isiTeks })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
-      setStatus("✓ Arsip tersimpan di Hugging Face & bisa dibuka pengguna lain!");
-      window.mzArsSyncHF(true);
-    } catch (e) { setStatus("Gagal publikasi HF: " + e.message); }
+      setStatus("✓ Terbit di HF"); window.mzArsSyncHF(true);
+    } catch (e) { setStatus("Gagal HF: " + e.message); }
   };
   window.mzArsSyncHF = async function (silent) {
-    if (!silent) setStatus("Menyinkronkan arsip bersama dari Hugging Face...");
+    if (!silent) setStatus("Sinkron HF...");
     try {
       const r = await fetch(getWorkerBase() + "/api/arsip/list?refresh=" + (silent ? "0" : "1"));
       const d = await r.json().catch(() => ({}));
       if (d && d.ok && Array.isArray(d.items)) {
         const folders = loadFolders();
         hfCache = d.items.map(it => {
-          const matchF = folders.find(f => f.name.toLowerCase() === String(it.kategori || "").toLowerCase());
-          return Object.assign({}, it, { folderId: matchF ? matchF.id : "f_riil", ts: Date.parse(it.updatedAt || "") || Date.now() });
+          const mf = folders.find(f => f.name.toLowerCase() === String(it.kategori || "").toLowerCase());
+          return Object.assign({}, it, { folderId: mf ? mf.id : "f_riil", ts: Date.parse(it.updatedAt || "") || Date.now() });
         });
-        if (!silent) setStatus("✓ Sinkron HF selesai (" + hfCache.length + " arsip bersama).");
+        if (!silent) setStatus("✓ HF: " + hfCache.length + " arsip");
         renderArsipExplorer();
       }
-    } catch (e) {
-      if (!silent) setStatus("Gagal sinkron HF: " + e.message);
-    }
-  };
-  window.mzArsUploadPdf = async function (file) {
-    if (!file) return;
-    setStatus("Membaca file PDF: " + file.name + "...");
-    let extracted = "";
-    try {
-      if (window.pdfjsLib) {
-        const buf = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-        const maxP = Math.min(pdf.numPages, 25);
-        for (let p = 1; p <= maxP; p++) {
-          const pg = await pdf.getPage(p);
-          const tc = await pg.getTextContent();
-          extracted += "\n--- Hal. " + p + " ---\n" + tc.items.map(x => x.str).join(" ");
-        }
-      }
-    } catch (_) {}
-    const fid = activeFolderId !== "__all__" ? activeFolderId : "f_riil";
-    const fObj = loadFolders().find(x => x.id === fid);
-    const items = loadItems();
-    const ni = {
-      id: "ars_" + Date.now().toString(36), folderId: fid,
-      kategori: fObj ? fObj.name : "Musyawarah Riil",
-      judul: file.name.replace(/\.pdf$/i, ""),
-      tipeFile: "pdf", sumber: "Upload PDF", tag: "pdf",
-      isiTeks: extracted.trim() || ("File PDF terlampir: " + file.name + " (" + Math.round(file.size / 1024) + " KB)."),
-      tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now()
-    };
-    items.unshift(ni); saveItems(items);
-    activeItemId = ni.id;
-    setStatus("✓ PDF diarsipkan" + (extracted ? " (teks berhasil diekstrak)." : "."));
-    renderArsipExplorer();
-  };
-  window.mzArsOpenConverter = function () {
-    if (typeof window.openPage === "function") {
-      document.body.classList.remove("in-arsip");
-      window.openPage("doc-converter");
-    } else {
-      setStatus("Gunakan tombol PDF / Word di panel kanan untuk ekspor cepat.");
-    }
+    } catch (_) { if (!silent) setStatus("Gagal HF"); }
   };
   window.mzArsBackupJson = function () {
-    const data = { exportedAt: new Date().toISOString(), folders: loadFolders(), items: loadItems() };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "backup-arsip-santri-ai-" + new Date().toISOString().slice(0, 10) + ".json";
-    a.click();
-    setStatus("✓ Backup JSON berhasil diunduh.");
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), folders: loadFolders(), items: loadItems() }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "backup-arsip-santri-ai-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+    setStatus("✓ Backup diunduh");
   };
   window.mzArsRestoreJson = function (file) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function () {
+    const rd = new FileReader();
+    rd.onload = function () {
       try {
-        const d = JSON.parse(String(reader.result || "{}"));
+        const d = JSON.parse(String(rd.result || "{}"));
         if (Array.isArray(d.folders) && d.folders.length) saveFolders(d.folders);
         if (Array.isArray(d.items)) saveItems(d.items);
-        setStatus("✓ Restore berhasil (" + (d.items ? d.items.length : 0) + " arsip).");
-        renderArsipExplorer();
-      } catch (e) { setStatus("File backup tidak valid: " + e.message); }
+        setStatus("✓ Restore OK"); renderArsipExplorer();
+      } catch (_) { setStatus("JSON tidak valid"); }
     };
-    reader.readAsText(file);
+    rd.readAsText(file);
   };
   window.mzArsCopyActive = async function () {
     const it = allCombinedItems().find(x => x.id === activeItemId);
@@ -718,7 +942,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     const txt = (it.judul ? it.judul + "\n\n" : "") + (it.isiTeks || it.ringkasan || "");
     try { await navigator.clipboard.writeText(txt); }
     catch (_) { const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
-    setStatus("✓ Teks arsip berhasil disalin.");
+    setStatus("✓ Disalin");
   };
   window.mzArsReadAudio = function () {
     const it = allCombinedItems().find(x => x.id === activeItemId);
@@ -728,55 +952,16 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     tmp.value = it.isiTeks || it.ringkasan || "";
     window.MZEditorTools.bacaAudio("mzArsAudioTmp", { peran: "moderator", statusEl: "statusArsip" });
   };
-  window.mzArsExportPdf = function () {
-    const it = allCombinedItems().find(x => x.id === activeItemId);
-    if (it && window.MZEditorTools) window.MZEditorTools.eksporCetakPDF(it.judul || "Arsip Santri AI", it.isiTeks || it.ringkasan || "", { isHtml: false });
-  };
-  window.mzArsExportWord = function () {
-    const it = allCombinedItems().find(x => x.id === activeItemId);
-    if (it && window.MZEditorTools) window.MZEditorTools.eksporWordDoc(it.judul || "Arsip Santri AI", it.isiTeks || it.ringkasan || "");
-  };
-  window.mzArsSimpanOcrLokal = function () {
-    const judul = (document.getElementById("ocrJudulArsip")?.value || "Arsip OCR").trim();
-    const fid = document.getElementById("ocrKategoriArsip")?.value || "f_riil";
-    const teks = (document.getElementById("hasilOcrArsip")?.value || "").trim();
-    const st = document.getElementById("statusOcrArsip");
-    if (!teks) { if (st) st.textContent = "Teks hasil OCR masih kosong."; return; }
-    const f = loadFolders().find(x => x.id === fid);
-    const items = loadItems();
-    const ni = { id: "ars_" + Date.now().toString(36), folderId: fid, kategori: f ? f.name : "Musyawarah Riil", judul, isiTeks: teks, sumber: "AI OCR", tag: "ocr", tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now() };
-    items.unshift(ni); saveItems(items);
-    activeFolderId = fid; activeItemId = ni.id; editMode = false;
-    if (st) st.textContent = "✓ Tersimpan di folder: " + (f ? f.name : "Arsip");
+  window.jalankanCariArsip = function () {
+    searchQuery = (document.getElementById("cariArsip")?.value || "").trim();
     renderArsipExplorer();
   };
-
-  function jalankanOcrDokumenArsip(file) {
-    if (!file || !window.MZEditorTools) return;
-    window.MZEditorTools.tampilkanPreviewGambar(file, "previewOcrArsip");
-    window.MZEditorTools.ocrKeTarget(file, "hasilOcrArsip", { lang: "ara+ind", statusEl: "statusOcrArsip" });
-  }
-  function simpanOcrArsipKeDrive() {
-    const judul = (document.getElementById("ocrJudulArsip")?.value || "Arsip_OCR").trim();
-    const fid = document.getElementById("ocrKategoriArsip")?.value || "f_riil";
-    const f = loadFolders().find(x => x.id === fid);
-    const teks = (document.getElementById("hasilOcrArsip")?.value || "").trim();
-    const statusEl = document.getElementById("statusOcrArsip");
-    if (!teks) { if (statusEl) statusEl.textContent = "Teks hasil OCR masih kosong."; return; }
-    window.MZEditorTools.simpanKeDrive("Arsip_Musyawarah", judul, "JUDUL: " + judul + "\nKATEGORI: " + (f ? f.name : "Musyawarah Riil") + "\n\n" + teks, statusEl);
-  }
-  function jalankanCariArsip() {
-    const input = document.getElementById("cariArsip");
-    searchQuery = input ? input.value.trim() : "";
-    renderArsipExplorer();
-  }
-  function pilihKategoriArsip(kategori) {
+  window.pilihKategoriArsip = function (kategori) {
     const f = loadFolders().find(x => x.name.toLowerCase() === String(kategori || "").toLowerCase());
-    activeFolderId = f ? f.id : "__all__";
-    renderArsipExplorer();
-  }
+    activeFolderId = f ? f.id : "__all__"; renderArsipExplorer();
+  };
 
-  // === JEMBATAN LINTAS MENU (Bahtsul Masail, Ibarat, Penelitian) ===
+  // Jembatan Lintas Menu (threshold ≥ 90% sesuai permintaan user!)
   window.MZArsipAPI = {
     getAll: function () { return allCombinedItems(); },
     search: async function (query) {
@@ -798,17 +983,12 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
       return localMatches.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 5);
     },
     openById: function (id) {
-      activeItemId = id; editMode = false;
+      activeItemId = id; rightMode = "preview";
       if (typeof window.openPage === "function") {
         window.openPage("arsip");
         setTimeout(() => { window.mzArsSelectItem(id); }, 120);
       }
     }
   };
-
-  window.jalankanOcrDokumenArsip = jalankanOcrDokumenArsip;
-  window.simpanOcrArsipKeDrive = simpanOcrArsipKeDrive;
-  window.jalankanCariArsip = jalankanCariArsip;
-  window.pilihKategoriArsip = pilihKategoriArsip;
   window.mzArsRender = renderArsipExplorer;
 })();
