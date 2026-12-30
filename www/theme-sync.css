@@ -11342,9 +11342,39 @@ html body[data-theme] .mz-st-toolbar {
 }
 html body[data-theme] .mz-st-tb-row1 {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 6px !important;
+  grid-template-columns: minmax(0, 1fr) auto auto auto !important;
+  gap: 5px !important;
   align-items: center !important;
+}
+html body[data-theme] .mz-st-color-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: 34px !important;
+  padding: 0 6px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+html body[data-theme] .mz-st-color-wrap input[type="color"] {
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  cursor: pointer !important;
+}
+@media (max-width: 520px) {
+  html body[data-theme] .mz-st-tb-row1 {
+    grid-template-columns: 1fr auto auto !important;
+  }
+  html body[data-theme] .mz-st-tb-row1 select {
+    grid-column: 1 / -1 !important;
+  }
 }
 html body[data-theme] .mz-st-tb-row1 select {
   width: 100% !important;
@@ -11590,4 +11620,119 @@ html body[data-theme] .mz-st-rich-ed:focus {
   max-height: 76vh;
   overflow-y: auto;
   padding: 2px;
+}
+
+
+/* =========================================================
+   OVERRIDE KONTRAS TINGGI (AAA) TOMBOL AKTIF — 4 TEMA x 2 MODE (v176)
+   Menjamin huruf & ikon di tombol aktif SELALU jelas terbaca
+   ========================================================= */
+html body[data-theme] {
+  --mz-btn-act-bg: #6e3912;
+  --mz-btn-act-bd: #4f270b;
+  --mz-btn-act-fg: #fffaf2;
+  --mz-btn-act-glow: 0 0 0 2px rgba(110, 57, 18, 0.25), 0 4px 12px rgba(110, 57, 18, 0.22);
+}
+html body[data-theme="jawa"][data-submode="light"] {
+  --mz-btn-act-bg: #6e3912;
+  --mz-btn-act-bd: #4f270b;
+  --mz-btn-act-fg: #fffaf2;
+  --mz-btn-act-glow: 0 0 0 2px rgba(110, 57, 18, 0.24), 0 4px 12px rgba(110, 57, 18, 0.22);
+}
+html body[data-theme="jawa"][data-submode="dark"],
+html body[data-theme="jawa"]:not([data-submode="light"]) {
+  --mz-btn-act-bg: #e0a447;
+  --mz-btn-act-bd: #f5c879;
+  --mz-btn-act-fg: #1a1006;
+  --mz-btn-act-glow: 0 0 0 2px rgba(224, 164, 71, 0.34), 0 4px 12px rgba(224, 164, 71, 0.24);
+}
+html body[data-theme="arab"][data-submode="light"] {
+  --mz-btn-act-bg: #0f6647;
+  --mz-btn-act-bd: #0a4731;
+  --mz-btn-act-fg: #f4fff9;
+  --mz-btn-act-glow: 0 0 0 2px rgba(15, 102, 71, 0.24), 0 4px 12px rgba(15, 102, 71, 0.22);
+}
+html body[data-theme="arab"][data-submode="dark"],
+html body[data-theme="arab"]:not([data-submode="light"]) {
+  --mz-btn-act-bg: #2fd196;
+  --mz-btn-act-bd: #75ecc0;
+  --mz-btn-act-fg: #041c13;
+  --mz-btn-act-glow: 0 0 0 2px rgba(47, 209, 150, 0.34), 0 4px 12px rgba(47, 209, 150, 0.24);
+}
+html body[data-theme="jarvis"][data-submode="light"] {
+  --mz-btn-act-bg: #0a629c;
+  --mz-btn-act-bd: #06446e;
+  --mz-btn-act-fg: #f4fbff;
+  --mz-btn-act-glow: 0 0 0 2px rgba(10, 98, 156, 0.24), 0 4px 12px rgba(10, 98, 156, 0.22);
+}
+html body[data-theme="jarvis"][data-submode="dark"],
+html body[data-theme="jarvis"]:not([data-submode="light"]),
+html body[data-theme="digital"],
+html body[data-theme="kreator"] {
+  --mz-btn-act-bg: #19c8ff;
+  --mz-btn-act-bd: #7ae2ff;
+  --mz-btn-act-fg: #03141f;
+  --mz-btn-act-glow: 0 0 0 2px rgba(25, 200, 255, 0.34), 0 4px 12px rgba(25, 200, 255, 0.24);
+}
+html body[data-theme="jepang"][data-submode="light"],
+html body[data-theme="kutub"][data-submode="light"] {
+  --mz-btn-act-bg: #a62b42;
+  --mz-btn-act-bd: #781b2d;
+  --mz-btn-act-fg: #fff7f8;
+  --mz-btn-act-glow: 0 0 0 2px rgba(166, 43, 66, 0.24), 0 4px 12px rgba(166, 43, 66, 0.22);
+}
+html body[data-theme="jepang"][data-submode="dark"],
+html body[data-theme="jepang"]:not([data-submode="light"]),
+html body[data-theme="kutub"][data-submode="dark"],
+html body[data-theme="kutub"]:not([data-submode="light"]) {
+  --mz-btn-act-bg: #f0647e;
+  --mz-btn-act-bd: #ff9eb0;
+  --mz-btn-act-fg: #1f060c;
+  --mz-btn-act-glow: 0 0 0 2px rgba(240, 100, 126, 0.34), 0 4px 12px rgba(240, 100, 126, 0.24);
+}
+
+/* Pastikan teks di tombol AKTIF selalu kontras tajam (tidak pernah putih-di-putih atau gelap-di-gelap) */
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn[aria-pressed="true"],
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn[aria-pressed="true"],
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn[aria-pressed="true"],
+html body[data-theme] button.mz-pn-act-btn.is-active,
+html body[data-theme] button.mz-pn-act-btn[aria-pressed="true"],
+html body[data-theme] button.is-active,
+html body[data-theme] button[aria-pressed="true"] {
+  background-color: var(--mz-btn-act-bg) !important;
+  background-image: none !important;
+  border-color: var(--mz-btn-act-bd) !important;
+  color: var(--mz-btn-act-fg) !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: translateY(-1px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 3px 0 rgba(0, 0, 0, 0.24),
+    var(--mz-btn-act-glow) !important;
+}
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn.is-active *,
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn[aria-pressed="true"] *,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn.is-active *,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn[aria-pressed="true"] *,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn.is-active *,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn[aria-pressed="true"] *,
+html body[data-theme] button.mz-pn-act-btn.is-active *,
+html body[data-theme] button.mz-pn-act-btn[aria-pressed="true"] *,
+html body[data-theme] button.is-active *,
+html body[data-theme] button[aria-pressed="true"] * {
+  color: var(--mz-btn-act-fg) !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: var(--mz-btn-act-fg) !important;
+}
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn.is-active {
+  -webkit-text-fill-color: var(--mz-btn-act-fg) !important;
 }
