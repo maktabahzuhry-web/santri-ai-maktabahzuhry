@@ -6867,6 +6867,33 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
     } catch (e) {}
   })();
 
+  window.mzPnSimpanTokenManual = function (tok) {
+    const clean = String(tok || "").trim();
+    if (!clean || clean.split(".").length < 3) {
+      alert("Kode login tidak valid. Pastikan salinan kode lengkap.");
+      return false;
+    }
+    const pay = parseJwtPayload(clean);
+    if (!pay || !pay.email) {
+      alert("Kode login tidak bisa dibaca.");
+      return false;
+    }
+    localStorage.setItem(KUNCI_GTOK, clean);
+    localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
+    const btn = document.getElementById("mzPnBtnAuthHF");
+    if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
+    const m = document.getElementById("mzPnGoogleModal");
+    if (m) m.remove();
+    if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + pay.email);
+    return true;
+  };
+
+  window.addEventListener("message", function (ev) {
+    if (ev && ev.data && ev.data.type === "mz_google_token" && ev.data.id_token) {
+      window.mzPnSimpanTokenManual(ev.data.id_token);
+    }
+  });
+
   function workerBase() {
     const cfg = window.MZ_CONFIG || {};
     return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
@@ -6941,7 +6968,7 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       || (window.location.hostname === "localhost" && window.location.protocol === "https:");
 
     const buildRedirectLoginUrl = function () {
-      const redir = window.location.origin + window.location.pathname;
+      const redir = workerBase() + "/api/auth/callback";
       const nonce = "mz_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
       return "https://accounts.google.com/o/oauth2/v2/auth?" +
         "client_id=" + encodeURIComponent(clientId) +
@@ -6957,9 +6984,22 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       if (host) {
         host.innerHTML =
           '<button type="button" id="mzPnGsiRedirectBtn" class="mz-exp-cover-edit-btn" style="width:100%;padding:10px 14px;font-size:13px;">🔐 Masuk dengan Google</button>' +
-          '<div style="font-size:10.5px;opacity:.7;line-height:1.4;">Mode APK Android — memakai redirect agar tidak muncul layar putih.</div>';
+          '<button type="button" id="mzPnGsiPasteBtn" class="mz-exp-cover-reset-btn" style="width:100%;padding:8px 12px;font-size:12px;">📋 Tempel Kode Login</button>' +
+          '<div style="font-size:10.5px;opacity:.7;line-height:1.4;">Setelah login di halaman Google, tekan <b>Salin Kode Login</b> lalu tempel di sini (bebas error localhost).</div>';
         const rb = document.getElementById("mzPnGsiRedirectBtn");
-        if (rb) rb.onclick = function () { window.location.href = buildRedirectLoginUrl(); };
+        if (rb) rb.onclick = function () {
+          const authUrl = buildRedirectLoginUrl();
+          if (window.AndroidLauncher && typeof window.AndroidLauncher.openOwnBrowser === "function") {
+            window.AndroidLauncher.openOwnBrowser(authUrl);
+          } else {
+            window.location.href = authUrl;
+          }
+        };
+        const pb = document.getElementById("mzPnGsiPasteBtn");
+        if (pb) pb.onclick = function () {
+          const tok = prompt("Tempel Kode Login Google di sini:");
+          if (tok) window.mzPnSimpanTokenManual(tok);
+        };
       }
       return;
     }
