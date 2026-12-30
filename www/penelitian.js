@@ -6893,10 +6893,31 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
     const cfg = window.MZ_CONFIG || {};
     const clientId = String(cfg.GOOGLE_CLIENT_ID || localStorage.getItem("mz_google_client_id") || "").trim();
     if (!clientId) {
-      alert("Google Client ID belum diisi.\nTambahkan GOOGLE_CLIENT_ID di app-config.js (atau Cloudflare Worker) terlebih dahulu untuk mengaktifkan login Google kontributor.");
+      alert("Google Client ID belum diisi di app-config.js.\nTambahkan GOOGLE_CLIENT_ID di dalam window.MZ_CONFIG lalu refresh paksa.");
       return;
     }
+
+    // Hapus modal lama jika ada
+    const old = document.getElementById("mzPnGoogleModal");
+    if (old) old.remove();
+
+    const modal = document.createElement("div");
+    modal.id = "mzPnGoogleModal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:100020;background:rgba(28,16,10,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+    modal.innerHTML =
+      '<div style="width:100%;max-width:340px;background:#fffdf8;border:1.5px solid #8a5634;border-radius:16px;padding:20px;text-align:center;color:#2c1810;box-shadow:0 12px 34px rgba(0,0,0,.28);">' +
+        '<div style="font-size:15px;font-weight:800;color:#5c240c;margin-bottom:6px;">☁ Login Akun Kontributor</div>' +
+        '<div style="font-size:12px;opacity:.82;line-height:1.5;margin-bottom:14px;">Masuk dengan akun Google agar artikel yang kamu tambah/edit otomatis tersimpan ke Hugging Face Dataset.</div>' +
+        '<div id="mzPnGsiBtnHost" style="display:flex;justify-content:center;min-height:44px;align-items:center;"><span style="font-size:12px;opacity:.7;">Memuat tombol Google...</span></div>' +
+        '<div id="mzPnGsiErr" style="font-size:11px;color:#8a2c0f;margin-top:8px;"></div>' +
+        '<button type="button" class="mz-exp-cover-reset-btn" style="margin-top:12px;width:100%;" onclick="document.getElementById(\'mzPnGoogleModal\')?.remove()">Tutup</button>' +
+      '</div>';
+    modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+
     const startGsi = function () {
+      const host = document.getElementById("mzPnGsiBtnHost");
+      const errEl = document.getElementById("mzPnGsiErr");
       try {
         window.google.accounts.id.initialize({
           client_id: clientId,
@@ -6907,14 +6928,26 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
             localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
             const btn = document.getElementById("mzPnBtnAuthHF");
             if (btn) btn.textContent = "✓ " + (pay.name || pay.email || "Login").slice(0, 12);
+            const m = document.getElementById("mzPnGoogleModal");
+            if (m) m.remove();
             if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + (pay.email || "Google"));
           }
         });
-        window.google.accounts.id.prompt();
+        if (host) {
+          host.innerHTML = "";
+          window.google.accounts.id.renderButton(host, {
+            theme: "outline",
+            size: "large",
+            shape: "pill",
+            text: "signin_with",
+            locale: "id"
+          });
+        }
       } catch (e) {
-        alert("Gagal membuka login Google: " + (e.message || e));
+        if (errEl) errEl.textContent = "Gagal menampilkan tombol Google: " + (e.message || e);
       }
     };
+
     if (window.google && window.google.accounts && window.google.accounts.id) {
       startGsi();
     } else {
@@ -6922,7 +6955,10 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       s.src = "https://accounts.google.com/gsi/client";
       s.async = true;
       s.onload = startGsi;
-      s.onerror = function () { alert("Gagal memuat Google Sign-In."); };
+      s.onerror = function () {
+        const errEl = document.getElementById("mzPnGsiErr");
+        if (errEl) errEl.textContent = "Gagal memuat Google Sign-In. Pastikan koneksi internet aktif.";
+      };
       document.head.appendChild(s);
     }
   };
