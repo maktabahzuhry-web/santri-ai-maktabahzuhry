@@ -1032,7 +1032,9 @@ function buatHtmlProfilPengguna() {
         <p class="mzai-section-desc">Sinkronkan katalog kitab dari Hugging Face ke database Cloudflare D1 (FTS5) agar pencarian judul dan ibarah jauh lebih cepat. Memerlukan login Google admin untuk sync massal.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
           <button type="button" class="mzai-btn-secondary" onclick="cekStatusD1MZAI()">Cek Status D1</button>
-          <button type="button" id="btnSyncD1MZAI" class="mzai-btn-primary" onclick="syncKatalogD1MZAI()">⚡ Sync Katalog ke D1</button>
+          <button type="button" id="btnSyncD1MZAI" class="mzai-btn-primary" onclick="syncKatalogD1MZAI()">⚡ Sync Kitab</button>
+          <button type="button" id="btnSyncArtikelD1MZAI" class="mzai-btn-secondary" onclick="syncModeD1MZAI('artikel')">📄 Sync Artikel</button>
+          <button type="button" id="btnSyncArsipD1MZAI" class="mzai-btn-secondary" onclick="syncModeD1MZAI('arsip')">🗂 Sync Arsip</button>
           <span id="statusD1MZAI" style="font-size:12px;opacity:0.9;"></span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1164,7 +1166,7 @@ async function cekStatusD1MZAI() {
       if (el) el.textContent = "Binding DB belum terpasang di Worker.";
       return;
     }
-    if (el) el.textContent = "D1 Aktif · " + (d.totalKitab || 0) + " kitab, " + (d.totalHalaman || 0) + " halaman terindeks.";
+    if (el) el.textContent = "D1 Aktif · " + (d.totalKitab || 0) + " kitab (" + (d.totalHalaman || 0) + " hal.), " + (d.totalArtikel || 0) + " artikel, " + (d.totalArsip || 0) + " arsip.";
   } catch (e) {
     if (el) el.textContent = "Gagal cek D1: " + (e.message || e);
   }
@@ -1261,6 +1263,58 @@ async function syncSatuKitabD1MZAI() {
   }
 }
 window.cekStatusD1MZAI = cekStatusD1MZAI;
+async function syncModeD1MZAI(mode) {
+  const label = mode === "artikel" ? "artikel" : (mode === "arsip" ? "arsip" : "katalog kitab");
+  const apiMode = (mode === "artikel" || mode === "arsip") ? mode : "index";
+  const el = document.getElementById("statusD1MZAI");
+  const btnId = mode === "artikel" ? "btnSyncArtikelD1MZAI" : (mode === "arsip" ? "btnSyncArsipD1MZAI" : "btnSyncD1MZAI");
+  const btn = document.getElementById(btnId);
+  const usr = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (!usr || !usr.token) {
+    if (el) el.textContent = "Silakan login Google admin terlebih dahulu.";
+    if (typeof window.mzPnLoginGoogleHF === "function") window.mzPnLoginGoogleHF();
+    return;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    let offset = 0;
+    const limit = mode === "arsip" ? 50 : 100;
+    let totalSynced = 0;
+    let totalIndex = 0;
+    while (true) {
+      if (el) el.textContent = "Menyinkronkan " + label + " (" + offset + (totalIndex ? " / " + totalIndex : "") + ")...";
+      const r = await fetch(getWorkerBaseD1MZAI() + "/api/d1/sync-kitab", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + usr.token
+        },
+        body: JSON.stringify({ mode: apiMode, offset: offset, limit: limit })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+        window.mzPnHandleAuth401(d.error || "Sesi Google kedaluwarsa. Login ulang untuk sync D1.");
+        if (el) el.textContent = "Sesi login berakhir.";
+        return;
+      }
+      if (!r.ok || !d.ok) {
+        if (el) el.textContent = "Gagal sync " + label + ": " + (d.error || ("HTTP " + r.status));
+        return;
+      }
+      totalSynced += Number(d.synced || 0);
+      totalIndex = Number(d.totalIndex || totalSynced);
+      if (!d.hasMore) break;
+      offset = Number(d.nextOffset || (offset + limit));
+    }
+    if (el) el.textContent = "Selesai · " + totalSynced + " dari " + totalIndex + " " + label + " masuk D1.";
+    if (typeof mzShowToast === "function") mzShowToast("⚡ Sync " + label + " selesai: " + totalSynced);
+  } catch (e) {
+    if (el) el.textContent = "Error sync " + label + ": " + (e.message || e);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.syncModeD1MZAI = syncModeD1MZAI;
 window.syncKatalogD1MZAI = syncKatalogD1MZAI;
 window.syncSatuKitabD1MZAI = syncSatuKitabD1MZAI;
 
