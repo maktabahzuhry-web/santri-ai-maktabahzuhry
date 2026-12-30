@@ -380,6 +380,20 @@
     if (st.leftPanel === "pages") renderLeftExtra();
   }
 
+  async function muatBase64(b64, displayName, artMeta) {
+    if (!b64) return;
+    buka();
+    try {
+      var clean = String(b64).replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+      var bin = atob(clean);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      await muatBuffer(bytes.buffer, displayName || "Artikel.pdf", artMeta);
+    } catch (err) {
+      toast("Gagal membuka PDF dari Browser Mengambang: " + (err.message || err));
+    }
+  }
+
   async function muatBlob(blob, displayName, artMeta) {
     if (!blob) return;
     buka();
@@ -963,6 +977,7 @@
     tutup: tutup,
     muatBlob: muatBlob,
     muatUrl: muatUrl,
+    muatBase64: muatBase64,
     prevPage: prevPage,
     nextPage: nextPage,
     gotoPage: gotoPage,
