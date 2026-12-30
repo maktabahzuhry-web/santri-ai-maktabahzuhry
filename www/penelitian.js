@@ -8414,95 +8414,393 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   }
 
   let angketAktifIdx = 0;
+  let angketPrevMode = "card";   // "card" | "scroll"
+  let angketPrevWidth = "phone"; // "phone" | "full"
+  let angketPrevDark = false;
+  let angketPrevStep = 0;
+
+  function getAngketWorkerBase() {
+    try {
+      const cfg = window.MZ_APP_CONFIG || {};
+      const u = String(cfg.workerUrl || localStorage.getItem("mz_worker_url") || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
+      return u.replace(/\/+$/, "");
+    } catch (_) {
+      return "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+    }
+  }
+
+  function normAngketButir(b, idx) {
+    if (typeof b === "string") {
+      return { teks: b, tipe: "likert", wajib: true, opsi: ["Sangat Baik", "Baik", "Cukup", "Kurang"] };
+    }
+    return {
+      teks: (b && b.teks) ? String(b.teks) : ("Pernyataan " + (idx + 1)),
+      tipe: (b && b.tipe) ? String(b.tipe) : "likert",
+      wajib: b ? b.wajib !== false : true,
+      opsi: (b && Array.isArray(b.opsi) && b.opsi.length) ? b.opsi.map(String) : ["Pilihan 1", "Pilihan 2", "Pilihan 3"]
+    };
+  }
+
+  function ensureAngketObj(cur) {
+    if (!cur) return null;
+    if (!cur.id) cur.id = "ang_" + Date.now();
+    if (!cur.deskripsi) cur.deskripsi = "";
+    if (!cur.tema) cur.tema = "jawa";
+    if (!cur.skala) cur.skala = 4;
+    if (!Array.isArray(cur.respons)) cur.respons = [];
+    if (!Array.isArray(cur.butir)) cur.butir = [];
+    return cur;
+  }
+
+  function angketButirTeks(b) {
+    return typeof b === "string" ? b : ((b && b.teks) || "");
+  }
+
+  function buildAngketPreviewHtml(cur) {
+    if (!cur) return '<div style="padding:20px;text-align:center;opacity:.7;">Pilih atau buat instrumen angket.</div>';
+    const tema = cur.tema || "jawa";
+    const palettes = {
+      jawa:   { bg: "#f4ece0", card: "#fffdf8", ink: "#2b1b12", muted: "#6c5240", acc: "#7c3e17", accFg: "#fff8ee", bd: "rgba(124,62,23,.22)", soft: "rgba(124,62,23,.09)" },
+      arab:   { bg: "#eef5f0", card: "#fbfffc", ink: "#10291c", muted: "#3c614d", acc: "#0e6b43", accFg: "#f7fff9", bd: "rgba(14,107,67,.22)", soft: "rgba(14,107,67,.09)" },
+      jarvis: { bg: "#edf4fb", card: "#ffffff", ink: "#0d2138", muted: "#425f7c", acc: "#0b66c3", accFg: "#f5fbff", bd: "rgba(11,102,195,.22)", soft: "rgba(11,102,195,.09)" },
+      kutub:  { bg: "#f0f4f8", card: "#fcfeff", ink: "#142230", muted: "#4d6173", acc: "#2b4c6f", accFg: "#f7fbff", bd: "rgba(43,76,111,.22)", soft: "rgba(43,76,111,.09)" }
+    };
+    const darkPalettes = {
+      jawa:   { bg: "#140f0c", card: "#1f1814", ink: "#f5ece1", muted: "#c7b29e", acc: "#d99a52", accFg: "#1a1008", bd: "rgba(217,154,82,.26)", soft: "rgba(217,154,82,.14)" },
+      arab:   { bg: "#0b1510", card: "#14241c", ink: "#ecf7f0", muted: "#9ec1ad", acc: "#34c381", accFg: "#081c12", bd: "rgba(52,195,129,.26)", soft: "rgba(52,195,129,.14)" },
+      jarvis: { bg: "#08121d", card: "#112236", ink: "#eaf4ff", muted: "#96b4d2", acc: "#38a3ff", accFg: "#061726", bd: "rgba(56,163,255,.26)", soft: "rgba(56,163,255,.14)" },
+      kutub:  { bg: "#0d141b", card: "#182430", ink: "#eef4f9", muted: "#a4b7c7", acc: "#82b1d9", accFg: "#0d1a26", bd: "rgba(130,177,217,.26)", soft: "rgba(130,177,217,.14)" }
+    };
+    const p = (angketPrevDark ? darkPalettes : palettes)[tema] || palettes.jawa;
+    const items = cur.butir.map(normAngketButir);
+    const skala = Number(cur.skala) || 4;
+    const scLbls = {
+      4: ["STS", "TS", "S", "SS"],
+      5: ["STS", "TS", "N", "S", "SS"],
+      7: ["1", "2", "3", "4", "5", "6", "7"]
+    }[skala] || Array.from({ length: skala }, (_, i) => String(i + 1));
+
+    const renderQ = function (q, i) {
+      let ctrl = "";
+      if (q.tipe === "likert") {
+        ctrl = `<div style="display:grid;grid-template-columns:repeat(${Math.min(skala,7)},1fr);gap:5px;">` +
+          Array.from({ length: skala }, (_, k) =>
+            `<div style="border:1.5px solid ${k === skala - 1 ? p.acc : p.bd};background:${k === skala - 1 ? p.acc : p.bg};color:${k === skala - 1 ? p.accFg : p.ink};border-radius:9px;padding:7px 2px;text-align:center;font-size:11px;font-weight:700;">${k + 1}<div style="font-size:9px;font-weight:500;opacity:.85;">${esc(scLbls[k] || "")}</div></div>`
+          ).join("") + `</div>`;
+      } else if (q.tipe === "radio" || q.tipe === "checkbox") {
+        const ico = q.tipe === "radio" ? "○" : "☐";
+        ctrl = `<div style="display:flex;flex-direction:column;gap:5px;">` +
+          (q.opsi || []).map((o, oi) =>
+            `<div style="border:1.2px solid ${oi === 0 ? p.acc : p.bd};background:${oi === 0 ? p.soft : p.bg};border-radius:9px;padding:7px 10px;font-size:11.5px;display:flex;align-items:center;gap:7px;"><span>${oi === 0 ? (q.tipe === "radio" ? "◉" : "☑") : ico}</span><span>${esc(o)}</span></div>`
+          ).join("") + `</div>`;
+      } else if (q.tipe === "textarea") {
+        ctrl = `<div style="border:1.2px solid ${p.bd};background:${p.bg};border-radius:9px;padding:8px 10px;font-size:11px;color:${p.muted};min-height:48px;">Tulis jawaban panjang...</div>`;
+      } else {
+        ctrl = `<div style="border:1.2px solid ${p.bd};background:${p.bg};border-radius:9px;padding:8px 10px;font-size:11px;color:${p.muted};">Tulis jawaban singkat...</div>`;
+      }
+      return `<div style="background:${p.card};border:1.3px solid ${p.bd};border-radius:13px;padding:12px;margin-bottom:9px;box-shadow:0 6px 18px rgba(0,0,0,.07);">
+        <div style="font-size:9.5px;font-weight:800;color:${p.acc};text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;">Pertanyaan ${i + 1}</div>
+        <div style="font-size:12.5px;font-weight:700;line-height:1.45;margin-bottom:8px;">${esc(q.teks)}${q.wajib ? '<span style="color:#d13b3b;"> *</span>' : ''}</div>
+        ${ctrl}
+      </div>`;
+    };
+
+    let bodyHtml = "";
+    const pct = items.length ? Math.round((Math.min(angketPrevStep, items.length) / Math.max(1, items.length)) * 100) : 100;
+    if (angketPrevMode === "card" && items.length) {
+      if (angketPrevStep > items.length) angketPrevStep = 0;
+      if (angketPrevStep === 0) {
+        bodyHtml = `<div style="background:${p.card};border:1.3px solid ${p.bd};border-top:4px solid ${p.acc};border-radius:14px;padding:16px;box-shadow:0 10px 24px rgba(0,0,0,.09);">
+          <div style="font-size:16px;font-weight:800;line-height:1.3;margin-bottom:6px;">${esc(cur.judul || "Judul Angket")}</div>
+          <div style="font-size:11.5px;color:${p.muted};line-height:1.5;margin-bottom:12px;white-space:pre-line;">${esc(cur.deskripsi || "Pengantar singkat untuk responden penelitian Anda.")}</div>
+          <div style="font-size:10.5px;font-weight:700;margin-bottom:4px;">Nama / Inisial Responden</div>
+          <div style="border:1.2px solid ${p.bd};background:${p.bg};border-radius:9px;padding:8px 10px;font-size:11px;color:${p.muted};margin-bottom:12px;">mis. Ahmad / Siswa 01</div>
+          <div style="text-align:right;"><button type="button" onclick="mzPnAngketPrevStep(1)" style="border:none;border-radius:10px;padding:8px 14px;background:${p.acc};color:${p.accFg};font-size:11.5px;font-weight:700;cursor:pointer;">Mulai Mengisi →</button></div>
+        </div>`;
+      } else {
+        const qi = angketPrevStep - 1;
+        bodyHtml = renderQ(items[qi], qi) +
+          `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;">
+            <button type="button" onclick="mzPnAngketPrevStep(${angketPrevStep - 1})" style="border:1.2px solid ${p.bd};background:${p.card};color:${p.ink};border-radius:9px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;">← Kembali</button>
+            <button type="button" onclick="mzPnAngketPrevStep(${angketPrevStep < items.length ? angketPrevStep + 1 : 0})" style="border:none;background:${p.acc};color:${p.accFg};border-radius:9px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;">${angketPrevStep < items.length ? "Lanjut →" : "Kirim ✓"}</button>
+          </div>`;
+      }
+    } else {
+      bodyHtml = `<div style="background:${p.card};border:1.3px solid ${p.bd};border-top:4px solid ${p.acc};border-radius:14px;padding:14px;margin-bottom:10px;">
+        <div style="font-size:15px;font-weight:800;margin-bottom:4px;">${esc(cur.judul || "Judul Angket")}</div>
+        <div style="font-size:11px;color:${p.muted};line-height:1.45;white-space:pre-line;">${esc(cur.deskripsi || "Pengantar singkat untuk responden penelitian Anda.")}</div>
+      </div>` + (items.length ? items.map(renderQ).join("") : `<div style="font-size:11.5px;color:${p.muted};text-align:center;padding:18px;">Belum ada butir pertanyaan.</div>`) +
+      `<div style="text-align:right;margin-top:8px;"><span style="display:inline-block;border-radius:10px;padding:7px 14px;background:${p.acc};color:${p.accFg};font-size:11.5px;font-weight:700;">Kirim Jawaban ✓</span></div>`;
+    }
+
+    return `<div style="background:${p.bg};color:${p.ink};border-radius:16px;padding:14px;min-height:360px;border:1.5px solid ${p.bd};transition:all .2s;${angketPrevWidth === "phone" ? "max-width:360px;margin:0 auto;" : "width:100%;"}">
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:700;color:${p.muted};margin-bottom:8px;">
+        <span>● Santri AI · Angket Online</span>
+        <span>${items.length} butir · ${tema}</span>
+      </div>
+      <div style="height:5px;background:${p.soft};border-radius:99px;overflow:hidden;margin-bottom:12px;">
+        <div style="height:100%;width:${Math.max(10, angketPrevMode === "card" ? pct : 65)}%;background:${p.acc};border-radius:99px;transition:width .25s;"></div>
+      </div>
+      ${bodyHtml}
+      <div style="text-align:center;font-size:9.5px;color:${p.muted};margin-top:12px;opacity:.8;">Pratinjau Live · Tampilan asli untuk responden</div>
+    </div>`;
+  }
+
+  function refreshAngketPreview() {
+    const pv = document.getElementById("mzAngPreviewBody");
+    if (!pv) return;
+    const cur = ensureAngketObj(getAngketList()[angketAktifIdx]);
+    pv.innerHTML = buildAngketPreviewHtml(cur);
+  }
 
   function renderAngketPanel(bodyEl) {
     const list = getAngketList();
     if (angketAktifIdx >= list.length) angketAktifIdx = 0;
-    const cur = list[angketAktifIdx];
+    const cur = ensureAngketObj(list[angketAktifIdx]);
     const opts = list.map(function (a, i) {
-      return `<option value="${i}"${i === angketAktifIdx ? " selected" : ""}>${esc(a.judul)} (${a.respons.length} resp)</option>`;
+      return `<option value="${i}"${i === angketAktifIdx ? " selected" : ""}>${esc(a.judul)} (${(a.respons || []).length} resp)</option>`;
     }).join("");
 
-    const butirRows = cur ? cur.butir.map(function (b, bi) {
-      const vals = cur.respons.map(function (r) { return Number(r.skor[bi]); }).filter(Number.isFinite);
+    const butirRows = cur ? cur.butir.map(function (raw, bi) {
+      const q = normAngketButir(raw, bi);
+      const vals = (cur.respons || []).map(function (r) { return r.skor ? Number(r.skor[bi]) : NaN; }).filter(Number.isFinite).filter(function (n) { return n > 0; });
       const avg = vals.length ? mean(vals) : 0;
       const pct = vals.length ? (avg / cur.skala) * 100 : 0;
+      const showOpsi = q.tipe === "radio" || q.tipe === "checkbox";
       return `
-        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 9px;border-radius:10px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.22));margin-bottom:6px;flex-wrap:wrap;">
-          <div style="flex:1;min-width:200px;font-size:12.5px;"><b>${bi + 1}.</b> ${esc(b)}</div>
-          <div style="font-size:11.5px;opacity:.88;">${vals.length ? ("Rata: " + fmt(avg, 2) + " (" + fmt(pct, 1) + "%)") : "Belum ada respons"}</div>
-          <button type="button" class="mz-exp-cover-reset-btn" style="padding:2px 8px;font-size:11px;" onclick="mzPnAngketHapusButir(${bi})">Hapus</button>
+        <div class="mz-ang-item-card">
+          <div class="mz-ang-item-head">
+            <span class="mz-ang-item-num">${bi + 1}</span>
+            <input type="text" class="mz-ang-item-txt" value="${esc(q.teks)}" placeholder="Tulis pertanyaan / pernyataan..." oninput="mzPnAngketEditButir(${bi},'teks',this.value)">
+            <button type="button" class="mz-ang-mini-btn" title="Naik" onclick="mzPnAngketMoveButir(${bi},-1)">↑</button>
+            <button type="button" class="mz-ang-mini-btn" title="Turun" onclick="mzPnAngketMoveButir(${bi},1)">↓</button>
+            <button type="button" class="mz-ang-mini-btn is-del" title="Hapus" onclick="mzPnAngketHapusButir(${bi})">✕</button>
+          </div>
+          <div class="mz-ang-item-meta">
+            <select onchange="mzPnAngketEditButir(${bi},'tipe',this.value)" title="Tipe soal">
+              <option value="likert"${q.tipe === "likert" ? " selected" : ""}>Likert (1–${cur.skala})</option>
+              <option value="radio"${q.tipe === "radio" ? " selected" : ""}>Pilihan Ganda</option>
+              <option value="checkbox"${q.tipe === "checkbox" ? " selected" : ""}>Checkbox</option>
+              <option value="text"${q.tipe === "text" ? " selected" : ""}>Isian Singkat</option>
+              <option value="textarea"${q.tipe === "textarea" ? " selected" : ""}>Isian Panjang</option>
+            </select>
+            <label class="mz-ang-wajib"><input type="checkbox"${q.wajib ? " checked" : ""} onchange="mzPnAngketEditButir(${bi},'wajib',this.checked)"> Wajib</label>
+            <span class="mz-ang-stat">${q.tipe === "likert" && vals.length ? ("Rata: <b>" + fmt(avg, 2) + "</b> (" + fmt(pct, 1) + "%)") : ""}</span>
+          </div>
+          ${showOpsi ? `<div class="mz-ang-opsi-wrap"><label>Opsi pilihan (pisahkan dengan tanda koma):</label><input type="text" value="${esc((q.opsi || []).join(", "))}" placeholder="Pilihan 1, Pilihan 2, Pilihan 3" oninput="mzPnAngketEditButir(${bi},'opsi',this.value)"></div>` : ""}
         </div>
       `;
     }).join("") : "";
 
-    // Rekap total kelayakan R&D
     let rekapHtml = "";
     if (cur && cur.respons.length && cur.butir.length) {
-      let sum = 0, maxTotal = cur.respons.length * cur.butir.length * cur.skala;
-      cur.respons.forEach(function (r) {
-        for (let i = 0; i < cur.butir.length; i++) sum += Number(r.skor[i] || 0);
-      });
-      const pct = maxTotal ? (sum / maxTotal) * 100 : 0;
-      const kat = pct >= 81 ? "Sangat Layak" : (pct >= 61 ? "Layak" : (pct >= 41 ? "Cukup Layak" : "Kurang Layak"));
-      rekapHtml = `
-        <div style="margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--mz-lux-accent,#e0b85a);background:var(--mz-lux-accent-soft,rgba(224,184,90,.12));font-size:12.5px;">
-          <b>Rekap Kelayakan R&amp;D:</b> ${sum} / ${maxTotal} = <b>${fmt(pct, 1)}%</b> — Kategori: <b>${kat}</b> (${cur.respons.length} responden, ${cur.butir.length} butir, skala 1–${cur.skala})
-        </div>
-      `;
+      const likertIdxs = cur.butir.map((b, i) => normAngketButir(b, i).tipe === "likert" ? i : -1).filter((i) => i >= 0);
+      if (likertIdxs.length) {
+        let sum = 0, cnt = 0;
+        cur.respons.forEach(function (r) {
+          likertIdxs.forEach(function (i) {
+            const v = Number((r.skor || [])[i] || 0);
+            if (v > 0) { sum += v; cnt++; }
+          });
+        });
+        const maxTotal = cnt * cur.skala;
+        const pct = maxTotal ? (sum / maxTotal) * 100 : 0;
+        const kat = pct >= 81 ? "Sangat Layak" : (pct >= 61 ? "Layak" : (pct >= 41 ? "Cukup Layak" : "Kurang Layak"));
+        rekapHtml = `
+          <div class="mz-ang-rekap">
+            <b>Rekap Kelayakan R&amp;D:</b> ${sum} / ${maxTotal} = <b>${fmt(pct, 1)}%</b> — <b>${kat}</b>
+            <span style="opacity:.85;">(${cur.respons.length} responden · ${cur.butir.length} butir · skala 1–${cur.skala})</span>
+          </div>
+        `;
+      }
     }
+
+    const linkBanner = (cur && cur.onlineUrl) ? `
+      <div class="mz-ang-link-box">
+        <div class="mz-ang-link-url">🔗 <a href="${esc(cur.onlineUrl)}" target="_blank" rel="noopener">${esc(cur.onlineUrl)}</a></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="mz-ang-mini-btn" onclick="mzPnAngketSalinLink()">Salin</button>
+          <button type="button" class="mz-ang-mini-btn" onclick="mzPnAngketBagikanWa()">WhatsApp</button>
+          <button type="button" class="mz-ang-mini-btn" onclick="mzPnAngketBukaLink()">↗ Buka</button>
+        </div>
+      </div>
+    ` : "";
 
     bodyEl.innerHTML = `
       <div class="mz-pn-pro-card">
-        <div class="mz-pn-pro-toolbar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-          <select id="mzAngSel" onchange="mzPnAngketPilih(this.value)" style="max-width:250px;padding:6px 10px;border-radius:9px;">${opts}</select>
-          <button type="button" class="is-gold" onclick="mzPnAngketBaru()">＋ Instrumen Baru</button>
-          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketTambahButir()">＋ Butir</button>
-          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketIsiModal()">✍ Isi Respons</button>
+        <div class="mz-pn-pro-toolbar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+          <select id="mzAngSel" onchange="mzPnAngketPilih(this.value)" style="max-width:230px;padding:6px 10px;border-radius:9px;">${opts}</select>
+          <button type="button" class="is-gold" onclick="mzPnAngketBaru()">＋ Baru</button>
+          <button type="button" class="mz-exp-cover-edit-btn" onclick="mzPnAngketPublikasiOnline()">🔗 Publikasikan Link</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketTarikOnline()">🔄 Tarik Respons</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketIsiModal()">✍ Isi Manual</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketKirimStatistik()">📐 Uji Alpha</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketEksporCsv()">⬇ CSV</button>
-          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketEksporHtml()">📤 File Angket</button>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketEksporHtml()">📤 File HTML</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketImporKode()">📥 Impor Kode</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketNarasiBab4()">✦ Narasi Bab IV</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnAngketHapus()">🗑 Hapus</button>
         </div>
-        ${rekapHtml}
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--mz-lux-accent,#e0b85a);">Daftar Butir Pernyataan</div>
-        ${butirRows || '<div style="font-size:12px;opacity:.75;">Belum ada butir pernyataan.</div>'}
+
+        <div class="mz-ang-split">
+          <!-- SPLIT KIRI: EDITOR -->
+          <div class="mz-ang-left">
+            <div class="mz-ang-meta-card">
+              <div style="display:flex;flex-direction:column;gap:7px;">
+                <label class="mz-ang-lbl">Judul Angket
+                  <input type="text" value="${esc(cur ? cur.judul : "")}" placeholder="mis. Angket Respons Siswa" oninput="mzPnAngketEditMeta('judul',this.value)">
+                </label>
+                <label class="mz-ang-lbl">Deskripsi / Pengantar Responden
+                  <textarea rows="2" placeholder="Mohon isi pertanyaan berikut dengan jujur sesuai pengalaman Anda..." oninput="mzPnAngketEditMeta('deskripsi',this.value)">${esc(cur ? cur.deskripsi : "")}</textarea>
+                </label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <label class="mz-ang-lbl">Skala Likert
+                    <select onchange="mzPnAngketEditMeta('skala',Number(this.value))">
+                      <option value="4"${cur && cur.skala == 4 ? " selected" : ""}>1 – 4 (STS–SS)</option>
+                      <option value="5"${cur && cur.skala == 5 ? " selected" : ""}>1 – 5 (STS–SS)</option>
+                      <option value="7"${cur && cur.skala == 7 ? " selected" : ""}>1 – 7</option>
+                    </select>
+                  </label>
+                  <label class="mz-ang-lbl">Tema Tampilan Web
+                    <select onchange="mzPnAngketEditMeta('tema',this.value)">
+                      <option value="jawa"${cur && cur.tema === "jawa" ? " selected" : ""}>Jawa (Klasik)</option>
+                      <option value="arab"${cur && cur.tema === "arab" ? " selected" : ""}>Arab (Zamrud)</option>
+                      <option value="jarvis"${cur && cur.tema === "jarvis" ? " selected" : ""}>Jarvis (Biru)</option>
+                      <option value="kutub"${cur && cur.tema === "kutub" ? " selected" : ""}>Kutub (Elegan)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              ${linkBanner}
+            </div>
+
+            ${rekapHtml}
+
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px;">
+              <div style="font-size:12px;font-weight:800;color:var(--mz-lux-accent,#7c3e17);">Daftar Butir Pertanyaan (${cur ? cur.butir.length : 0})</div>
+              <button type="button" class="mz-ang-mini-btn" onclick="mzPnAngketTambahButir()">＋ Tambah Butir</button>
+            </div>
+            ${butirRows || '<div style="font-size:12px;opacity:.75;padding:12px;text-align:center;">Belum ada butir pertanyaan.</div>'}
+          </div>
+
+          <!-- SPLIT KANAN: LIVE PREVIEW -->
+          <div class="mz-ang-right">
+            <div class="mz-ang-prev-bar">
+              <div style="font-size:11.5px;font-weight:800;">👁 Pratinjau Tampilan Angket</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <button type="button" class="mz-ang-mini-btn${angketPrevMode === "card" ? " is-active" : ""}" onclick="mzPnAngketPrevToggle('mode','card')">Kartu</button>
+                <button type="button" class="mz-ang-mini-btn${angketPrevMode === "scroll" ? " is-active" : ""}" onclick="mzPnAngketPrevToggle('mode','scroll')">Gulir</button>
+                <button type="button" class="mz-ang-mini-btn${angketPrevWidth === "phone" ? " is-active" : ""}" onclick="mzPnAngketPrevToggle('width','phone')">HP</button>
+                <button type="button" class="mz-ang-mini-btn${angketPrevWidth === "full" ? " is-active" : ""}" onclick="mzPnAngketPrevToggle('width','full')">Penuh</button>
+                <button type="button" class="mz-ang-mini-btn${angketPrevDark ? " is-active" : ""}" onclick="mzPnAngketPrevToggle('dark')">${angketPrevDark ? "☀" : "🌙"}</button>
+              </div>
+            </div>
+            <div id="mzAngPreviewBody" class="mz-ang-prev-body">
+              ${buildAngketPreviewHtml(cur)}
+            </div>
+          </div>
+        </div>
       </div>
     `;
   }
 
+  window.mzPnAngketPrevStep = function (st) {
+    angketPrevStep = Math.max(0, Number(st) || 0);
+    refreshAngketPreview();
+  };
+  window.mzPnAngketPrevToggle = function (kind, val) {
+    if (kind === "mode") angketPrevMode = val;
+    else if (kind === "width") angketPrevWidth = val;
+    else if (kind === "dark") angketPrevDark = !angketPrevDark;
+    const b = document.getElementById("isiModulPenelitian");
+    if (b) renderAngketPanel(b);
+  };
+  window.mzPnAngketEditMeta = function (field, val) {
+    const list = getAngketList();
+    const cur = ensureAngketObj(list[angketAktifIdx]);
+    if (!cur) return;
+    cur[field] = val;
+    saveJson(KUNCI_ANGKET, list);
+    if (field === "skala" || field === "tema") {
+      const b = document.getElementById("isiModulPenelitian");
+      if (b) renderAngketPanel(b);
+    } else {
+      refreshAngketPreview();
+    }
+  };
+  window.mzPnAngketEditButir = function (bi, field, val) {
+    const list = getAngketList();
+    const cur = ensureAngketObj(list[angketAktifIdx]);
+    if (!cur || bi < 0 || bi >= cur.butir.length) return;
+    const q = normAngketButir(cur.butir[bi], bi);
+    if (field === "opsi") {
+      q.opsi = String(val || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!q.opsi.length) q.opsi = ["Pilihan 1"];
+    } else {
+      q[field] = val;
+    }
+    cur.butir[bi] = q;
+    saveJson(KUNCI_ANGKET, list);
+    if (field === "tipe") {
+      const b = document.getElementById("isiModulPenelitian");
+      if (b) renderAngketPanel(b);
+    } else {
+      refreshAngketPreview();
+    }
+  };
+  window.mzPnAngketMoveButir = function (bi, dir) {
+    const list = getAngketList();
+    const cur = ensureAngketObj(list[angketAktifIdx]);
+    if (!cur) return;
+    const ni = bi + dir;
+    if (ni < 0 || ni >= cur.butir.length) return;
+    const tmp = cur.butir[bi]; cur.butir[bi] = cur.butir[ni]; cur.butir[ni] = tmp;
+    cur.respons.forEach(function (r) {
+      if (Array.isArray(r.skor)) { const t = r.skor[bi]; r.skor[bi] = r.skor[ni]; r.skor[ni] = t; }
+    });
+    saveJson(KUNCI_ANGKET, list);
+    renderAngketPanel(document.getElementById("isiModulPenelitian"));
+  };
   window.mzPnAngketPilih = function (idx) {
     angketAktifIdx = Number(idx) || 0;
+    angketPrevStep = 0;
     const b = document.getElementById("isiModulPenelitian");
     if (b) renderAngketPanel(b);
   };
   window.mzPnAngketBaru = function () {
     const judul = (prompt("Judul Instrumen (mis. Angket Respons Siswa / Validasi Ahli Materi):") || "").trim();
     if (!judul) return;
-    const sk = (prompt("Skala Likert maksimum (4 atau 5):", "4") || "4").trim() === "5" ? 5 : 4;
+    const sk = (prompt("Skala Likert maksimum (4, 5, atau 7):", "4") || "4").trim();
+    const skala = sk === "5" ? 5 : (sk === "7" ? 7 : 4);
     const list = getAngketList();
-    list.unshift({ id: "ang_" + Date.now(), judul: judul, skala: sk, butir: ["Pernyataan 1"], respons: [] });
+    list.unshift({
+      id: "ang_" + Date.now().toString(36),
+      judul: judul,
+      deskripsi: "Mohon isi pertanyaan berikut sesuai pengalaman Anda.",
+      tema: "jawa",
+      skala: skala,
+      butir: [{ teks: "Pernyataan 1", tipe: "likert", wajib: true, opsi: [] }],
+      respons: []
+    });
     saveJson(KUNCI_ANGKET, list);
     angketAktifIdx = 0;
+    angketPrevStep = 0;
     renderAngketPanel(document.getElementById("isiModulPenelitian"));
   };
   window.mzPnAngketTambahButir = function () {
-    const teks = (prompt("Tulis butir pernyataan baru:") || "").trim();
-    if (!teks) return;
     const list = getAngketList();
-    if (!list[angketAktifIdx]) return;
-    list[angketAktifIdx].butir.push(teks);
+    const cur = ensureAngketObj(list[angketAktifIdx]);
+    if (!cur) return;
+    cur.butir.push({ teks: "Pertanyaan " + (cur.butir.length + 1), tipe: "likert", wajib: true, opsi: ["Pilihan 1", "Pilihan 2", "Pilihan 3"] });
     saveJson(KUNCI_ANGKET, list);
     renderAngketPanel(document.getElementById("isiModulPenelitian"));
   };
   window.mzPnAngketHapusButir = function (bi) {
     const list = getAngketList();
-    const cur = list[angketAktifIdx];
+    const cur = ensureAngketObj(list[angketAktifIdx]);
     if (!cur) return;
     cur.butir.splice(bi, 1);
-    cur.respons.forEach(function (r) { r.skor.splice(bi, 1); });
+    cur.respons.forEach(function (r) { if (Array.isArray(r.skor)) r.skor.splice(bi, 1); });
     saveJson(KUNCI_ANGKET, list);
     renderAngketPanel(document.getElementById("isiModulPenelitian"));
   };
@@ -8511,25 +8809,122 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (!list[angketAktifIdx] || !confirm("Hapus instrumen ini beserta seluruh respons?")) return;
     list.splice(angketAktifIdx, 1);
     if (!list.length) {
-      list.push({ id: "ang_" + Date.now(), judul: "Instrumen Baru", skala: 4, butir: ["Pernyataan 1"], respons: [] });
+      list.push({ id: "ang_" + Date.now().toString(36), judul: "Instrumen Baru", deskripsi: "", tema: "jawa", skala: 4, butir: [{ teks: "Pernyataan 1", tipe: "likert", wajib: true }], respons: [] });
     }
     saveJson(KUNCI_ANGKET, list);
     angketAktifIdx = 0;
     renderAngketPanel(document.getElementById("isiModulPenelitian"));
   };
+
+  window.mzPnAngketPublikasiOnline = async function () {
+    const list = getAngketList();
+    const cur = ensureAngketObj(list[angketAktifIdx]);
+    if (!cur || !cur.butir.length) { toast("Tambahkan minimal 1 butir sebelum publikasi."); return; }
+    toast("Menerbitkan tautan online gratis...");
+    try {
+      const base = getAngketWorkerBase();
+      const payload = {
+        id: cur.onlineId || cur.id,
+        judul: cur.judul,
+        deskripsi: cur.deskripsi || "",
+        tema: cur.tema || "jawa",
+        skala: Number(cur.skala) || 4,
+        butir: cur.butir.map(normAngketButir)
+      };
+      const r = await fetch(base + "/api/angket/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+      cur.onlineId = d.id;
+      cur.onlineUrl = d.url;
+      cur.onlinePublishedAt = new Date().toISOString();
+      saveJson(KUNCI_ANGKET, list);
+      renderAngketPanel(document.getElementById("isiModulPenelitian"));
+      try { if (navigator.clipboard) navigator.clipboard.writeText(d.url); } catch (_) {}
+      toast("Link aktif & disalin: " + d.url);
+    } catch (e) {
+      toast("Gagal publikasi: " + e.message + " (pastikan worker.js terbaru sudah di-deploy).");
+    }
+  };
+
+  window.mzPnAngketTarikOnline = async function () {
+    const list = getAngketList();
+    const cur = ensureAngketObj(list[angketAktifIdx]);
+    if (!cur) return;
+    const id = cur.onlineId || cur.id;
+    toast("Menarik respons online...");
+    try {
+      const base = getAngketWorkerBase();
+      const r = await fetch(base + "/api/angket/responses/" + encodeURIComponent(id) + "?t=" + Date.now());
+      const d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+      const existing = new Set((cur.respons || []).map(function (x) { return x.rid || (x.nama + "|" + x.waktu); }));
+      let added = 0;
+      (d.responses || []).forEach(function (item) {
+        const key = item.rid || (item.nama + "|" + item.waktu);
+        if (!existing.has(key)) {
+          cur.respons.push(item);
+          existing.add(key);
+          added++;
+        }
+      });
+      saveJson(KUNCI_ANGKET, list);
+      renderAngketPanel(document.getElementById("isiModulPenelitian"));
+      toast(added ? (added + " respons baru berhasil ditarik!") : ("Sudah sinkron (total " + (d.total || 0) + " respons online)."));
+    } catch (e) {
+      toast("Gagal menarik respons: " + e.message);
+    }
+  };
+
+  window.mzPnAngketSalinLink = function () {
+    const cur = getAngketList()[angketAktifIdx];
+    if (!cur || !cur.onlineUrl) return;
+    try { navigator.clipboard.writeText(cur.onlineUrl); toast("Link disalin!"); }
+    catch (_) { prompt("Salin tautan angket:", cur.onlineUrl); }
+  };
+  window.mzPnAngketBagikanWa = function () {
+    const cur = getAngketList()[angketAktifIdx];
+    if (!cur || !cur.onlineUrl) return;
+    const txt = "Assalamu'alaikum. Mohon kesediaannya mengisi angket *" + cur.judul + "* melalui tautan berikut:\n" + cur.onlineUrl;
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+  };
+  window.mzPnAngketBukaLink = function () {
+    const cur = getAngketList()[angketAktifIdx];
+    if (!cur || !cur.onlineUrl) return;
+    try {
+      if (window.AndroidLauncher && typeof window.AndroidLauncher.openExternal === "function") {
+        window.AndroidLauncher.openExternal(cur.onlineUrl);
+        return;
+      }
+    } catch (_) {}
+    window.open(cur.onlineUrl, "_blank");
+  };
+
   window.mzPnAngketIsiModal = function () {
     const list = getAngketList();
-    const cur = list[angketAktifIdx];
+    const cur = ensureAngketObj(list[angketAktifIdx]);
     if (!cur || !cur.butir.length) { toast("Tambahkan butir terlebih dahulu."); return; }
     const old = document.getElementById("mzPnAngketModal");
     if (old) old.remove();
-    const rows = cur.butir.map(function (b, bi) {
+    const rows = cur.butir.map(function (raw, bi) {
+      const q = normAngketButir(raw, bi);
       let opts = "";
-      for (let s = 1; s <= cur.skala; s++) {
-        opts += `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;"><input type="radio" name="mzAngQ${bi}" value="${s}"${s === cur.skala ? " checked" : ""}> ${s}</label>`;
+      if (q.tipe === "likert") {
+        for (let s = 1; s <= cur.skala; s++) {
+          opts += `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;"><input type="radio" name="mzAngQ${bi}" value="${s}"${s === cur.skala ? " checked" : ""}> ${s}</label>`;
+        }
+      } else if (q.tipe === "radio") {
+        opts = (q.opsi || []).map(function (o, oi) {
+          return `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;"><input type="radio" name="mzAngQ${bi}" value="${esc(o)}"${oi === 0 ? " checked" : ""}> ${esc(o)}</label>`;
+        }).join("");
+      } else {
+        opts = `<input type="text" id="mzAngQTxt${bi}" placeholder="Jawaban..." style="width:100%;padding:6px 8px;border-radius:7px;">`;
       }
       return `<div style="padding:8px;border:1px solid var(--mz-border,rgba(128,128,128,.25));border-radius:9px;">
-        <div style="font-size:12.5px;margin-bottom:5px;"><b>${bi + 1}.</b> ${esc(b)}</div>
+        <div style="font-size:12.5px;margin-bottom:5px;"><b>${bi + 1}.</b> ${esc(q.teks)}</div>
         <div style="display:flex;gap:14px;flex-wrap:wrap;">${opts}</div>
       </div>`;
     }).join("");
@@ -8552,25 +8947,45 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
   window.mzPnAngketSimpanRespons = function () {
     const list = getAngketList();
-    const cur = list[angketAktifIdx];
+    const cur = ensureAngketObj(list[angketAktifIdx]);
     if (!cur) return;
     const nama = ((document.getElementById("mzAngRespNama") || {}).value || ("Responden " + (cur.respons.length + 1))).trim();
-    const skor = cur.butir.map(function (_, bi) {
-      const checked = document.querySelector('input[name="mzAngQ' + bi + '"]:checked');
-      return checked ? Number(checked.value) : cur.skala;
+    const skor = [];
+    const jawaban = cur.butir.map(function (raw, bi) {
+      const q = normAngketButir(raw, bi);
+      if (q.tipe === "likert") {
+        const checked = document.querySelector('input[name="mzAngQ' + bi + '"]:checked');
+        const v = checked ? Number(checked.value) : cur.skala;
+        skor.push(v);
+        return { teks: q.teks, tipe: q.tipe, nilai: v };
+      }
+      skor.push(null);
+      if (q.tipe === "radio") {
+        const checked = document.querySelector('input[name="mzAngQ' + bi + '"]:checked');
+        return { teks: q.teks, tipe: q.tipe, nilai: checked ? checked.value : "" };
+      }
+      const el = document.getElementById("mzAngQTxt" + bi);
+      return { teks: q.teks, tipe: q.tipe, nilai: el ? el.value : "" };
     });
-    cur.respons.push({ nama: nama, skor: skor, waktu: new Date().toISOString() });
+    cur.respons.push({ nama: nama, skor: skor, jawaban: jawaban, waktu: new Date().toISOString() });
     saveJson(KUNCI_ANGKET, list);
     document.getElementById("mzPnAngketModal")?.remove();
     renderAngketPanel(document.getElementById("isiModulPenelitian"));
     toast("Respons tersimpan (" + nama + ").");
   };
   window.mzPnAngketEksporCsv = function () {
-    const cur = getAngketList()[angketAktifIdx];
+    const cur = ensureAngketObj(getAngketList()[angketAktifIdx]);
     if (!cur || !cur.respons.length) { toast("Belum ada respons untuk diekspor."); return; }
-    const header = ["Responden"].concat(cur.butir.map(function (_, i) { return "B" + (i + 1); }));
+    const header = ["Responden", "Waktu"].concat(cur.butir.map(function (b, i) { return "B" + (i + 1) + "_" + angketButirTeks(b).slice(0, 20).replace(/[",\n]/g, " "); }));
     const lines = [header.join(",")].concat(cur.respons.map(function (r) {
-      return ['"' + String(r.nama || "").replace(/"/g, '""') + '"'].concat(r.skor).join(",");
+      const cols = cur.butir.map(function (_, i) {
+        if (r.jawaban && r.jawaban[i] !== undefined) {
+          const v = r.jawaban[i].nilai;
+          return '"' + String(Array.isArray(v) ? v.join("; ") : (v ?? "")).replace(/"/g, '""') + '"';
+        }
+        return r.skor && r.skor[i] != null ? r.skor[i] : "";
+      });
+      return ['"' + String(r.nama || "").replace(/"/g, '""') + '"', '"' + String(r.waktu || "") + '"'].concat(cols).join(",");
     }));
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
@@ -8579,12 +8994,19 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     a.click();
   };
   window.mzPnAngketKirimStatistik = function () {
-    const cur = getAngketList()[angketAktifIdx];
-    if (!cur || cur.respons.length < 2 || cur.butir.length < 2) {
-      toast("Minimal butuh 2 responden dan 2 butir untuk uji Cronbach's Alpha.");
+    const cur = ensureAngketObj(getAngketList()[angketAktifIdx]);
+    if (!cur || cur.respons.length < 2) {
+      toast("Minimal butuh 2 responden untuk uji Cronbach's Alpha.");
       return;
     }
-    const matrix = cur.respons.map(function (r) { return r.skor.join(" "); }).join("\n");
+    const likertIdxs = cur.butir.map(function (b, i) { return normAngketButir(b, i).tipe === "likert" ? i : -1; }).filter(function (i) { return i >= 0; });
+    if (likertIdxs.length < 2) {
+      toast("Minimal butuh 2 butir bertipe Likert untuk uji Cronbach's Alpha.");
+      return;
+    }
+    const matrix = cur.respons.map(function (r) {
+      return likertIdxs.map(function (i) { return (r.skor && Number(r.skor[i]) > 0) ? r.skor[i] : ""; }).join(" ");
+    }).join("\n");
     window.mzPnBukaV103Panel("statistik");
     const sel = document.getElementById("mzStatMode");
     const elA = document.getElementById("mzStatA");
