@@ -1392,6 +1392,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (art) {
       if (!confirm('Hapus artikel "' + art.judul + '"?')) return;
       saveArticles(loadArticles().filter(function (a) { return a.id !== art.id; }));
+      if (typeof window.mzPnHapusDariHF === "function") window.mzPnHapusDariHF(art);
       artAktifId = null;
       renderNavTree();
       renderArticleList();
@@ -3772,7 +3773,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   window.mzPnHapusDuplikat = function (id) {
-    saveJson(KUNCI_ARTIKEL, loadJson(KUNCI_ARTIKEL, []).filter(function (a) { return a.id !== id; }));
+    const _allArts = loadJson(KUNCI_ARTIKEL, []);
+    const _delArt = _allArts.find(function (a) { return a.id === id; });
+    saveJson(KUNCI_ARTIKEL, _allArts.filter(function (a) { return a.id !== id; }));
+    if (_delArt && typeof window.mzPnHapusDariHF === "function") window.mzPnHapusDariHF(_delArt);
     toast("Salinan duplikat dihapus.");
     window.mzPnCekDuplikat();
   };
@@ -7153,6 +7157,38 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
       if (!data || !data.ok || !data.pages) return null;
       return data.pages;
     } catch (e) { return null; }
+  };
+
+  window.mzPnHapusDariHF = async function (art) {
+    if (!art || (!art.id && !art.judul && !art.doi)) return false;
+    const user = window.mzPnGetUser();
+    if (!user) {
+      if (typeof mzShowToast === "function") {
+        mzShowToast("Artikel dihapus lokal. Login Google untuk ikut menghapus dari Hugging Face.");
+      }
+      return false;
+    }
+    try {
+      const r = await fetch(workerBase() + "/api/artikel/hapus", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + user.token
+        },
+        body: JSON.stringify({ id: art.id || "", judul: art.judul || "", doi: art.doi || "" })
+      });
+      const data = await r.json().catch(function () { return null; });
+      if (r.ok && data && data.ok && data.deleted) {
+        if (typeof mzShowToast === "function") mzShowToast("☁ Artikel dihapus dari Hugging Face");
+        return true;
+      }
+      if (data && data.error && typeof mzShowToast === "function") {
+        mzShowToast("Hapus HF: " + data.error);
+      }
+    } catch (e) {
+      if (typeof mzShowToast === "function") mzShowToast("Hapus HF gagal: " + (e && e.message ? e.message : e));
+    }
+    return false;
   };
 
   window.mzPnKirimKeHF = async function (art, halamanTeks) {
