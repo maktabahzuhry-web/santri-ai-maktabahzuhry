@@ -1015,33 +1015,236 @@ function mzAksiHapusFolderAktif() {
 }
 window.mzAksiHapusFolderAktif = mzAksiHapusFolderAktif;
 
+function mzLoadExtScriptKitab(src, checkFn) {
+  if (checkFn()) return Promise.resolve(true);
+  return new Promise(function(resolve) {
+    const ex = document.querySelector('script[src="' + src + '"]');
+    if (ex) {
+      const wait = function() { resolve(!!checkFn()); };
+      ex.addEventListener("load", wait, { once: true });
+      ex.addEventListener("error", function() { resolve(false); }, { once: true });
+      setTimeout(wait, 4000);
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = src; s.async = true;
+    s.onload = function() { resolve(!!checkFn()); };
+    s.onerror = function() { resolve(false); };
+    document.head.appendChild(s);
+  });
+}
+
+function mzSplitTextToPages(rawText, charsPerPage) {
+  const clean = String(rawText || "").replace(/\r/g, "").trim();
+  if (!clean) return {};
+  const size = charsPerPage || 2200;
+  const pages = {};
+  let pageNo = 1;
+  let idx = 0;
+  while (idx < clean.length) {
+    let end = Math.min(clean.length, idx + size);
+    if (end < clean.length) {
+      const nl = clean.lastIndexOf("\n", end);
+      if (nl > idx + Math.floor(size * 0.5)) end = nl;
+    }
+    const chunk = clean.slice(idx, end).trim();
+    if (chunk) { pages[String(pageNo++)] = chunk; }
+    idx = end;
+  }
+  return pages;
+}
+
+window.mzParseAnyKitabFile = async function(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById("mzNewBookJsonStatus");
+  const aiBtn = document.getElementById("mzNewBookBtnAiFill");
+  const name = String(file.name || "");
+  const ext = name.split(".").pop().toLowerCase();
+
+  // Bila file JSON, gunakan parser JSON kitab bawaan yang sudah teruji
+  if (ext === "json" && typeof mzParseJsonKitabFile === "function") {
+    mzParseJsonKitabFile(inputEl);
+    setTimeout(function() {
+      const st = Array.isArray(window.__mzPendingJsonBooks) ? window.__mzPendingJsonBooks : [];
+      if (st.length) {
+        let sample = "";
+        const lp = st[0].localPages;
+        if (lp && typeof lp === "object") {
+          const ks = Object.keys(lp).slice(0, 6);
+          sample = ks.map(function(k) { return typeof lp[k] === "string" ? lp[k] : (lp[k]?.teks || lp[k]?.text || ""); }).join("\n");
+        }
+        window.__mzPendingKitabSampleText = sample.slice(0, 12000);
+        window.__mzPendingKitabFileName = name;
+        if (aiBtn) { aiBtn.style.display = "inline-flex"; aiBtn.disabled = false; }
+      }
+    }, 350);
+    return;
+  }
+
+  if (statusEl) { statusEl.style.color = "inherit"; statusEl.textContent = "⏳ Membaca " + name + "..."; }
+  if (aiBtn) aiBtn.style.display = "none";
+
+  try {
+    let pagesObj = {};
+    let fullSample = "";
+
+    if (ext === "pdf") {
+      if (!window.pdfjsLib) {
+        await mzLoadExtScriptKitab("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", function() { return !!window.pdfjsLib; });
+      }
+      if (!window.pdfjsLib) throw new Error("Library PDF.js gagal dimuat.");
+      if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+      const buf = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+      const total = pdf.numPages;
+      for (let p = 1; p <= total; p++) {
+        if (p === 1 || p % 10 === 0 || p === total) {
+          if (statusEl) statusEl.textContent = "⏳ Mengekstrak PDF hal. " + p + "/" + total + "...";
+          await new Promise(function(res) { setTimeout(res, 0); });
+        }
+        const pg = await pdf.getPage(p);
+        const tc = await pg.getTextContent();
+        const t = tc.items.map(function(x) { return x.str; }).join(" ").replace(/\s+/g, " ").trim();
+        if (t) {
+          pagesObj[String(p)] = t;
+          if (fullSample.length < 12000) fullSample += "\n[Hal. " + p + "] " + t;
+        }
+        if (typeof pg.cleanup === "function") pg.cleanup();
+      }
+    } else if (ext === "docx" || ext === "doc") {
+      if (!window.mammoth) {
+        await mzLoadExtScriptKitab("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js", function() { return !!window.mammoth; });
+      }
+      if (!window.mammoth) throw new Error("Library Mammoth DOCX gagal dimuat.");
+      const buf = await file.arrayBuffer();
+      const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      const raw = String(res.value || "").trim();
+      if (!raw) throw new Error("Teks DOCX kosong.");
+      pagesObj = mzSplitTextToPages(raw, 2200);
+      fullSample = raw.slice(0, 12000);
+    } else {
+      const raw = await file.text();
+      let clean = raw;
+      if (ext === "html" || ext === "htm") {
+        const tmp = document.createElement("div"); tmp.innerHTML = raw;
+        clean = tmp.innerText || tmp.textContent || raw;
+      }
+      clean = String(clean || "").trim();
+      if (!clean) throw new Error("Isi file kosong.");
+      pagesObj = mzSplitTextToPages(clean, 2200);
+      fullSample = clean.slice(0, 12000);
+    }
+
+    const totalHal = Object.keys(pagesObj).length;
+    if (!totalHal) throw new Error("Tidak ada teks yang terbaca dari file tersebut.");
+    const cleanJudul = name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+    window.__mzPendingJsonBooks = [{ judul: cleanJudul, localPages: pagesObj }];
+    window.__mzPendingKitabSampleText = fullSample.slice(0, 12000);
+    window.__mzPendingKitabFileName = name;
+
+    const jEl = document.getElementById("mzNewBookJudul");
+    if (jEl && !jEl.value.trim()) jEl.value = cleanJudul;
+    if (statusEl) {
+      statusEl.style.color = "#2fa36b";
+      statusEl.textContent = "✓ Berhasil upload: " + name + " (" + totalHal + " hal.). Klik tombol AI untuk mengisi identitas.";
+    }
+    if (aiBtn) { aiBtn.style.display = "inline-flex"; aiBtn.disabled = false; }
+    if (typeof mzShowToast === "function") mzShowToast("✓ " + totalHal + " halaman berhasil dibaca!");
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.color = "#c0392b";
+      statusEl.textContent = "✕ Gagal membaca file: " + (err && err.message ? err.message : err);
+    }
+  } finally {
+    if (inputEl) inputEl.value = "";
+  }
+};
+
+window.mzAutoFillKitabMetaWithAI = async function() {
+  const sample = String(window.__mzPendingKitabSampleText || "").trim();
+  const fname = String(window.__mzPendingKitabFileName || "");
+  const statusEl = document.getElementById("mzNewBookJsonStatus");
+  const aiBtn = document.getElementById("mzNewBookBtnAiFill");
+  if (!sample) {
+    if (statusEl) { statusEl.style.color = "#c0392b"; statusEl.textContent = "Upload file kitab terlebih dahulu."; }
+    return;
+  }
+  if (aiBtn) { aiBtn.disabled = true; aiBtn.textContent = "⏳ AI Membaca..."; }
+  if (statusEl) { statusEl.style.color = "inherit"; statusEl.textContent = "⏳ AI sedang mengekstrak Judul, Pengarang, Tahqiq, Penerbit, Tahun & Fan..."; }
+  try {
+    const base = (typeof window.mzHfKitabWorkerBase === "function")
+      ? window.mzHfKitabWorkerBase()
+      : "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev";
+    const fanOpts = ["Fiqih Ibadah", "Fiqih Muamalah", "Fiqih Munakahat", "Fiqih Jinayat", "Fiqih Siyasah", "Fiqih Mawaris", "Fiqih Kontemporer", "Ushul Fiqih", "Qawaid Fiqhiyyah", "Maqashid Syariah", "Tafsir", "Ulumul Qur'an", "Tajwid", "Qira'at", "Rasm Utsmani", "Hadits", "Musthalah Hadits", "Ilmu Rijal", "Takhrij Hadits", "Aqidah", "Ilmu Kalam", "Tasawuf", "Akhlak", "Filsafat Islam", "Nahwu", "Shorof", "Balaghah", "Ma'ani", "Bayan", "Badi'", "Ilmu Lughah", "Fiqhul Lughah", "Arudh", "Qafiyah", "Adab", "Khat", "Mantiq", "Tarikh Islam", "Sirah Nabawiyah", "Ilmu Falak", "Ilmu Hisab"].join(" | ");
+    const prompt = "Ekstrak identitas kitab dari teks halaman awal berikut ke JSON VALID SAJA (tanpa markdown, tanpa ```json) dengan kunci: " +
+      '{"judul":"","pengarang":"","tahqiq":"","penerbit":"","tahun":"","jilid":"1","fan":""}. ' +
+      "Untuk fan, pilih SATU bidang tunggal dari: " + fanOpts + ". Jika tidak ditemukan, isi string kosong.\n\nTEKS:\n" + sample.slice(0, 10000);
+    const r = await fetch(base + "/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "tanyaAI", args: [{ prompt: prompt }] })
+    });
+    const d = await r.json().catch(function() { return {}; });
+    const raw = (d && d.result && (d.result.text || d.result.jawaban)) || d.text || "";
+    const cleaned = String(raw || "").replace(/```json|```/gi, "").trim();
+    const s = cleaned.indexOf("{"); const e = cleaned.lastIndexOf("}");
+    if (s === -1 || e === -1) throw new Error("Format respons AI bukan JSON.");
+    const parsed = JSON.parse(cleaned.slice(s, e + 1));
+    const setV = function(id, v) { const el = document.getElementById(id); if (el && v != null && String(v).trim()) el.value = String(v).trim(); };
+    setV("mzNewBookJudul", parsed.judul);
+    setV("mzNewBookPengarang", parsed.pengarang);
+    setV("mzNewBookTahqiq", parsed.tahqiq);
+    setV("mzNewBookPenerbit", parsed.penerbit);
+    setV("mzNewBookTahun", parsed.tahun);
+    setV("mzNewBookJilid", parsed.jilid);
+    setV("mzNewBookFolder", parsed.fan);
+    if (statusEl) { statusEl.style.color = "#2fa36b"; statusEl.textContent = "✓ Identitas kitab terisi otomatis oleh AI! Silakan cek lalu Simpan Kitab."; }
+    if (typeof mzShowToast === "function") mzShowToast("✨ Identitas kitab terisi otomatis!");
+  } catch (err) {
+    const jEl = document.getElementById("mzNewBookJudul");
+    if (jEl && !jEl.value.trim() && fname) jEl.value = fname.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+    if (statusEl) { statusEl.style.color = "#c0392b"; statusEl.textContent = "AI sibuk/offline — silakan lengkapi identitas secara manual (" + (err.message || err) + ")."; }
+  } finally {
+    if (aiBtn) { aiBtn.disabled = false; aiBtn.textContent = "✨ AI Isi Identitas Otomatis"; }
+  }
+};
+
 function mzAksiTambahFileKitab() {
   window.__mzPendingJsonBooks = null;
+  window.__mzPendingKitabSampleText = "";
+  window.__mzPendingKitabFileName = "";
   const folders = mzGetFolderList().filter(function(f) { return !f.isAll; });
-  const optionsHtml = folders.map(function(f) {
-    const sel = mzNormalisasiKategori(f.label) === mzNormalisasiKategori(window.kategoriAktifMaktabah) ? " selected" : "";
-    return `<option value="${escapeHTML(f.kategori)}|${escapeHTML(f.jenis)}"${sel}>${escapeHTML(f.label)} (${escapeHTML(f.jenis)})</option>`;
-  }).join("");
+  const fanPool = [];
+  folders.forEach(function(f) { if (f.kategori && fanPool.indexOf(f.kategori) === -1) fanPool.push(f.kategori); });
+  ["Fiqih Ibadah", "Fiqih Muamalah", "Fiqih Munakahat", "Fiqih Jinayat", "Fiqih Siyasah", "Fiqih Mawaris", "Fiqih Kontemporer", "Ushul Fiqih", "Qawaid Fiqhiyyah", "Maqashid Syariah", "Tafsir", "Ulumul Qur'an", "Tajwid", "Qira'at", "Rasm Utsmani", "Hadits", "Musthalah Hadits", "Ilmu Rijal", "Takhrij Hadits", "Aqidah", "Ilmu Kalam", "Tasawuf", "Akhlak", "Filsafat Islam", "Nahwu", "Shorof", "Balaghah", "Ma'ani", "Bayan", "Badi'", "Ilmu Lughah", "Fiqhul Lughah", "Arudh", "Qafiyah", "Adab", "Khat", "Mantiq", "Tarikh Islam", "Sirah Nabawiyah", "Ilmu Falak", "Ilmu Hisab"].forEach(function(b) { if (fanPool.indexOf(b) === -1) fanPool.push(b); });
+  const datalistHtml = fanPool.map(function(b) { return '<option value="' + escapeHTML(b) + '">'; }).join("");
+  const defFan = String(window.kategoriAktifMaktabah || "Fiqih Ibadah");
   mzShowModal({
     title: "Tambah File Kitab Baru",
     bodyHtml: `
       <div style="display:flex;flex-direction:column;gap:8px;">
         <input type="text" id="mzNewBookJudul" class="mz-exp-modal-input" placeholder="Judul Kitab (wajib)...">
-        <input type="text" id="mzNewBookPengarang" class="mz-exp-modal-input" placeholder="Nama Pengarang...">
+        <input type="text" id="mzNewBookPengarang" class="mz-exp-modal-input" placeholder="Nama Pengarang / Muallif...">
+        <input type="text" id="mzNewBookTahqiq" class="mz-exp-modal-input" placeholder="Tahqiq / Muhaqqiq (opsional)...">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <input type="text" id="mzNewBookPenerbit" class="mz-exp-modal-input" placeholder="Penerbit...">
           <input type="text" id="mzNewBookTahun" class="mz-exp-modal-input" placeholder="Tahun Terbit...">
         </div>
         <div style="display:grid;grid-template-columns:95px 1fr;gap:8px;">
           <input type="number" min="1" id="mzNewBookJilid" class="mz-exp-modal-input" placeholder="Jilid" value="1">
-          <select id="mzNewBookFolder" class="mz-exp-modal-input">${optionsHtml}</select>
+          <input type="text" id="mzNewBookFolder" list="mzNewBookFanList" class="mz-exp-modal-input" value="${escapeHTML(defFan)}" placeholder="Fan / Bidang (pilih atau ketik manual)">
+          <datalist id="mzNewBookFanList">${datalistHtml}</datalist>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px;">
           <label class="mz-exp-cover-edit-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;">
-            <span>🗄️</span><span>Upload JSON Kitab</span>
-            <input type="file" accept=".json,application/json" style="display:none;" onchange="mzParseJsonKitabFile(this)">
+            <span>📎</span><span>Upload File Kitab</span>
+            <input type="file" accept=".json,.txt,.pdf,.docx,.doc,.md,.html,.htm,application/json,application/pdf,text/plain" style="display:none;" onchange="mzParseAnyKitabFile(this)">
           </label>
-          <span id="mzNewBookJsonStatus" style="font-size:11.5px;opacity:.85;">Opsional: unggah .json agar isi kitab langsung bisa dibaca.</span>
+          <button type="button" id="mzNewBookBtnAiFill" class="mz-exp-cover-edit-btn" style="display:none;cursor:pointer;align-items:center;gap:6px;padding:7px 12px;" onclick="mzAutoFillKitabMetaWithAI()">✨ AI Isi Identitas Otomatis</button>
+          <span id="mzNewBookJsonStatus" style="font-size:11.5px;opacity:.85;width:100%;">Mendukung .json, .pdf, .docx, .txt, .md, atau .html agar isi kitab langsung bisa dibaca.</span>
         </div>
       </div>
     `,
@@ -1054,6 +1257,7 @@ function mzAksiTambahFileKitab() {
         ID_KITAB: "LOCAL_" + Date.now(),
         JUDUL_KITAB: judul,
         PENGARANG: (document.getElementById("mzNewBookPengarang")?.value || "").trim() || "-",
+        TAHQIQ: (document.getElementById("mzNewBookTahqiq")?.value || "").trim() || "-",
         PENERBIT: (document.getElementById("mzNewBookPenerbit")?.value || "").trim() || "-",
         TAHUN_TERBIT: (document.getElementById("mzNewBookTahun")?.value || "").trim() || "-",
         BAHASA: "Arab",

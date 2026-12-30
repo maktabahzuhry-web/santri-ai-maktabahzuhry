@@ -818,7 +818,7 @@ function renderHalamanKitab(paksaNaskahAsli) {
     if (token !== window.permintaanHalamanKitab) return;
     const isi = document.getElementById("isiHalamanArab");
     if (!isi) return;
-    isi.innerHTML = htmlKonten || "<p dir='rtl'>Halaman ini belum memiliki teks.</p>";
+    isi.innerHTML = (typeof window.mzRapikanParagrafKitab === "function") ? window.mzRapikanParagrafKitab(htmlKonten) : (htmlKonten || "<p dir='rtl'>Halaman ini belum memiliki teks.</p>");
     rapikanParagrafKanvasKitab();
     prosesTampilanMatanDanSyarah();
     window.undoStackKitab = [isi.innerHTML];
@@ -861,3 +861,38 @@ function renderHalamanKitab(paksaNaskahAsli) {
     })
     .getPaketHalamanKitab(idKitab, nomor);
 }
+
+/* ===== PERAPI PARAGRAF OTOMATIS DI MENU BACA KITAB ===== */
+window.mzRapikanParagrafKitab = function(rawHtmlOrText) {
+  const s = String(rawHtmlOrText || "");
+  if (!s.trim()) return "<p dir='auto'>Halaman ini belum memiliki teks.</p>";
+  // Bila sudah berupa HTML terformat (<p>, <div>, <table>, <h1>..), biarkan utuh
+  if (/<(p|div|table|h[1-6]|ul|ol|blockquote)\b/i.test(s)) return s;
+  const cleaned = s
+    .replace(/\u200B|\u200C|\u200D|\uFEFF/g, "")
+    .replace(/\r/g, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+  const lines = cleaned.split("\n");
+  const paragraphs = [];
+  let buf = "";
+  const flush = function() {
+    const t = buf.trim();
+    if (t) paragraphs.push(t);
+    buf = "";
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i].trim();
+    if (!ln) { flush(); continue; }
+    const isHeading = /^(باب|فصل|مسألة|فرع|فائدة|تنبيه|خاتمة|Bab|Pasal|Fasal|\d+[\.\)])\s/i.test(ln) && ln.length < 110;
+    if (isHeading && buf) flush();
+    buf = buf ? (buf + " " + ln) : ln;
+    if (isHeading || /[\.\!\?؟۔:]$/.test(ln)) flush();
+  }
+  flush();
+  return paragraphs.map(function(p) {
+    const isArab = (p.match(/[\u0600-\u06FF]/g) || []).length >= 3;
+    const esc = String(p).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    return '<p dir="' + (isArab ? "rtl" : "ltr") + '" style="margin:0 0 1em 0;line-height:1.95;text-align:justify;">' + esc + '</p>';
+  }).join("");
+};
