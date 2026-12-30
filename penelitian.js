@@ -3518,6 +3518,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     list.unshift(item);
     saveJson(KUNCI_ARTIKEL, list);
     if (typeof window.mzPnSyncIDB === "function") window.mzPnSyncIDB();
+    if (typeof window.mzPnKirimKeHF === "function") {
+      const isiGl = String(item.isi || "").trim();
+      window.mzPnKirimKeHF(item, isiGl ? { "1": isiGl } : undefined);
+    }
     toast("Tersimpan ke folder " + targetFolder + " (" + (h.sumberApi || "Global") + "): " + item.judul);
 
     // Lengkapi tautan PDF Open Access & abstrak otomatis di latar belakang lewat OpenAlex bila ada DOI
@@ -3539,6 +3543,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           if (absText) { found.abstrak = absText; if (!found.isi || found.isi.indexOf("Sumber artikel:") === 0) found.isi = absText; }
           saveJson(KUNCI_ARTIKEL, cur);
           if (typeof window.mzPnSyncIDB === "function") window.mzPnSyncIDB();
+          if (typeof window.mzPnKirimKeHF === "function") {
+            const isiEnr = String(found.isi || "").trim();
+            window.mzPnKirimKeHF(found, isiEnr ? { "1": isiEnr } : undefined);
+          }
         })
         .catch(function () {});
     }
@@ -3947,6 +3955,12 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (!added.length) { alert("Tidak ada entri BibTeX/RIS valid yang ditemukan."); return; }
     const list = loadJson(KUNCI_ARTIKEL, []);
     saveJson(KUNCI_ARTIKEL, added.concat(list));
+    if (typeof window.mzPnKirimKeHF === "function" && window.mzPnGetUser && window.mzPnGetUser()) {
+      added.slice(0, 5).forEach(function (ea) {
+        const isiEa = String(ea.isi || "").trim();
+        window.mzPnKirimKeHF(ea, isiEa ? { "1": isiEa } : undefined);
+      });
+    }
     toast("Berhasil mengimpor " + added.length + " artikel dari " + file.name + "!");
     window.mzPnBukaProPanel && window.mzPnBukaProPanel("pustaka");
   };
@@ -7143,7 +7157,13 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
 
   window.mzPnKirimKeHF = async function (art, halamanTeks) {
     const user = window.mzPnGetUser();
-    if (!user || !art || !art.judul) return false;
+    if (!art || !art.judul) return false;
+    if (!user) {
+      if (typeof mzShowToast === "function") {
+        mzShowToast("Artikel tersimpan lokal. Login Google untuk sinkron ke Hugging Face.");
+      }
+      return false;
+    }
     try {
       const payload = { artikel: art };
       if (halamanTeks && typeof halamanTeks === "object" && Object.keys(halamanTeks).length) {
@@ -7158,14 +7178,18 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
         body: JSON.stringify(payload)
       });
       const data = await r.json().catch(function () { return null; });
-      if (data && data.ok) {
+      if (r.ok && data && data.ok) {
         if (typeof mzShowToast === "function") mzShowToast("☁ Tersinkron ke Hugging Face (" + user.email + ")");
         return true;
       }
-      if (data && data.error && typeof mzShowToast === "function") {
-        mzShowToast("Sync HF: " + data.error);
+      if (typeof mzShowToast === "function") {
+        mzShowToast("Gagal sync artikel ke HF: " + ((data && data.error) || ("HTTP " + r.status)));
       }
-    } catch (e) {}
+    } catch (e) {
+      if (typeof mzShowToast === "function") {
+        mzShowToast("Gagal sync artikel ke HF: " + (e && e.message ? e.message : e));
+      }
+    }
     return false;
   };
 })();
