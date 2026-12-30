@@ -3733,7 +3733,6 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Tabel Sederhana" onclick="mzPnRichInsert('table')">⊞ Tabel</button>
             <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Subjudul Baru" onclick="mzPnRichInsert('h3')">¶ Subjudul</button>
             <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Garis Pemisah" onclick="mzPnRichInsert('hr')">― Garis</button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Teks/Dalil Arab" onclick="mzPnRichInsert('arab')">ع Dalil Arab</button>
           </div>
         </div>
 
@@ -3883,8 +3882,6 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       try { document.execCommand("insertHTML", false, "<h3>Subjudul Baru</h3>"); } catch (e) {}
     } else if (kind === "table") {
       try { document.execCommand("insertHTML", false, '<table class="mz-pn-paper-tbl"><thead><tr><th>Kolom 1</th><th>Kolom 2</th><th>Kolom 3</th></tr></thead><tbody><tr><td>Isi A</td><td>Isi B</td><td>Isi C</td></tr></tbody></table><p></p>'); } catch (e) {}
-    } else if (kind === "arab") {
-      try { document.execCommand("insertHTML", false, ' <span dir="rtl" style="font-family:Amiri,serif;font-size:14pt;">«نص عربي / dalil»</span> '); } catch (e) {}
     }
     saveDrafRange();
     window.mzPnSaveDraf();
