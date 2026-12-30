@@ -41,6 +41,107 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
   let activeFolderId = "__all__";
   let activeItemId = null;
   let searchQuery = "";
+  let selectMode = false;
+  let selectedIds = new Set();
+  const historyUndo = [];
+  const historyRedo = [];
+  const HISTORY_MAX = 25;
+
+  function cloneStateSnapshot() {
+    return {
+      items: JSON.parse(JSON.stringify(loadItems())),
+      folders: JSON.parse(JSON.stringify(loadFolders())),
+      activeFolderId: activeFolderId
+    };
+  }
+  function pushUndoSnapshot() {
+    try {
+      historyUndo.push(cloneStateSnapshot());
+      if (historyUndo.length > HISTORY_MAX) historyUndo.shift();
+      historyRedo.length = 0;
+    } catch (_) {}
+  }
+  function applySnapshot(snap) {
+    if (!snap) return;
+    saveItems(Array.isArray(snap.items) ? snap.items : []);
+    saveFolders(Array.isArray(snap.folders) ? snap.folders : []);
+    if (snap.activeFolderId) activeFolderId = snap.activeFolderId;
+    selectedIds.clear();
+    renderArsipView();
+  }
+  window.mzArsUndo = function () {
+    if (!historyUndo.length) return;
+    historyRedo.push(cloneStateSnapshot());
+    const prev = historyUndo.pop();
+    applySnapshot(prev);
+    setStatus("↶ Undo berhasil");
+    if (typeof mzShowToast === "function") mzShowToast("↶ Perubahan dibatalkan (Undo).");
+  };
+  window.mzArsRedo = function () {
+    if (!historyRedo.length) return;
+    historyUndo.push(cloneStateSnapshot());
+    const nxt = historyRedo.pop();
+    applySnapshot(nxt);
+    setStatus("↷ Redo berhasil");
+    if (typeof mzShowToast === "function") mzShowToast("↷ Perubahan diulang (Redo).");
+  };
+  window.mzArsToggleSelectMode = function () {
+    selectMode = !selectMode;
+    if (!selectMode) selectedIds.clear();
+    renderArsipView();
+  };
+  window.mzArsToggleSelectItem = function (id) {
+    const k = String(id || "");
+    if (!k) return;
+    if (selectedIds.has(k)) selectedIds.delete(k);
+    else selectedIds.add(k);
+    renderArsipView();
+  };
+  window.mzArsSelectAllVisible = function () {
+    const folders = loadFolders();
+    const desc = activeFolderId === "__all__" ? null : getDescendantIds(folders, activeFolderId);
+    const q = searchQuery.toLowerCase().trim();
+    const localItems = loadItems().filter(it => {
+      const inFolder = !desc || desc.has(it.folderId);
+      const hay = (String(it.judul || "") + " " + String(it.tag || "") + " " + String(it.bab || "") + " " + String(it.bidang || "") + " " + String(it.isiTeks || "")).toLowerCase();
+      return q ? hay.includes(q) : inFolder;
+    });
+    if (localItems.length && localItems.every(it => selectedIds.has(String(it.id)))) {
+      selectedIds.clear();
+    } else {
+      localItems.forEach(it => selectedIds.add(String(it.id)));
+    }
+    renderArsipView();
+  };
+  window.mzArsMoveSelected = function () {
+    if (!selectedIds.size) {
+      if (typeof mzShowToast === "function") mzShowToast("Pilih minimal 1 file arsip lokal terlebih dahulu.");
+      return;
+    }
+    const targetFid = document.getElementById("mzArsMoveTarget")?.value;
+    if (!targetFid) return;
+    const folders = loadFolders();
+    const fObj = folders.find(f => f.id === targetFid);
+    if (!fObj) return;
+    pushUndoSnapshot();
+    const items = loadItems();
+    let moved = 0;
+    items.forEach(it => {
+      if (selectedIds.has(String(it.id))) {
+        it.folderId = targetFid;
+        it.kategori = fObj.name;
+        it.ts = Date.now();
+        moved++;
+      }
+    });
+    saveItems(items);
+    selectedIds.clear();
+    selectMode = false;
+    activeFolderId = targetFid;
+    renderArsipView();
+    setStatus("📂 " + moved + " arsip dipindah ke " + fObj.name);
+    if (typeof mzShowToast === "function") mzShowToast("📂 " + moved + ' arsip dipindah ke "' + fObj.name + '". (Bisa Undo)');
+  };
   const BIDANG_KEILMUAN_41 = ["Fiqih Ibadah", "Fiqih Muamalah", "Fiqih Munakahat", "Fiqih Jinayat", "Fiqih Siyasah", "Fiqih Mawaris", "Fiqih Kontemporer", "Ushul Fiqih", "Qawaid Fiqhiyyah", "Maqashid Syariah", "Tafsir", "Ulumul Qur'an", "Tajwid", "Qira'at", "Rasm Utsmani", "Hadits", "Musthalah Hadits", "Ilmu Rijal", "Takhrij Hadits", "Aqidah", "Ilmu Kalam", "Tasawuf", "Akhlak", "Filsafat Islam", "Nahwu", "Shorof", "Balaghah", "Ma'ani", "Bayan", "Badi'", "Ilmu Lughah", "Fiqhul Lughah", "Arudh", "Qafiyah", "Adab", "Khat", "Mantiq", "Tarikh Islam", "Sirah Nabawiyah", "Ilmu Falak", "Ilmu Hisab"];
 
   let d1MatchedIds = null;
@@ -278,6 +379,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
           <span class="mz-exp-folder-ico" aria-hidden="true">${isAct ? "📂" : "📁"}</span>
           <span class="mz-exp-nav-label">${esc(f.name)}</span>
           <span class="mz-exp-nav-badge">${count}</span>
+          ${!f.builtIn ? `<span role="button" tabindex="0" title="Hapus Folder ${esc(f.name)}" onclick="event.stopPropagation();mzArsDeleteFolder('${esc(f.id)}')" style="margin-left:4px;font-size:11px;opacity:.65;padding:0 3px;border-radius:4px;">🗑</span>` : ""}
         </button>
       `;
       return row + (hasSub && isExp ? renderTreeNodes(folders, items, f.id, depth + 1) : "");
@@ -424,7 +526,10 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
       navEl.innerHTML = `
         <div class="mz-exp-nav-group-head">
           <span>KOLEKSI ARSIP</span>
-          <button type="button" class="mz-exp-add-folder-btn" title="Tambah Folder / Subfolder" onclick="mzArsNewFolder()">＋</button>
+          <span style="display:flex;gap:4px;align-items:center;">
+            <button type="button" class="mz-exp-add-folder-btn" title="Tambah Folder / Subfolder" onclick="mzArsNewFolder()">＋</button>
+            <button type="button" class="mz-exp-add-folder-btn" title="Hapus Folder Terpilih" onclick="mzArsDeleteFolder()">🗑</button>
+          </span>
         </div>
         ${renderTreeNodes(folders, items, null, 0)}
         <button type="button" class="mz-exp-nav-item${activeFolderId === "__all__" ? " active" : ""}" style="padding-left:10px;margin-top:6px;" onclick="mzArsSelectFolder('__all__')">
@@ -447,6 +552,30 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
 
     const listTitle = document.getElementById("mzArsListTitle");
     if (listTitle) listTitle.textContent = "ISI FOLDER · " + (activeFolderId === "__all__" ? "SEMUA ARSIP" : getFolderPathLabel(folders, activeFolderId).toUpperCase());
+    const btnUndo = document.getElementById("mzArsBtnUndo");
+    const btnRedo = document.getElementById("mzArsBtnRedo");
+    const btnSel = document.getElementById("mzArsBtnSelectMode");
+    if (btnUndo) { btnUndo.disabled = historyUndo.length === 0; btnUndo.style.opacity = historyUndo.length ? "1" : ".4"; }
+    if (btnRedo) { btnRedo.disabled = historyRedo.length === 0; btnRedo.style.opacity = historyRedo.length ? "1" : ".4"; }
+    if (btnSel) { btnSel.classList.toggle("active", selectMode); btnSel.textContent = selectMode ? "✕ Batal" : "☑ Pilih"; }
+    const bulkBar = document.getElementById("mzArsBulkBar");
+    if (bulkBar) {
+      if (selectMode) {
+        bulkBar.style.display = "flex";
+        bulkBar.style.flexWrap = "wrap";
+        bulkBar.style.alignItems = "center";
+        bulkBar.style.gap = "6px";
+        bulkBar.innerHTML =
+          '<strong style="margin-right:auto;">' + selectedIds.size + ' dipilih</strong>' +
+          '<button type="button" class="mz-exp-cmd" style="height:24px;padding:0 7px;font-size:11px;" onclick="mzArsSelectAllVisible()">Semua</button>' +
+          '<select id="mzArsMoveTarget" style="height:24px;border-radius:6px;font-size:11px;padding:0 6px;max-width:140px;">' +
+            folders.map(f => `<option value="${esc(f.id)}">${esc(getFolderPathLabel(folders, f.id))}</option>`).join("") +
+          '</select>' +
+          '<button type="button" class="mz-exp-cmd active" style="height:24px;padding:0 8px;font-size:11px;" onclick="mzArsMoveSelected()">📂 Pindah</button>';
+      } else {
+        bulkBar.style.display = "none";
+      }
+    }
 
     const crumbEl = document.getElementById("mzArsBreadcrumb");
     if (crumbEl) {
@@ -463,7 +592,8 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
           const isAct = activeItemId === it.id;
           const badge = it._source === "hf" ? "HF" : (it.tipeFile ? String(it.tipeFile).toUpperCase() : "Lokal");
           return `
-            <button type="button" class="mz-exp-file-row${isAct ? " active" : ""}" onclick="mzArsSelectItem('${esc(it.id)}')">
+            <button type="button" class="mz-exp-file-row${isAct && !selectMode ? " active" : ""}${selectMode && selectedIds.has(String(it.id)) ? " active" : ""}" onclick="${selectMode && it._source === "lokal" ? `mzArsToggleSelectItem('${esc(it.id)}')` : `mzArsSelectItem('${esc(it.id)}')`}">
+              ${selectMode && it._source === "lokal" ? `<input type="checkbox" ${selectedIds.has(String(it.id)) ? "checked" : ""} onclick="event.stopPropagation();mzArsToggleSelectItem('${esc(it.id)}')" style="width:15px;height:15px;margin-right:4px;accent-color:#a8244d;cursor:pointer;">` : ""}
               <span class="mz-exp-file-ico" aria-hidden="true">${it.fav ? "⭐" : (it._source === "hf" ? "🌐" : "📄")}</span>
               <span class="mz-exp-file-meta">
                 <strong>${esc(it.judul || "Tanpa Judul")}</strong>
@@ -653,9 +783,15 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
           </aside>
 
           <section class="mz-exp-pane mz-exp-list" aria-label="Isi Folder Arsip">
-            <div class="mz-exp-pane-head">
-              <span id="mzArsListTitle">ISI FOLDER</span>
+            <div class="mz-exp-pane-head" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <span id="mzArsListTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">ISI FOLDER</span>
+              <span style="display:flex;gap:4px;flex-shrink:0;">
+                <button type="button" id="mzArsBtnUndo" class="mz-exp-cmd" title="Undo (Batalkan)" onclick="mzArsUndo()" style="height:24px;padding:0 7px;font-size:12px;">↶</button>
+                <button type="button" id="mzArsBtnRedo" class="mz-exp-cmd" title="Redo (Ulangi)" onclick="mzArsRedo()" style="height:24px;padding:0 7px;font-size:12px;">↷</button>
+                <button type="button" id="mzArsBtnSelectMode" class="mz-exp-cmd" title="Pilih Beberapa File" onclick="mzArsToggleSelectMode()" style="height:24px;padding:0 8px;font-size:11px;">☑ Pilih</button>
+              </span>
             </div>
+            <div id="mzArsBulkBar" style="display:none;padding:6px 8px;border-bottom:1px solid var(--pk-border);background:rgba(212,175,55,0.09);font-size:11.5px;"></div>
             <div style="padding:6px 8px;border-bottom:1px solid var(--pk-border);">
               <input id="cariArsip" type="text" value="${esc(searchQuery)}" placeholder="Cari judul, bab, atau istilah Arab..." oninput="mzArsOnSearch(this.value)" style="width:100%;box-sizing:border-box;padding:6px 10px;border-radius:8px;border:1px solid var(--pk-border-strong,var(--pk-border));background:var(--pk-input-bg,var(--pk-surface));color:var(--pk-ink);font-size:12px;">
             </div>
@@ -738,11 +874,59 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     const pObj = pid ? folders.find(f => f.id === pid) : null;
     const name = (prompt(pObj ? `Nama subfolder baru di dalam "${pObj.name}":` : "Nama folder baru:") || "").trim();
     if (!name) return;
+    pushUndoSnapshot();
     const nf = { id: "f_" + Date.now().toString(36), name, parentId: pid || null, builtIn: false };
     folders.push(nf); saveFolders(folders);
     if (pid) expandedFolders.add(pid);
     activeFolderId = nf.id;
     renderArsipView();
+  };
+
+  window.mzArsDeleteFolder = function (targetId) {
+    const folders = loadFolders();
+    const fid = targetId || activeFolderId;
+    if (!fid || fid === "__all__") {
+      setStatus("Pilih folder yang ingin dihapus");
+      if (typeof mzShowToast === "function") mzShowToast("Pilih folder terlebih dahulu untuk menghapus.");
+      return;
+    }
+    const target = folders.find(f => f.id === fid);
+    if (!target) return;
+    if (target.builtIn) {
+      alert('Folder bawaan "' + target.name + '" tidak dapat dihapus.');
+      return;
+    }
+    const toRemove = getDescendantIds(folders, fid);
+    const remainingFolders = folders.filter(f => !toRemove.has(f.id));
+    const fallbackFolder = remainingFolders.find(f => f.id === "f_riil") || remainingFolders[0];
+    const items = loadItems();
+    const affectedCount = items.filter(it => toRemove.has(it.folderId)).length;
+    const subCount = toRemove.size - 1;
+    let msg = 'Hapus folder "' + target.name + '"';
+    if (subCount > 0) msg += ' beserta ' + subCount + ' subfolder di dalamnya';
+    msg += '?';
+    if (affectedCount > 0 && fallbackFolder) {
+      msg += '\n\n' + affectedCount + ' arsip di dalamnya akan dipindahkan dengan aman ke "' + fallbackFolder.name + '" (tidak hilang).';
+    }
+    if (!confirm(msg)) return;
+    pushUndoSnapshot();
+    if (affectedCount > 0 && fallbackFolder) {
+      items.forEach(it => {
+        if (toRemove.has(it.folderId)) {
+          it.folderId = fallbackFolder.id;
+          it.kategori = fallbackFolder.name;
+        }
+      });
+      saveItems(items);
+    }
+    saveFolders(remainingFolders);
+    toRemove.forEach(id => expandedFolders.delete(id));
+    if (toRemove.has(activeFolderId)) {
+      activeFolderId = fallbackFolder ? fallbackFolder.id : "__all__";
+    }
+    renderArsipView();
+    setStatus('Folder "' + target.name + '" dihapus');
+    if (typeof mzShowToast === "function") mzShowToast('Folder "' + target.name + '" berhasil dihapus.');
   };
 
   function splitArsipSections(it) {
@@ -1183,6 +1367,7 @@ ${sample}`;
     const pubHf = !!document.getElementById("mzNewArsPubHf")?.checked;
     const fObj = loadFolders().find(x => x.id === fid);
     const items = loadItems();
+    pushUndoSnapshot();
     const ni = { id: "ars_" + Date.now().toString(36), folderId: fid, kategori: fObj ? fObj.name : "Musyawarah Riil", judul, bidang, bab, sumber, tag, deskripsi, jawaban, ibarat, isiTeks, tanggal: new Date().toLocaleDateString("id-ID"), ts: Date.now() };
     items.unshift(ni); saveItems(items);
     activeFolderId = fid; activeItemId = ni.id; rightMode = "preview";
@@ -1273,6 +1458,7 @@ ${sample}`;
     const items = loadItems();
     const it = items.find(x => x.id === activeItemId);
     if (!it) return;
+    pushUndoSnapshot();
     it.judul = (document.getElementById("mzArsEditJudul")?.value || it.judul).trim();
     it.bidang = (document.getElementById("mzArsEditBidang")?.value || it.bidang || "").trim();
     it.bab = (document.getElementById("mzArsEditBab")?.value || "").trim();
