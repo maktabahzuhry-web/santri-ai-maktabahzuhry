@@ -10917,3 +10917,66 @@ html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-tbl th {
   background: var(--pk-surface-2) !important;
   font-weight: 700 !important;
 }
+
+/* =========================================================
+   CARI ONLINE: FIX OVERFLOW TOMBOL & STAGE PORTAL BERSIH
+   ========================================================= */
+html body[data-theme] .mz-pn-online-right {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+html body[data-theme] .mz-pn-portal-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+html body[data-theme] .mz-pn-portal-row select#mzPnPortalSelect {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 36px !important;
+  line-height: 1.2 !important;
+  padding: 0 28px 0 10px !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+}
+html body[data-theme] .mz-pn-portal-row button.mz-pn-act-btn {
+  flex: 0 0 auto !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  white-space: nowrap !important;
+}
+html body[data-theme] .mz-pn-portal-stage {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 380px !important;
+  width: 100% !important;
+}
+html body[data-theme] .mz-pn-portal-stage .mz-pn-portal-frame {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 440px !important;
+  border: 1px solid var(--pk-border) !important;
+  border-radius: 10px !important;
+}
+
+html body[data-theme] .mz-pn-portal-dock-bg {
+  flex: 1 1 auto !important;
+  min-height: 440px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border-radius: 10px !important;
+  border: 1.5px dashed var(--pk-border-strong, var(--pk-border)) !important;
+  background: var(--pk-surface-2) !important;
+  text-align: center !important;
+  padding: 16px !important;
+}

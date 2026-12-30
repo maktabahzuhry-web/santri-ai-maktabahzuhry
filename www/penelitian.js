@@ -3669,7 +3669,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <!-- Toolbar Format & Sisip Draf Karya (Font rapi, input manual, seleksi aman) -->
         <div class="mz-pn-draf-ribbon">
           <div class="mz-pn-ribbon-body">
-            <select id="mzPnFmtFont" class="mz-pn-fmt-select" title="Pilih jenis font pratinjau" onchange="mzPnUpdateDrafFmt()">
+            <select id="mzPnFmtFont" class="mz-pn-fmt-select" title="Terapkan font ke teks yang diblok" onmousedown="event.stopPropagation()" onchange="mzPnUpdateDrafFmt('font')">
               <option value='"Times New Roman", "Amiri", Georgia, serif'>Times New Roman</option>
               <option value='Georgia, "Amiri", serif'>Georgia</option>
               <option value='"Garamond", "Amiri", serif'>Garamond</option>
@@ -3680,19 +3680,19 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </select>
             <label class="mz-pn-fmt-num" title="Ketik ukuran font (pt) lalu tekan Enter">
               <span>pt</span>
-              <input id="mzPnFmtSize" type="number" min="8" max="36" step="0.5" value="12" list="mzPnSizeList" onchange="mzPnUpdateDrafFmt()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt();}">
+              <input id="mzPnFmtSize" type="number" min="6" max="48" step="0.5" value="12" list="mzPnSizeList" onchange="mzPnUpdateDrafFmt('size')" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt('size');}">
             </label>
             <datalist id="mzPnSizeList"><option value="10"><option value="11"><option value="12"><option value="13"><option value="14"><option value="16"></datalist>
 
             <label class="mz-pn-fmt-num" title="Ketik spasi baris (mis. 1, 1.15, 1.5, 2) lalu tekan Enter">
               <span>Spasi</span>
-              <input id="mzPnFmtSpace" type="number" min="1" max="3" step="0.05" value="1.5" list="mzPnSpaceList" onchange="mzPnUpdateDrafFmt()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt();}">
+              <input id="mzPnFmtSpace" type="number" min="1" max="4" step="0.05" value="1.5" list="mzPnSpaceList" onchange="mzPnUpdateDrafFmt('space')" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt('space');}">
             </label>
             <datalist id="mzPnSpaceList"><option value="1"><option value="1.15"><option value="1.5"><option value="2"></datalist>
 
             <label class="mz-pn-fmt-num" title="Ketik indentasi awal paragraf (cm) lalu tekan Enter">
               <span>Indent</span>
-              <input id="mzPnFmtIndent" type="number" min="0" max="4" step="0.25" value="0" list="mzPnIndentList" onchange="mzPnUpdateDrafFmt()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt();}">
+              <input id="mzPnFmtIndent" type="number" min="0" max="5" step="0.25" value="0" list="mzPnIndentList" onchange="mzPnUpdateDrafFmt('indent')" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnUpdateDrafFmt('indent');}">
             </label>
             <datalist id="mzPnIndentList"><option value="0"><option value="0.5"><option value="1"><option value="1.25"><option value="1.5"></datalist>
 
@@ -3767,93 +3767,72 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     document.addEventListener(evName, function (ev) { saveDrafSel(ev.target); });
   });
 
-  function drafLoadFmt() {
-    let f = {};
-    try { f = JSON.parse(localStorage.getItem("mz_draf_fmt_v1") || "{}") || {}; } catch (e) {}
-    const szNum = parseFloat(f.size);
-    const spNum = parseFloat(f.space);
-    const inNum = parseFloat(f.indent);
-    return {
-      font: f.font || '"Times New Roman", "Amiri", Georgia, serif',
-      size: (!isNaN(szNum) && szNum >= 8 && szNum <= 36) ? szNum : 12,
-      space: (!isNaN(spNum) && spNum >= 1 && spNum <= 3) ? spNum : 1.5,
-      indent: (!isNaN(inNum) && inNum >= 0 && inNum <= 4) ? inNum : 0,
-      align: f.align || "justify",
-      rtl: !!f.rtl
-    };
-  }
-
-  window.mzPnApplyDrafFmt = function () {
-    const f = drafLoadFmt();
-    const selFont = document.getElementById("mzPnFmtFont");
-    const selSize = document.getElementById("mzPnFmtSize");
-    const selSpace = document.getElementById("mzPnFmtSpace");
-    const selIndent = document.getElementById("mzPnFmtIndent");
-    if (selFont) selFont.value = f.font;
-    if (selSize) selSize.value = String(f.size);
-    if (selSpace) selSpace.value = String(f.space);
-    if (selIndent) selIndent.value = String(f.indent);
-    const pane = document.getElementById("mzPnDrafPreviewPane");
-    if (pane) {
-      pane.style.setProperty("--mz-paper-font", f.font);
-      pane.style.setProperty("--mz-paper-size", f.size + "pt");
-      pane.style.setProperty("--mz-paper-space", String(f.space));
-      pane.style.setProperty("--mz-paper-indent", f.indent + "cm");
-      pane.style.setProperty("--mz-paper-align", f.rtl ? "right" : f.align);
-      pane.setAttribute("dir", f.rtl ? "rtl" : "ltr");
-    }
-    const rtlBtn = document.getElementById("mzPnFmtRtlBtn");
-    if (rtlBtn) rtlBtn.classList.toggle("is-primary", !!f.rtl);
-  };
-
-  window.mzPnUpdateDrafFmt = function () {
-    const cur = drafLoadFmt();
-    const rawSz = parseFloat(document.getElementById("mzPnFmtSize")?.value);
-    const rawSp = parseFloat(document.getElementById("mzPnFmtSpace")?.value);
-    const rawIn = parseFloat(document.getElementById("mzPnFmtIndent")?.value);
-    const next = {
-      font: document.getElementById("mzPnFmtFont")?.value || cur.font,
-      size: (!isNaN(rawSz)) ? Math.min(36, Math.max(8, rawSz)) : cur.size,
-      space: (!isNaN(rawSp)) ? Math.min(3, Math.max(1, rawSp)) : cur.space,
-      indent: (!isNaN(rawIn)) ? Math.min(4, Math.max(0, rawIn)) : cur.indent,
-      align: cur.align,
-      rtl: cur.rtl
-    };
-    try { localStorage.setItem("mz_draf_fmt_v1", JSON.stringify(next)); } catch (e) {}
-    window.mzPnApplyDrafFmt();
-  };
-
-  window.mzPnSetDrafAlign = function (al) {
-    const cur = drafLoadFmt();
-    cur.align = al;
-    cur.rtl = false;
-    try { localStorage.setItem("mz_draf_fmt_v1", JSON.stringify(cur)); } catch (e) {}
-    window.mzPnApplyDrafFmt();
-  };
-
-  window.mzPnToggleDrafRtl = function () {
-    const cur = drafLoadFmt();
-    cur.rtl = !cur.rtl;
-    try { localStorage.setItem("mz_draf_fmt_v1", JSON.stringify(cur)); } catch (e) {}
-    window.mzPnApplyDrafFmt();
-  };
-
-  window.mzPnWrapSel = function (pre, post) {
+  function getDrafSelectionOrWarn() {
     const targetId = _drafLastSel.id || _drafLastTaId || "mzPnDrafS1";
     const ta = document.getElementById(targetId) || document.getElementById("mzPnDrafS1");
-    if (!ta) return;
+    if (!ta) return null;
     const val = ta.value || "";
     const s = (document.activeElement === ta && typeof ta.selectionStart === "number")
       ? ta.selectionStart : Math.min(_drafLastSel.start || 0, val.length);
     const e = (document.activeElement === ta && typeof ta.selectionEnd === "number")
       ? ta.selectionEnd : Math.min(_drafLastSel.end || s, val.length);
-    const sel = val.slice(s, e) || "teks";
-    ta.value = val.slice(0, s) + pre + sel + post + val.slice(e);
-    ta.focus();
-    ta.selectionStart = s + pre.length;
-    ta.selectionEnd = s + pre.length + sel.length;
-    saveDrafSel(ta);
+    if (e <= s) {
+      if (typeof toast === "function") toast("Blok teks terlebih dahulu di kolom Edit untuk memformat bagian tersebut.");
+      return null;
+    }
+    return { ta: ta, val: val, s: s, e: e, text: val.slice(s, e) };
+  }
+
+  function applySelWrap(openTag, closeTag) {
+    const info = getDrafSelectionOrWarn();
+    if (!info) return;
+    info.ta.value = info.val.slice(0, info.s) + openTag + info.text + closeTag + info.val.slice(info.e);
+    info.ta.focus();
+    info.ta.selectionStart = info.s + openTag.length;
+    info.ta.selectionEnd = info.s + openTag.length + info.text.length;
+    saveDrafSel(info.ta);
     window.mzPnSaveDraf();
+  }
+
+  window.mzPnApplyDrafFmt = function () {
+    // Format sekarang diterapkan per seleksi teks, bukan ke seluruh dokumen.
+  };
+
+  window.mzPnUpdateDrafFmt = function (kind) {
+    if (kind === "font") {
+      const val = document.getElementById("mzPnFmtFont")?.value || "";
+      if (!val) return;
+      const safeFont = val.replace(/"/g, "'");
+      applySelWrap('<span style="font-family:' + safeFont + '">', '</span>');
+    } else if (kind === "size") {
+      const raw = parseFloat(document.getElementById("mzPnFmtSize")?.value);
+      if (isNaN(raw)) return;
+      const pt = Math.min(48, Math.max(6, raw));
+      applySelWrap('<span style="font-size:' + pt + 'pt">', '</span>');
+    } else if (kind === "space") {
+      const raw = parseFloat(document.getElementById("mzPnFmtSpace")?.value);
+      if (isNaN(raw)) return;
+      const lh = Math.min(4, Math.max(1, raw));
+      applySelWrap('<div style="line-height:' + lh + '">', '</div>');
+    } else if (kind === "indent") {
+      const raw = parseFloat(document.getElementById("mzPnFmtIndent")?.value);
+      if (isNaN(raw)) return;
+      const cm = Math.min(5, Math.max(0, raw));
+      applySelWrap('<div style="text-indent:' + cm + 'cm">', '</div>');
+    }
+  };
+
+  window.mzPnSetDrafAlign = function (al) {
+    if (["left", "center", "right", "justify"].indexOf(al) === -1) return;
+    applySelWrap('<div style="text-align:' + al + '">', '</div>');
+  };
+
+  window.mzPnToggleDrafRtl = function () {
+    applySelWrap('<div dir="rtl" style="text-align:right">', '</div>');
+  };
+
+  window.mzPnWrapSel = function (pre, post) {
+    applySelWrap(pre, post);
   };
 
   window.mzPnInsertSnippet = function (snip) {
@@ -3963,6 +3942,15 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
       s = s.replace(/(^|[^\*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
       s = s.replace(/&lt;u&gt;([\s\S]+?)&lt;\/u&gt;/gi, "<u>$1</u>");
+      s = s.replace(/&lt;span style=&quot;((?:font-family|font-size):[^&<>]+?)&quot;&gt;/gi, function (_, st) {
+        return '<span style="' + st.replace(/&#39;/g, "'") + '">';
+      });
+      s = s.replace(/&lt;\/span&gt;/gi, "</span>");
+      s = s.replace(/&lt;div( dir=&quot;(?:rtl|ltr)&quot;)? style=&quot;((?:line-height|text-indent|text-align):[^&<>]+?)&quot;&gt;/gi, function (_, dAttr, st) {
+        const dir = dAttr ? dAttr.replace(/&quot;/g, '"') : "";
+        return '<div' + dir + ' style="' + st + '">';
+      });
+      s = s.replace(/&lt;\/div&gt;/gi, "</div>");
       return s;
     };
     const fmtParas = function (txt) {
@@ -4233,6 +4221,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
   /* ---- Panel Mega: Matriks / Cari Online / Backup ---- */
   window.mzPnBukaMegaPanel = function (mode) {
+    if (mode !== "online" && typeof window.mzPnHideNativePortal === "function") window.mzPnHideNativePortal();
     const grid = document.querySelector(".mz-exp-root .mz-exp-grid");
     const searchBar = document.getElementById("mzPnSearchBar");
     const wrap = document.getElementById("mzPnInlineToolWrap");
@@ -4983,39 +4972,116 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     return portal.search + encodeURIComponent(query) + (portal.searchEnd || "");
   }
 
+  let _mzPortalLastUrl = "https://garuda.kemdiktisaintek.go.id/";
+  let _mzPortalRaf = 0;
+
+  function hasNativePortalBrowser() {
+    return !!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function");
+  }
+
+  window.mzPnHideNativePortal = function () {
+    if (window.AndroidLauncher && typeof window.AndroidLauncher.hideEmbeddedAi === "function") {
+      try { window.AndroidLauncher.hideEmbeddedAi(); } catch (e) {}
+    }
+  };
+
+  function syncNativePortalRect(forceLoad) {
+    if (!hasNativePortalBrowser()) return;
+    const host = document.getElementById("mzPnPortalStage");
+    if (!host || !host.isConnected) {
+      window.mzPnHideNativePortal();
+      return;
+    }
+    const r = host.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40 || r.bottom <= 0 || r.top >= (window.innerHeight || 768)) {
+      window.mzPnHideNativePortal();
+      return;
+    }
+    try {
+      window.AndroidLauncher.showEmbeddedAiForKey(
+        "portal_jurnal",
+        _mzPortalLastUrl,
+        r.left, r.top, r.width, r.height,
+        window.innerWidth || 1024,
+        window.innerHeight || 768
+      );
+      if (forceLoad && typeof window.AndroidLauncher.loadEmbeddedAiUrl === "function") {
+        window.AndroidLauncher.loadEmbeddedAiUrl("portal_jurnal", _mzPortalLastUrl);
+      }
+    } catch (e) {}
+  }
+
+  function schedulePortalRectSync() {
+    if (_mzPortalRaf || !hasNativePortalBrowser()) return;
+    _mzPortalRaf = requestAnimationFrame(function () {
+      _mzPortalRaf = 0;
+      if (document.getElementById("mzPnPortalStage")) {
+        syncNativePortalRect(false);
+      }
+    });
+  }
+  window.addEventListener("resize", schedulePortalRectSync);
+  window.addEventListener("scroll", schedulePortalRectSync, true);
+
+  window.mzPnPortalBack = function () {
+    if (hasNativePortalBrowser() && typeof window.AndroidLauncher.embeddedAiGoBack === "function") {
+      try { window.AndroidLauncher.embeddedAiGoBack(); } catch (e) {}
+    }
+  };
+  window.mzPnPortalReload = function () {
+    if (hasNativePortalBrowser() && typeof window.AndroidLauncher.reloadEmbeddedAi === "function") {
+      try { window.AndroidLauncher.reloadEmbeddedAi(); } catch (e) {}
+      return;
+    }
+    window.mzPnPortalLoad("reload");
+  };
+
   window.mzPnPortalLoad = function (action) {
     const pid = document.getElementById("mzPnPortalSelect")?.value || "garuda";
     const q = (document.getElementById("mzPnOnlineQ")?.value || "").trim();
     const portal = findPortalById(pid);
     const url = buildPortalUrl(portal, q);
+    _mzPortalLastUrl = url;
     const urlEl = document.getElementById("mzPnPortalUrlLbl");
     if (urlEl) urlEl.textContent = url;
-    const cardTitle = document.getElementById("mzPnPortalCardTitle");
-    if (cardTitle) cardTitle.textContent = portal.name;
-    const cardDesc = document.getElementById("mzPnPortalCardDesc");
-    if (cardDesc) {
-      cardDesc.textContent = q
-        ? 'Kata kunci "' + q + '" siap dibuka di ' + portal.name + '.'
-        : 'Pilih portal jurnal di atas. Di aplikasi Android (APK), halaman dan tombol unduh PDF berjalan penuh di Browser Mengambang.';
-    }
-    const frame = document.getElementById("mzPnPortalFrame");
-    const card = document.getElementById("mzPnPortalCard");
 
     if (action === "float") {
+      window.mzPnHideNativePortal();
       bukaDiBrowserMengambang(url);
       return;
     }
 
-    // Jika portal mengizinkan embed di browser web, langsung tempel di split kanan!
-    if (portal.iframe && action !== "card") {
-      if (card) card.style.display = "none";
-      if (frame) { frame.style.display = "block"; frame.src = url; }
+    const host = document.getElementById("mzPnPortalStage");
+    if (!host) return;
+
+    // MODE APK ANDROID: Tempel native WebView tepat di kotak split kanan (seperti AI Hub)!
+    // Mendukung SEMUA portal termasuk Garuda/Scholar/SINTA/Scribd + download PDF langsung.
+    if (hasNativePortalBrowser()) {
+      host.innerHTML =
+        '<div class="mz-pn-portal-dock-bg">' +
+          '<div style="font-weight:700;color:var(--pk-accent);">' + esc(portal.name) + '</div>' +
+          '<div style="font-size:11px;opacity:.75;">Menampilkan browser langsung di kotak ini (mendukung unduh PDF)...</div>' +
+        '</div>';
+      syncNativePortalRect(action !== "card");
       return;
     }
 
-    // Jika portal memblokir iframe (X-Frame-Options), hindari ERR_BLOCKED_BY_RESPONSE
-    if (frame) { frame.style.display = "none"; frame.src = "about:blank"; }
-    if (card) card.style.display = "flex";
+    // MODE WEB BROWSER: Hanya embed iframe jika portal mengizinkan (hindari ERR_BLOCKED_BY_RESPONSE)
+    if (portal.iframe && action !== "card") {
+      host.innerHTML = '<iframe class="mz-pn-portal-frame" title="' + esc(portal.name) + '" src="' + esc(url) + '" referrerpolicy="no-referrer-when-downgrade"></iframe>';
+      return;
+    }
+
+    const desc = q
+      ? 'Kata kunci "' + esc(q) + '" sudah disiapkan untuk ' + esc(portal.name) + '.'
+      : 'Di APK Android, halaman ini langsung menempel &amp; mendukung unduh PDF di kotak ini seperti AI Hub. Di browser web, situs ini membatasi penempelan frame (<code>X-Frame-Options</code>).';
+
+    host.innerHTML =
+      '<div class="mz-pn-portal-card">' +
+        '<div class="mz-pn-portal-card-title">' + esc(portal.name) + '</div>' +
+        '<p class="mz-pn-portal-card-desc">' + desc + '</p>' +
+        '<button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad(\'float\')">🌐 Buka di Browser Mengambang</button>' +
+      '</div>';
   };
 
   function renderCariOnline(bodyEl) {
@@ -5030,7 +5096,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <!-- Split Kiri: Pencarian Topik Global & Hasil -->
         <div class="mz-pn-pro-card mz-pn-online-left">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-            <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI..." style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter')mzPnCariCrossRef()" oninput="mzPnPortalLoad('card')">
+            <input id="mzPnOnlineQ" type="search" placeholder="Cari topik jurnal, judul, penulis, atau DOI..." style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter'){mzPnCariCrossRef();mzPnPortalLoad();}" oninput="mzPnPortalLoad('card')">
             <button type="button" class="is-gold" onclick="mzPnCariCrossRef()">🌐 Cari Global</button>
             <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnImporOaiOjs()" title="Impor metadata artikel dari endpoint OAI-PMH jurnal OJS kampus/pesantren">🏛 OJS</button>
           </div>
@@ -5050,7 +5116,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             </label>
             <label style="display:inline-flex;align-items:center;gap:5px;">
               <span>Mode Garuda:</span>
-              <select id="mzPnGarudaMode" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;" onchange="mzPnPortalLoad('card')">
+              <select id="mzPnGarudaMode" style="width:auto;padding:4px 8px;border-radius:8px;font-size:11.5px;" onchange="mzPnPortalLoad()">
                 <option value="">Umum</option>
                 <option value="title">Judul</option>
                 <option value="abstract">Abstrak</option>
@@ -5065,29 +5131,23 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           <div id="mzPnOnlineResults" style="font-size:12.5px;opacity:.92;max-height:58vh;overflow-y:auto;">Masukkan kata kunci lalu tekan <b>Cari Global</b> untuk mencari jutaan artikel ilmiah dunia &amp; Indonesia.</div>
         </div>
 
-        <!-- Split Kanan: Portal Jurnal & Referensi Ilmiah (Browser Menempel) -->
+        <!-- Split Kanan: Browser Portal Jurnal Menempel (seperti AI Hub) -->
         <div class="mz-pn-pro-card mz-pn-online-right">
           <div class="mz-pn-portal-bar">
             <label for="mzPnPortalSelect" class="mz-pn-portal-lbl">Portal Jurnal &amp; Referensi Ilmiah (32 Nasional &amp; Global)</label>
-            <div style="display:flex;gap:6px;align-items:center;width:100%;">
-              <select id="mzPnPortalSelect" onchange="mzPnPortalLoad()" title="Pilih situs portal jurnal yang ingin dikunjungi">${portalOpts}</select>
-              <button type="button" class="mz-pn-act-btn is-primary" style="white-space:nowrap;flex-shrink:0;" onclick="mzPnPortalLoad('float')" title="Buka di Browser Mengambang (mendukung unduh PDF di APK)">Buka Browser</button>
+            <div class="mz-pn-portal-row">
+              <select id="mzPnPortalSelect" onfocus="mzPnHideNativePortal()" onblur="setTimeout(function(){if(document.getElementById('mzPnPortalStage'))mzPnPortalLoad('card');},180)" onchange="mzPnPortalLoad()" title="Pilih situs portal jurnal yang ingin dikunjungi">${portalOpts}</select>
+              <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onclick="mzPnPortalBack()" title="Kembali">←</button>
+              <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onclick="mzPnPortalReload()" title="Muat ulang">↻</button>
+              <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad()" title="Muat halaman portal di kotak kanan">Muat</button>
             </div>
           </div>
           <div id="mzPnPortalUrlLbl" class="mz-pn-portal-url">https://garuda.kemdiktisaintek.go.id/</div>
-
-          <div id="mzPnPortalCard" class="mz-pn-portal-card">
-            <div id="mzPnPortalCardTitle" class="mz-pn-portal-card-title">Portal Jurnal Nasional &amp; Global</div>
-            <p id="mzPnPortalCardDesc" class="mz-pn-portal-card-desc">Pilih situs portal jurnal di atas. Di APK Android, halaman dan tombol unduh PDF berjalan penuh di Browser Mengambang.</p>
-            <div class="mz-pn-portal-card-tip">Pada versi web, situs seperti Garuda, Google Scholar, SINTA, dan Scribd menolak ditempel di dalam frame (<code>ERR_BLOCKED_BY_RESPONSE</code>). Klik <b>Buka Browser</b> untuk membuka lewat Browser Mengambang (APK Android sudah mendukung <b>unduh PDF/file langsung</b>).</div>
-            <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnPortalLoad('float')">Buka di Browser Mengambang</button>
-          </div>
-
-          <iframe id="mzPnPortalFrame" class="mz-pn-portal-frame" title="Portal Jurnal & Referensi Ilmiah" src="about:blank" style="display:none;" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <div id="mzPnPortalStage" class="mz-pn-portal-stage"></div>
         </div>
       </div>
     `;
-    setTimeout(function () { window.mzPnPortalLoad(); }, 40);
+    setTimeout(function () { window.mzPnPortalLoad(); }, 180);
   }
 
   function bukaDiBrowserMengambang(url) {
