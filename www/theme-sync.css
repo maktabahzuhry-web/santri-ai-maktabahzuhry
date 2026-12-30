@@ -11210,3 +11210,44 @@ html body[data-theme] .mz-exp-cmd.is-active:active {
     inset 0 2px 5px rgba(0, 0, 0, 0.30),
     0 1px 0 rgba(0, 0, 0, 0.22) !important;
 }
+
+/* Pastikan semua tombol aktif di toolbar edit/Studio juga menonjol 3D */
+html body[data-theme] .mz-pn-studio-grid .mz-pn-edit-form select,
+html body[data-theme] .mz-pn-studio-grid .mz-pn-edit-form input[type="text"],
+html body[data-theme] .mz-pn-studio-grid .mz-pn-edit-form input:not([type]),
+html body[data-theme] .mz-pn-studio-grid .mz-pn-edit-form textarea {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+html body[data-theme] .mz-pn-studio-grid .mz-pn-fmt-num {
+  height: 34px !important;
+  padding: 0 6px 0 8px !important;
+}
+html body[data-theme] .mz-pn-studio-grid .mz-pn-fmt-num input[type="number"] {
+  width: 54px !important;
+  height: 26px !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-left: 1px solid var(--pk-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html body[data-theme] .mz-pn-act-btn.is-active,
+html body[data-theme] .mz-pn-act-btn[aria-pressed="true"] {
+  background: var(--mz-btn-act-bg) !important;
+  background-image: none !important;
+  border-color: var(--mz-btn-act-bd) !important;
+  color: var(--mz-btn-act-fg) !important;
+  transform: translateY(-1px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.26),
+    0 3px 0 rgba(0, 0, 0, 0.28),
+    var(--mz-btn-act-glow, 0 5px 14px rgba(0, 0, 0, 0.22)) !important;
+}
+html body[data-theme] .mz-pn-act-btn.is-active *,
+html body[data-theme] .mz-pn-act-btn[aria-pressed="true"] * {
+  color: var(--mz-btn-act-fg) !important;
+}
