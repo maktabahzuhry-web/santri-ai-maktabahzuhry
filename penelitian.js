@@ -3386,19 +3386,42 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   let _drafUndoTimer = null;
   let _drafLastSnap = "";
 
+  function readDrafField(id) {
+    const el = document.getElementById(id);
+    if (!el) return "";
+    if (el.isContentEditable) return el.innerHTML || "";
+    return el.value || "";
+  }
+  function writeDrafField(id, val) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.isContentEditable) {
+      const s = String(val || "");
+      el.innerHTML = /<[a-z][\s\S]*>/i.test(s) ? s : esc(s).replace(/\n/g, "<br>");
+    } else {
+      el.value = String(val || "");
+    }
+  }
+  function drafPlainText(val) {
+    const s = String(val || "");
+    if (!/<[a-z][\s\S]*>/i.test(s)) return s;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = s;
+    return tmp.textContent || tmp.innerText || "";
+  }
   function drafCaptureObj() {
     return {
       template: document.getElementById("mzPnDrafTpl")?.value || "imrad",
       jenis: document.getElementById("mzPnDrafJenis")?.value || "otomatis",
       pendekatan: document.getElementById("mzPnDrafPendekatan")?.value || "umum",
-      judul: document.getElementById("mzPnDrafJudul")?.value || "",
-      penulis: document.getElementById("mzPnDrafPenulis")?.value || "",
-      s1: document.getElementById("mzPnDrafS1")?.value || "",
-      s2: document.getElementById("mzPnDrafS2")?.value || "",
-      s3: document.getElementById("mzPnDrafS3")?.value || "",
-      s4: document.getElementById("mzPnDrafS4")?.value || "",
-      s5: document.getElementById("mzPnDrafS5")?.value || "",
-      s6: document.getElementById("mzPnDrafS6")?.value || ""
+      judul: readDrafField("mzPnDrafJudul"),
+      penulis: readDrafField("mzPnDrafPenulis"),
+      s1: readDrafField("mzPnDrafS1"),
+      s2: readDrafField("mzPnDrafS2"),
+      s3: readDrafField("mzPnDrafS3"),
+      s4: readDrafField("mzPnDrafS4"),
+      s5: readDrafField("mzPnDrafS5"),
+      s6: readDrafField("mzPnDrafS6")
     };
   }
 
@@ -3701,16 +3724,16 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Rata Kanan" onclick="mzPnSetDrafAlign('right')">≡R</button>
             <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Rata Kiri-Kanan (Justify)" onclick="mzPnSetDrafAlign('justify')">≡J</button>
             <button type="button" id="mzPnFmtRtlBtn" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Ubah arah teks LTR / RTL (untuk Arab)" onclick="mzPnToggleDrafRtl()">RTL</button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Tebalkan teks terpilih (**teks**)" onclick="mzPnWrapSel('**','**')"><b>B</b></button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Miringkan teks terpilih (*teks*)" onclick="mzPnWrapSel('*','*')"><i>I</i></button>
-            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Garis bawah teks terpilih" onclick="mzPnWrapSel('<u>','</u>')"><u>U</u></button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Kutipan Blok" onclick="mzPnInsertSnippet('\n> Kutipan penting dari sumber...\n')">❝ Kutipan</button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Daftar Poin (Bullet)" onclick="mzPnInsertSnippet('\n- Poin pertama\n- Poin kedua\n')">• Bullet</button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Daftar Bernomor (Numbering)" onclick="mzPnInsertSnippet('\n1. Langkah pertama\n2. Langkah kedua\n')">1. Nomor</button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Tabel Sederhana" onclick="mzPnInsertSnippet('\n| Kolom 1 | Kolom 2 | Kolom 3 |\n|---|---|---|\n| Isi A | Isi B | Isi C |\n')">⊞ Tabel</button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Subjudul Baru" onclick="mzPnInsertSnippet('\n### Subjudul Baru\n')">¶ Subjudul</button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Garis Pemisah" onclick="mzPnInsertSnippet('\n---\n')">― Garis</button>
-            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Teks/Dalil Arab" onclick="mzPnInsertSnippet(' «نص عربي / dalil» ')">ع Dalil Arab</button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Tebalkan teks terpilih (**teks**)" onclick="mzPnRichCmd('bold')"><b>B</b></button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Miringkan teks terpilih (*teks*)" onclick="mzPnRichCmd('italic')"><i>I</i></button>
+            <button type="button" class="mz-pn-act-btn mz-pn-sq-btn" onmousedown="event.preventDefault()" title="Garis bawah teks terpilih" onclick="mzPnRichCmd('underline')"><u>U</u></button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Kutipan Blok" onclick="mzPnRichInsert('quote')">❝ Kutipan</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Daftar Poin (Bullet)" onclick="mzPnRichInsert('ul')">• Bullet</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Daftar Bernomor (Numbering)" onclick="mzPnRichInsert('ol')">1. Nomor</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Tabel Sederhana" onclick="mzPnRichInsert('table')">⊞ Tabel</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Subjudul Baru" onclick="mzPnRichInsert('h3')">¶ Subjudul</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Garis Pemisah" onclick="mzPnRichInsert('hr')">― Garis</button>
+            <button type="button" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Sisipkan Teks/Dalil Arab" onclick="mzPnRichInsert('arab')">ع Dalil Arab</button>
           </div>
         </div>
 
@@ -3721,12 +3744,12 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <label>Judul Karya Ilmiah<input id="mzPnDrafJudul" value="${esc(d.judul)}" placeholder="Judul makalah / artikel / skripsi..." oninput="mzPnSaveDraf()"></label>
             <label>Penulis / Penyusun<input id="mzPnDrafPenulis" value="${esc(d.penulis)}" placeholder="Nama penyusun..." oninput="mzPnSaveDraf()"></label>
           </div>
-          <label><span id="mzPnLblS1">1. Pendahuluan</span><textarea id="mzPnDrafS1" rows="4" oninput="mzPnSaveDraf()">${esc(d.s1)}</textarea></label>
-          <label><span id="mzPnLblS2">2. Tinjauan Pustaka</span><textarea id="mzPnDrafS2" rows="4" oninput="mzPnSaveDraf()">${esc(d.s2)}</textarea></label>
-          <label><span id="mzPnLblS3">3. Metodologi Penelitian</span><textarea id="mzPnDrafS3" rows="3" oninput="mzPnSaveDraf()">${esc(d.s3)}</textarea></label>
-          <label><span id="mzPnLblS4">4. Hasil &amp; Pembahasan</span><textarea id="mzPnDrafS4" rows="5" oninput="mzPnSaveDraf()">${esc(d.s4)}</textarea></label>
-          <label><span id="mzPnLblS5">5. Kesimpulan &amp; Saran</span><textarea id="mzPnDrafS5" rows="3" oninput="mzPnSaveDraf()">${esc(d.s5)}</textarea></label>
-          <label><span id="mzPnLblS6">6. Daftar Pustaka</span><textarea id="mzPnDrafS6" rows="4" oninput="mzPnSaveDraf()">${esc(d.s6)}</textarea></label>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS1">1. Pendahuluan</div><div id="mzPnDrafS1" class="mz-pn-rich-ed" contenteditable="true" data-ph="Tulis latar belakang, rumusan masalah &amp; tujuan..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS2">2. Tinjauan Pustaka</div><div id="mzPnDrafS2" class="mz-pn-rich-ed" contenteditable="true" data-ph="Tulis kajian teori &amp; penelitian terdahulu..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS3">3. Metodologi Penelitian</div><div id="mzPnDrafS3" class="mz-pn-rich-ed" contenteditable="true" data-ph="Jelaskan pendekatan, subjek &amp; teknik analisis..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS4">4. Hasil &amp; Pembahasan</div><div id="mzPnDrafS4" class="mz-pn-rich-ed" contenteditable="true" data-ph="Paparkan temuan &amp; analisis mendalam..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS5">5. Kesimpulan &amp; Saran</div><div id="mzPnDrafS5" class="mz-pn-rich-ed" contenteditable="true" data-ph="Rangkum kesimpulan utama &amp; saran lanjutan..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS6">6. Daftar Pustaka</div><div id="mzPnDrafS6" class="mz-pn-rich-ed" contenteditable="true" data-ph="Daftar rujukan (bisa tarik otomatis dari tombol Pustaka)..." oninput="mzPnSaveDraf()"></div></div>
         </div>
         <article id="mzPnDrafPreviewPane" class="mz-pn-draf-paper" aria-label="Pratinjau Artikel"></article>
         </div>
@@ -3735,6 +3758,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <div id="mzPnDrafAuditOut" style="margin-top:10px;display:none;"></div>
       </div>
     `;
+    [1,2,3,4,5,6].forEach(function (n) { writeDrafField("mzPnDrafS" + n, d["s" + n] || ""); });
     window.mzPnSyncPendekatanOptions(d.pendekatan || "");
     DRAF_UNDO_STACK.length = 0;
     DRAF_REDO_STACK.length = 0;
@@ -3752,104 +3776,153 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   }
 
   let _drafLastTaId = "mzPnDrafS1";
-  let _drafLastSel = { id: "mzPnDrafS1", start: 0, end: 0 };
+  let _drafLastRange = null;
 
-  function saveDrafSel(el) {
-    if (!el || !/^mzPnDrafS[1-6]$/.test(el.id || "")) return;
-    _drafLastTaId = el.id;
-    _drafLastSel = {
-      id: el.id,
-      start: typeof el.selectionStart === "number" ? el.selectionStart : 0,
-      end: typeof el.selectionEnd === "number" ? el.selectionEnd : 0
-    };
+  function saveDrafRange() {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || !sel.rangeCount) return;
+    const rng = sel.getRangeAt(0);
+    const node = rng.commonAncestorContainer;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    const ed = el && el.closest ? el.closest(".mz-pn-rich-ed") : null;
+    if (ed) {
+      _drafLastTaId = ed.id;
+      _drafLastRange = rng.cloneRange();
+    }
   }
-  ["focusin", "mouseup", "keyup", "select", "input"].forEach(function (evName) {
-    document.addEventListener(evName, function (ev) { saveDrafSel(ev.target); });
+  ["mouseup", "keyup", "focusin", "touchend"].forEach(function (evName) {
+    document.addEventListener(evName, saveDrafRange);
   });
 
-  function getDrafSelectionOrWarn() {
-    const targetId = _drafLastSel.id || _drafLastTaId || "mzPnDrafS1";
-    const ta = document.getElementById(targetId) || document.getElementById("mzPnDrafS1");
-    if (!ta) return null;
-    const val = ta.value || "";
-    const s = (document.activeElement === ta && typeof ta.selectionStart === "number")
-      ? ta.selectionStart : Math.min(_drafLastSel.start || 0, val.length);
-    const e = (document.activeElement === ta && typeof ta.selectionEnd === "number")
-      ? ta.selectionEnd : Math.min(_drafLastSel.end || s, val.length);
-    if (e <= s) {
+  function restoreDrafRange(requireText) {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (!sel) return null;
+    if (_drafLastRange) {
+      sel.removeAllRanges();
+      sel.addRange(_drafLastRange.cloneRange());
+    } else {
+      const ed = document.getElementById(_drafLastTaId) || document.getElementById("mzPnDrafS1");
+      if (!ed) return null;
+      ed.focus();
+      const r = document.createRange();
+      r.selectNodeContents(ed);
+      r.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+    if (requireText && sel.isCollapsed) {
       if (typeof toast === "function") toast("Blok teks terlebih dahulu di kolom Edit untuk memformat bagian tersebut.");
       return null;
     }
-    return { ta: ta, val: val, s: s, e: e, text: val.slice(s, e) };
+    return sel;
   }
 
-  function applySelWrap(openTag, closeTag) {
-    const info = getDrafSelectionOrWarn();
-    if (!info) return;
-    info.ta.value = info.val.slice(0, info.s) + openTag + info.text + closeTag + info.val.slice(info.e);
-    info.ta.focus();
-    info.ta.selectionStart = info.s + openTag.length;
-    info.ta.selectionEnd = info.s + openTag.length + info.text.length;
-    saveDrafSel(info.ta);
+  function applyInlineStyleToSelection(prop, val) {
+    const sel = restoreDrafRange(true);
+    if (!sel || !sel.rangeCount) return;
+    const rng = sel.getRangeAt(0);
+    const span = document.createElement("span");
+    span.style[prop] = val;
+    try {
+      rng.surroundContents(span);
+    } catch (e) {
+      const frag = rng.extractContents();
+      span.appendChild(frag);
+      rng.insertNode(span);
+    }
+    sel.removeAllRanges();
+    const nextR = document.createRange();
+    nextR.selectNodeContents(span);
+    sel.addRange(nextR);
+    _drafLastRange = nextR.cloneRange();
     window.mzPnSaveDraf();
   }
 
-  window.mzPnApplyDrafFmt = function () {
-    // Format sekarang diterapkan per seleksi teks, bukan ke seluruh dokumen.
+  function applyBlockStyleToSelection(fn) {
+    const sel = restoreDrafRange(true);
+    if (!sel || !sel.rangeCount) return;
+    const rng = sel.getRangeAt(0);
+    const node = rng.commonAncestorContainer;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    const existing = el && el.closest ? el.closest("div.mz-rich-blk, blockquote, p") : null;
+    const ed = el && el.closest ? el.closest(".mz-pn-rich-ed") : null;
+    if (existing && ed && ed.contains(existing) && existing !== ed) {
+      fn(existing);
+    } else {
+      const wrap = document.createElement("div");
+      wrap.className = "mz-rich-blk";
+      fn(wrap);
+      const frag = rng.extractContents();
+      wrap.appendChild(frag);
+      rng.insertNode(wrap);
+      const nextR = document.createRange();
+      nextR.selectNodeContents(wrap);
+      sel.removeAllRanges();
+      sel.addRange(nextR);
+      _drafLastRange = nextR.cloneRange();
+    }
+    window.mzPnSaveDraf();
+  }
+
+  window.mzPnRichCmd = function (cmd) {
+    if (!restoreDrafRange(true)) return;
+    try { document.execCommand(cmd, false, null); } catch (e) {}
+    saveDrafRange();
+    window.mzPnSaveDraf();
   };
+
+  window.mzPnRichInsert = function (kind) {
+    const sel = restoreDrafRange(false);
+    if (!sel) return;
+    if (kind === "ul") { try { document.execCommand("insertUnorderedList", false, null); } catch (e) {} }
+    else if (kind === "ol") { try { document.execCommand("insertOrderedList", false, null); } catch (e) {} }
+    else if (kind === "hr") { try { document.execCommand("insertHorizontalRule", false, null); } catch (e) {} }
+    else if (kind === "quote") {
+      try { document.execCommand("insertHTML", false, "<blockquote>Kutipan penting dari sumber...</blockquote>"); } catch (e) {}
+    } else if (kind === "h3") {
+      try { document.execCommand("insertHTML", false, "<h3>Subjudul Baru</h3>"); } catch (e) {}
+    } else if (kind === "table") {
+      try { document.execCommand("insertHTML", false, '<table class="mz-pn-paper-tbl"><thead><tr><th>Kolom 1</th><th>Kolom 2</th><th>Kolom 3</th></tr></thead><tbody><tr><td>Isi A</td><td>Isi B</td><td>Isi C</td></tr></tbody></table><p></p>'); } catch (e) {}
+    } else if (kind === "arab") {
+      try { document.execCommand("insertHTML", false, ' <span dir="rtl" style="font-family:Amiri,serif;font-size:14pt;">«نص عربي / dalil»</span> '); } catch (e) {}
+    }
+    saveDrafRange();
+    window.mzPnSaveDraf();
+  };
+
+  window.mzPnApplyDrafFmt = function () {};
 
   window.mzPnUpdateDrafFmt = function (kind) {
     if (kind === "font") {
       const val = document.getElementById("mzPnFmtFont")?.value || "";
       if (!val) return;
-      const safeFont = val.replace(/"/g, "'");
-      applySelWrap('<span style="font-family:' + safeFont + '">', '</span>');
+      applyInlineStyleToSelection("fontFamily", val);
     } else if (kind === "size") {
       const raw = parseFloat(document.getElementById("mzPnFmtSize")?.value);
       if (isNaN(raw)) return;
-      const pt = Math.min(48, Math.max(6, raw));
-      applySelWrap('<span style="font-size:' + pt + 'pt">', '</span>');
+      applyInlineStyleToSelection("fontSize", Math.min(48, Math.max(6, raw)) + "pt");
     } else if (kind === "space") {
       const raw = parseFloat(document.getElementById("mzPnFmtSpace")?.value);
       if (isNaN(raw)) return;
-      const lh = Math.min(4, Math.max(1, raw));
-      applySelWrap('<div style="line-height:' + lh + '">', '</div>');
+      applyBlockStyleToSelection(function (b) { b.style.lineHeight = String(Math.min(4, Math.max(1, raw))); });
     } else if (kind === "indent") {
       const raw = parseFloat(document.getElementById("mzPnFmtIndent")?.value);
       if (isNaN(raw)) return;
-      const cm = Math.min(5, Math.max(0, raw));
-      applySelWrap('<div style="text-indent:' + cm + 'cm">', '</div>');
+      applyBlockStyleToSelection(function (b) { b.style.textIndent = Math.min(5, Math.max(0, raw)) + "cm"; });
     }
   };
 
   window.mzPnSetDrafAlign = function (al) {
     if (["left", "center", "right", "justify"].indexOf(al) === -1) return;
-    applySelWrap('<div style="text-align:' + al + '">', '</div>');
+    applyBlockStyleToSelection(function (b) { b.style.textAlign = al; });
   };
 
   window.mzPnToggleDrafRtl = function () {
-    applySelWrap('<div dir="rtl" style="text-align:right">', '</div>');
-  };
-
-  window.mzPnWrapSel = function (pre, post) {
-    applySelWrap(pre, post);
-  };
-
-  window.mzPnInsertSnippet = function (snip) {
-    const targetId = _drafLastSel.id || _drafLastTaId || "mzPnDrafS1";
-    const ta = document.getElementById(targetId) || document.getElementById("mzPnDrafS1");
-    if (!ta) return;
-    const val = ta.value || "";
-    const s = (document.activeElement === ta && typeof ta.selectionStart === "number")
-      ? ta.selectionStart : Math.min(_drafLastSel.start != null ? _drafLastSel.start : val.length, val.length);
-    const e = (document.activeElement === ta && typeof ta.selectionEnd === "number")
-      ? ta.selectionEnd : Math.min(_drafLastSel.end != null ? _drafLastSel.end : s, val.length);
-    ta.value = val.slice(0, s) + snip + val.slice(e);
-    ta.focus();
-    const pos = s + snip.length;
-    ta.selectionStart = ta.selectionEnd = pos;
-    saveDrafSel(ta);
-    window.mzPnSaveDraf();
+    applyBlockStyleToSelection(function (b) {
+      const isRtl = b.getAttribute("dir") === "rtl";
+      b.setAttribute("dir", isRtl ? "ltr" : "rtl");
+      b.style.textAlign = isRtl ? "left" : "right";
+    });
   };
 
   window.mzPnSetDrafViewMode = function (mode) {
@@ -3956,6 +4029,9 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const fmtParas = function (txt) {
       const clean = String(txt || "").trim();
       if (!clean) return '<p class="mz-pn-paper-empty"><em>Belum ada isi di bagian ini. Mulai menulis di panel Edit...</em></p>';
+      if (/<[a-z][\s\S]*>/i.test(clean)) {
+        return '<div class="mz-pn-paper-rich">' + clean + '</div>';
+      }
       return clean.split(/\n\s*\n/).map(function (blk) {
         const lines = blk.split("\n");
         if (blk.trim() === "---") return '<hr class="mz-pn-paper-hr">';
@@ -3990,7 +4066,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       return '<section' + cls + '><h2>' + esc(head) + '</h2>' + fmtParas(val) + '</section>';
     }).join("");
 
-    const wordCount = [d.s1, d.s2, d.s3, d.s4, d.s5].join(" ").trim().split(/\s+/).filter(Boolean).length;
+    const wordCount = [d.s1, d.s2, d.s3, d.s4, d.s5].map(drafPlainText).join(" ").trim().split(/\s+/).filter(Boolean).length;
     const metaTags = [tplName, jText, pText, wordCount + " kata"].filter(Boolean).map(function (t) {
       return '<span>' + esc(t) + '</span>';
     }).join(" · ");
@@ -4979,7 +5055,44 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     return !!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function");
   }
 
+  let _mzPortalWatchTimer = 0;
+  let _mzPortalIsShown = false;
+
+  function stopPortalWatcher() {
+    if (_mzPortalWatchTimer) { clearInterval(_mzPortalWatchTimer); _mzPortalWatchTimer = 0; }
+  }
+
+  function startPortalWatcher() {
+    stopPortalWatcher();
+    _mzPortalWatchTimer = setInterval(function () {
+      const host = document.getElementById("mzPnPortalStage");
+      const visible = !!(host && host.isConnected && host.offsetParent !== null);
+      if (!visible) {
+        window.mzPnHideNativePortal();
+        return;
+      }
+      const r = host.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40 || r.bottom <= 0 || r.top >= (window.innerHeight || 768)) {
+        window.mzPnHideNativePortal();
+      }
+    }, 200);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) window.mzPnHideNativePortal();
+  });
+  window.addEventListener("pagehide", function () { window.mzPnHideNativePortal(); });
+  document.addEventListener("click", function (ev) {
+    if (!_mzPortalIsShown) return;
+    const btn = ev.target && ev.target.closest ? ev.target.closest(".mz-exp-cmd, [onclick*='Kembali'], [onclick*='kembali'], .mz-nav-btn, #mzBtnHome") : null;
+    if (btn && btn.id !== "mzPnCmdOnline") {
+      window.mzPnHideNativePortal();
+    }
+  }, true);
+
   window.mzPnHideNativePortal = function () {
+    _mzPortalIsShown = false;
+    stopPortalWatcher();
     if (window.AndroidLauncher && typeof window.AndroidLauncher.hideEmbeddedAi === "function") {
       try { window.AndroidLauncher.hideEmbeddedAi(); } catch (e) {}
     }
@@ -5005,6 +5118,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         window.innerWidth || 1024,
         window.innerHeight || 768
       );
+      _mzPortalIsShown = true;
+      startPortalWatcher();
       if (forceLoad && typeof window.AndroidLauncher.loadEmbeddedAiUrl === "function") {
         window.AndroidLauncher.loadEmbeddedAiUrl("portal_jurnal", _mzPortalLastUrl);
       }

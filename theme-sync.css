@@ -10980,3 +10980,87 @@ html body[data-theme] .mz-pn-portal-dock-bg {
   text-align: center !important;
   padding: 16px !important;
 }
+
+/* =========================================================
+   DRAF KARYA WYSIWYG (NO RAW HTML) & NUMERIC INPUT LEBAR
+   ========================================================= */
+html body[data-theme] .mz-pn-ribbon-body label.mz-pn-fmt-num input[type="number"] {
+  width: 62px !important;
+  padding: 0 6px !important;
+}
+html body[data-theme] .mz-pn-rich-field {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin-bottom: 10px !important;
+}
+html body[data-theme] .mz-pn-rich-lbl {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-rich-ed {
+  min-height: 92px !important;
+  max-height: 360px !important;
+  overflow-y: auto !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  background: var(--pk-input-bg, #f5e6cc) !important;
+  color: var(--pk-ink, #1f1712) !important;
+  font-family: "Times New Roman", "Amiri", Georgia, serif !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  outline: none !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+html body[data-theme] .mz-pn-rich-ed:focus {
+  border-color: var(--pk-accent) !important;
+  box-shadow: 0 0 0 2px rgba(154, 96, 48, 0.16) !important;
+}
+html body[data-theme] .mz-pn-rich-ed:empty::before {
+  content: attr(data-ph);
+  opacity: 0.5;
+  pointer-events: none;
+}
+html body[data-theme] .mz-pn-rich-ed blockquote,
+html body[data-theme] .mz-pn-paper-rich blockquote {
+  margin: 6px 0 6px 12px !important;
+  padding: 5px 10px !important;
+  border-left: 3px solid var(--pk-accent) !important;
+  background: rgba(0, 0, 0, 0.04) !important;
+  font-style: italic !important;
+}
+html body[data-theme] .mz-pn-rich-ed ul,
+html body[data-theme] .mz-pn-rich-ed ol,
+html body[data-theme] .mz-pn-paper-rich ul,
+html body[data-theme] .mz-pn-paper-rich ol {
+  margin: 5px 0 8px 20px !important;
+  padding: 0 !important;
+}
+html body[data-theme] .mz-pn-rich-ed h3,
+html body[data-theme] .mz-pn-paper-rich h3 {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  margin: 8px 0 3px !important;
+  text-transform: none !important;
+}
+html body[data-theme] .mz-pn-paper-rich {
+  font-family: "Times New Roman", "Amiri", Georgia, serif !important;
+  font-size: 12.5px !important;
+  line-height: 1.65 !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-paper-rich table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  margin: 8px 0 !important;
+}
+html body[data-theme] .mz-pn-paper-rich th,
+html body[data-theme] .mz-pn-paper-rich td,
+html body[data-theme] .mz-pn-rich-ed th,
+html body[data-theme] .mz-pn-rich-ed td {
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  padding: 5px 8px !important;
+}
