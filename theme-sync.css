@@ -9478,3 +9478,60 @@ body[data-submode="light"] .mz-pn-lux-root {
     align-items: stretch;
   }
 }
+
+
+/* =========================================================
+   PERBAIKAN KONTRAS HASIL AI — PENELITIAN
+   Pusat Riset (#hasilPenelitianIlmiah)
+   Lab Analisis (#hasilKomparasiPendapat)
+   Mesin Referensi (#hasilKajianPustaka)
+   Aturan 2 warna tegas: Terang = Hitam, Gelap = Putih
+   ========================================================= */
+
+/* Mode TERANG -> Font Hitam */
+body[data-submode="light"] #hasilPenelitianIlmiah,
+body[data-submode="light"] #hasilPenelitianIlmiah *,
+body[data-submode="light"] #hasilKomparasiPendapat,
+body[data-submode="light"] #hasilKomparasiPendapat *,
+body[data-submode="light"] #hasilKajianPustaka,
+body[data-submode="light"] #hasilKajianPustaka *,
+body[data-submode="light"] #mzPnInlineToolWrap .markdown-output,
+body[data-submode="light"] #mzPnInlineToolWrap .markdown-output * {
+  color: #111111 !important;
+}
+
+body[data-submode="light"] #hasilPenelitianIlmiah blockquote,
+body[data-submode="light"] #hasilKomparasiPendapat blockquote,
+body[data-submode="light"] #hasilKajianPustaka blockquote,
+body[data-submode="light"] #mzPnInlineToolWrap .markdown-output blockquote {
+  border-left-color: #111111 !important;
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Mode GELAP (default & eksplisit) -> Font Putih */
+body[data-submode="dark"] #hasilPenelitianIlmiah,
+body[data-submode="dark"] #hasilPenelitianIlmiah *,
+body[data-submode="dark"] #hasilKomparasiPendapat,
+body[data-submode="dark"] #hasilKomparasiPendapat *,
+body[data-submode="dark"] #hasilKajianPustaka,
+body[data-submode="dark"] #hasilKajianPustaka *,
+body[data-submode="dark"] #mzPnInlineToolWrap .markdown-output,
+body[data-submode="dark"] #mzPnInlineToolWrap .markdown-output *,
+body:not([data-submode="light"]) #hasilPenelitianIlmiah .markdown-output,
+body:not([data-submode="light"]) #hasilPenelitianIlmiah .markdown-output *,
+body:not([data-submode="light"]) #hasilKomparasiPendapat .markdown-output,
+body:not([data-submode="light"]) #hasilKomparasiPendapat .markdown-output *,
+body:not([data-submode="light"]) #hasilKajianPustaka .markdown-output,
+body:not([data-submode="light"]) #hasilKajianPustaka .markdown-output *,
+body:not([data-submode="light"]) #mzPnInlineToolWrap .markdown-output,
+body:not([data-submode="light"]) #mzPnInlineToolWrap .markdown-output * {
+  color: #ffffff !important;
+}
+
+body[data-submode="dark"] #hasilPenelitianIlmiah blockquote,
+body[data-submode="dark"] #hasilKomparasiPendapat blockquote,
+body[data-submode="dark"] #hasilKajianPustaka blockquote,
+body[data-submode="dark"] #mzPnInlineToolWrap .markdown-output blockquote {
+  border-left-color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
