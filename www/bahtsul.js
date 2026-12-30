@@ -561,6 +561,13 @@
 
         <!-- Kolom Pertanyaan & Sail (Penanya) -->
         <section class="mz-bm-question-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--pk-border,rgba(128,128,128,0.2));">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" role="group" aria-label="Pilih Mode Sidang">
+              <button type="button" id="mzBmModeBahtsul" class="mz-bm-btn-sm is-accent" aria-pressed="true" onclick="mzBmSetMode('bahtsul')">⚖️ Mode Bahtsul Masail</button>
+              <button type="button" id="mzBmModeIlmiah" class="mz-bm-btn-sm" aria-pressed="false" onclick="mzBmSetMode('ilmiah')">🎓 Mode Diskusi Ilmiah</button>
+            </div>
+            <small id="mzBmModeHint" style="font-size:11.5px;opacity:.82;">Referensi otomatis: Kitab Maktabah + Arsip Hasil Bahtsul.</small>
+          </div>
           <div class="mz-bm-q-grid">
             <div class="mz-bm-q-col">
               <label for="masalah">MASALAH YANG AKAN DIMUSYAWARAHKAN</label>
@@ -614,6 +621,7 @@
     `;
 
     renderAgentCards();
+    if (typeof window.mzBmSetMode === "function") window.mzBmSetMode(window.mzBmGetMode());
     renderStage3D(null, '');
   };
 
@@ -744,20 +752,64 @@
     if (typeof mzShowToast === "function") mzShowToast("Karakter 6 agen dikembalikan ke default.");
   };
 
-  async function fetchSharedD1RefsForBahtsul(masalahText) {
+  const KUNCI_MODE_BM = "mzai_bm_mode_v1";
+  window.mzBmGetMode = function () {
+    try {
+      const m = localStorage.getItem(KUNCI_MODE_BM);
+      return m === "ilmiah" ? "ilmiah" : "bahtsul";
+    } catch (_) {
+      return "bahtsul";
+    }
+  };
+  window.mzBmSetMode = function (mode) {
+    const m = mode === "ilmiah" ? "ilmiah" : "bahtsul";
+    try { localStorage.setItem(KUNCI_MODE_BM, m); } catch (_) {}
+    const btnBm = document.getElementById("mzBmModeBahtsul");
+    const btnIl = document.getElementById("mzBmModeIlmiah");
+    const hint = document.getElementById("mzBmModeHint");
+    const ta = document.getElementById("masalah");
+    const startBtn = document.getElementById("btnMulaiMusyawarah");
+    if (btnBm) {
+      btnBm.classList.toggle("is-accent", m === "bahtsul");
+      btnBm.setAttribute("aria-pressed", m === "bahtsul" ? "true" : "false");
+    }
+    if (btnIl) {
+      btnIl.classList.toggle("is-accent", m === "ilmiah");
+      btnIl.setAttribute("aria-pressed", m === "ilmiah" ? "true" : "false");
+    }
+    if (hint) {
+      hint.textContent = m === "ilmiah"
+        ? "Referensi otomatis: Artikel Jurnal + Arsip (tanpa kitab teks berat)."
+        : "Referensi otomatis: Kitab Maktabah + Arsip Hasil Bahtsul.";
+    }
+    if (ta) {
+      ta.placeholder = m === "ilmiah"
+        ? "Tuliskan topik diskusi ilmiah, teori, atau permasalahan riset yang akan dibahas..."
+        : "Tuliskan persoalan fikih atau pertanyaan yang akan dimusyawarahkan...";
+    }
+    if (startBtn) {
+      startBtn.textContent = m === "ilmiah"
+        ? "✦ MULAI DISKUSI ILMIAH (6 SESI + SAIL)"
+        : "✦ MULAI MUSYAWARAH MAJELIS (6 SESI + SAIL)";
+    }
+  };
+
+  async function fetchSharedD1RefsForBahtsul(masalahText, mode) {
     const q = String(masalahText || "").trim();
-    if (!q) return { kitab: [], artikel: [], arsip: [], refs: [], text: "" };
+    const activeMode = mode === "ilmiah" ? "ilmiah" : "bahtsul";
+    const targetSources = activeMode === "ilmiah" ? ["artikel", "arsip"] : ["kitab", "arsip"];
+    if (!q) return { mode: activeMode, kitab: [], artikel: [], arsip: [], refs: [], text: "" };
     try {
       let d = null;
       if (window.mzD1Hub && typeof window.mzD1Hub.search === "function") {
-        d = await window.mzD1Hub.search(q, ["kitab", "artikel", "arsip"], 4);
+        d = await window.mzD1Hub.search(q, targetSources, 5);
       } else {
         const cfg = window.MZ_CONFIG || {};
         const base = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
         const r = await fetch(base + "/api/d1/unified-search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: q, sources: ["kitab", "artikel", "arsip"], limit: 4 })
+          body: JSON.stringify({ query: q, sources: targetSources, limit: 5 })
         });
         d = await r.json().catch(function () { return null; });
       }
@@ -785,7 +837,7 @@
         refs.push({ sumber: lbl, isi: snip, tipe: "arsip", id: ar.id || "" });
         lines.push(lbl + ": " + snip);
       });
-      return { kitab: kitab, artikel: artikel, arsip: arsip, refs: refs, text: lines.join("\n") };
+      return { mode: activeMode, kitab: kitab, artikel: artikel, arsip: arsip, refs: refs, text: lines.join("\n") };
     } catch (_) {
       return { kitab: [], artikel: [], arsip: [], refs: [], text: "" };
     }
@@ -847,14 +899,20 @@
     const umar = core[4];    // UMAR (Ahli Nalar)
     const tarjih = core[5];  // ALI (Ahli Tarjih)
     const pembahas = [rojih, dhiya, zain, umar].concat(custom);
-    const keilmuanInfo = getKeilmuanText();
+    const keilmuanInfo = getKeilmuanText() + (
+      (typeof window.mzBmGetMode === "function" && window.mzBmGetMode() === "ilmiah")
+        ? "\nMode Aktif: DISKUSI ILMIAH — Utamakan argumen akademik, metodologi riset, dan rujukan Artikel Jurnal serta Arsip."
+        : "\nMode Aktif: BAHTSUL MASAIL — Utamakan dalil fikih, ibarat Kitab Maktabah, dan rujukan Arsip Hasil Bahtsul."
+    );
 
-    // === TARIK REFERENSI D1 TERPADU SEKALI UNTUK SELURUH AGEN AI (HEMAT KUOTA 8x) ===
-    if (status) status.textContent = "⏳ Menarik referensi D1 (Maktabah, Artikel & Arsip) untuk seluruh peserta...";
-    const bmD1 = await fetchSharedD1RefsForBahtsul(masalah);
+    // === TARIK REFERENSI D1 SESUAI MODE (SEKALI UNTUK SELURUH AGEN AI — HEMAT KUOTA 8x) ===
+    const activeMode = typeof window.mzBmGetMode === "function" ? window.mzBmGetMode() : "bahtsul";
+    const modeLabel = activeMode === "ilmiah" ? "Mode Diskusi Ilmiah (Artikel Jurnal & Arsip)" : "Mode Bahtsul Masail (Kitab & Arsip)";
+    if (status) status.textContent = "⏳ Menarik referensi D1 · " + modeLabel + "...";
+    const bmD1 = await fetchSharedD1RefsForBahtsul(masalah, activeMode);
     const sharedRefs = bmD1.refs || [];
     const bmD1Block = bmD1.text
-      ? "\n\nREFERENSI RESMI DARI DATABASE APLIKASI (D1 FTS5 — Maktabah, Artikel & Arsip):\n" + bmD1.text + "\n"
+      ? "\n\nREFERENSI RESMI " + modeLabel.toUpperCase() + " (D1 FTS5):\n" + bmD1.text + "\n"
       : "";
 
     const baseRules = `ATURAN WAJIB:
@@ -1004,7 +1062,7 @@ TUGAS: ${instruksi}`;
       const box = document.createElement("div");
       box.className = "mz-bm-arsip-card";
       box.style.margin = "10px 0";
-      box.innerHTML = '<div class="mz-bm-arsip-head">⚡ <strong>Referensi Terpadu D1 FTS5 (' + sharedRefs.length + ' sumber)</strong> · Dibagikan ke semua agen AI</div>' + refHtml;
+      box.innerHTML = '<div class="mz-bm-arsip-head">⚡ <strong>' + escR(modeLabel) + ' · ' + sharedRefs.length + ' sumber D1</strong> · Dibagikan ke semua agen AI</div>' + refHtml;
       output.appendChild(box);
     }
 
