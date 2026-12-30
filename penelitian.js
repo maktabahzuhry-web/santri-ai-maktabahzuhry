@@ -3584,7 +3584,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       return;
     }
     box.innerHTML = hits.map(function (t) {
-      return `<button type="button" class="mz-pn-tpl-dd-item" onclick="mzPnPilihTemplate('${esc(t.id)}');document.getElementById('mzPnTplQuickSearch').value='';document.getElementById('mzPnTplInlineResults').style.display='none';"><strong>${esc(t.nama)}</strong><small>${esc(t.kat)}</small></button>`;
+      return `<div role="option" tabindex="0" class="mz-pn-tpl-dd-item" onclick="mzPnPilihTemplate('${esc(t.id)}');const _qs=document.getElementById('mzPnTplQuickSearch');if(_qs)_qs.value='';const _bx=document.getElementById('mzPnTplInlineResults');if(_bx)_bx.style.display='none';"><strong>${esc(t.nama)}</strong><small>${esc(t.kat)}</small></div>`;
     }).join("");
     box.style.display = "block";
   };
@@ -3661,6 +3661,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
         <div id="mzPnDrafWorkspace" class="mz-pn-draf-workspace mode-split">
         <div class="mz-pn-edit-form mz-pn-draf-editor-pane">
+          <div id="mzPnDrafGuideCard" class="mz-pn-draf-guide"></div>
           <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
             <label>Judul Karya Ilmiah<input id="mzPnDrafJudul" value="${esc(d.judul)}" placeholder="Judul makalah / artikel / skripsi..." oninput="mzPnSaveDraf()"></label>
             <label>Penulis / Penyusun<input id="mzPnDrafPenulis" value="${esc(d.penulis)}" placeholder="Nama penyusun..." oninput="mzPnSaveDraf()"></label>
@@ -3708,6 +3709,67 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (m !== "edit" && typeof window.mzPnRenderDrafPreview === "function") {
       window.mzPnRenderDrafPreview();
     }
+  };
+
+  function mzPnGetAturanTemplate(tplObj, jenisKey) {
+    const kat = String((tplObj && tplObj.kat) || "");
+    if (/Skripsi|Akademik/i.test(kat) && /skripsi|tesis|disertasi/i.test(String((tplObj && tplObj.nama) || ""))) {
+      return {
+        font: "Times New Roman 12 pt (Arab: Traditional Arabic 14–16 pt)",
+        spasi: "1,5 spasi · Margin Kiri 4 cm, Atas 4 cm, Kanan 3 cm, Bawah 3 cm",
+        abstrak: "200–250 kata, 1 paragraf, spasi 1,0, 3–5 kata kunci",
+        sitasi: "APA 7th / Chicago / Footnote Turabian (sesuai pedoman kampus)",
+        panjang: "Skripsi: 60–100 hlm · Tesis: 80–150 hlm",
+        catatan: "Judul maks. 14–18 kata; setiap tabel & gambar diberi nomor urut dan sumber."
+      };
+    }
+    if (/PTKIN|Keislaman|Tafsir/i.test(kat) || jenisKey === "pustaka_turats") {
+      return {
+        font: "Times New Roman / Garamond 11–12 pt (Arab: Traditional Arabic / Amiri 14 pt)",
+        spasi: "1,15–1,5 spasi · Margin A4: 2,5–3 cm",
+        abstrak: "150–250 kata (Indonesia & Inggris), spasi 1,0, 3–5 kata kunci",
+        sitasi: "Footnote Turabian / Chicago (catatan kaki) + Daftar Pustaka alfabetis",
+        panjang: "4.000–7.000 kata (±12–20 halaman A4)",
+        catatan: "Sertakan transliterasi Arab-Latin baku (SKB 2 Menteri) dan rujukan kitab primer (juz/hlm)."
+      };
+    }
+    if (/Hukum|Ekonomi/i.test(kat) || jenisKey === "hukum") {
+      return {
+        font: "Times New Roman / Cambria 11–12 pt",
+        spasi: "1,15 spasi · Kertas A4 · Margin 2,5–3 cm",
+        abstrak: "150–250 kata (latar belakang, metode, hasil utama), 3–5 kata kunci",
+        sitasi: "APA 7th / Footnote Hukum (cantumkan pasal, ayat & nomor UU/putusan)",
+        panjang: "3.500–6.000 kata (±10–18 halaman)",
+        catatan: "Pastikan dasar hukum terbaru masih berlaku; tabel/grafik ekonomi disertai sumber tahun."
+      };
+    }
+    return {
+      font: "Times New Roman 11–12 pt / Calibri 11 pt (judul 14 pt bold)",
+      spasi: "1,15–1,5 spasi · Kertas A4 · Margin 2,5–3 cm",
+      abstrak: "150–250 kata, 1 paragraf padat, spasi 1,0, 3–5 kata kunci",
+      sitasi: "APA 7th Edition / IEEE / Mendeley & Zotero (konsisten)",
+      panjang: "3.500–6.000 kata (±8–15 halaman OJS)",
+      catatan: "Umum untuk jurnal SINTA/OJS nasional. Cek Author Guidelines resmi kampus tujuan sebelum submit."
+    };
+  }
+
+  window.mzPnRenderDrafGuide = function () {
+    const el = document.getElementById("mzPnDrafGuideCard");
+    if (!el) return;
+    const tplId = document.getElementById("mzPnDrafTpl")?.value || "imrad";
+    const jenisKey = document.getElementById("mzPnDrafJenis")?.value || "otomatis";
+    const tplObj = DRAF_TEMPLATE_KATALOG.find(function (t) { return t.id === tplId; }) || DRAF_TEMPLATE_KATALOG[0];
+    const r = mzPnGetAturanTemplate(tplObj, jenisKey);
+    el.innerHTML =
+      '<div class="mz-pn-guide-title">📋 Aturan Umum Penulisan — ' + esc(tplObj.nama) + '</div>' +
+      '<div class="mz-pn-guide-grid">' +
+        '<div><span>Font &amp; Ukuran</span><strong>' + esc(r.font) + '</strong></div>' +
+        '<div><span>Spasi &amp; Margin</span><strong>' + esc(r.spasi) + '</strong></div>' +
+        '<div><span>Abstrak</span><strong>' + esc(r.abstrak) + '</strong></div>' +
+        '<div><span>Gaya Sitasi</span><strong>' + esc(r.sitasi) + '</strong></div>' +
+        '<div><span>Target Panjang</span><strong>' + esc(r.panjang) + '</strong></div>' +
+        '<div><span>Catatan</span><strong>' + esc(r.catatan) + '</strong></div>' +
+      '</div>';
   };
 
   window.mzPnRenderDrafPreview = function () {
@@ -3770,6 +3832,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       if (ta && phs && phs[i]) ta.placeholder = phs[i];
       else if (ta) ta.placeholder = "";
     });
+    if (typeof window.mzPnRenderDrafGuide === "function") window.mzPnRenderDrafGuide();
     if (typeof window.mzPnRenderDrafPreview === "function") window.mzPnRenderDrafPreview();
   };
 
@@ -3780,6 +3843,15 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (_drafUndoTimer) clearTimeout(_drafUndoTimer);
     _drafUndoTimer = setTimeout(function () { drafPushHistory(false); }, 450);
   };
+
+  // Tutup dropdown pencarian template saat klik di luar
+  document.addEventListener("click", function (ev) {
+    const wrap = ev.target && ev.target.closest ? ev.target.closest(".mz-pn-draf-searchwrap") : null;
+    if (!wrap) {
+      const box = document.getElementById("mzPnTplInlineResults");
+      if (box) box.style.display = "none";
+    }
+  });
 
   // Pintasan keyboard Ctrl+Z / Ctrl+Y untuk Undo/Redo Draf Karya
   document.addEventListener("keydown", function (ev) {
