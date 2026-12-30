@@ -335,14 +335,12 @@
       if (halamanTeks && typeof halamanTeks === "object" && Object.keys(halamanTeks).length) {
         payload.halamanTeks = halamanTeks;
       }
-      const r = await fetch(workerBase() + "/api/artikel/simpan", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + user.token
-        },
-        body: JSON.stringify(payload)
-      });
+      const psHeaders = { "Content-Type": "application/json", "Authorization": "Bearer " + user.token };
+      const psBody = JSON.stringify(payload);
+      const psLabel = "Upload Artikel: " + String((art && art.judul) || "Artikel").slice(0, 30);
+      const r = (typeof window.mzUploadJsonWithProgress === "function")
+        ? await window.mzUploadJsonWithProgress(workerBase() + "/api/artikel/simpan", psHeaders, psBody, psLabel)
+        : await fetch(workerBase() + "/api/artikel/simpan", { method: "POST", headers: psHeaders, body: psBody });
       const data = await r.json().catch(function () { return null; });
       if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
         window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menyimpan artikel.");

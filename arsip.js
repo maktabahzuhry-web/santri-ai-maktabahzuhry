@@ -1018,10 +1018,11 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
       const usr = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
       const hdrs = { "Content-Type": "application/json" };
       if (usr && usr.token) hdrs["Authorization"] = "Bearer " + usr.token;
-      const r = await fetch(getWorkerBase() + "/api/arsip/publish", {
-        method: "POST", headers: hdrs,
-        body: JSON.stringify({ id: it.id, judul: it.judul, kategori: it.kategori || "Musyawarah Riil", folderPath: getFolderPathLabel(loadFolders(), it.folderId), sumber: it.sumber || "Santri AI", tag: it.tag || "", tanggal: it.tanggal || new Date().toLocaleDateString("id-ID"), ringkasan: it.ringkasanAI || it.isiTeks.slice(0, 280), isiTeks: it.isiTeks })
-      });
+      const arBody = JSON.stringify({ id: it.id, judul: it.judul, kategori: it.kategori || "Musyawarah Riil", folderPath: getFolderPathLabel(loadFolders(), it.folderId), sumber: it.sumber || "Santri AI", tag: it.tag || "", tanggal: it.tanggal || new Date().toLocaleDateString("id-ID"), ringkasan: it.ringkasanAI || it.isiTeks.slice(0, 280), isiTeks: it.isiTeks });
+      const arLabel = "Upload Arsip: " + String(it.judul || "Arsip").slice(0, 32);
+      const r = (typeof window.mzUploadJsonWithProgress === "function")
+        ? await window.mzUploadJsonWithProgress(getWorkerBase() + "/api/arsip/publish", hdrs, arBody, arLabel)
+        : await fetch(getWorkerBase() + "/api/arsip/publish", { method: "POST", headers: hdrs, body: arBody });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
         window.mzPnHandleAuth401(d.error || "Sesi Google kedaluwarsa. Login ulang untuk menerbitkan arsip.");

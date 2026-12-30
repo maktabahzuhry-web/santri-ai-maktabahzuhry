@@ -1335,14 +1335,12 @@ window.mzHfSimpanKitab = async function(kitabMeta, halamanObj) {
     if (halamanObj && typeof halamanObj === "object" && Object.keys(halamanObj).length) {
       payload.halaman = halamanObj;
     }
-    const r = await fetch(window.mzHfKitabWorkerBase() + "/api/kitab/simpan", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + user.token
-      },
-      body: JSON.stringify(payload)
-    });
+    const mkHeaders = { "Content-Type": "application/json", "Authorization": "Bearer " + user.token };
+    const mkBody = JSON.stringify(payload);
+    const mkLabel = "Upload Kitab: " + String(kitabMeta.judul || kitabMeta.JUDUL_KITAB || "Kitab").slice(0, 32);
+    const r = (typeof window.mzUploadJsonWithProgress === "function")
+      ? await window.mzUploadJsonWithProgress(window.mzHfKitabWorkerBase() + "/api/kitab/simpan", mkHeaders, mkBody, mkLabel)
+      : await fetch(window.mzHfKitabWorkerBase() + "/api/kitab/simpan", { method: "POST", headers: mkHeaders, body: mkBody });
     const data = await r.json().catch(function() { return null; });
     if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
       window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menyimpan kitab.");
