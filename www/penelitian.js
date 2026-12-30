@@ -6917,6 +6917,7 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
     const m = document.getElementById("mzPnGoogleModal");
     if (m) m.remove();
     const gate = document.getElementById("mzLoginGate"); if (gate) gate.remove();
+    if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
     if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + pay.email);
     return true;
   };
@@ -6965,6 +6966,7 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
     if (typeof mzShowToast === "function") mzShowToast("Keluar dari akun kontributor.");
     const btn = document.getElementById("mzPnBtnAuthHF");
     if (btn) btn.textContent = "☁ Login";
+    if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
   };
 
   window.mzPnLoginGoogleHF = function () {
@@ -6988,7 +6990,7 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
 
     const modal = document.createElement("div");
     modal.id = "mzPnGoogleModal";
-    modal.style.cssText = "position:fixed;inset:0;z-index:100020;background:rgba(28,16,10,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+    modal.style.cssText = "position:fixed;inset:0;z-index:200000;background:rgba(28,16,10,.62);display:flex;align-items:center;justify-content:center;padding:16px;";
     modal.innerHTML =
       '<div style="width:100%;max-width:340px;background:#fffdf8;border:1.5px solid #8a5634;border-radius:16px;padding:20px;text-align:center;color:#2c1810;box-shadow:0 12px 34px rgba(0,0,0,.28);">' +
         '<div style="font-size:15px;font-weight:800;color:#5c240c;margin-bottom:6px;">☁ Login Akun Kontributor</div>' +
@@ -7050,6 +7052,9 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
             if (btn) btn.textContent = "✓ " + (pay.name || pay.email || "Login").slice(0, 12);
             const m = document.getElementById("mzPnGoogleModal");
             if (m) m.remove();
+            const gate = document.getElementById("mzLoginGate");
+            if (gate) gate.remove();
+            if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
             if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + (pay.email || "Google"));
           }
         });
