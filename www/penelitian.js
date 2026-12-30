@@ -180,25 +180,30 @@ function bukaModulPenelitian(modul) {
   if (modul === "studio") {
     if (status) status.innerHTML = "KOMPARASI PENDAPAT";
     area.innerHTML = `
-      <div class="agent-card" style="margin-top:20px">
-        <h3 style="color:var(--gold)">KOMPARASI PENDAPAT</h3>
-        <p>
-          Ruang perbandingan dua pendapat berdasarkan dalil, argumentasi,
-          metode istidlal, dan pertimbangan ilmiah untuk menilai pendapat yang lebih kuat.
-        </p>
-        <h4 style="color:var(--gold);margin-top:25px">PERMASALAHAN YANG DIKAJI</h4>
-        <textarea id="masalahKomparasi" placeholder="Tuliskan permasalahan yang akan dibandingkan..."
-          style="width:100%;min-height:90px;padding:12px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,.3);color:white;border:1px solid rgba(228,199,134,.4);"></textarea>
-        <h4 style="color:var(--gold);margin-top:22px">PENDAPAT PERTAMA</h4>
-        <textarea id="pendapatPertama" placeholder="Tuliskan pendapat pertama, nama ulama, mazhab, dalil, atau referensinya..."
-          style="width:100%;min-height:150px;padding:12px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,.3);color:white;border:1px solid rgba(228,199,134,.4);"></textarea>
-        <h4 style="color:var(--gold);margin-top:22px">PENDAPAT KEDUA</h4>
-        <textarea id="pendapatKedua" placeholder="Tuliskan pendapat kedua, nama ulama, mazhab, dalil, atau referensinya..."
-          style="width:100%;min-height:150px;padding:12px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,.3);color:white;border:1px solid rgba(228,199,134,.4);"></textarea>
-        <button class="start-button" onclick="mulaiKomparasiPendapat()" style="margin-top:22px;">
-          MULAI KOMPARASI
-        </button>
-        <div id="hasilKomparasiPendapat" style="margin-top:25px;line-height:1.9;"></div>
+      <div class="mz-pn-pro-card" style="padding:18px 20px;box-sizing:border-box;">
+        <div style="margin-bottom:14px;">
+          <div style="font-size:15px;font-weight:800;color:#5c240c;letter-spacing:.03em;">⚖️ KOMPARASI PENDAPAT</div>
+          <div style="font-size:12px;opacity:.82;margin-top:3px;">Bandingkan dua pendapat berdasarkan dalil, argumentasi, metode istidlal, dan pertimbangan ilmiah.</div>
+        </div>
+        <label style="display:block;font-size:12px;font-weight:700;color:#4e220d;margin-bottom:10px;">
+          Permasalahan yang Dikaji
+          <textarea id="masalahKomparasi" rows="3" placeholder="Tuliskan permasalahan yang akan dibandingkan..."
+            style="width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #c9b288;background:#fffdf7;color:#2c1810;font-family:inherit;font-size:12.5px;"></textarea>
+        </label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#4e220d;">
+            Pendapat Pertama
+            <textarea id="pendapatPertama" rows="5" placeholder="Nama ulama, mazhab, dalil, atau referensinya..."
+              style="width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #c9b288;background:#fffdf7;color:#2c1810;font-family:inherit;font-size:12.5px;"></textarea>
+          </label>
+          <label style="display:block;font-size:12px;font-weight:700;color:#4e220d;">
+            Pendapat Kedua
+            <textarea id="pendapatKedua" rows="5" placeholder="Nama ulama, mazhab, dalil, atau referensinya..."
+              style="width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #c9b288;background:#fffdf7;color:#2c1810;font-family:inherit;font-size:12.5px;"></textarea>
+          </label>
+        </div>
+        <button type="button" class="is-gold" onclick="mulaiKomparasiPendapat()" style="width:100%;padding:11px 16px;font-weight:800;letter-spacing:.04em;">⚖️ MULAI KOMPARASI</button>
+        <div id="hasilKomparasiPendapat" style="margin-top:16px;line-height:1.75;font-size:13px;"></div>
       </div>
     `;
     area.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -208,20 +213,30 @@ function bukaModulPenelitian(modul) {
   if (modul === "pusat") {
     if (status) status.innerHTML = "PUSAT PENELITIAN DAN ANALISIS ILMIAH";
     area.innerHTML = `
-      <div class="agent-card" style="margin-top:20px">
-        <h3 style="color:var(--gold)">PUSAT PENELITIAN DAN ANALISIS ILMIAH</h3>
-        <p>Laboratorium penelitian dan pengembangan keilmuan Maktabah Zuhry AI.</p>
-        <label style="color:var(--gold);display:block;margin-top:12px;">Judul atau Rumusan Masalah</label>
-        <textarea id="pertanyaanPenelitian" placeholder="Tuliskan masalah atau pertanyaan penelitian..."
-          style="width:100%;min-height:120px;padding:12px;margin-top:8px;border-radius:10px;background:#171717;color:white;border:1px solid #b89545;"></textarea>
-        <h4 style="color:var(--gold);margin-top:20px">SUMBER PENELITIAN</h4>
-        <label style="display:block;margin:6px 0;"><input type="checkbox" id="sumberMaktabah" checked> Maktabah Turats dan Non-Turats</label>
-        <label style="display:block;margin:6px 0;"><input type="checkbox" id="sumberArsip" checked> Arsip Musyawarah</label>
-        <label style="display:block;margin:6px 0;"><input type="checkbox" id="sumberArtikel" checked> Perpustakaan Artikel</label>
-        <button class="start-button" onclick="kirimPenelitianIlmiah()" style="margin-top:20px;">
-          MULAI PENELITIAN
-        </button>
-        <div id="hasilPenelitianIlmiah" style="margin-top:20px"></div>
+      <div class="mz-pn-pro-card" style="padding:18px 20px;box-sizing:border-box;">
+        <div style="margin-bottom:14px;">
+          <div style="font-size:15px;font-weight:800;color:#5c240c;letter-spacing:.03em;">🔬 PUSAT PENELITIAN &amp; ANALISIS ILMIAH</div>
+          <div style="font-size:12px;opacity:.82;margin-top:3px;">Laboratorium penelitian AI yang menggabungkan kitab Maktabah, arsip musyawarah, dan koleksi artikel jurnalmu.</div>
+        </div>
+        <label style="display:block;font-size:12px;font-weight:700;color:#4e220d;margin-bottom:12px;">
+          Judul atau Rumusan Masalah
+          <textarea id="pertanyaanPenelitian" rows="4" placeholder="Tuliskan masalah atau pertanyaan penelitian..."
+            style="width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #c9b288;background:#fffdf7;color:#2c1810;font-family:inherit;font-size:12.5px;"></textarea>
+        </label>
+        <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#7c5b3e;text-transform:uppercase;margin-bottom:7px;">Sumber Penelitian</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;">
+            <input type="checkbox" id="sumberMaktabah" checked> Maktabah Turats &amp; Non-Turats
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;">
+            <input type="checkbox" id="sumberArsip" checked> Arsip Musyawarah
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;">
+            <input type="checkbox" id="sumberArtikel" checked> Perpustakaan Artikel
+          </label>
+        </div>
+        <button type="button" class="is-gold" onclick="kirimPenelitianIlmiah()" style="width:100%;padding:11px 16px;font-weight:800;letter-spacing:.04em;">🔬 MULAI PENELITIAN</button>
+        <div id="hasilPenelitianIlmiah" style="margin-top:16px;line-height:1.75;font-size:13px;"></div>
       </div>
     `;
     area.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -268,35 +283,31 @@ function bukaModulPenelitian(modul) {
   if (modul === "referensi") {
     if (status) status.innerHTML = "MESIN REFERENSI & KAJIAN PUSTAKA";
     area.innerHTML = `
-      <div class="agent-card" style="margin-top:20px">
-        <div style="text-align:center;margin-bottom:25px">
-          <h2 style="color:var(--gold)">MESIN REFERENSI</h2>
-          <p>Penelusuran Sumber, Verifikasi Referensi, dan Penyusunan Kajian Pustaka</p>
+      <div class="mz-pn-pro-card" style="padding:18px 20px;box-sizing:border-box;">
+        <div style="margin-bottom:14px;">
+          <div style="font-size:15px;font-weight:800;color:#5c240c;letter-spacing:.03em;">📚 MESIN REFERENSI &amp; KAJIAN PUSTAKA</div>
+          <div style="font-size:12px;opacity:.82;margin-top:3px;">Periksa landasan referensi sebuah argumen dan susun kajian pustaka otomatis dari berbagai sumber.</div>
         </div>
-        <h3 style="color:var(--gold)">01. PEMERIKSAAN PEMBAHASAN</h3>
-        <p>Masukkan uraian atau pernyataan ilmiah yang ingin diperiksa landasan referensinya.</p>
-        <textarea id="isiPembahasanReferensi" placeholder="Tuliskan pembahasan atau argumentasi yang ingin diperiksa..."
-          style="width:100%;min-height:150px;padding:14px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,.3);color:white;border:1px solid rgba(228,199,134,.4);"></textarea>
-        <h3 style="color:var(--gold);margin-top:25px">02. SUMBER PENELUSURAN</h3>
-        <div style="display:grid;gap:12px">
-          <label><input type="checkbox" id="refMaktabah" checked> Koleksi Maktabah Zuhry</label>
-          <label><input type="checkbox" id="refArsip" checked> Arsip Bahtsul Masail</label>
-          <label><input type="checkbox" id="refJurnal" checked> Jurnal dan Artikel Ilmiah</label>
-          <label><input type="checkbox" id="refBuku" checked> Buku dan Referensi Akademik</label>
-          <label><input type="checkbox" id="refEksternal" checked> Hukum Negara/Undang-undang</label>
+        <label style="display:block;font-size:12px;font-weight:700;color:#4e220d;margin-bottom:12px;">
+          01. Pembahasan / Pernyataan yang Ingin Diperiksa
+          <textarea id="isiPembahasanReferensi" rows="4" placeholder="Tuliskan pembahasan atau argumentasi yang ingin diperiksa landasan referensinya..."
+            style="width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #c9b288;background:#fffdf7;color:#2c1810;font-family:inherit;font-size:12.5px;"></textarea>
+        </label>
+        <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#7c5b3e;text-transform:uppercase;margin-bottom:7px;">02. Sumber Penelusuran</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;"><input type="checkbox" id="refMaktabah" checked> Koleksi Maktabah Zuhry</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;"><input type="checkbox" id="refArsip" checked> Arsip Bahtsul Masail</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;"><input type="checkbox" id="refJurnal" checked> Jurnal &amp; Artikel Ilmiah</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;"><input type="checkbox" id="refBuku" checked> Buku &amp; Referensi Akademik</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid #c9b288;background:#faf4e6;font-size:12px;color:#3d2314;cursor:pointer;"><input type="checkbox" id="refEksternal" checked> Hukum Negara / UU</label>
         </div>
-        <button class="start-button" onclick="mulaiPenelusuranReferensi()" style="margin-top:25px;">
-          TELUSURI REFERENSI
-        </button>
-        <div id="hasilPenelusuranReferensi" style="margin-top:25px;line-height:1.9"></div>
-        <div style="border-top:1px solid rgba(228,199,134,.3);margin-top:30px;padding-top:25px">
-          <h3 style="color:var(--gold)">03. KAJIAN PUSTAKA</h3>
-          <div id="referensiTerpilih"><p>Belum ada referensi yang dipilih.</p></div>
-          <button onclick="susunKajianPustaka()"
-            style="width:100%;padding:14px;margin-top:15px;border:1px solid var(--gold);border-radius:8px;background:transparent;color:var(--gold);font-weight:bold;cursor:pointer;">
-            SUSUN KAJIAN PUSTAKA
-          </button>
-          <div id="hasilKajianPustaka" style="margin-top:20px"></div>
+        <button type="button" class="is-gold" onclick="mulaiPenelusuranReferensi()" style="width:100%;padding:11px 16px;font-weight:800;letter-spacing:.04em;">🔎 TELUSURI REFERENSI</button>
+        <div id="hasilPenelusuranReferensi" style="margin-top:16px;line-height:1.75;font-size:13px;"></div>
+        <div style="border-top:1px solid #d4bf99;margin-top:18px;padding-top:14px;">
+          <div style="font-size:12px;font-weight:800;color:#5c240c;margin-bottom:6px;">03. Kajian Pustaka</div>
+          <div id="referensiTerpilih" style="font-size:12px;opacity:.8;margin-bottom:10px;">Belum ada referensi yang dipilih.</div>
+          <button type="button" class="mz-exp-cover-reset-btn" onclick="susunKajianPustaka()" style="width:100%;padding:10px 14px;font-weight:700;">📝 SUSUN KAJIAN PUSTAKA</button>
+          <div id="hasilKajianPustaka" style="margin-top:14px;line-height:1.75;font-size:13px;"></div>
         </div>
       </div>
     `;
@@ -307,6 +318,86 @@ function bukaModulPenelitian(modul) {
 /* =========================================================
    PUSAT PENELITIAN ILMIAH & DISKUSI LANJUTAN
 ========================================================= */
+function mzPnStripMdClean(s) {
+  return String(s == null ? "" : s)
+    .replace(/^\s*#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*_]{3,}\s*$/gm, "")
+    .replace(/^\s*[\*-]\s+/gm, "• ")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*\n]+)\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/[`~]/g, "")
+    .replace(/[#*]+/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function mzPnKumpulkanSumberArtikel(pertanyaan) {
+  let arts = [];
+  try { arts = JSON.parse(localStorage.getItem("mzai_artikel_jurnal_v1") || "[]") || []; } catch (e) {}
+  if (!Array.isArray(arts)) arts = [];
+
+  // Gabungkan teks halaman PDF yang sedang terbuka di Baca Artikel (jika ada)
+  const pdfCtx = (window.MZPdfStudio && typeof window.MZPdfStudio.getContext === "function")
+    ? window.MZPdfStudio.getContext()
+    : null;
+  const activePagesText = (pdfCtx && pdfCtx.pageTexts && Object.keys(pdfCtx.pageTexts).length)
+    ? Object.keys(pdfCtx.pageTexts).sort(function (a, b) { return Number(a) - Number(b); }).map(function (pg) {
+        return "[Halaman " + pg + "] " + String(pdfCtx.pageTexts[pg] || "").trim();
+      }).join("\n")
+    : "";
+
+  const items = arts.map(function (a) {
+    let isi = String(a.isi || "");
+    if (pdfCtx && pdfCtx.artMeta && ((pdfCtx.artMeta.id && pdfCtx.artMeta.id === a.id) || (pdfCtx.artMeta.judul && pdfCtx.artMeta.judul === a.judul)) && activePagesText) {
+      isi = activePagesText + (isi ? "\n" + isi : "");
+    }
+    return {
+      judul: String(a.judul || "Tanpa Judul"),
+      penulis: String(a.penulis || "Penulis"),
+      jurnal: String(a.jurnal || "Jurnal"),
+      tahun: String(a.tahun || "t.t."),
+      vol: String(a.vol || ""),
+      doi: String(a.doi || ""),
+      abstrak: String(a.abstrak || ""),
+      kataKunci: String(a.kataKunci || ""),
+      isi: isi
+    };
+  });
+
+  if (activePagesText) {
+    const matched = pdfCtx.artMeta && items.some(function (x) { return x.judul === pdfCtx.artMeta.judul; });
+    if (!matched) {
+      const m = pdfCtx.artMeta || {};
+      items.unshift({
+        judul: String(m.judul || String(pdfCtx.fileName || "PDF Aktif").replace(/\.pdf$/i, "")),
+        penulis: String(m.penulis || "Penulis"),
+        jurnal: String(m.jurnal || "Jurnal / PDF Aktif"),
+        tahun: String(m.tahun || "t.t."),
+        vol: String(m.vol || ""),
+        doi: String(m.doi || ""),
+        abstrak: String(m.abstrak || ""),
+        kataKunci: String(m.kataKunci || ""),
+        isi: activePagesText
+      });
+    }
+  }
+
+  const qWords = String(pertanyaan || "").toLowerCase().split(/[^a-z0-9\u0600-\u06FF]+/).filter(function (w) { return w.length >= 3; });
+  const scored = items.map(function (it) {
+    const hay = (it.judul + " " + it.penulis + " " + it.jurnal + " " + it.kataKunci + " " + it.abstrak + " " + it.isi).toLowerCase();
+    let score = 0;
+    qWords.forEach(function (w) {
+      if (hay.indexOf(w) !== -1) score += (it.judul.toLowerCase().indexOf(w) !== -1 ? 4 : 1);
+    });
+    if (it.isi && it.isi.indexOf("[Halaman ") !== -1) score += 1;
+    return { it: it, score: score };
+  });
+
+  scored.sort(function (a, b) { return b.score - a.score; });
+  return { total: items.length, picked: scored.slice(0, 6).map(function (s) { return s.it; }) };
+}
+
 function kirimPenelitianIlmiah() {
   const input = document.getElementById("pertanyaanPenelitian");
   const hasil = document.getElementById("hasilPenelitianIlmiah");
@@ -316,7 +407,70 @@ function kirimPenelitianIlmiah() {
     alert("Silakan tuliskan rumusan masalah terlebih dahulu.");
     return;
   }
-  hasil.innerHTML = `<p style="color:var(--gold)">Sedang menelusuri kitab dan menganalisis pertanyaan...</p>`;
+  const pakaiMaktabah = Boolean(document.getElementById("sumberMaktabah")?.checked);
+  const pakaiArtikel = Boolean(document.getElementById("sumberArtikel")?.checked);
+
+  if (pakaiArtikel && !pakaiMaktabah) {
+    const pack = mzPnKumpulkanSumberArtikel(pertanyaan);
+    if (!pack.picked.length) {
+      hasil.innerHTML = '<div style="padding:12px;border-radius:10px;background:#faf4e6;border:1px solid #d4bf99;color:#4e220d;">Belum ada artikel di Perpustakaan Artikel. Tambahkan artikel atau buka PDF terlebih dahulu.</div>';
+      return;
+    }
+    hasil.innerHTML = '<div style="padding:12px;border-radius:10px;background:#faf4e6;border:1px solid #d4bf99;color:#5c240c;">⏳ AI sedang menganalisis <b>' + pack.picked.length + '</b> dari <b>' + pack.total + '</b> artikel di Perpustakaan Artikel beserta rujukan halamannya...</div>';
+    const ctx = pack.picked.map(function (a, idx) {
+      const cuplikan = (a.isi ? a.isi.slice(0, 2400) : "");
+      return "SUMBER " + (idx + 1) + ":\nJudul: " + a.judul + "\nPenulis: " + a.penulis +
+        "\nJurnal: " + a.jurnal + " (" + a.tahun + ")" + (a.vol ? " · " + a.vol : "") +
+        (a.doi ? "\nDOI: " + a.doi : "") +
+        (a.abstrak ? "\nAbstrak: " + a.abstrak.slice(0, 600) : "") +
+        (cuplikan ? "\nIsi/Halaman:\n" + cuplikan : "");
+    }).join("\n\n---\n\n");
+    const prompt = "Anda adalah asisten peneliti akademik. Jawab pertanyaan penelitian di bawah ini HANYA berdasarkan SUMBER PERPUSTAKAAN ARTIKEL yang diberikan. " +
+      "WAJIB sertakan sitasi lengkap pada setiap klaim dalam format: (Penulis, Tahun, Judul Jurnal, hlm. X — jika nomor halaman tertulis). " +
+      "Akhiri dengan bagian DAFTAR REFERENSI berisi daftar lengkap Judul Artikel, Penulis, Nama Jurnal, Tahun, Vol/Hal, dan halaman yang dirujuk. " +
+      "Tulis dengan teks biasa yang rapi TANPA simbol pagar (#), bintang (*), atau markdown.\n\n" +
+      "PERTANYAAN PENELITIAN:\n" + pertanyaan + "\n\n" + ctx;
+    (window.mzPnCallAiWorker ? window.mzPnCallAiWorker(prompt) : Promise.reject(new Error("Mesin AI belum siap.")))
+      .then(function (ans) {
+        const clean = mzPnStripMdClean(ans);
+        hasil.innerHTML =
+          '<div style="padding:14px 16px;border-radius:10px;background:#fffdf8;border:1px solid #d4bf99;color:#2c1810;">' +
+            '<div style="font-weight:800;font-size:12.5px;color:#5c240c;margin-bottom:8px;">HASIL ANALISIS PERPUSTAKAAN ARTIKEL (' + pack.picked.length + '/' + pack.total + ' sumber)</div>' +
+            '<div style="white-space:pre-wrap;line-height:1.75;font-size:13px;">' + escapeHTML(clean) + '</div>' +
+          '</div>';
+      })
+      .catch(function (err) {
+        hasil.innerHTML = '<div style="padding:12px;border-radius:10px;background:#faf4e6;border:1px solid #d4bf99;color:#7a2e0d;">Gagal menganalisis artikel: ' + escapeHTML(err.message || err) + '</div>';
+      });
+    return;
+  }
+
+  hasil.innerHTML = `<p style="color:var(--gold)">Sedang menelusuri sumber penelitian dan menganalisis pertanyaan...</p>`;
+  let _artikelHtmlBox = "";
+  const _artikelPromise = pakaiArtikel ? (function () {
+    const pack = mzPnKumpulkanSumberArtikel(pertanyaan);
+    if (!pack.picked.length) return Promise.resolve("");
+    const ctx = pack.picked.map(function (a, idx) {
+      const cuplikan = (a.isi ? a.isi.slice(0, 1800) : "");
+      return "SUMBER " + (idx + 1) + ":\nJudul: " + a.judul + "\nPenulis: " + a.penulis +
+        "\nJurnal: " + a.jurnal + " (" + a.tahun + ")" + (a.vol ? " · " + a.vol : "") +
+        (a.abstrak ? "\nAbstrak: " + a.abstrak.slice(0, 500) : "") +
+        (cuplikan ? "\nIsi/Halaman:\n" + cuplikan : "");
+    }).join("\n\n---\n\n");
+    const prompt = "Jawab pertanyaan berikut berdasarkan SUMBER PERPUSTAKAAN ARTIKEL di bawah. " +
+      "Sertakan sitasi lengkap (Penulis, Tahun, Judul Jurnal, hlm. X jika tersedia) dan akhiri dengan DAFTAR REFERENSI (Judul, Penulis, Jurnal, Tahun, Vol). " +
+      "Gunakan teks biasa tanpa simbol pagar (#), bintang (*), atau markdown.\n\nPERTANYAAN:\n" + pertanyaan + "\n\n" + ctx;
+    return (window.mzPnCallAiWorker ? window.mzPnCallAiWorker(prompt) : Promise.resolve(""))
+      .then(function (ans) {
+        if (!ans) return "";
+        return '<div style="margin-bottom:14px;padding:14px 16px;border-radius:10px;background:#fffdf8;border:1px solid #d4bf99;color:#2c1810;">' +
+          '<div style="font-weight:800;font-size:12.5px;color:#5c240c;margin-bottom:8px;">📚 REFERENSI PERPUSTAKAAN ARTIKEL (' + pack.picked.length + '/' + pack.total + ' sumber)</div>' +
+          '<div style="white-space:pre-wrap;line-height:1.75;font-size:13px;">' + escapeHTML(mzPnStripMdClean(ans)) + '</div>' +
+        '</div>';
+      })
+      .catch(function () { return ""; });
+  })() : Promise.resolve("");
+  _artikelPromise.then(function (h) { _artikelHtmlBox = h; });
 
   google.script.run
     .withSuccessHandler(function(res) {
@@ -373,7 +527,7 @@ function kirimPenelitianIlmiah() {
         </details>
       ` : "";
 
-      hasil.innerHTML = `
+      hasil.innerHTML = (_artikelHtmlBox || "") + `
         <h3 style="color:var(--gold)">HASIL PENELITIAN</h3>
         <div class="hasil-pertanyaan"><strong>Pertanyaan:</strong><div>${aman(res.pertanyaan)}</div></div>
         <h4 style="color:var(--gold)">ANALISIS AI</h4>
@@ -1288,6 +1442,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     renderArticleList();
     renderPreview(false);
     if (typeof mzShowToast === "function") mzShowToast("Informasi artikel berhasil diperbarui.");
+    if (typeof window.mzPnKirimKeHF === "function") window.mzPnKirimKeHF(list[idx]);
   };
 
   window.mzPnPindahArtikel = function () {
@@ -1903,6 +2058,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
   window.MZAI_MODULES = window.MZAI_MODULES || {};
   window.MZAI_MODULES.penelitian = function (content) {
+    setTimeout(function () { if (window.mzPnSyncIndeksDariHF) window.mzPnSyncIndeksDariHF(false); }, 300);
     document.body.classList.add("in-maktabah");
     const btnOuterBack = document.getElementById("btnPageBack");
     if (btnOuterBack) btnOuterBack.style.display = "none";
@@ -6674,3 +6830,162 @@ function mzPnBukaPanelOcr() {
   }
 }
 window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
+
+
+/* =========================================================
+   SINKRONISASI KATALOG ARTIKEL BERSAMA (HUGGING FACE)
+   - Publik baca: GET /api/artikel/indeks (semua pengguna)
+   - Kontributor tulis: POST /api/artikel/simpan (login Google, tanpa kode akses)
+   ========================================================= */
+(function () {
+  const KUNCI_ARTIKEL = "mzai_artikel_jurnal_v1";
+  const KUNCI_GTOK = "mz_google_id_token";
+  const KUNCI_GUSER = "mz_google_user";
+
+  function workerBase() {
+    const cfg = window.MZ_CONFIG || {};
+    return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+  }
+
+  function parseJwtPayload(tok) {
+    try {
+      const part = String(tok || "").split(".")[1];
+      if (!part) return null;
+      const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(decodeURIComponent(escape(atob(b64))));
+    } catch (e) { return null; }
+  }
+
+  window.mzPnGetUser = function () {
+    try {
+      const tok = localStorage.getItem(KUNCI_GTOK) || "";
+      const usr = JSON.parse(localStorage.getItem(KUNCI_GUSER) || "null");
+      if (!tok || !usr || !usr.email) return null;
+      const pay = parseJwtPayload(tok);
+      if (pay && pay.exp && Date.now() / 1000 > Number(pay.exp)) {
+        localStorage.removeItem(KUNCI_GTOK);
+        localStorage.removeItem(KUNCI_GUSER);
+        return null;
+      }
+      return { token: tok, email: usr.email, name: usr.name || usr.email.split("@")[0] };
+    } catch (e) { return null; }
+  };
+
+  window.mzPnLogoutUser = function () {
+    localStorage.removeItem(KUNCI_GTOK);
+    localStorage.removeItem(KUNCI_GUSER);
+    if (typeof mzShowToast === "function") mzShowToast("Keluar dari akun kontributor.");
+    const btn = document.getElementById("mzPnBtnAuthHF");
+    if (btn) btn.textContent = "☁ Login";
+  };
+
+  window.mzPnLoginGoogleHF = function () {
+    const cur = window.mzPnGetUser();
+    if (cur) {
+      if (confirm("Masuk sebagai " + cur.name + " (" + cur.email + ").\nIngin keluar dari akun kontributor?")) {
+        window.mzPnLogoutUser();
+      }
+      return;
+    }
+    const cfg = window.MZ_CONFIG || {};
+    const clientId = String(cfg.GOOGLE_CLIENT_ID || localStorage.getItem("mz_google_client_id") || "").trim();
+    if (!clientId) {
+      alert("Google Client ID belum diisi.\nTambahkan GOOGLE_CLIENT_ID di app-config.js (atau Cloudflare Worker) terlebih dahulu untuk mengaktifkan login Google kontributor.");
+      return;
+    }
+    const startGsi = function () {
+      try {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: function (resp) {
+            if (!resp || !resp.credential) return;
+            const pay = parseJwtPayload(resp.credential) || {};
+            localStorage.setItem(KUNCI_GTOK, resp.credential);
+            localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
+            const btn = document.getElementById("mzPnBtnAuthHF");
+            if (btn) btn.textContent = "✓ " + (pay.name || pay.email || "Login").slice(0, 12);
+            if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + (pay.email || "Google"));
+          }
+        });
+        window.google.accounts.id.prompt();
+      } catch (e) {
+        alert("Gagal membuka login Google: " + (e.message || e));
+      }
+    };
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      startGsi();
+    } else {
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.onload = startGsi;
+      s.onerror = function () { alert("Gagal memuat Google Sign-In."); };
+      document.head.appendChild(s);
+    }
+  };
+
+  window.mzPnSyncIndeksDariHF = async function (forceRefresh) {
+    try {
+      const r = await fetch(workerBase() + "/api/artikel/indeks" + (forceRefresh ? "?refresh=1" : ""));
+      if (!r.ok) return 0;
+      const data = await r.json();
+      if (!data || !data.ok || !Array.isArray(data.items) || !data.items.length) return 0;
+      let local = [];
+      try { local = JSON.parse(localStorage.getItem(KUNCI_ARTIKEL) || "[]") || []; } catch (e) {}
+      if (!Array.isArray(local)) local = [];
+      let added = 0;
+      const byId = new Map(local.map(function (a) { return [a.id, a]; }));
+      const byDoi = new Map();
+      local.forEach(function (a) {
+        const d = String(a.doi || "").toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").trim();
+        if (d) byDoi.set(d, a);
+      });
+      data.items.forEach(function (rem) {
+        if (!rem || !rem.judul) return;
+        const d = String(rem.doi || "").toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").trim();
+        const existing = byId.get(rem.id) || (d ? byDoi.get(d) : null);
+        if (existing) {
+          if (!existing.pdfUrl && rem.pdfUrl) existing.pdfUrl = rem.pdfUrl;
+          if (!existing.url && rem.url) existing.url = rem.url;
+          if (!existing.abstrak && rem.abstrak) existing.abstrak = rem.abstrak;
+        } else {
+          local.push(Object.assign({ isi: "" }, rem));
+          added++;
+        }
+      });
+      if (added > 0) {
+        try { localStorage.setItem(KUNCI_ARTIKEL, JSON.stringify(local)); } catch (e) {}
+        if (typeof window.mzPnRenderUlang === "function") window.mzPnRenderUlang();
+      }
+      return added;
+    } catch (e) { return 0; }
+  };
+
+  window.mzPnKirimKeHF = async function (art, halamanTeks) {
+    const user = window.mzPnGetUser();
+    if (!user || !art || !art.judul) return false;
+    try {
+      const payload = { artikel: art };
+      if (halamanTeks && typeof halamanTeks === "object" && Object.keys(halamanTeks).length) {
+        payload.halamanTeks = halamanTeks;
+      }
+      const r = await fetch(workerBase() + "/api/artikel/simpan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + user.token
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await r.json().catch(function () { return null; });
+      if (data && data.ok) {
+        if (typeof mzShowToast === "function") mzShowToast("☁ Tersinkron ke Hugging Face (" + user.email + ")");
+        return true;
+      }
+      if (data && data.error && typeof mzShowToast === "function") {
+        mzShowToast("Sync HF: " + data.error);
+      }
+    } catch (e) {}
+    return false;
+  };
+})();
