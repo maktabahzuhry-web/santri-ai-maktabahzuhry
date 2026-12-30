@@ -1344,6 +1344,10 @@ window.mzHfSimpanKitab = async function(kitabMeta, halamanObj) {
       body: JSON.stringify(payload)
     });
     const data = await r.json().catch(function() { return null; });
+    if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+      window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menyimpan kitab.");
+      return data || { ok: false, error: "HTTP 401" };
+    }
     if (data && data.ok && typeof mzShowToast === "function") {
       mzShowToast("☁ Kitab tersinkron ke Hugging Face (" + user.email + ")");
     }
@@ -1371,6 +1375,10 @@ window.mzHfHapusKitab = async function(idKitab, judulKitab) {
       body: JSON.stringify({ id: idKitab || "", judul: judulKitab || "" })
     });
     const data = await r.json().catch(function() { return null; });
+    if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+      window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menghapus kitab.");
+      return data || { ok: false, error: "HTTP 401" };
+    }
     if (r.ok && data && data.ok && data.deleted) {
       if (typeof mzShowToast === "function") mzShowToast("☁ Kitab dihapus dari Hugging Face");
     } else if (data && data.error && typeof mzShowToast === "function") {
