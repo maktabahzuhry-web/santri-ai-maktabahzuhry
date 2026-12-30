@@ -8893,12 +8893,18 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         skala: Number(cur.skala) || 4,
         butir: cur.butir.map(normAngketButir)
       };
+      const usr = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+      const hdrs = { "Content-Type": "application/json" };
+      if (usr && usr.token) hdrs["Authorization"] = "Bearer " + usr.token;
       const r = await fetch(base + "/api/angket/publish", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: hdrs,
         body: JSON.stringify(payload)
       });
       const d = await r.json().catch(function () { return {}; });
+      if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+        window.mzPnHandleAuth401(d.error || "Sesi Google berakhir. Login ulang untuk publikasi angket.");
+      }
       if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
       cur.onlineId = d.id;
       cur.onlineUrl = d.url;
@@ -8920,8 +8926,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     toast("Menarik respons online...");
     try {
       const base = getAngketWorkerBase();
-      const r = await fetch(base + "/api/angket/responses/" + encodeURIComponent(id) + "?t=" + Date.now());
+      const usr = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+      const hdrs = {};
+      if (usr && usr.token) hdrs["Authorization"] = "Bearer " + usr.token;
+      const r = await fetch(base + "/api/angket/responses/" + encodeURIComponent(id) + "?t=" + Date.now(), { headers: hdrs });
       const d = await r.json().catch(function () { return {}; });
+      if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+        window.mzPnHandleAuth401(d.error || "Sesi Google berakhir. Login ulang untuk menarik respons angket.");
+      }
       if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
       const existing = new Set((cur.respons || []).map(function (x) { return x.rid || (x.nama + "|" + x.waktu); }));
       let added = 0;
@@ -10285,6 +10297,24 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
     if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
   };
 
+  window.mzPnHandleAuth401 = function (msg) {
+    try {
+      localStorage.removeItem(KUNCI_GTOK);
+      localStorage.removeItem(KUNCI_GUSER);
+    } catch (e) {}
+    const btn = document.getElementById("mzPnBtnAuthHF");
+    if (btn) btn.textContent = "☁ Login";
+    if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") {
+      try { window.perbaruiStatusAkunGoogleMZAI(); } catch (e) {}
+    }
+    if (typeof mzShowToast === "function") {
+      mzShowToast(msg || "Sesi login Google kedaluwarsa. Silakan login ulang.");
+    }
+    if (typeof window.mzPnLoginGoogleHF === "function") {
+      window.mzPnLoginGoogleHF();
+    }
+  };
+
   window.mzPnLoginGoogleHF = function () {
     const cur = window.mzPnGetUser();
     if (cur) {
@@ -10471,6 +10501,10 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
         body: JSON.stringify({ id: art.id || "", judul: art.judul || "", doi: art.doi || "" })
       });
       const data = await r.json().catch(function () { return null; });
+      if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+        window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menghapus artikel.");
+        return false;
+      }
       if (r.ok && data && data.ok && data.deleted) {
         if (typeof mzShowToast === "function") mzShowToast("☁ Artikel dihapus dari Hugging Face");
         return true;
@@ -10507,6 +10541,10 @@ window.mzPnBukaPanelOcr = mzPnBukaPanelOcr;
         body: JSON.stringify(payload)
       });
       const data = await r.json().catch(function () { return null; });
+      if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+        window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menyimpan artikel.");
+        return false;
+      }
       if (r.ok && data && data.ok) {
         if (typeof mzShowToast === "function") mzShowToast("☁ Tersinkron ke Hugging Face (" + user.email + ")");
         return true;
