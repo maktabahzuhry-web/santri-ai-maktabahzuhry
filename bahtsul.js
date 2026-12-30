@@ -223,7 +223,7 @@
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
   }
 
-  async function callWorkerForAgent(agent, promptText, riwayatArr) {
+  async function callWorkerForAgent(agent, promptText, riwayatArr, sharedRefs) {
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
     const gasUrl = String(cfg.GAS_WEBAPP_URL || "").trim();
@@ -242,7 +242,7 @@
         args: [{
           pertanyaanAwal: "",
           jawabanAwal: "",
-          referensi: [],
+          referensi: Array.isArray(sharedRefs) ? sharedRefs : [],
           riwayat: compactHist,
           pertanyaanDiskusi: promptText,
           aiConfig: {
@@ -272,7 +272,7 @@
           args: [{
             pertanyaanAwal: promptText,
             jawabanAwal: "",
-            referensi: [],
+            referensi: Array.isArray(sharedRefs) ? sharedRefs : [],
             riwayat: compactHist,
             pertanyaanDiskusi: promptText,
             aiConfig: { style: "ringkas", modelUtama: "gemini" }
@@ -744,6 +744,53 @@
     if (typeof mzShowToast === "function") mzShowToast("Karakter 6 agen dikembalikan ke default.");
   };
 
+  async function fetchSharedD1RefsForBahtsul(masalahText) {
+    const q = String(masalahText || "").trim();
+    if (!q) return { kitab: [], artikel: [], arsip: [], refs: [], text: "" };
+    try {
+      let d = null;
+      if (window.mzD1Hub && typeof window.mzD1Hub.search === "function") {
+        d = await window.mzD1Hub.search(q, ["kitab", "artikel", "arsip"], 4);
+      } else {
+        const cfg = window.MZ_CONFIG || {};
+        const base = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
+        const r = await fetch(base + "/api/d1/unified-search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q, sources: ["kitab", "artikel", "arsip"], limit: 4 })
+        });
+        d = await r.json().catch(function () { return null; });
+      }
+      if (!d || !d.ok) return { kitab: [], artikel: [], arsip: [], refs: [], text: "" };
+      const kitab = Array.isArray(d.kitab) ? d.kitab : [];
+      const artikel = Array.isArray(d.artikel) ? d.artikel : [];
+      const arsip = Array.isArray(d.arsip) ? d.arsip : [];
+      const refs = [];
+      const lines = [];
+      kitab.forEach(function (k) {
+        const lbl = "[Maktabah] " + (k.kitab || k.judul || "Kitab") + (k.halaman ? " (Hal. " + k.halaman + ")" : "");
+        const snip = String(k.teks || k.snippet || "").replace(/\s+/g, " ").trim().slice(0, 260);
+        refs.push({ sumber: lbl, isi: snip, tipe: "kitab", kitabId: k.kitabId || "", halaman: k.halaman || "" });
+        lines.push(lbl + ": " + snip);
+      });
+      artikel.forEach(function (a) {
+        const lbl = "[Artikel] " + (a.judul || "Artikel Jurnal") + (a.penulis ? " — " + a.penulis : "");
+        const snip = String(a.snippet || a.abstrak || "").replace(/\s+/g, " ").trim().slice(0, 220);
+        refs.push({ sumber: lbl, isi: snip, tipe: "artikel", id: a.id || "" });
+        lines.push(lbl + ": " + snip);
+      });
+      arsip.forEach(function (ar) {
+        const lbl = "[Arsip] " + (ar.judul || "Arsip Musyawarah") + (ar.kategori ? " (" + ar.kategori + ")" : "");
+        const snip = String(ar.snippet || ar.ringkasan || "").replace(/\s+/g, " ").trim().slice(0, 220);
+        refs.push({ sumber: lbl, isi: snip, tipe: "arsip", id: ar.id || "" });
+        lines.push(lbl + ": " + snip);
+      });
+      return { kitab: kitab, artikel: artikel, arsip: arsip, refs: refs, text: lines.join("\n") };
+    } catch (_) {
+      return { kitab: [], artikel: [], arsip: [], refs: [], text: "" };
+    }
+  }
+
   window.startDiscussion = async function () {
     const masalah = (document.getElementById("masalah")?.value || "").trim();
     const status = document.getElementById("statusBahtsulBar");
@@ -802,11 +849,19 @@
     const pembahas = [rojih, dhiya, zain, umar].concat(custom);
     const keilmuanInfo = getKeilmuanText();
 
+    // === TARIK REFERENSI D1 TERPADU SEKALI UNTUK SELURUH AGEN AI (HEMAT KUOTA 8x) ===
+    if (status) status.textContent = "⏳ Menarik referensi D1 (Maktabah, Artikel & Arsip) untuk seluruh peserta...";
+    const bmD1 = await fetchSharedD1RefsForBahtsul(masalah);
+    const sharedRefs = bmD1.refs || [];
+    const bmD1Block = bmD1.text
+      ? "\n\nREFERENSI RESMI DARI DATABASE APLIKASI (D1 FTS5 — Maktabah, Artikel & Arsip):\n" + bmD1.text + "\n"
+      : "";
+
     const baseRules = `ATURAN WAJIB:
 - Jawab SINGKAT, PADAT, TO THE POINT, langsung inti tanpa pembuka/penutup bertele-tele.
 - DILARANG sekadar sepakat/berbasa-basi dengan peserta lain. Dalam persoalan fikih hampir selalu ada KHILAF — WAJIB tampilkan sudut pandang tegas & berani berbeda sesuai karakter Anda!
 - DILARANG menggunakan simbol mentah pagar (#) atau bintang (*). Gunakan tabel Markdown hanya bila diperlukan.
-${keilmuanInfo}`;
+${keilmuanInfo}${bmD1Block}`;
 
     const buildAgentPrompt = function (agent, sesiLabel, instruksi) {
       return `${baseRules}
@@ -935,6 +990,23 @@ TUGAS: ${instruksi}`;
     addDivider("SESI 1 · PEMBUKAAN");
     const sailAgent = { id: "sail", nama: "SAIL", gelar: "Penanya", engine: mod.engine, app: mod.app };
     pushLog(1, "Pembukaan Majelis & Masalah", mod, "Persoalan: " + masalah + "\n" + keilmuanInfo, false);
+    if (sharedRefs.length && output) {
+      const escR = function (s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+      const refHtml = sharedRefs.map(function (rf) {
+        let btn = "";
+        if (rf.tipe === "kitab" && rf.kitabId && typeof window.mzBukaKitabDariSumber === "function") {
+          btn = '<button type="button" class="mz-bm-arsip-open" onclick="window.mzBukaKitabDariSumber(' + escR(JSON.stringify(String(rf.kitabId))) + ',' + escR(JSON.stringify(String(rf.halaman || ""))) + ',' + escR(JSON.stringify(String(rf.sumber))) + ')">📖 Buka Kitab</button>';
+        } else if (rf.tipe === "arsip" && rf.id && window.MZArsipAPI && typeof window.MZArsipAPI.openById === "function") {
+          btn = '<button type="button" class="mz-bm-arsip-open" onclick="window.MZArsipAPI.openById(' + escR(JSON.stringify(String(rf.id))) + ')">🗂 Buka Arsip</button>';
+        }
+        return '<div class="mz-bm-arsip-item"><div style="min-width:0;flex:1;"><strong>' + escR(rf.sumber) + '</strong><div style="font-size:11.5px;opacity:.85;margin-top:3px;line-height:1.45;">' + escR(rf.isi) + '</div></div>' + btn + '</div>';
+      }).join("");
+      const box = document.createElement("div");
+      box.className = "mz-bm-arsip-card";
+      box.style.margin = "10px 0";
+      box.innerHTML = '<div class="mz-bm-arsip-head">⚡ <strong>Referensi Terpadu D1 FTS5 (' + sharedRefs.length + ' sumber)</strong> · Dibagikan ke semua agen AI</div>' + refHtml;
+      output.appendChild(box);
+    }
 
     try {
       // SESI 2: Klarifikasi (Tasawwur) + Konfirmasi SAIL (tombol Kirim)
@@ -945,7 +1017,7 @@ TUGAS: ${instruksi}`;
         if (status) status.textContent = "⏳ Sesi 2 (Klarifikasi) · " + ag.nama + "...";
         const p = buildAgentPrompt(ag, "Sesi 2 — Pertanyaan Klarifikasi",
           "Ajukan 1 pertanyaan klarifikasi singkat kepada SAIL jika ada unsur soal yang belum jelas. Jika sudah jelas, tulis: Sudah jelas.");
-        const out = await callWorkerForAgent(ag, p, riwayat);
+        const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
         pushLog(2, "Pertanyaan Klarifikasi", ag, out.text, false);
       }
 
@@ -967,7 +1039,7 @@ TUGAS: ${instruksi}`;
 IDENTITAS: SAIL (Penanya asli).
 MASALAH: "${masalah}"
 TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pembahasan tetap fokus dan tidak melebar.`;
-          const outSail = await callWorkerForAgent(sailAgent, pSail, riwayat);
+          const outSail = await callWorkerForAgent(sailAgent, pSail, riwayat, sharedRefs);
           sailAnswerText = outSail.text;
         }
       }
@@ -982,7 +1054,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
         if (status) status.textContent = "⏳ Sesi 3 (Jawaban Ringkas) · " + ag.nama + "...";
         const p = buildAgentPrompt(ag, "Sesi 3 — Jawaban Ringkas",
           "Awali jawaban dengan tag tepat [STANCE:PRO] (jika cenderung boleh/mendukung/meringankan), [STANCE:KONTRA] (jika cenderung haram/melarang/ketat/menolak), atau [STANCE:NETRAL] (jika tafshil berimbang). Lalu tulis hukum ringkas + 1 kalimat alasan tajam sesuai karakter Anda.");
-        const out = await callWorkerForAgent(ag, p, riwayat);
+        const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
         pushLog(3, "Jawaban Ringkas", ag, out.text, false);
       }
       pushLog(3, "Moderator Menutup Sesi 3", mod, "Jawaban ringkas semua peserta tercatat. Sesi 3 ditutup, lanjut ke Sesi 4 (Referensi Ibarat).", false);
@@ -995,7 +1067,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
         if (status) status.textContent = "⏳ Sesi 4 (Referensi) · " + ag.nama + "...";
         const p = buildAgentPrompt(ag, "Sesi 4 — Referensi Ibarat Lengkap",
           "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Lampirkan 1 ibarat Arab asli beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu.");
-        const out = await callWorkerForAgent(ag, p, riwayat);
+        const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
         pushLog(4, "Referensi Ibarat Lengkap", ag, out.text, false);
       }
       pushLog(4, "Moderator Menutup Sesi 4", mod, "Referensi ibarat sudah terkumpul. Sesi 4 ditutup — kita masuk ke sesi terpanjang: Sesi 5 (Diskusi & Kritik).", false);
@@ -1022,7 +1094,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
           const p = buildAgentPrompt(ag, "Sesi 5 — Diskusi & Kritik Putaran " + r,
             "POSISI TETAP ANDA: " + lockedS + " (WAJIB konsisten di posisi ini, jangan berpindah kubu!). Daftar peserta lain: " + lawanList + ". " +
             "Awali jawaban dengan tag [REPLY_TO:NAMA_PESERTA][INTI:ringkasan inti kritik 3-7 kata tanpa tanda kurung] lalu " + instruksiR);
-          const out = await callWorkerForAgent(ag, p, riwayat);
+          const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
           pushLog(5, labelR, ag, out.text, false, { putaran: r });
         }
       }
@@ -1033,13 +1105,13 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       if (status) status.textContent = "⏳ Sesi 6 (Tarjih) · " + tarjih.nama + "...";
       const pTarjih = buildAgentPrompt(tarjih, "Sesi 6 — Rumusan Ahli Tarjih",
         "Rumuskan hasil musyawarah secara bijak tanpa menghapus khilaf: (1) pokok perbedaan Pro vs Kontra, (2) pendapat paling rajih & alasan terkuat, (3) catatan khilaf mu'tabar.");
-      const outTarjih = await callWorkerForAgent(tarjih, pTarjih, riwayat);
+      const outTarjih = await callWorkerForAgent(tarjih, pTarjih, riwayat, sharedRefs);
       pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
 
       if (status) status.textContent = "⏳ Sesi 6 (Penutup & Referensi) · " + mod.nama + "...";
       const pMod = buildAgentPrompt(mod, "Sesi 6 — Keputusan Akhir & Referensi (Moderator)",
         "Tutup forum Bahtsul Masail dengan membacakan: (1) HASIL JAWABAN AKHIR secara tegas berdasarkan rumusan Ahli Tarjih, dan (2) REFERENSI KITAB/IBARAT utama yang mendasari keputusan tersebut (sertakan ibarat Arab singkat, nama kitab, pengarang, jilid/halaman dari diskusi bila ada; tulis 'perlu cek cetakan' bila halaman belum pasti).");
-      const outMod = await callWorkerForAgent(mod, pMod, riwayat);
+      const outMod = await callWorkerForAgent(mod, pMod, riwayat, sharedRefs);
       pushLog(6, "Keputusan Akhir & Referensi (Moderator)", mod, outMod.text, true);
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
 
