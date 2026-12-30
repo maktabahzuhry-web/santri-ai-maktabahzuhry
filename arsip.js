@@ -224,10 +224,10 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
       const count = items.filter(it => desc.has(it.folderId)).length;
       const padLeft = depth === 0 ? 10 : (10 + depth * 22);
       const row = `
-        <button type="button" class="mz-exp-folder-row${isAct ? " is-active" : ""}${depth > 0 ? " is-sub" : ""}" style="padding-left:${padLeft}px;" onclick="mzArsSelectFolder('${esc(f.id)}')">
+        <button type="button" class="mz-exp-nav-item${isAct ? " active" : ""}${depth > 0 ? " is-sub" : ""}" style="padding-left:${padLeft}px;" onclick="mzArsSelectFolder('${esc(f.id)}')">
           <span class="mz-exp-folder-ico" aria-hidden="true">${isAct ? "📂" : "📁"}</span>
-          <span class="mz-exp-folder-name">${esc(f.name)}</span>
-          <span class="mz-exp-folder-count">${count}</span>
+          <span class="mz-exp-nav-label">${esc(f.name)}</span>
+          <span class="mz-exp-nav-badge">${count}</span>
         </button>
       `;
       return row + (hasSub && isExp ? renderTreeNodes(folders, items, f.id, depth + 1) : "");
@@ -367,15 +367,15 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     const navEl = document.getElementById("mzArsNavScroll");
     if (navEl) {
       navEl.innerHTML = `
-        <div class="mz-exp-group-head">
+        <div class="mz-exp-nav-group-head">
           <span>KOLEKSI ARSIP</span>
-          <button type="button" class="mz-exp-group-add" title="Tambah Folder / Subfolder" onclick="mzArsNewFolder()">＋</button>
+          <button type="button" class="mz-exp-add-folder-btn" title="Tambah Folder / Subfolder" onclick="mzArsNewFolder()">＋</button>
         </div>
         ${renderTreeNodes(folders, items, null, 0)}
-        <button type="button" class="mz-exp-folder-row${activeFolderId === "__all__" ? " is-active" : ""}" style="padding-left:10px;margin-top:6px;" onclick="mzArsSelectFolder('__all__')">
+        <button type="button" class="mz-exp-nav-item${activeFolderId === "__all__" ? " active" : ""}" style="padding-left:10px;margin-top:6px;" onclick="mzArsSelectFolder('__all__')">
           <span class="mz-exp-folder-ico" aria-hidden="true">🗂️</span>
-          <span class="mz-exp-folder-name">Semua Arsip</span>
-          <span class="mz-exp-folder-count">${items.length}</span>
+          <span class="mz-exp-nav-label">Semua Arsip</span>
+          <span class="mz-exp-nav-badge">${items.length}</span>
         </button>
       `;
     }
@@ -394,7 +394,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
 
     const crumbEl = document.getElementById("mzArsBreadcrumb");
     if (crumbEl) {
-      crumbEl.innerHTML = `<span>🏠 Arsip</span><span class="mz-win11-sep">›</span><strong>${esc(getFolderPathLabel(folders, activeFolderId))}</strong><span class="mz-exp-count-pill">${visibleItems.length} arsip</span>`;
+      crumbEl.innerHTML = `<span>🏠 Arsip</span><span class="mz-win11-sep">›</span><strong>${esc(getFolderPathLabel(folders, activeFolderId))}</strong><span class="mz-exp-crumb-book">${visibleItems.length} arsip</span>`;
     }
 
     const listEl = document.getElementById("mzArsListScroll");
@@ -406,7 +406,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
           const isAct = activeItemId === it.id;
           const badge = it._source === "hf" ? "HF" : (it.tipeFile ? String(it.tipeFile).toUpperCase() : "Lokal");
           return `
-            <button type="button" class="mz-exp-file-row${isAct ? " is-active" : ""}" onclick="mzArsSelectItem('${esc(it.id)}')">
+            <button type="button" class="mz-exp-file-row${isAct ? " active" : ""}" onclick="mzArsSelectItem('${esc(it.id)}')">
               <span class="mz-exp-file-ico" aria-hidden="true">${it.fav ? "⭐" : (it._source === "hf" ? "🌐" : "📄")}</span>
               <span class="mz-exp-file-meta">
                 <strong>${esc(it.judul || "Tanpa Judul")}</strong>
@@ -499,10 +499,22 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
   }
 
   window.MZAI_MODULES.arsip = function (content) {
+    document.body.classList.add("in-maktabah");
+    const btnOuterBack = document.getElementById("btnPageBack");
+    if (btnOuterBack) btnOuterBack.style.display = "none";
+    window.__mzBackHandler = function () {
+      window.mzArsHideNativePortal();
+      const modal = document.getElementById("mzArsNewModal");
+      if (modal) { modal.remove(); return true; }
+      document.body.classList.remove("in-maktabah");
+      const b = document.getElementById("btnPageBack");
+      if (b) b.style.display = "";
+      return false;
+    };
     content.innerHTML = `
-      <div class="mz-exp-shell" id="mzArsExpShell">
-        <div class="mz-exp-header">
-          <div class="mz-exp-title-wrap">
+      <div class="mz-exp-root" id="mzArsExpShell">
+        <div class="mz-exp-topbar">
+          <div class="mz-exp-title-group">
             <span class="mz-exp-badge">ARSIP</span>
             <div>
               <h2>ARSIP MUSYAWARAH</h2>
@@ -510,8 +522,8 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span id="mzArsStatusBadge" class="mz-exp-count-pill" style="display:inline-flex;">Siap</span>
-            <button type="button" class="mz-exp-back-btn" onclick="mzArsHideNativePortal(); if(typeof handlePageBack==='function'){handlePageBack();}else if(typeof goHome==='function'){goHome();}else{history.back();}">← Kembali</button>
+            <span id="mzArsStatusBadge" class="mz-exp-crumb-book" style="display:inline-flex;align-items:center;padding:3px 9px;font-size:11px;">Siap</span>
+            <button type="button" class="mz-exp-back-btn" onclick="handlePageBack()">← Kembali</button>
           </div>
         </div>
 
@@ -648,14 +660,16 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     const defFid = activeFolderId !== "__all__" ? activeFolderId : (folders[0] ? folders[0].id : "f_riil");
     const m = document.createElement("div");
     m.id = "mzArsNewModal";
-    m.className = "mz-exp-modal-bg";
+    m.className = "mz-exp-modal-bg mz-ars-modal-bg";
+    m.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;backdrop-filter:blur(3px);";
+    m.onclick = function (ev) { if (ev.target === m) m.remove(); };
     m.innerHTML = `
-      <div class="mz-exp-modal" style="max-width:560px;width:94vw;">
-        <div class="mz-exp-modal-head">
+      <div class="mz-exp-modal mz-ars-modal" style="max-width:560px;width:94vw;max-height:88vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;border:1.5px solid var(--pk-border-strong,var(--pk-border));background:var(--pk-surface,#fffaf2);color:var(--pk-ink,#2b1c12);box-shadow:0 20px 60px rgba(0,0,0,.35);">
+        <div class="mz-exp-modal-head" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--pk-border);background:var(--pk-surface-alt,var(--pk-surface));font-size:14px;">
           <strong>＋ Tambah Arsip Musyawarah Baru</strong>
           <button type="button" class="mz-exp-close-x" onclick="document.getElementById('mzArsNewModal')?.remove()">✕</button>
         </div>
-        <div class="mz-exp-modal-body" style="display:flex;flex-direction:column;gap:8px;max-height:76vh;overflow-y:auto;">
+        <div class="mz-exp-modal-body mz-ars-modal-body" style="display:flex;flex-direction:column;gap:9px;padding:14px 16px;overflow-y:auto;max-height:76vh;">
           <label>Judul Arsip / Masalah *<input id="mzNewArsJudul" type="text" placeholder="mis. Hukum Zakat Profesi Pegawai Negeri"></label>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label>Folder Penyimpanan<select id="mzNewArsFolder">${folders.map(f => `<option value="${esc(f.id)}"${f.id === defFid ? " selected" : ""}>${esc(getFolderPathLabel(folders, f.id))}</option>`).join("")}</select></label>
@@ -683,7 +697,7 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
           </label>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
             <button type="button" class="mz-exp-cmd" onclick="document.getElementById('mzArsNewModal')?.remove()">Batal</button>
-            <button type="button" class="mz-exp-cmd is-active" onclick="mzArsSubmitNewModal()">💾 Simpan Arsip</button>
+            <button type="button" class="mz-exp-cmd active" onclick="mzArsSubmitNewModal()">💾 Simpan Arsip</button>
           </div>
         </div>
       </div>
