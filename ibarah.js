@@ -1057,6 +1057,59 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
     return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
   }
 
+  window.mzBukaKitabDariSumber = async function (kitabId, halaman, judulKitab) {
+    try {
+      if (typeof hideExtWebView === "function") hideExtWebView();
+      document.body.classList.remove("in-ibarah");
+      if (typeof window.openPage === "function") window.openPage("maktabah");
+      var list = Array.isArray(window.dataKoleksiKitab) ? window.dataKoleksiKitab.slice() : [];
+      var targetId = String(kitabId || "").toLowerCase().trim();
+      var targetJudul = String(judulKitab || "").toLowerCase().trim();
+      var kitab = list.find(function (k) {
+        var kid = String(k.ID_KITAB || k.id || "").toLowerCase().trim();
+        var kj = String(k.JUDUL_KITAB || k.judul || "").toLowerCase().trim();
+        return (targetId && kid === targetId) || (targetJudul && kj === targetJudul);
+      });
+      if (!kitab && typeof window.mzHfLoadIndeksKitab === "function") {
+        var hfList = await window.mzHfLoadIndeksKitab(false);
+        kitab = (hfList || []).find(function (k) {
+          var kid = String(k.ID_KITAB || k.id || "").toLowerCase().trim();
+          var kj = String(k.JUDUL_KITAB || k.judul || "").toLowerCase().trim();
+          return (targetId && kid === targetId) || (targetJudul && kj === targetJudul);
+        });
+      }
+      if (!kitab) {
+        if (typeof mzShowToast === "function") mzShowToast("Kitab tidak ditemukan di katalog lokal.");
+        return;
+      }
+      window.kitabTerpilih = kitab;
+      window.koleksiSedangDitampilkan = [kitab];
+      if (typeof window.pilihKitab === "function") window.pilihKitab(0);
+      if (typeof window.bukaFiturKitab === "function") window.bukaFiturKitab("baca");
+      if (halaman) {
+        setTimeout(function () {
+          var inpHal = document.getElementById("inputHalamanKitab") || document.getElementById("mzReaderPageInput");
+          if (inpHal) {
+            inpHal.value = String(halaman);
+            inpHal.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          if (typeof mzShowToast === "function") mzShowToast("Membuka " + (kitab.JUDUL_KITAB || kitab.judul || targetId) + " Hal. " + halaman);
+        }, 220);
+      }
+    } catch (e) {
+      if (typeof mzShowToast === "function") mzShowToast("Gagal membuka kitab: " + (e.message || e));
+    }
+  };
+
+  window.mzBukaArsipDariSumber = function (arsipId) {
+    if (!arsipId) return;
+    if (window.MZArsipAPI && typeof window.MZArsipAPI.openById === "function") {
+      window.MZArsipAPI.openById(arsipId);
+      return;
+    }
+    if (typeof window.openPage === "function") window.openPage("arsip");
+  };
+
   window.mzIbarahUnifiedSearch = async function (rawQuery, opts) {
     var q = String(rawQuery || "").trim();
     var options = opts || {};
@@ -1100,19 +1153,30 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
         var html = "";
         (d.kitab || []).forEach(function (k) {
           html += '<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(200,160,80,0.35);background:rgba(20,30,24,0.65);">' +
-            '<div style="font-size:11px;opacity:0.8;margin-bottom:4px;">📚 KITAB · ' + escHtml(k.kitab) + ' (Hal. ' + escHtml(k.halaman) + ')</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
+            '<div style="font-size:11px;opacity:0.85;">📚 KITAB · ' + escHtml(k.kitab) + ' (Hal. ' + escHtml(k.halaman) + ')</div>' +
+            '<button type="button" onclick="window.mzBukaKitabDariSumber(' + escHtml(JSON.stringify(String(k.kitabId || ""))) + ',' + escHtml(JSON.stringify(String(k.halaman || ""))) + ',' + escHtml(JSON.stringify(String(k.kitab || ""))) + ')" style="border:1px solid rgba(200,160,80,0.5);background:rgba(200,160,80,0.18);color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">📖 Buka Hal. ' + escHtml(k.halaman || "1") + '</button>' +
+            '</div>' +
             '<div style="font-size:14px;line-height:1.65;direction:rtl;text-align:right;">' + escHtml(String(k.text || "").slice(0, 320)) + '</div>' +
             '</div>';
         });
         (d.artikel || []).forEach(function (a) {
+          var artBtn = a.url
+            ? '<a href="' + escHtml(a.url) + '" target="_blank" rel="noopener" style="border:1px solid rgba(80,170,220,0.5);background:rgba(80,170,220,0.18);color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;text-decoration:none;">↗ Buka Artikel</a>'
+            : '<button type="button" onclick="window.openPage && window.openPage(\'penelitian\')" style="border:1px solid rgba(80,170,220,0.5);background:rgba(80,170,220,0.18);color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">📄 Ke Penelitian</button>';
           html += '<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(80,170,220,0.35);background:rgba(16,28,38,0.65);">' +
-            '<div style="font-size:11px;opacity:0.8;margin-bottom:4px;">📄 ARTIKEL · ' + escHtml(a.judul) + (a.tahun ? ' (' + escHtml(a.tahun) + ')' : '') + '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
+            '<div style="font-size:11px;opacity:0.85;">📄 ARTIKEL · ' + escHtml(a.judul) + (a.tahun ? ' (' + escHtml(a.tahun) + ')' : '') + '</div>' + artBtn +
+            '</div>' +
             '<div style="font-size:12.5px;opacity:0.9;line-height:1.5;">' + escHtml(String(a.abstrak || "").slice(0, 260)) + '</div>' +
             '</div>';
         });
         (d.arsip || []).forEach(function (ar) {
           html += '<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(150,120,220,0.35);background:rgba(26,20,38,0.65);">' +
-            '<div style="font-size:11px;opacity:0.8;margin-bottom:4px;">🗂 ARSIP · ' + escHtml(ar.judul) + ' (' + escHtml(ar.kategori || "") + ')</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
+            '<div style="font-size:11px;opacity:0.85;">🗂 ARSIP · ' + escHtml(ar.judul) + ' (' + escHtml(ar.kategori || "") + ')</div>' +
+            '<button type="button" onclick="window.mzBukaArsipDariSumber(' + escHtml(JSON.stringify(String(ar.id || ""))) + ')" style="border:1px solid rgba(150,120,220,0.5);background:rgba(150,120,220,0.18);color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">🗂 Buka Arsip Asli</button>' +
+            '</div>' +
             '<div style="font-size:12.5px;opacity:0.9;line-height:1.5;">' + escHtml(String(ar.snippet || ar.ringkasan || "").slice(0, 260)) + '</div>' +
             '</div>';
         });
