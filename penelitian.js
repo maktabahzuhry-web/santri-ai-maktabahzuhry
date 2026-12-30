@@ -1759,6 +1759,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const list = loadArticles();
     list.unshift(item);
     saveArticles(list);
+    if (typeof window.mzPnKirimKeHF === "function") {
+      const isiArtBaru = String(item.isi || "").trim();
+      const halObjBaru = isiArtBaru ? { "1": isiArtBaru } : undefined;
+      window.mzPnKirimKeHF(item, halObjBaru);
+    }
     if (window._mzPnPendingPdfFile) {
       const pendingBlob = window._mzPnPendingPdfFile;
       window._mzPnPendingPdfFile = null;
