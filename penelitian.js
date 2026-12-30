@@ -3773,6 +3773,31 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   let _drafLastTaId = "mzPnDrafS1";
   let _drafLastRange = null;
 
+  function syncDrafFmtBtnStates() {
+    try {
+      const b = document.querySelector("button[onclick*=\"mzPnRichCmd('bold')\"]");
+      const i = document.querySelector("button[onclick*=\"mzPnRichCmd('italic')\"]");
+      const u = document.querySelector("button[onclick*=\"mzPnRichCmd('underline')\"]");
+      if (b) { const on = document.queryCommandState("bold"); b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
+      if (i) { const on = document.queryCommandState("italic"); i.classList.toggle("is-active", on); i.setAttribute("aria-pressed", on ? "true" : "false"); }
+      if (u) { const on = document.queryCommandState("underline"); u.classList.toggle("is-active", on); u.setAttribute("aria-pressed", on ? "true" : "false"); }
+    } catch (e) {}
+    try {
+      const sel = window.getSelection ? window.getSelection() : null;
+      const node = (sel && sel.rangeCount) ? sel.getRangeAt(0).commonAncestorContainer : null;
+      const el = node ? (node.nodeType === 1 ? node : node.parentElement) : null;
+      const blk = el && el.closest ? el.closest("div.mz-rich-blk, blockquote, p") : null;
+      const ta = blk ? String(blk.style.textAlign || "").toLowerCase() : "";
+      const isRtl = !!(blk && blk.getAttribute("dir") === "rtl");
+      [["left","≡L"],["center","≡C"],["right","≡R"],["justify","≡J"]].forEach(function (pair) {
+        const btn = document.querySelector("button[onclick*=\"mzPnSetDrafAlign('" + pair[0] + "')\"]");
+        if (btn) { const on = ta === pair[0]; btn.classList.toggle("is-active", on); btn.setAttribute("aria-pressed", on ? "true" : "false"); }
+      });
+      const rtlBtn = document.getElementById("mzPnFmtRtlBtn");
+      if (rtlBtn) { rtlBtn.classList.toggle("is-active", isRtl); rtlBtn.setAttribute("aria-pressed", isRtl ? "true" : "false"); }
+    } catch (e) {}
+  }
+
   function saveDrafRange() {
     const sel = window.getSelection ? window.getSelection() : null;
     if (!sel || !sel.rangeCount) return;
@@ -3783,6 +3808,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (ed) {
       _drafLastTaId = ed.id;
       _drafLastRange = rng.cloneRange();
+      syncDrafFmtBtnStates();
     }
   }
   ["mouseup", "keyup", "focusin", "touchend"].forEach(function (evName) {
@@ -3863,6 +3889,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (!restoreDrafRange(true)) return;
     try { document.execCommand(cmd, false, null); } catch (e) {}
     saveDrafRange();
+    syncDrafFmtBtnStates();
     window.mzPnSaveDraf();
   };
 
@@ -7049,18 +7076,29 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   function wrapLines(ctx, text, maxW, maxLines) {
-    const words = String(text || "").split(/\s+/);
+    const paras = String(text || "").replace(/\r/g, "").split("\n");
     const lines = [];
-    let cur = "";
-    for (let i = 0; i < words.length; i++) {
-      const test = cur ? (cur + " " + words[i]) : words[i];
-      if (ctx.measureText(test).width > maxW && cur) {
-        lines.push(cur);
-        cur = words[i];
-        if (lines.length >= maxLines - 1) { cur += (i < words.length - 1 ? "…" : ""); break; }
-      } else cur = test;
+    for (let p = 0; p < paras.length; p++) {
+      const words = paras[p].trim().split(/\s+/).filter(Boolean);
+      if (!words.length) {
+        if (lines.length > 0 && lines.length < maxLines) lines.push("");
+        continue;
+      }
+      let cur = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = cur ? (cur + " " + words[i]) : words[i];
+        if (ctx.measureText(test).width > maxW && cur) {
+          lines.push(cur);
+          cur = words[i];
+          if (lines.length >= maxLines - 1) {
+            lines.push(cur + (i < words.length - 1 || p < paras.length - 1 ? "…" : ""));
+            return lines;
+          }
+        } else cur = test;
+      }
+      if (cur) lines.push(cur);
+      if (lines.length >= maxLines) return lines.slice(0, maxLines);
     }
-    if (cur) lines.push(cur);
     return lines;
   }
 
@@ -7120,53 +7158,77 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Bingkai ganda rapi (beri ruang di bawah untuk watermark kecil di luar bingkai)
+    // Bingkai ganda presisi + ornamen sudut tipis elegan
+    const bx = 34, by = 34, bw = w - 68, bh = h - 78;
     ctx.strokeStyle = palettes.accent;
-    ctx.lineWidth = 3.5;
-    ctx.strokeRect(34, 34, w - 68, h - 76);
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(46, 46, w - 92, h - 100);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 10, by + 10, bw - 20, bh - 20);
+    // Ornamen sudut kecil di keempat pojok dalam bingkai
+    const cm = 14;
+    ctx.fillStyle = palettes.accent;
+    ctx.fillRect(bx - 3, by - 3, cm, 3); ctx.fillRect(bx - 3, by - 3, 3, cm);
+    ctx.fillRect(bx + bw - cm + 3, by - 3, cm, 3); ctx.fillRect(bx + bw, by - 3, 3, cm);
+    ctx.fillRect(bx - 3, by + bh, cm, 3); ctx.fillRect(bx - 3, by + bh - cm + 3, 3, cm);
+    ctx.fillRect(bx + bw - cm + 3, by + bh, cm, 3); ctx.fillRect(bx + bw, by + bh - cm + 3, 3, cm);
 
     const padX = 76;
     const maxW = w - padX * 2;
+    const tLineH = Math.round(titleSz * 1.26);
+    const bLineH = Math.round(bodySz * 1.52);
 
-    // Judul
-    ctx.fillStyle = palettes.text;
     ctx.font = "bold " + titleSz + "px " + fontFam;
     const tLines = wrapLines(ctx, title, maxW, 4);
-    let y = ratio === "9:16" ? 250 : (ratio === "4:5" ? 185 : 155);
-    const tLineH = Math.round(titleSz * 1.28);
+
+    const weight = _mzStBold ? "bold " : "";
+    const style = _mzStItalic ? "italic " : "";
+    ctx.font = style + weight + bodySz + "px " + fontFam;
+    const maxBodyLines = ratio === "9:16" ? 16 : (ratio === "4:5" ? 11 : 8);
+    const bLines = wrapLines(ctx, body, maxW, maxBodyLines);
+
+    ctx.font = "bold 19px sans-serif";
+    const mLines = wrapLines(ctx, meta, maxW, 2);
+
+    // Hitung posisi vertikal presisi agar judul + garis + isi seimbang di tengah bingkai
+    const gapTitleDiv = 22;
+    const gapDivBody = 36;
+    const totalContentH = (tLines.length * tLineH) + gapTitleDiv + 3 + gapDivBody + (bLines.length * bLineH);
+    const usableTop = by + 44;
+    const usableBottom = (by + bh) - (mLines.length * 26) - 44;
+    let y = Math.max(usableTop + titleSz, usableTop + ((usableBottom - usableTop) - totalContentH) / 2 + titleSz * 0.85);
+
+    // Render Judul
+    ctx.fillStyle = palettes.text;
+    ctx.font = "bold " + titleSz + "px " + fontFam;
     tLines.forEach(function (ln, idx) {
       drawAlignedLine(ctx, ln, padX, maxW, y, _mzStAlign === "justify" ? "center" : _mzStAlign, idx === tLines.length - 1);
       y += tLineH;
     });
 
-    // Garis pemisah tipis
+    // Garis pemisah tipis presisi mengikuti perataan
     ctx.fillStyle = palettes.accent;
-    const divX = _mzStAlign === "left" ? padX : (_mzStAlign === "right" ? (padX + maxW - 110) : (w / 2 - 55));
-    ctx.fillRect(divX, y - 10, 110, 3);
-    y += 38;
+    const divX = _mzStAlign === "left" ? padX : (_mzStAlign === "right" ? (padX + maxW - 104) : (w / 2 - 52));
+    ctx.fillRect(divX, y - tLineH + titleSz + 6, 104, 2.5);
+    y += gapDivBody - 6;
 
-    // Kutipan / Isi
+    // Render Kutipan / Isi (hormati paragraf kosong & justify rata kanan-kiri penuh)
     ctx.fillStyle = palettes.sub;
-    const weight = _mzStBold ? "bold " : "";
-    const style = _mzStItalic ? "italic " : "";
     ctx.font = style + weight + bodySz + "px " + fontFam;
-    const bLines = wrapLines(ctx, '"' + body + '"', maxW, ratio === "9:16" ? 14 : 9);
-    const bLineH = Math.round(bodySz * 1.5);
     bLines.forEach(function (ln, idx) {
-      drawAlignedLine(ctx, ln, padX, maxW, y, _mzStAlign, idx === bLines.length - 1);
+      if (!ln.trim()) { y += Math.round(bLineH * 0.65); return; }
+      const isParaEnd = (idx === bLines.length - 1) || !String(bLines[idx + 1] || "").trim();
+      drawAlignedLine(ctx, ln, padX, maxW, y, _mzStAlign, isParaEnd);
       y += bLineH;
     });
 
-    // Metadata penulis / jurnal / tahun
+    // Render Metadata penulis / jurnal / tahun rapi di bagian bawah dalam bingkai
     ctx.fillStyle = palettes.accent;
-    ctx.font = "bold 20px sans-serif";
-    const mLines = wrapLines(ctx, meta, maxW, 2);
-    let fy = h - 98;
+    ctx.font = "bold 19px sans-serif";
+    let fy = (by + bh) - 24 - ((mLines.length - 1) * 25);
     mLines.forEach(function (ln, idx) {
       drawAlignedLine(ctx, ln, padX, maxW, fy, _mzStAlign === "justify" ? "center" : _mzStAlign, idx === mLines.length - 1);
-      fy += 26;
+      fy += 25;
     });
 
     // Watermark kecil & sederhana di pojok kiri bawah DI LUAR border/bingkai
@@ -7900,6 +7962,13 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <option value="validitas">8. Validitas Butir (r-hitung vs r-tabel, Matriks CSV)</option>
             <option value="normalitas">9. Uji Normalitas (Skewness, Kurtosis &amp; Jarque-Bera)</option>
             <option value="mannwhitney">10. Uji Mann-Whitney U (Non-Parametrik 2 Kelompok)</option>
+            <option value="chisquare">11. Uji Chi-Square (χ² Tabel Kontingensi)</option>
+            <option value="wilcoxon">12. Uji Wilcoxon Signed-Rank (Berpasangan)</option>
+            <option value="kruskal">13. Uji Kruskal-Wallis H (2+ Kelompok)</option>
+            <option value="spearman">14. Korelasi Rank Spearman (ρ, Non-Parametrik)</option>
+            <option value="regmulti">15. Regresi Linear Berganda (X1, X2... → Y)</option>
+            <option value="levene">16. Uji Homogenitas Levene (2+ Kelompok)</option>
+            <option value="asumsi">17. Uji Asumsi Klasik (VIF, Tolerance &amp; Durbin-Watson)</option>
           </select>
           <label class="mz-exp-cover-reset-btn" style="cursor:pointer;padding:6px 10px;font-size:11.5px;">
             📂 Impor CSV
@@ -7908,7 +7977,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           <button type="button" class="is-gold" onclick="mzPnStatHitung()">⚡ Hitung &amp; Grafik</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnStatSalinHasil()">📋 Salin Tabel</button>
           <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnStatUnduhGrafik()">🖼 Unduh Grafik</button>
-          <button type="button" class="mz-exp-cover-reset-btn" onclick="mzPnStatNarasiBab4()">✦ Narasi Bab IV</button>
+          <button type="button" class="mz-pn-act-btn is-primary" onclick="mzPnStatAutoUjiAI()" title="AI mendeteksi data, memilih uji paling tepat, menghitung &amp; menyusun Narasi Bab IV lengkap">✦ Uji Otomatis AI</button>
+          <select id="mzStatScriptLang" onchange="if(this.value){mzPnStatBuatSkrip(this.value);this.value='';}" title="Hasilkan skrip 100% eksak untuk uji lanjutan di SPSS, R, atau Python/Colab" style="width:auto;padding:5px 8px;border-radius:8px;font-size:11.5px;"><option value="">⚙ Skrip Eksak…</option><option value="spss">SPSS Syntax (.sps)</option><option value="python">Python / Colab (.py)</option><option value="r">R Script (.R)</option></select>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:10px;">
@@ -7926,7 +7996,11 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           </label>
         </div>
 
+        <div style="margin-bottom:8px;">
+          <input id="mzStatTujuan" type="text" placeholder="Tujuan penelitian (opsional untuk Uji AI, mis. 'Apakah metode talaqqi meningkatkan hafalan?')" style="width:100%;padding:7px 10px;border-radius:8px;font-size:12px;">
+        </div>
         <div id="mzStatOut" style="margin-top:8px;"></div>
+        <div id="mzStatAiOut" style="margin-top:10px;display:none;"></div>
         <div style="margin-top:12px;overflow-x:auto;">
           <canvas id="mzStatCanvas" width="640" height="240" style="width:100%;max-width:680px;border-radius:12px;border:1px solid var(--mz-lux-edge,rgba(201,161,72,.28));background:#0c1c17;display:none;"></canvas>
         </div>
@@ -8903,6 +8977,228 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
   };
 
+  const _prevStatSwitch2 = window.mzPnStatSwitchMode;
+  window.mzPnStatSwitchMode = function () {
+    if (typeof _prevStatSwitch2 === "function") _prevStatSwitch2();
+    const mode = (document.getElementById("mzStatMode") || {}).value || "";
+    const lblA = document.getElementById("mzStatLblA");
+    const lblB = document.getElementById("mzStatLblB");
+    const wrapB = document.getElementById("mzStatWrapB");
+    const wrapMax = document.getElementById("mzStatWrapMax");
+    if (mode === "chisquare") {
+      if (lblA) lblA.textContent = "Tabel Kontingensi (1 baris = 1 kategori baris, kolom dipisah spasi/koma/tab)";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "wilcoxon") {
+      if (lblA) lblA.textContent = "Data Pre-test / Sebelum";
+      if (lblB) lblB.textContent = "Data Post-test / Sesudah";
+      if (wrapB) wrapB.style.display = "flex";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "kruskal" || mode === "levene") {
+      if (lblA) lblA.textContent = "Data Kelompok (tiap kelompok dipisah 1 baris kosong)";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "spearman") {
+      if (lblA) lblA.textContent = "Variabel X (pisahkan spasi, koma, atau enter)";
+      if (lblB) lblB.textContent = "Variabel Y (jumlah sama dengan X)";
+      if (wrapB) wrapB.style.display = "flex";
+      if (wrapMax) wrapMax.style.display = "none";
+    } else if (mode === "regmulti" || mode === "asumsi") {
+      if (lblA) lblA.textContent = "Matriks Data (tiap baris: X1 X2 ... Y, kolom terakhir = Y)";
+      if (wrapB) wrapB.style.display = "none";
+      if (wrapMax) wrapMax.style.display = "none";
+    }
+  };
+
+  function mzGammaLn(z) {
+    const c = [76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+    let x = z, y = z, tmp = x + 5.5;
+    tmp -= (x + 0.5) * Math.log(tmp);
+    let ser = 1.000000000190015;
+    for (let j = 0; j <= 5; j++) ser += c[j] / ++y;
+    return -tmp + Math.log(2.5066282746310005 * ser / x);
+  }
+  function mzChiSqP(x, df) {
+    if (x <= 0 || df <= 0) return 1;
+    // Regularized upper incomplete gamma via series/continued fraction
+    const a = df / 2, xx = x / 2;
+    if (xx < a + 1) {
+      let sum = 1 / a, del = sum, ap = a;
+      for (let n = 1; n <= 200; n++) {
+        ap++; del *= xx / ap; sum += del;
+        if (Math.abs(del) < Math.abs(sum) * 1e-10) break;
+      }
+      return Math.max(0, Math.min(1, 1 - sum * Math.exp(-xx + a * Math.log(xx) - mzGammaLn(a))));
+    }
+    let b = xx + 1 - a, c = 1 / 1e-30, d = 1 / b, h = d;
+    for (let i = 1; i <= 200; i++) {
+      const an = -i * (i - a);
+      b += 2;
+      d = an * d + b; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = b + an / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d;
+      const del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-10) break;
+    }
+    return Math.max(0, Math.min(1, Math.exp(-xx + a * Math.log(xx) - mzGammaLn(a)) * h));
+  }
+  function mzAssignRanks(vals) {
+    const idx = vals.map(function (v, i) { return { v: v, i: i }; }).sort(function (a, b) { return a.v - b.v; });
+    const ranks = new Array(vals.length);
+    let i = 0;
+    while (i < idx.length) {
+      let j = i;
+      while (j + 1 < idx.length && idx[j + 1].v === idx[i].v) j++;
+      const avg = (i + j + 2) / 2;
+      for (let k = i; k <= j; k++) ranks[idx[k].i] = avg;
+      i = j + 1;
+    }
+    return ranks;
+  }
+  function mzSplitGroups(raw) {
+    return String(raw || "").trim().split(/\n\s*\n+/).map(function (blk) {
+      return parseNums(blk);
+    }).filter(function (g) { return g.length > 0; });
+  }
+  function mzInvertMatrix(M) {
+    const n = M.length;
+    const A = M.map(function (row, i) {
+      return row.slice().concat(M.map(function (_, j) { return i === j ? 1 : 0; }));
+    });
+    for (let i = 0; i < n; i++) {
+      let piv = i;
+      for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+      if (Math.abs(A[piv][i]) < 1e-12) return null;
+      const tmp = A[i]; A[i] = A[piv]; A[piv] = tmp;
+      const div = A[i][i];
+      for (let c = 0; c < 2 * n; c++) A[i][c] /= div;
+      for (let r = 0; r < n; r++) {
+        if (r === i) continue;
+        const fac = A[r][i];
+        for (let c = 0; c < 2 * n; c++) A[r][c] -= fac * A[i][c];
+      }
+    }
+    return A.map(function (row) { return row.slice(n); });
+  }
+  function mzRenderStatBox(title, lines, concl) {
+    return `<div style="border-radius:12px;border:1px solid var(--pk-border-strong,var(--pk-border));padding:12px;background:var(--pk-surface-2);color:var(--pk-ink);font-size:12.5px;line-height:1.55;">
+      <div style="font-weight:800;color:var(--pk-accent);margin-bottom:6px;">${title}</div>
+      ${lines.map(function (l) { return "<div>" + l + "</div>"; }).join("")}
+      ${concl ? '<div style="margin-top:6px;"><b>Kesimpulan:</b> ' + concl + "</div>" : ""}
+    </div>`;
+  }
+
+  window.mzPnStatBuatSkrip = function (lang) {
+    const mode = (document.getElementById("mzStatMode") || {}).value || "deskriptif";
+    const rawA = ((document.getElementById("mzStatA") || {}).value || "").trim();
+    const rawB = ((document.getElementById("mzStatB") || {}).value || "").trim();
+    const out = document.getElementById("mzStatAiOut");
+    const aNums = parseNums(rawA);
+    const bNums = parseNums(rawB);
+    let code = "", fname = "analisis_santri_ai." + (lang === "spss" ? "sps" : (lang === "r" ? "R" : "py"));
+
+    if (lang === "python") {
+      code = "# Skrip Analisis Statistik Eksak — Santri AI (Google Colab / Python)\n" +
+        "# Uji dipilih: " + mode + "\n" +
+        "import numpy as np\nfrom scipy import stats\n\n" +
+        "data_a = np.array([" + aNums.join(", ") + "], dtype=float)\n" +
+        (bNums.length ? "data_b = np.array([" + bNums.join(", ") + "], dtype=float)\n" : "") + "\n" +
+        "print('N =', len(data_a), '| Mean =', round(data_a.mean(), 4), '| SD =', round(data_a.std(ddof=1), 4))\n" +
+        "if len(data_a) >= 3:\n    sw, p_sw = stats.shapiro(data_a)\n    print(f'Shapiro-Wilk: W={sw:.4f}, p={p_sw:.4f}')\n" +
+        (mode === "paired" && bNums.length ? "t, p = stats.ttest_rel(data_a, data_b)\nw, pw = stats.wilcoxon(data_a, data_b)\nprint(f'Paired t={t:.4f}, p={p:.4f} | Wilcoxon W={w:.4f}, p={pw:.4f}')\n" : "") +
+        (mode === "indep" && bNums.length ? "t, p = stats.ttest_ind(data_a, data_b, equal_var=False)\nu, pu = stats.mannwhitneyu(data_a, data_b)\nprint(f'Welch t={t:.4f}, p={p:.4f} | Mann-Whitney U={u:.4f}, p={pu:.4f}')\n" : "") +
+        (mode === "korelasi" || mode === "spearman" ? (bNums.length ? "r, pr = stats.pearsonr(data_a, data_b)\nrho, ps = stats.spearmanr(data_a, data_b)\nprint(f'Pearson r={r:.4f} (p={pr:.4f}) | Spearman rho={rho:.4f} (p={ps:.4f}')\n" : "") : "");
+    } else if (lang === "r") {
+      code = "# Skrip Analisis Statistik Eksak — Santri AI (R / RStudio)\n" +
+        "# Uji dipilih: " + mode + "\n\n" +
+        "a <- c(" + aNums.join(", ") + ")\n" +
+        (bNums.length ? "b <- c(" + bNums.join(", ") + ")\n" : "") +
+        "summary(a); sd(a)\n" +
+        "if (length(a) >= 3) print(shapiro.test(a))\n" +
+        (mode === "paired" && bNums.length ? "print(t.test(a, b, paired=TRUE))\nprint(wilcox.test(a, b, paired=TRUE))\n" : "") +
+        (mode === "indep" && bNums.length ? "print(t.test(a, b))\nprint(wilcox.test(a, b))\n" : "") +
+        (bNums.length && (mode === "korelasi" || mode === "spearman") ? "print(cor.test(a, b, method='pearson'))\nprint(cor.test(a, b, method='spearman'))\n" : "");
+    } else {
+      const rows = (bNums.length ? aNums.map(function (v, i) { return v + " " + (bNums[i] != null ? bNums[i] : ""); }) : aNums.map(String)).join("\n");
+      code = "* Sintaks SPSS Eksak — Santri AI (File > New > Syntax).\n" +
+        "DATA LIST FREE / varA" + (bNums.length ? " varB" : "") + ".\n" +
+        "BEGIN DATA.\n" + rows + "\nEND DATA.\n\n" +
+        "DESCRIPTIVES VARIABLES=varA" + (bNums.length ? " varB" : "") + ".\n" +
+        "EXAMINE VARIABLES=varA /PLOT NPPLOT.\n" +
+        (mode === "paired" && bNums.length ? "T-TEST PAIRS=varA WITH varB (PAIRED).\nNPAR TESTS /WILCOXON=varA WITH varB (PAIRED).\n" : "") +
+        (mode === "korelasi" && bNums.length ? "CORRELATIONS /VARIABLES=varA varB /PRINT=TWOTAIL.\nNONPAR CORR /VARIABLES=varA varB /PRINT=SPEARMAN.\n" : "") +
+        "EXECUTE.\n";
+    }
+
+    if (out) {
+      out.style.display = "block";
+      out.innerHTML = '<div class="mz-pn-mx-ai-out"><div class="mz-pn-mx-ai-head"><strong>⚙ Skrip Eksak ' + esc(lang.toUpperCase()) + ' (' + esc(fname) + ')</strong>' +
+        '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="mz-pn-mx-btn is-primary" onclick="navigator.clipboard?.writeText(document.getElementById(\'mzStatScriptPre\')?.textContent||\'\');toast(\'Skrip disalin!\')">Salin</button>' +
+        '<button type="button" class="mz-pn-mx-btn" onclick="this.closest(\'.mz-pn-mx-ai-out\').parentElement.style.display=\'none\'">Tutup</button></div></div>' +
+        '<pre id="mzStatScriptPre" style="margin:0;padding:10px;border-radius:8px;background:var(--pk-bg);border:1px solid var(--pk-border);overflow-x:auto;font-size:11.5px;line-height:1.45;">' + esc(code) + '</pre></div>';
+    }
+    toast("Skrip " + lang.toUpperCase() + " siap disalin!");
+  };
+
+  window.mzPnStatAutoUjiAI = async function () {
+    const mode = (document.getElementById("mzStatMode") || {}).value || "otomatis";
+    const rawA = (document.getElementById("mzStatA") || {}).value || "";
+    const rawB = (document.getElementById("mzStatB") || {}).value || "";
+    const tujuan = (document.getElementById("mzStatTujuan") || {}).value || "";
+    const out = document.getElementById("mzStatAiOut");
+    if (!rawA.trim()) {
+      toast("Masukkan data angka / tabel di kolom Data A terlebih dahulu.");
+      return;
+    }
+
+    // POLA HIBRIDA: Jalankan kalkulator eksak JS LOKAL terlebih dahulu agar angka 100% akurat!
+    try {
+      if (typeof window.mzPnStatHitung === "function") window.mzPnStatHitung();
+    } catch (e) {}
+    const hasilLokal = window.__mzStatPlainText || "";
+
+    if (out) {
+      out.style.display = "block";
+      out.innerHTML = '<div style="padding:12px;border-radius:10px;border:1px solid var(--pk-border);background:var(--pk-surface-2);font-size:12px;"><em>⏳ Mode Hibrida: angka eksak sudah dihitung lokal. AI sedang memverifikasi asumsi, keputusan hipotesis &amp; menyusun Narasi Bab IV...</em></div>';
+    }
+
+    const prompt = "Anda adalah pakar metodologi penelitian & statistik akademik (Mode Hibrida Anti-Halusinasi).\n" +
+      "ATURAN KETAT:\n" +
+      "- JANGAN PERNAH mengubah, menebak ulang, atau mengarang angka statistik (t, F, p-value, R², VIF, Durbin-Watson, W, H, U, χ², ρ, Mean, SD) yang sudah tercantum di HASIL HITUNG LOKAL JS di bawah.\n" +
+      "- Kutip angka dari HASIL HITUNG LOKAL JS secara persis (verbatim).\n\n" +
+      "Mode uji: " + mode + "\n" +
+      (tujuan ? "Tujuan Penelitian: " + tujuan + "\n" : "") +
+      (hasilLokal ? ("HASIL HITUNG LOKAL JS (SUMBER KEBENARAN ANGKA 100%):\n" + hasilLokal.slice(0, 2200) + "\n\n") : "") +
+      "DATA A (sampel ringkas):\n" + rawA.slice(0, 2200) + "\n" +
+      (rawB.trim() ? ("DATA B (sampel ringkas):\n" + rawB.slice(0, 1500) + "\n") : "") +
+      "\nSajikan dalam 5 bagian singkat & tajam berbahasa Indonesia:\n" +
+      "1. **Validasi Jenis Uji & Asumsi** (apakah uji ini tepat? apa asumsi yang perlu dicek?)\n" +
+      "2. **Ringkasan Angka Kunci** (salin persis dari hasil hitung lokal JS)\n" +
+      "3. **Keputusan Hipotesis** (α = 0,05: H₀ diterima / ditolak)\n" +
+      "4. **Narasi Bab IV Siap Salin** (1–2 paragraf akademik rapi format jurnal/skripsi)\n" +
+      "5. **Langkah Lanjutan** (apakah perlu post-hoc, SPSS/Python/R, atau uji alternatif)";
+
+    try {
+      let raw = "";
+      if (typeof window.MZApiBridge !== "undefined" && typeof window.MZApiBridge.tanyaAI === "function") {
+        const res = await window.MZApiBridge.tanyaAI(prompt, { maxTokens: 1200 });
+        raw = String((res && (res.jawaban || res.hasil || res.text || res)) || "").trim();
+      } else if (typeof window.mzAskAiGlobal === "function") {
+        raw = String(await window.mzAskAiGlobal(prompt) || "").trim();
+      } else {
+        throw new Error("Jembatan AI belum siap. Pastikan koneksi Worker aktif.");
+      }
+      if (out) {
+        out.innerHTML = '<div class="mz-pn-mx-ai-out"><div class="mz-pn-mx-ai-head"><strong>✦ Analisis Hibrida Terverifikasi &amp; Narasi Bab IV</strong>' +
+          '<button type="button" class="mz-pn-mx-btn" onclick="this.closest(\'.mz-pn-mx-ai-out\').parentElement.style.display=\'none\'">Tutup</button></div>' +
+          '<div class="mz-pn-mx-ai-body markdown-output">' + (window.mzRenderMd ? window.mzRenderMd(raw) : esc(raw).replace(/\n/g, "<br>")) + '</div></div>';
+      }
+    } catch (e) {
+      if (out) out.innerHTML = '<div style="padding:10px;border-radius:10px;color:#b71c1c;border:1px solid rgba(183,28,28,.35);background:var(--pk-surface-2);font-size:12px;">Gagal menjalankan Uji Otomatis AI: ' + esc(e.message || e) + '</div>';
+    }
+  };
+
   const prevHitung = window.mzPnStatHitung;
   window.mzPnStatHitung = function () {
     const mode = (document.getElementById("mzStatMode") || {}).value || "";
@@ -8963,6 +9259,256 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <div>Nilai z = <b>${fmt(z, 3)}</b> · p-value (2-tailed) ≈ <b>${fmt(pVal, 4)}</b></div>
         <div style="margin-top:6px;"><b>Interpretasi:</b> ${sig ? "Signifikan (p < 0,05): terdapat perbedaan bermakna antara kedua kelompok." : "Tidak signifikan (p ≥ 0,05)."}</div>
       </div>`;
+      return;
+    }
+
+    if (mode === "chisquare" && out) {
+      const mat = String(rawA || "").trim().split(/\n+/).map(function (ln) {
+        return ln.trim().split(/[\s,;|\t]+/).map(Number).filter(function (v) { return !isNaN(v) && v >= 0; });
+      }).filter(function (r) { return r.length >= 2; });
+      if (mat.length < 2) { out.innerHTML = "Masukkan tabel kontingensi minimal 2 baris × 2 kolom."; return; }
+      const cols = Math.min.apply(null, mat.map(function (r) { return r.length; }));
+      const rows = mat.map(function (r) { return r.slice(0, cols); });
+      const rowSums = rows.map(function (r) { return r.reduce(function (s, v) { return s + v; }, 0); });
+      const colSums = [];
+      for (let c = 0; c < cols; c++) colSums.push(rows.reduce(function (s, r) { return s + r[c]; }, 0));
+      const grand = rowSums.reduce(function (s, v) { return s + v; }, 0);
+      if (grand <= 0) { out.innerHTML = "Total frekuensi harus lebih dari 0."; return; }
+      let chi2 = 0;
+      for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < cols; c++) {
+          const exp = (rowSums[r] * colSums[c]) / grand;
+          if (exp > 0) chi2 += Math.pow(rows[r][c] - exp, 2) / exp;
+        }
+      }
+      const df = (rows.length - 1) * (cols - 1);
+      const pVal = mzChiSqP(chi2, df);
+      const cramer = Math.sqrt(chi2 / (grand * Math.max(1, Math.min(rows.length - 1, cols - 1))));
+      const sig = pVal < 0.05;
+      window.__mzStatPlainText = "Uji Chi-Square\nTabel: " + rows.length + "x" + cols + " (N=" + grand + ")\nChi-Square: " + fmt(chi2, 3) + "\ndf: " + df + "\np-value: " + fmt(pVal, 4) + "\nCramer's V: " + fmt(cramer, 3);
+      out.innerHTML = mzRenderStatBox("Uji Chi-Square (χ² Independensi)", [
+        "Ukuran Tabel = <b>" + rows.length + " × " + cols + "</b> · Total N = <b>" + grand + "</b>",
+        "χ² hitung = <b>" + fmt(chi2, 3) + "</b> · df = <b>" + df + "</b> · p-value ≈ <b>" + fmt(pVal, 4) + "</b>",
+        "Effect Size (Cramér's V) = <b>" + fmt(cramer, 3) + "</b>"
+      ], sig ? "Signifikan (p < 0,05): terdapat hubungan bermakna antar kedua variabel." : "Tidak signifikan (p ≥ 0,05): tidak ada bukti hubungan bermakna.");
+      return;
+    }
+
+    if (mode === "wilcoxon" && out) {
+      const a = parseNums(rawA), b = parseNums(rawB);
+      const n = Math.min(a.length, b.length);
+      if (n < 3) { out.innerHTML = "Masukkan minimal 3 pasang data pada Data A &amp; Data B."; return; }
+      const diffs = [];
+      for (let i = 0; i < n; i++) {
+        const d = b[i] - a[i];
+        if (d !== 0) diffs.push({ d: d, ad: Math.abs(d) });
+      }
+      if (!diffs.length) { out.innerHTML = "Seluruh pasangan bernilai identik (selisih = 0)."; return; }
+      const ranks = mzAssignRanks(diffs.map(function (x) { return x.ad; }));
+      let wPos = 0, wNeg = 0;
+      diffs.forEach(function (x, i) { if (x.d > 0) wPos += ranks[i]; else wNeg += ranks[i]; });
+      const W = Math.min(wPos, wNeg);
+      const nr = diffs.length;
+      const mu = nr * (nr + 1) / 4;
+      const sd = Math.sqrt(nr * (nr + 1) * (2 * nr + 1) / 24);
+      const z = sd === 0 ? 0 : (W - mu) / sd;
+      const pVal = Math.max(0, Math.min(1, 2 * (1 - normCdf(Math.abs(z)))));
+      const sig = pVal < 0.05;
+      window.__mzStatPlainText = "Uji Wilcoxon Signed-Rank\nN pasangan aktif: " + nr + "\nW+: " + fmt(wPos, 1) + " | W-: " + fmt(wNeg, 1) + " | W: " + fmt(W, 1) + "\nz: " + fmt(z, 3) + "\np-value: " + fmt(pVal, 4);
+      out.innerHTML = mzRenderStatBox("Uji Non-Parametrik Wilcoxon Signed-Rank", [
+        "N pasangan = <b>" + n + "</b> (tanpa selisih nol = <b>" + nr + "</b>)",
+        "W+ = <b>" + fmt(wPos, 1) + "</b> · W− = <b>" + fmt(wNeg, 1) + "</b> · W = <b>" + fmt(W, 1) + "</b>",
+        "z = <b>" + fmt(z, 3) + "</b> · p-value (2-tailed) ≈ <b>" + fmt(pVal, 4) + "</b>"
+      ], sig ? "Signifikan (p < 0,05): terdapat perbedaan bermakna sebelum &amp; sesudah." : "Tidak signifikan (p ≥ 0,05).");
+      return;
+    }
+
+    if (mode === "kruskal" && out) {
+      const groups = mzSplitGroups(rawA);
+      if (groups.length < 2) { out.innerHTML = "Pisahkan minimal 2 kelompok dengan 1 baris kosong."; return; }
+      const pooled = [];
+      groups.forEach(function (g, gi) { g.forEach(function (v) { pooled.push({ v: v, g: gi }); }); });
+      const N = pooled.length;
+      if (N < 4) { out.innerHTML = "Total data terlalu sedikit."; return; }
+      const ranks = mzAssignRanks(pooled.map(function (x) { return x.v; }));
+      const sumR = groups.map(function () { return 0; });
+      pooled.forEach(function (x, i) { sumR[x.g] += ranks[i]; });
+      let term = 0;
+      groups.forEach(function (g, gi) { term += (sumR[gi] * sumR[gi]) / g.length; });
+      const H = (12 / (N * (N + 1))) * term - 3 * (N + 1);
+      const df = groups.length - 1;
+      const pVal = mzChiSqP(Math.max(0, H), df);
+      const sig = pVal < 0.05;
+      window.__mzStatPlainText = "Uji Kruskal-Wallis H\nKelompok: " + groups.length + " | N total: " + N + "\nH: " + fmt(H, 3) + "\ndf: " + df + "\np-value: " + fmt(pVal, 4);
+      out.innerHTML = mzRenderStatBox("Uji Non-Parametrik Kruskal-Wallis H", [
+        "Jumlah Kelompok = <b>" + groups.length + "</b> · Total N = <b>" + N + "</b>",
+        "Statistik H = <b>" + fmt(H, 3) + "</b> · df = <b>" + df + "</b> · p-value ≈ <b>" + fmt(pVal, 4) + "</b>"
+      ], sig ? "Signifikan (p < 0,05): minimal ada satu kelompok berbeda bermakna." : "Tidak signifikan (p ≥ 0,05).");
+      return;
+    }
+
+    if (mode === "spearman" && out) {
+      const a = parseNums(rawA), b = parseNums(rawB);
+      const n = Math.min(a.length, b.length);
+      if (n < 3) { out.innerHTML = "Masukkan minimal 3 pasang data pada Data A &amp; Data B."; return; }
+      const rx = mzAssignRanks(a.slice(0, n));
+      const ry = mzAssignRanks(b.slice(0, n));
+      const mx = mean(rx), my = mean(ry);
+      let num = 0, dx = 0, dy = 0;
+      for (let i = 0; i < n; i++) {
+        const vx = rx[i] - mx, vy = ry[i] - my;
+        num += vx * vy; dx += vx * vx; dy += vy * vy;
+      }
+      const rho = (dx === 0 || dy === 0) ? 0 : num / Math.sqrt(dx * dy);
+      const tVal = Math.abs(rho) >= 1 ? 99 : rho * Math.sqrt((n - 2) / Math.max(1e-9, 1 - rho * rho));
+      const pVal = Math.max(0, Math.min(1, 2 * (1 - normCdf(Math.abs(tVal)))));
+      const sig = pVal < 0.05;
+      window.__mzStatPlainText = "Korelasi Rank Spearman\nN: " + n + "\nrho: " + fmt(rho, 4) + "\nt-hitung: " + fmt(tVal, 3) + "\np-value: " + fmt(pVal, 4);
+      out.innerHTML = mzRenderStatBox("Korelasi Rank Spearman (ρ)", [
+        "N = <b>" + n + "</b> · Koefisien ρ = <b>" + fmt(rho, 4) + "</b>",
+        "t-hitung ≈ <b>" + fmt(tVal, 3) + "</b> · p-value (2-tailed) ≈ <b>" + fmt(pVal, 4) + "</b>"
+      ], sig ? "Signifikan (p < 0,05): hubungan monoton bermakna (" + (rho > 0 ? "positif" : "negatif") + ")." : "Tidak signifikan (p ≥ 0,05).");
+      return;
+    }
+
+    if (mode === "regmulti" && out) {
+      const rows = String(rawA || "").trim().split(/\n+/).map(function (ln) {
+        return ln.trim().split(/[\s,;|\t]+/).map(Number).filter(function (v) { return !isNaN(v); });
+      }).filter(function (r) { return r.length >= 3; });
+      if (rows.length < 4) { out.innerHTML = "Masukkan minimal 4 baris data dengan format: <code>X1 X2 Y</code>."; return; }
+      const pCols = rows[0].length - 1;
+      const X = rows.map(function (r) { return [1].concat(r.slice(0, pCols)); });
+      const Y = rows.map(function (r) { return r[pCols]; });
+      const n = rows.length, k = pCols + 1;
+      const XtX = Array.from({ length: k }, function () { return new Array(k).fill(0); });
+      const XtY = new Array(k).fill(0);
+      for (let i = 0; i < n; i++) {
+        for (let a = 0; a < k; a++) {
+          XtY[a] += X[i][a] * Y[i];
+          for (let b = 0; b < k; b++) XtX[a][b] += X[i][a] * X[i][b];
+        }
+      }
+      const inv = mzInvertMatrix(XtX);
+      if (!inv) { out.innerHTML = "Matriks singular (terjadi multikolinearitas sempurna antar variabel X)."; return; }
+      const beta = inv.map(function (row) { return row.reduce(function (s, v, j) { return s + v * XtY[j]; }, 0); });
+      const yBar = mean(Y);
+      let sse = 0, sst = 0;
+      for (let i = 0; i < n; i++) {
+        const yHat = X[i].reduce(function (s, v, j) { return s + v * beta[j]; }, 0);
+        sse += Math.pow(Y[i] - yHat, 2);
+        sst += Math.pow(Y[i] - yBar, 2);
+      }
+      const r2 = sst === 0 ? 0 : Math.max(0, 1 - sse / sst);
+      const adjR2 = n > k ? 1 - ((1 - r2) * (n - 1) / (n - k)) : r2;
+      const eq = "Y = " + fmt(beta[0], 3) + beta.slice(1).map(function (b, idx) {
+        return (b >= 0 ? " + " : " − ") + fmt(Math.abs(b), 3) + "·X" + (idx + 1);
+      }).join("");
+      window.__mzStatPlainText = "Regresi Linear Berganda\nN: " + n + " | Prediktor: " + pCols + "\nPersamaan: " + eq + "\nR^2: " + fmt(r2, 4) + " | Adjusted R^2: " + fmt(adjR2, 4);
+      out.innerHTML = mzRenderStatBox("Regresi Linear Berganda (OLS)", [
+        "N = <b>" + n + "</b> · Jumlah prediktor X = <b>" + pCols + "</b>",
+        "Persamaan: <code>" + eq + "</code>",
+        "R² = <b>" + fmt(r2, 4) + "</b> (" + fmt(r2 * 100, 1) + "%) · Adjusted R² = <b>" + fmt(adjR2, 4) + "</b>"
+      ], "Model menjelaskan <b>" + fmt(r2 * 100, 1) + "%</b> variasi variabel Y. Gunakan <b>✦ Uji Otomatis AI</b> untuk uji parsial (t) &amp; Narasi Bab IV.");
+      return;
+    }
+
+    if (mode === "levene" && out) {
+      const groups = mzSplitGroups(rawA).filter(function (g) { return g.length >= 2; });
+      if (groups.length < 2) { out.innerHTML = "Masukkan minimal 2 kelompok (masing-masing ≥ 2 angka), dipisah 1 baris kosong."; return; }
+      const zGroups = groups.map(function (g) {
+        const m = mean(g);
+        return g.map(function (v) { return Math.abs(v - m); });
+      });
+      const allZ = zGroups.reduce(function (acc, g) { return acc.concat(g); }, []);
+      const N = allZ.length, k = zGroups.length;
+      const zBar = mean(allZ);
+      let ssb = 0, ssw = 0;
+      zGroups.forEach(function (zg) {
+        const gm = mean(zg);
+        ssb += zg.length * Math.pow(gm - zBar, 2);
+        zg.forEach(function (z) { ssw += Math.pow(z - gm, 2); });
+      });
+      const df1 = k - 1, df2 = N - k;
+      const F = ssw === 0 ? 0 : (ssb / df1) / (ssw / df2);
+      const pVal = mzChiSqP(F * df1, df1);
+      const hom = pVal >= 0.05;
+      window.__mzStatPlainText = "Uji Homogenitas Levene\nKelompok: " + k + " | N: " + N + "\nF: " + fmt(F, 3) + " | df1=" + df1 + ", df2=" + df2 + "\np-value: " + fmt(pVal, 4);
+      out.innerHTML = mzRenderStatBox("Uji Homogenitas Varians (Levene)", [
+        "Jumlah Kelompok = <b>" + k + "</b> · N total = <b>" + N + "</b>",
+        "F hitung = <b>" + fmt(F, 3) + "</b> · df = (" + df1 + ", " + df2 + ") · p-value ≈ <b>" + fmt(pVal, 4) + "</b>"
+      ], hom ? "<span style='color:#16a34a;font-weight:700;'>Varians Homogen (p ≥ 0,05)</span> — asumsi homogenitas terpenuhi." : "<span style='color:#f59e0b;font-weight:700;'>Varians Tidak Homogen (p < 0,05)</span> — pertimbangkan uji non-parametrik.");
+      return;
+    }
+
+    if (mode === "asumsi" && out) {
+      const rows = String(rawA || "").trim().split(/\n+/).map(function (ln) {
+        return ln.trim().split(/[\s,;|\t]+/).map(Number).filter(function (v) { return !isNaN(v); });
+      }).filter(function (r) { return r.length >= 3; });
+      if (rows.length < 5) { out.innerHTML = "Masukkan minimal 5 baris data dengan format: <code>X1 X2 ... Y</code>."; return; }
+      const pCols = rows[0].length - 1;
+      const X = rows.map(function (r) { return [1].concat(r.slice(0, pCols)); });
+      const Y = rows.map(function (r) { return r[pCols]; });
+      const n = rows.length, k = pCols + 1;
+      const XtX = Array.from({ length: k }, function () { return new Array(k).fill(0); });
+      const XtY = new Array(k).fill(0);
+      for (let i = 0; i < n; i++) {
+        for (let a = 0; a < k; a++) {
+          XtY[a] += X[i][a] * Y[i];
+          for (let b = 0; b < k; b++) XtX[a][b] += X[i][a] * X[i][b];
+        }
+      }
+      const inv = mzInvertMatrix(XtX);
+      if (!inv) { out.innerHTML = "Matriks singular — multikolinearitas sempurna terdeteksi (VIF = ∞)."; return; }
+      const beta = inv.map(function (row) { return row.reduce(function (s, v, j) { return s + v * XtY[j]; }, 0); });
+      const res = Y.map(function (yv, i) { return yv - X[i].reduce(function (s, v, j) { return s + v * beta[j]; }, 0); });
+
+      // Durbin-Watson exact
+      let dwNum = 0, dwDen = 0;
+      for (let i = 0; i < res.length; i++) {
+        dwDen += res[i] * res[i];
+        if (i > 0) dwNum += Math.pow(res[i] - res[i - 1], 2);
+      }
+      const dw = dwDen === 0 ? 2 : (dwNum / dwDen);
+
+      // VIF & Tolerance per predictor Xj via auxiliary OLS regression
+      const vifLines = [];
+      let allVifOk = true;
+      for (let j = 0; j < pCols; j++) {
+        const xj = rows.map(function (r) { return r[j]; });
+        const xjBar = mean(xj);
+        const Xo = rows.map(function (r) { return [1].concat(r.slice(0, pCols).filter(function (_, idx) { return idx !== j; })); });
+        const ko = Xo[0].length;
+        const XtXo = Array.from({ length: ko }, function () { return new Array(ko).fill(0); });
+        const XtYo = new Array(ko).fill(0);
+        for (let i = 0; i < n; i++) {
+          for (let a = 0; a < ko; a++) {
+            XtYo[a] += Xo[i][a] * xj[i];
+            for (let b = 0; b < ko; b++) XtXo[a][b] += Xo[i][a] * Xo[i][b];
+          }
+        }
+        const invO = mzInvertMatrix(XtXo);
+        let r2j = 0;
+        if (invO) {
+          const bO = invO.map(function (row) { return row.reduce(function (s, v, jj) { return s + v * XtYo[jj]; }, 0); });
+          let sse = 0, sst = 0;
+          for (let i = 0; i < n; i++) {
+            const yh = Xo[i].reduce(function (s, v, jj) { return s + v * bO[jj]; }, 0);
+            sse += Math.pow(xj[i] - yh, 2);
+            sst += Math.pow(xj[i] - xjBar, 2);
+          }
+          r2j = sst === 0 ? 0 : Math.max(0, Math.min(0.999999, 1 - sse / sst));
+        }
+        const tol = Math.max(0.0001, 1 - r2j);
+        const vif = 1 / tol;
+        if (vif >= 10) allVifOk = false;
+        vifLines.push("X" + (j + 1) + ": Tolerance = <b>" + fmt(tol, 3) + "</b> · VIF = <b>" + fmt(vif, 3) + "</b> " + (vif < 10 ? "<span style='color:#16a34a;'>(Aman &lt; 10)</span>" : "<span style='color:#dc2626;'>(Tinggi ≥ 10!)</span>"));
+      }
+      const dwOk = dw >= 1.5 && dw <= 2.5;
+      window.__mzStatPlainText = "Uji Asumsi Klasik Regresi\nN: " + n + " | Prediktor: " + pCols + "\nDurbin-Watson: " + fmt(dw, 3) + "\n" + vifLines.map(function (l) { return l.replace(/<[^>]+>/g, ""); }).join("\n");
+      out.innerHTML = mzRenderStatBox("Uji Asumsi Klasik (VIF, Tolerance & Durbin-Watson)", [
+        "N = <b>" + n + "</b> · Jumlah prediktor X = <b>" + pCols + "</b>",
+        "Durbin-Watson (Autokorelasi) = <b>" + fmt(dw, 3) + "</b> " + (dwOk ? "<span style='color:#16a34a;'>(Bebas autokorelasi ≈ 2)</span>" : "<span style='color:#f59e0b;'>(Indikasi autokorelasi)</span>")
+      ].concat(vifLines), (allVifOk && dwOk) ? "Seluruh asumsi multikolinearitas &amp; autokorelasi <b>terpenuhi</b>." : "Periksa variabel dengan VIF tinggi atau nilai Durbin-Watson di luar 1,5–2,5.");
       return;
     }
 
