@@ -784,6 +784,8 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
       const teks = String((extObj && extObj.text) || "").trim();
       if (!teks) throw new Error("Tidak ada teks yang terbaca dari file tersebut.");
       window._mzArsFormExtracted[prefix] = teks;
+      window._mzArsFormFileName = window._mzArsFormFileName || {};
+      window._mzArsFormFileName[prefix] = file.name || "";
       window._mzArsModalExtractedText = teks;
       const jEl = document.getElementById(prefix + "Judul");
       if (jEl && !jEl.value.trim()) {
@@ -806,29 +808,150 @@ window.MZAI_MODULES = window.MZAI_MODULES || {};
     }
   };
 
+  function smartParseArsipText(rawText, fileName) {
+    const raw = String(rawText || "").replace(/\r/g, "").trim();
+    const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+    const out = { judul: "", bidang: "", bab: "", sumber: "", tag: "", deskripsi: "", jawaban: "", ibarat: "" };
+    if (!lines.length) return out;
+
+    // 1. Judul: baris pertama (hilangkan nomor urut seperti "0018. " bila ada)
+    const firstLine = lines[0].replace(/^\d+[\.\)\-_\s]+/, "").trim();
+    out.judul = firstLine.length >= 4 && firstLine.length <= 180
+      ? firstLine
+      : String(fileName || "").replace(/\.[^.]+$/, "").replace(/^\d+[\-_\s]+/, "").replace(/[_-]+/g, " ").trim();
+
+    // 2. Pisahkan blok PERTANYAAN dan JAWABAN (cocok dengan format PISS-KTB / LBMNU)
+    const idxPert = raw.search(/\b(PERTANYAAN|DESKRIPSI\s+MASALAH|SOAL|SAIL)\s*:?/i);
+    const idxJawab = raw.search(/\b(JAWABAN|KEPUTUSAN|HASIL\s+KEPUTUSAN|KESIMPULAN)\s*:?/i);
+
+    if (idxPert >= 0 && idxJawab > idxPert) {
+      out.deskripsi = raw.slice(idxPert, idxJawab).replace(/^\s*(PERTANYAAN|DESKRIPSI\s+MASALAH|SOAL|SAIL)\s*:?\s*/i, "").trim();
+    } else if (idxPert >= 0 && idxJawab === -1) {
+      out.deskripsi = raw.slice(idxPert).replace(/^\s*(PERTANYAAN|DESKRIPSI\s+MASALAH|SOAL|SAIL)\s*:?\s*/i, "").trim();
+    }
+
+    let jawabRaw = "";
+    if (idxJawab >= 0) {
+      jawabRaw = raw.slice(idxJawab).replace(/^\s*(JAWABAN|KEPUTUSAN|HASIL\s+KEPUTUSAN|KESIMPULAN)\s*:?\s*/i, "").trim();
+    } else if (idxPert === -1) {
+      jawabRaw = raw;
+    }
+
+    // 3. Pisahkan teks Arab / Ibarat & Referensi [Kitab ...] dari badan jawaban
+    const jawLines = [];
+    const ibLines = [];
+    jawabRaw.split("\n").forEach((ln) => {
+      const s = ln.trim();
+      if (!s) return;
+      const arabCount = (s.match(/[\u0600-\u06FF]/g) || []).length;
+      const hasBracketRef = /\[[^\]]{3,}\]/.test(s);
+      const isCabangRef = /^(cabang|referensi|ibarat|ibara[th]|sumber|maraji)/i.test(s) && hasBracketRef;
+      if (arabCount >= 8 || isCabangRef || hasBracketRef) {
+        ibLines.push(s);
+      } else {
+        jawLines.push(s);
+      }
+    });
+    out.jawaban = jawLines.join("\n").trim();
+    out.ibarat = ibLines.join("\n").trim();
+
+    // 4. Klasifikasi otomatis Bidang, Bab, dan Tag sederhana
+    const allLow = raw.toLowerCase();
+    if (/sholat|shalat|salat|fatihah|wudhu|tayammum|najis|thaharah|puasa|zakat|haji|umroh|adzan|imam|makmum/.test(allLow)) {
+      out.bidang = "Fiqih Ibadah";
+      if (/sholat|shalat|salat|fatihah|imam|makmum|ruku|sujud/.test(allLow)) out.bab = "Bab Sholat";
+      else if (/zakat|infaq|shadaqah/.test(allLow)) out.bab = "Bab Zakat";
+      else if (/puasa|shaum|ramadhan/.test(allLow)) out.bab = "Bab Puasa";
+      else if (/haji|umroh|umrah/.test(allLow)) out.bab = "Bab Haji";
+      else if (/wudhu|tayammum|najis|thaharah|mandi/.test(allLow)) out.bab = "Bab Thaharah";
+    } else if (/jual beli|riba|bank|hutang|piutang|gadai|akad|wakalah|syirkah|ijarah|kripto|saham/.test(allLow)) {
+      out.bidang = "Fiqih Muamalah";
+      out.bab = "Bab Muamalah";
+    } else if (/nikah|talak|rujuk|iddah|wali|mahar|nafkah|waris|faraidh/.test(allLow)) {
+      out.bidang = "Fiqih Munakahat";
+      out.bab = "Bab Munakahat";
+    } else if (/jinayat|qishash|hudud|ta'zir|denda|kafarat/.test(allLow)) {
+      out.bidang = "Fiqih Jinayat";
+      out.bab = "Bab Jinayat";
+    } else if (/ushul|qiyas|ijma|qawaid|kaidah/.test(allLow)) {
+      out.bidang = "Ushul Fiqih";
+      out.bab = "Bab Ushul Fiqih";
+    } else if (/aqidah|tauhid|tasawuf|akhlak|bid'ah|tawassul|dzikir/.test(allLow)) {
+      out.bidang = "Aqidah & Tasawuf";
+    } else if (/tafsir|hadits|sanad|rawi|ayat/.test(allLow)) {
+      out.bidang = "Tafsir & Hadits";
+    } else {
+      out.bidang = "Kontemporer / Umum";
+    }
+
+    if (/piss-?ktb/i.test(raw)) out.sumber = "PISS-KTB";
+    else if (/lbmnu|bahtsul\s+masail/i.test(raw)) out.sumber = "LBMNU / Bahtsul Masail";
+
+    const stop = new Set(["yang","dan","atau","dari","untuk","dengan","dalam","pada","bacaan","membaca","hukum","seperti","adalah","akan","jika","maka","tidak","orang","itu","ini"]);
+    const words = out.judul.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 4 && !stop.has(w));
+    const tags = [...new Set([out.bab.replace(/^Bab\s+/i, "").toLowerCase(), ...words].filter(Boolean))].slice(0, 5);
+    out.tag = tags.join(", ");
+
+    return out;
+  }
+
+  function applyParsedToArsipForm(prefix, parsed) {
+    if (!parsed || typeof parsed !== "object") return;
+    const setVal = (suffix, v) => {
+      const el = document.getElementById(prefix + suffix);
+      if (el && v != null && String(v).trim()) el.value = String(v).trim();
+    };
+    setVal("Judul", parsed.judul);
+    setVal("Bab", parsed.bab);
+    setVal("Sumber", parsed.sumber);
+    setVal("Tag", parsed.tag);
+    setVal("Desk", parsed.deskripsi);
+    setVal("Jawab", parsed.jawaban);
+    setVal("Ibarat", parsed.ibarat);
+    const bidSel = document.getElementById(prefix + "Bidang");
+    if (bidSel && parsed.bidang) {
+      const bLow = String(parsed.bidang).toLowerCase();
+      for (let i = 0; i < bidSel.options.length; i++) {
+        if (bidSel.options[i].value.toLowerCase() === bLow || bidSel.options[i].value.toLowerCase().includes(bLow)) {
+          bidSel.selectedIndex = i; break;
+        }
+      }
+    }
+  }
+
   window.mzArsAutoFillFormWithAI = async function (prefix) {
     const teks = String((window._mzArsFormExtracted && window._mzArsFormExtracted[prefix]) || window._mzArsModalExtractedText || "").trim();
+    const fileName = String((window._mzArsFormFileName && window._mzArsFormFileName[prefix]) || "");
     const statusEl = document.getElementById(prefix + "FileStatus");
     const aiBtn = document.getElementById(prefix + "BtnAiFill");
     if (!teks) {
       if (statusEl) { statusEl.style.display = "block"; statusEl.style.color = "#c0392b"; statusEl.textContent = "Upload file .txt / .pdf / .docx terlebih dahulu."; }
       return;
     }
-    if (aiBtn) { aiBtn.disabled = true; aiBtn.textContent = "⏳ Memilah dengan AI..."; }
-    if (statusEl) { statusEl.style.display = "block"; statusEl.style.color = "var(--pk-ink)"; statusEl.textContent = "⏳ AI sedang membaca & memetakan judul, bidang, bab, pertanyaan, jawaban, dan ibarat..."; }
+
+    // 1. Isi instan menggunakan parser cerdas lokal agar tidak pernah kosong walau AI sibuk
+    const localParsed = smartParseArsipText(teks, fileName);
+    applyParsedToArsipForm(prefix, localParsed);
+
+    if (aiBtn) { aiBtn.disabled = true; aiBtn.textContent = "⏳ Merapikan dengan AI..."; }
+    if (statusEl) {
+      statusEl.style.display = "block";
+      statusEl.style.color = "var(--pk-ink)";
+      statusEl.textContent = "⚡ Kotak sudah diisi instan — AI sedang menyempurnakan pembagian & referensi...";
+    }
     try {
       const sample = teks.slice(0, 14000);
       const prompt = `Anda adalah asisten pengarsipan Bahtsul Masail & diskusi ilmiah pesantren.
 Ekstrak isi dokumen berikut ke dalam JSON VALID SAJA (tanpa markdown, tanpa \`\`\`json, tanpa penjelasan tambahan) dengan kunci persis berikut:
 {
-  "judul": "judul arsip atau masalah yang ringkas dan jelas",
+  "judul": "judul arsip atau masalah yang ringkas dan jelas (tanpa nomor urut di depan)",
   "bidang": "pilih SATU yang paling sesuai dari: Fiqih Ibadah | Fiqih Muamalah | Fiqih Munakahat | Fiqih Jinayat | Ushul Fiqih | Aqidah & Tasawuf | Tafsir & Hadits | Kontemporer / Umum",
-  "bab": "bab atau sub-bahasan singkat (mis. Bab Zakat)",
-  "sumber": "sumber forum/lembaga/penulis jika ada (mis. LBMNU / PISS-KTB)",
+  "bab": "bab atau sub-bahasan singkat (mis. Bab Sholat / Bab Zakat)",
+  "sumber": "sumber forum/lembaga/penjawab jika ada (mis. PISS-KTB / LBMNU)",
   "tag": "3 sampai 6 kata kunci dipisah koma",
   "deskripsi": "uraian deskripsi masalah / latar belakang dan rumusan pertanyaan",
   "jawaban": "keputusan, jawaban utama, atau kesimpulan pembahasan",
-  "ibarat": "kutipan ibarat Arab asli, dalil Al-Qur'an/Hadits, atau daftar referensi kitab/jurnal lengkap"
+  "ibarat": "kutipan ibarat Arab asli, terjemahan ibarat cabang, dalil, dan referensi kitab/jurnal lengkap"
 }
 Jika ada bagian yang tidak ditemukan di dokumen, isi dengan string kosong "".
 
@@ -838,29 +961,20 @@ ${sample}`;
       const cleaned = String(raw || "").replace(/```json|```/gi, "").trim();
       const firstBrace = cleaned.indexOf("{");
       const lastBrace = cleaned.lastIndexOf("}");
-      if (firstBrace === -1 || lastBrace === -1) throw new Error("Format respons AI tidak berupa JSON.");
-      const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-      const setVal = (suffix, v) => { const el = document.getElementById(prefix + suffix); if (el && v != null && String(v).trim()) el.value = String(v).trim(); };
-      setVal("Judul", parsed.judul);
-      setVal("Bab", parsed.bab);
-      setVal("Sumber", parsed.sumber);
-      setVal("Tag", parsed.tag);
-      setVal("Desk", parsed.deskripsi);
-      setVal("Jawab", parsed.jawaban);
-      setVal("Ibarat", parsed.ibarat);
-      const bidSel = document.getElementById(prefix + "Bidang");
-      if (bidSel && parsed.bidang) {
-        const bLow = String(parsed.bidang).toLowerCase();
-        for (let i = 0; i < bidSel.options.length; i++) {
-          if (bidSel.options[i].value.toLowerCase() === bLow || bidSel.options[i].value.toLowerCase().includes(bLow)) {
-            bidSel.selectedIndex = i; break;
-          }
-        }
+      if (firstBrace !== -1 && lastBrace !== -1) {
+        const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        applyParsedToArsipForm(prefix, parsed);
+        if (statusEl) { statusEl.style.color = "#2fa36b"; statusEl.textContent = "✓ Semua kotak sudah dirapikan otomatis oleh AI! Silakan periksa sebelum menyimpan."; }
+        if (typeof mzShowToast === "function") mzShowToast("✨ Arsip terisi otomatis oleh AI!");
+        return;
       }
-      if (statusEl) { statusEl.style.color = "#2fa36b"; statusEl.textContent = "✓ Semua kotak sudah diisi otomatis oleh AI! Silakan periksa kembali sebelum menyimpan."; }
-      if (typeof mzShowToast === "function") mzShowToast("✨ Arsip terisi otomatis oleh AI!");
-    } catch (e) {
-      if (statusEl) { statusEl.style.color = "#c0392b"; statusEl.textContent = "✕ Gagal memilah dengan AI: " + (e && e.message ? e.message : e); }
+      if (statusEl) { statusEl.style.color = "#2fa36b"; statusEl.textContent = "✓ Terisi otomatis oleh parser cerdas lokal (format AI tidak standar). Silakan periksa."; }
+    } catch (_) {
+      if (statusEl) {
+        statusEl.style.color = "#2fa36b";
+        statusEl.textContent = "✓ Terisi otomatis oleh parser cerdas lokal (AI sedang sibuk/offline). Silakan periksa sebelum menyimpan.";
+      }
+      if (typeof mzShowToast === "function") mzShowToast("✓ Terisi otomatis oleh parser cerdas!");
     } finally {
       if (aiBtn) { aiBtn.disabled = false; aiBtn.textContent = "✨ AI Isi Otomatis Semua Kotak"; }
     }
@@ -997,9 +1111,9 @@ ${sample}`;
         <div class="mz-exp-modal-body mz-ars-modal-body" style="display:flex;flex-direction:column;gap:9px;padding:14px 16px;overflow-y:auto;max-height:78vh;">
           <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;border:1px dashed var(--pk-border-strong,var(--pk-border));background:rgba(128,128,128,0.06);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <input id="mzNewArsFileInput" type="file" accept=".txt,.pdf,.docx,.doc,.html,.htm,.md" style="display:none;" onchange="mzArsHandleNewModalFile(this)">
+              <input id="mzNewArsFileInput" type="file" accept=".txt,.pdf,.docx,.doc,.html,.htm,.md" style="display:none;" onchange="mzArsHandleFileForForm(this, 'mzNewArs')">
               <button type="button" class="mz-exp-cmd" onclick="document.getElementById('mzNewArsFileInput')?.click()">📎 Upload File (.txt / .pdf / .docx)</button>
-              <button type="button" id="mzNewArsBtnAiFill" class="mz-exp-cmd active" style="display:none;" onclick="mzArsAutoFillWithAI()">✨ AI Isi Otomatis Semua Kotak</button>
+              <button type="button" id="mzNewArsBtnAiFill" class="mz-exp-cmd active" style="display:none;" onclick="mzArsAutoFillFormWithAI('mzNewArs')">✨ AI Isi Otomatis Semua Kotak</button>
             </div>
             <div id="mzNewArsFileStatus" style="display:none;font-size:11.5px;line-height:1.45;"></div>
           </div>
@@ -1169,26 +1283,68 @@ ${sample}`;
     saveItems(items); rightMode = "preview"; renderArsipView(); setStatus("Tersimpan");
   };
 
+  function loadExternalScriptOnce(src, checkFn) {
+    if (checkFn()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const existing = document.querySelector('script[src="' + src + '"]');
+      if (existing) {
+        const wait = () => resolve(!!checkFn());
+        existing.addEventListener("load", wait, { once: true });
+        existing.addEventListener("error", () => resolve(false), { once: true });
+        setTimeout(wait, 4000);
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve(!!checkFn());
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+
   async function extractFileTextAuto(file) {
     const name = String(file.name || "");
     const ext = name.split(".").pop().toLowerCase();
     try {
-      if (ext === "pdf" && window.pdfjsLib) {
-        const buf = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-        let out = "";
-        for (let p = 1; p <= Math.min(pdf.numPages, 40); p++) {
-          const pg = await pdf.getPage(p);
-          const tc = await pg.getTextContent();
-          out += "\n--- Hal. " + p + " ---\n" + tc.items.map(x => x.str).join(" ");
-          if (typeof pg.cleanup === "function") pg.cleanup();
+      if (ext === "pdf") {
+        if (!window.pdfjsLib) {
+          await loadExternalScriptOnce(
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+            () => !!window.pdfjsLib
+          );
         }
-        return { text: out.trim(), ext };
+        if (window.pdfjsLib) {
+          if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+              "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          }
+          const buf = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          const chunks = [];
+          for (let p = 1; p <= Math.min(pdf.numPages, 40); p++) {
+            const pg = await pdf.getPage(p);
+            const tc = await pg.getTextContent();
+            chunks.push("\n--- Hal. " + p + " ---\n" + tc.items.map(x => x.str).join(" "));
+            if (typeof pg.cleanup === "function") pg.cleanup();
+          }
+          return { text: chunks.join("").trim(), ext };
+        }
       }
-      if ((ext === "docx" || ext === "doc") && window.mammoth) {
-        const buf = await file.arrayBuffer();
-        const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
-        return { text: String(res.value || "").trim(), ext };
+      if (ext === "docx" || ext === "doc") {
+        if (!window.mammoth) {
+          await loadExternalScriptOnce(
+            "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js",
+            () => !!window.mammoth
+          );
+        }
+        if (window.mammoth) {
+          const buf = await file.arrayBuffer();
+          const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+          const clean = String(res.value || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+          if (clean) return { text: clean, ext };
+        }
+        throw new Error("Library pembaca DOCX (Mammoth) belum termuat. Periksa koneksi internet.");
       }
       const txt = await file.text();
       if (ext === "html" || ext === "htm") {
@@ -1196,8 +1352,8 @@ ${sample}`;
         return { text: (tmp.innerText || tmp.textContent || "").trim(), ext };
       }
       return { text: txt.trim(), ext };
-    } catch (_) {
-      return { text: "File terlampir: " + name + " (" + Math.round(file.size / 1024) + " KB).", ext };
+    } catch (err) {
+      throw new Error((err && err.message) ? err.message : ("Gagal membaca file " + name));
     }
   }
   window.mzArsUploadAnyFile = async function (file) {
