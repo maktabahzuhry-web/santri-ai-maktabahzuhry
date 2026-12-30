@@ -40,6 +40,22 @@
       .replace(/'/g, "&#39;");
   }
 
+  function stripMarkdown(s) {
+    return String(s == null ? "" : s)
+      .replace(/```[\s\S]*?```/g, function (m) { return m.replace(/```[a-zA-Z]*\n?/g, "").replace(/```/g, ""); })
+      .replace(/^\s*#{1,6}\s*/gm, "")
+      .replace(/^\s*[-*_]{3,}\s*$/gm, "")
+      .replace(/^\s*\*\s+/gm, "• ")
+      .replace(/^\s*-\s+/gm, "• ")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/\*([^*\n]+)\*/g, "$1")
+      .replace(/__([^_]+)__/g, "$1")
+      .replace(/[`~]/g, "")
+      .replace(/[#*]+/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   function loadQuotes() {
     try { return JSON.parse(localStorage.getItem(QUOTES_KEY) || "[]") || []; }
     catch (e) { return []; }
@@ -103,7 +119,7 @@
       "html body.in-pdf-baca #pkAiHubPanel:not(.is-full){top:0 !important;right:0 !important;bottom:0 !important;left:auto !important;width:270px !important;max-width:270px !important;min-width:270px !important;height:100vh !important;max-height:100vh !important;border-radius:0 !important;border-left:1.5px solid #cdb78f !important;border-top:none !important;border-right:none !important;border-bottom:none !important;box-shadow:none !important;transform:none !important;margin:0 !important;}",
       "body.in-pdf-baca #pkAiHubFab{display:none !important;}",
       "@media(max-width:960px){#mzPdfStudioOverlay{padding-right:0;}body.in-pdf-baca #pkAiHubPanel:not(.is-full){width:100vw !important;max-width:100vw !important;min-width:0 !important;height:52vh !important;top:auto !important;bottom:0 !important;border-left:none !important;border-top:1.5px solid #cdb78f !important;}}",
-      ".mzps-left{background:#efe2c6;border-right:1.5px solid #cdb78f;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;}",
+      ".mzps-left{background:#efe2c6;border-right:1.5px solid #cdb78f;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;height:100vh;box-sizing:border-box;}",
       ".mzps-brand{background:#faf4e6;border:1.5px solid #8a5634;border-radius:12px;padding:7px 10px;text-align:center;font-weight:800;font-size:12px;color:#5c240c;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".mzps-sec-label{font-size:10px;font-weight:800;letter-spacing:.08em;color:#7c5b3e;text-transform:uppercase;margin:5px 2px 1px;}",
       ".mzps-grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}",
@@ -182,15 +198,17 @@
         '</div>' +
         '<div id="mzpsLeftExtra"></div>' +
 
-        // AI PDF di Split Kiri Bagian Bawah
-        '<div class="mzps-sec-label" style="margin-top:auto;padding-top:8px;border-top:1px solid #d4bf99;">✨ AI PDF (Baca &amp; Kutip)</div>' +
-        '<div class="mzps-card" style="padding:7px;">' +
-          '<textarea id="mzpsAiInput" class="mzps-textarea" rows="2" placeholder="Tanyakan isi PDF ini..."></textarea>' +
-          '<div class="mzps-grid2" style="margin-top:5px;">' +
-            '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.tanyaAI()">✨ Tanya</button>' +
-            '<button type="button" class="mzps-pill" onclick="MZPdfStudio.tanyaAI(\'Ringkas poin utama artikel ini (Pendahuluan, Metode, Hasil/Pembahasan, Kesimpulan) beserta kutipan nomor halamannya.\')">📄 IMRAD</button>' +
+        // AI PDF di Split Kiri Bagian Bawah (mengisi seluruh sisa ruang kiri)
+        '<div style="flex:1;min-height:220px;display:flex;flex-direction:column;gap:5px;margin-top:6px;padding-top:8px;border-top:1px solid #d4bf99;">' +
+          '<div class="mzps-sec-label" style="margin:0;">✨ AI PDF (Baca &amp; Kutip)</div>' +
+          '<div class="mzps-card" style="flex:1;min-height:0;display:flex;flex-direction:column;padding:7px;gap:5px;">' +
+            '<textarea id="mzpsAiInput" class="mzps-textarea" rows="2" placeholder="Tanyakan isi PDF ini..." style="flex-shrink:0;"></textarea>' +
+            '<div class="mzps-grid2" style="flex-shrink:0;">' +
+              '<button type="button" class="mzps-pill is-primary" onclick="MZPdfStudio.tanyaAI()">✨ Tanya</button>' +
+              '<button type="button" class="mzps-pill" onclick="MZPdfStudio.tanyaAI(\'Ringkas poin utama artikel ini (Pendahuluan, Metode, Hasil/Pembahasan, Kesimpulan) beserta kutipan nomor halamannya. Jawab teks biasa tanpa simbol pagar, bintang, atau markdown.\')">📄 IMRAD</button>' +
+            '</div>' +
+            '<div id="mzpsAiOut" style="flex:1;min-height:0;overflow-y:auto;font-size:11.5px;line-height:1.5;color:#2c1810;padding:4px 2px;">Hasil kutipan AI tampil di sini.</div>' +
           '</div>' +
-          '<div id="mzpsAiOut" style="margin-top:6px;max-height:160px;overflow-y:auto;font-size:11px;line-height:1.45;color:#2c1810;">Hasil kutipan AI tampil di sini.</div>' +
         '</div>' +
       '</aside>' +
 
@@ -615,6 +633,7 @@
       "DOKUMEN: " + st.fileName + "\n\nKUTIPAN PDF:\n" + contextText + "\n\nPERTANYAAN:\n" + q;
     try {
       var ans = await callWorker(prompt, []);
+      ans = stripMarkdown(ans);
       window._mzpsLastAiAns = ans;
       out.innerHTML = '<div style="white-space:pre-wrap;">' + esc(ans) + '</div>' +
         '<div style="margin-top:5px;display:flex;gap:4px;">' +
@@ -656,6 +675,7 @@
       }
       var hasil = String(res.text || res.jawaban).trim();
       st.pageTexts[st.pageNum] = hasil;
+      hasil = stripMarkdown(hasil);
       window._mzpsLastAiAns = hasil;
       if (out) {
         out.innerHTML = '<div style="font-weight:700;color:#5c240c;margin-bottom:3px;">✓ OCR Hal. ' + st.pageNum + ':</div>' +
