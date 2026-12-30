@@ -2078,7 +2078,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               <p>Perpustakaan Digital Artikel Jurnal &amp; Kajian Ilmiah</p>
             </div>
           </div>
-          <button type="button" class="mz-exp-back-btn" onclick="document.body.classList.remove('in-maktabah');handlePageBack()">← Kembali</button>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <button type="button" class="mz-exp-back-btn" id="mzPnBtnAuthHF" onclick="mzPnLoginGoogleHF()" title="Login Google untuk menyumbang &amp; sinkron artikel ke Hugging Face">${(window.mzPnGetUser && window.mzPnGetUser()) ? ("✓ " + String(window.mzPnGetUser().name || window.mzPnGetUser().email).slice(0, 12)) : "☁ Login"}</button>
+            <button type="button" class="mz-exp-back-btn" onclick="document.body.classList.remove('in-maktabah');handlePageBack()">← Kembali</button>
+          </div>
         </div>
 
         <div class="mz-exp-cmdbar">
