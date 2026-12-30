@@ -3529,12 +3529,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (!found) return;
     const sel = document.getElementById("mzPnDrafTpl");
     if (sel) {
-      let opt = Array.from(sel.options).find(function (o) { return o.value === tplId; });
-      if (!opt) {
-        opt = document.createElement("option");
-        opt.value = found.id;
-        opt.textContent = found.nama;
-        sel.appendChild(opt);
+      if (sel.tagName === "SELECT" && sel.options) {
+        let opt = Array.from(sel.options).find(function (o) { return o.value === tplId; });
+        if (!opt) {
+          opt = document.createElement("option");
+          opt.value = found.id;
+          opt.textContent = found.nama;
+          sel.appendChild(opt);
+        }
       }
       sel.value = tplId;
     }
@@ -3543,6 +3545,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     drafPushHistory(true);
     const lbl = document.getElementById("mzPnTplActiveName");
     if (lbl) lbl.textContent = found.nama;
+    const qs = document.getElementById("mzPnTplQuickSearch");
+    if (qs) qs.value = "";
+    const bx = document.getElementById("mzPnTplInlineResults");
+    if (bx) { bx.style.display = "none"; bx.innerHTML = ""; }
     document.getElementById("mzPnTplModal")?.remove();
     const st = document.getElementById("mzPnDrafStatus");
     if (st) st.textContent = "✓ Template diterapkan: " + found.nama;
@@ -3584,7 +3590,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       return;
     }
     box.innerHTML = hits.map(function (t) {
-      return `<div role="option" tabindex="0" class="mz-pn-tpl-dd-item" onclick="mzPnPilihTemplate('${esc(t.id)}');const _qs=document.getElementById('mzPnTplQuickSearch');if(_qs)_qs.value='';const _bx=document.getElementById('mzPnTplInlineResults');if(_bx)_bx.style.display='none';"><strong>${esc(t.nama)}</strong><small>${esc(t.kat)}</small></div>`;
+      return `<div role="option" tabindex="0" class="mz-pn-tpl-dd-item" onclick="mzPnPilihTemplate('${esc(t.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();mzPnPilihTemplate('${esc(t.id)}');}"><strong>${esc(t.nama)}</strong><small>${esc(t.kat)}</small></div>`;
     }).join("");
     box.style.display = "block";
   };
@@ -3672,7 +3678,6 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           <label><span id="mzPnLblS4">4. Hasil &amp; Pembahasan</span><textarea id="mzPnDrafS4" rows="5" oninput="mzPnSaveDraf()">${esc(d.s4)}</textarea></label>
           <label><span id="mzPnLblS5">5. Kesimpulan &amp; Saran</span><textarea id="mzPnDrafS5" rows="3" oninput="mzPnSaveDraf()">${esc(d.s5)}</textarea></label>
           <label><span id="mzPnLblS6">6. Daftar Pustaka</span><textarea id="mzPnDrafS6" rows="4" oninput="mzPnSaveDraf()">${esc(d.s6)}</textarea></label>
-        </div>
         </div>
         <article id="mzPnDrafPreviewPane" class="mz-pn-draf-paper" aria-label="Pratinjau Artikel"></article>
         </div>
@@ -4068,70 +4073,542 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     }
   };
 
-  function renderMatriks(bodyEl) {
+  const KUNCI_MATRIKS_META = "mzai_penelitian_matriks_meta_v1";
+  const MX_DEFAULT_COLS = [
+    { key: "tujuan", label: "Tujuan / Rumusan", ph: "Fokus / rumusan masalah penelitian...", req: true },
+    { key: "teori", label: "Teori / Kerangka", ph: "Teori, konsep, atau pisau analisis...", req: false },
+    { key: "metode", label: "Metode & Sampel", ph: "Kualitatif / Kuantitatif / R&D, subjek...", req: true },
+    { key: "temuan", label: "Temuan Utama", ph: "Hasil & kesimpulan inti...", req: true },
+    { key: "kelebihan", label: "Kelebihan / Kontribusi", ph: "Kekuatan & kontribusi ilmiah...", req: false },
+    { key: "celah", label: "Celah / Kritik (Gap)", ph: "Keterbatasan / peluang riset lanjutan...", req: true },
+    { key: "relevansi", label: "Skor Relevansi", ph: "1–5", type: "rating", req: false }
+  ];
+
+  function loadMxMeta() {
+    const m = loadJson(KUNCI_MATRIKS_META, {});
+    return {
+      customCols: Array.isArray(m.customCols) ? m.customCols : [],
+      hiddenCols: Array.isArray(m.hiddenCols) ? m.hiddenCols : [],
+      manualRows: Array.isArray(m.manualRows) ? m.manualRows : [],
+      excludedIds: Array.isArray(m.excludedIds) ? m.excludedIds : [],
+      selectedIds: Array.isArray(m.selectedIds) ? m.selectedIds : [],
+      view: (m.view === "compare") ? "compare" : "table",
+      sort: m.sort || "default",
+      filter: m.filter || "all",
+      query: m.query || ""
+    };
+  }
+  function saveMxMeta(meta) { saveJson(KUNCI_MATRIKS_META, meta); }
+
+  function getMxAllCols(meta) {
+    return MX_DEFAULT_COLS.concat(meta.customCols.map(function (c) {
+      return { key: c.key, label: c.label, ph: c.ph || "Isi catatan...", custom: true };
+    }));
+  }
+  function getMxVisibleCols(meta) {
+    return getMxAllCols(meta).filter(function (c) { return meta.hiddenCols.indexOf(c.key) === -1; });
+  }
+  function getMxAllRows(meta) {
     const arts = loadJson(KUNCI_ARTIKEL, []);
+    const out = [];
+    arts.forEach(function (a) {
+      if (meta.excludedIds.indexOf(a.id) !== -1) return;
+      out.push({
+        id: a.id,
+        judul: a.judul || "(Tanpa judul)",
+        penulis: a.penulis || "-",
+        tahun: String(a.tahun || "-"),
+        sumber: a.jurnal || a.sumber || "",
+        sourceType: "pustaka",
+        abstrak: a.abstrak || a.isi || ""
+      });
+    });
+    meta.manualRows.forEach(function (r) {
+      out.push({
+        id: r.id,
+        judul: r.judul || "(Entri manual)",
+        penulis: r.penulis || "-",
+        tahun: String(r.tahun || "-"),
+        sumber: r.sumber || "",
+        sourceType: "manual",
+        abstrak: ""
+      });
+    });
+    return out;
+  }
+
+  function mxIsRowComplete(n, cols) {
+    const checkCols = cols.filter(function (c) { return c.key !== "relevansi"; });
+    if (!checkCols.length) return false;
+    let filled = 0;
+    checkCols.forEach(function (c) { if (String((n && n[c.key]) || "").trim()) filled++; });
+    return filled >= Math.min(3, checkCols.length);
+  }
+
+  function mxFilterAndSort(rows, notes, meta, visCols) {
+    const q = String(meta.query || "").toLowerCase().trim();
+    const list = rows.filter(function (r) {
+      const n = notes[r.id] || {};
+      if (meta.filter === "complete" && !mxIsRowComplete(n, visCols)) return false;
+      if (meta.filter === "incomplete" && mxIsRowComplete(n, visCols)) return false;
+      if (meta.filter === "manual" && r.sourceType !== "manual") return false;
+      if (meta.filter === "pustaka" && r.sourceType !== "pustaka") return false;
+      if (q) {
+        const hay = [r.judul, r.penulis, r.tahun, r.sumber].concat(
+          visCols.map(function (c) { return String(n[c.key] || ""); })
+        ).join(" ").toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    const yr = function (x) { const m = String(x.tahun || "").match(/\d{4}/); return m ? Number(m[0]) : 0; };
+    if (meta.sort === "year_desc") list.sort(function (a, b) { return yr(b) - yr(a); });
+    else if (meta.sort === "year_asc") list.sort(function (a, b) { return yr(a) - yr(b); });
+    else if (meta.sort === "title_asc") list.sort(function (a, b) { return a.judul.localeCompare(b.judul); });
+    else if (meta.sort === "score_desc") {
+      list.sort(function (a, b) {
+        return (Number((notes[b.id] || {}).relevansi) || 0) - (Number((notes[a.id] || {}).relevansi) || 0);
+      });
+    } else if (meta.sort === "complete_desc") {
+      list.sort(function (a, b) {
+        const ca = visCols.filter(function (c) { return String((notes[a.id] || {})[c.key] || "").trim(); }).length;
+        const cb = visCols.filter(function (c) { return String((notes[b.id] || {})[c.key] || "").trim(); }).length;
+        return cb - ca;
+      });
+    }
+    return list;
+  }
+
+  function renderMatriks(bodyEl) {
+    const meta = loadMxMeta();
     const notes = loadJson(KUNCI_MATRIKS, {});
-    const rows = arts.map(function (a) {
-      const n = notes[a.id] || { metode: "", temuan: "", celah: "" };
-      return `
-        <tr>
-          <td><b>${esc(a.judul)}</b><br><small>${esc(a.penulis || "-")} (${esc(a.tahun || "-")})</small></td>
-          <td><textarea class="mz-pn-mx-in" data-id="${esc(a.id)}" data-f="metode" rows="2" placeholder="Kualitatif / Normatif / Kuantitatif...">${esc(n.metode)}</textarea></td>
-          <td><textarea class="mz-pn-mx-in" data-id="${esc(a.id)}" data-f="temuan" rows="2" placeholder="Temuan utama...">${esc(n.temuan)}</textarea></td>
-          <td><textarea class="mz-pn-mx-in" data-id="${esc(a.id)}" data-f="celah" rows="2" placeholder="Celah / catatan kritis...">${esc(n.celah)}</textarea></td>
-        </tr>
-      `;
-    }).join("") || `<tr><td colspan="4" style="text-align:center;opacity:.75;">Belum ada artikel di pustaka.</td></tr>`;
+    const allCols = getMxAllCols(meta);
+    const visCols = getMxVisibleCols(meta);
+    const allRows = getMxAllRows(meta);
+    const shownRows = mxFilterAndSort(allRows, notes, meta, visCols);
+
+    // Hitung statistik KPI
+    let totalCells = allRows.length * Math.max(1, visCols.length);
+    let filledCells = 0;
+    let gapCount = 0;
+    const years = [];
+    allRows.forEach(function (r) {
+      const n = notes[r.id] || {};
+      visCols.forEach(function (c) {
+        if (String(n[c.key] || "").trim()) filledCells++;
+      });
+      if (String(n.celah || "").trim()) gapCount++;
+      const ym = String(r.tahun || "").match(/\d{4}/);
+      if (ym) years.push(Number(ym[0]));
+    });
+    const pct = totalCells > 0 ? Math.round((filledCells / totalCells) * 100) : 0;
+    const yrRange = years.length ? (Math.min.apply(null, years) + "–" + Math.max.apply(null, years)) : "—";
+    const selCount = meta.selectedIds.filter(function (id) { return allRows.some(function (r) { return r.id === id; }); }).length;
+
+    let mainHtml = "";
+    if (meta.view === "compare") {
+      const compRows = allRows.filter(function (r) { return meta.selectedIds.indexOf(r.id) !== -1; }).slice(0, 4);
+      if (compRows.length < 2) {
+        mainHtml = '<div class="mz-pn-mx-empty">Centang minimal <b>2–4 entri</b> pada mode <b>Tabel</b> terlebih dahulu untuk membandingkan aspek penelitian secara berdampingan.</div>';
+      } else {
+        const thead = '<tr><th class="mz-pn-mx-aspect">Aspek Perbandingan</th>' + compRows.map(function (r) {
+          return '<th class="mz-pn-mx-comp-head"><div>' + esc(r.judul) + '</div><small>' + esc(r.penulis) + ' (' + esc(r.tahun) + ')</small></th>';
+        }).join("") + '</tr>';
+        const tbody = visCols.map(function (c) {
+          return '<tr><td class="mz-pn-mx-aspect"><strong>' + esc(c.label) + '</strong></td>' + compRows.map(function (r) {
+            const val = String((notes[r.id] || {})[c.key] || "").trim();
+            if (c.type === "rating") {
+              const num = Number(val) || 0;
+              return '<td class="mz-pn-mx-comp-cell">' + (num ? ("★".repeat(num) + "☆".repeat(Math.max(0, 5 - num)) + " (" + num + "/5)") : '<span class="mz-pn-mx-muted">Belum dinilai</span>') + '</td>';
+            }
+            return '<td class="mz-pn-mx-comp-cell">' + (val ? esc(val).replace(/\n/g, "<br>") : '<span class="mz-pn-mx-muted">— Belum diisi —</span>') + '</td>';
+          }).join("") + '</tr>';
+        }).join("");
+        mainHtml = '<div class="mz-pn-mx-table-wrap"><table class="mz-pn-mx-table mz-pn-mx-compare-table"><thead>' + thead + '</thead><tbody>' + tbody + '</tbody></table></div>';
+      }
+    } else {
+      const thead = '<tr>' +
+        '<th class="mz-pn-mx-chk-col"><input type="checkbox" id="mzPnMxChkAll" title="Pilih semua baris yang tampil" onchange="mzPnMxToggleAll(this.checked)"></th>' +
+        '<th class="mz-pn-mx-src-col">Artikel / Sumber</th>' +
+        visCols.map(function (c) {
+          const rm = c.custom ? ' <button type="button" class="mz-pn-mx-col-del" title="Hapus kolom kustom ini" onclick="mzPnMxHapusKolom(\'' + esc(c.key) + '\')">×</button>' : '';
+          return '<th>' + esc(c.label) + rm + '</th>';
+        }).join("") +
+        '<th class="mz-pn-mx-act-col">Aksi</th>' +
+      '</tr>';
+
+      const rowsHtml = shownRows.map(function (r) {
+        const n = notes[r.id] || {};
+        const checked = meta.selectedIds.indexOf(r.id) !== -1 ? " checked" : "";
+        const badge = r.sourceType === "manual"
+          ? '<span class="mz-pn-mx-badge is-manual">Manual</span>'
+          : '<span class="mz-pn-mx-badge">Pustaka</span>';
+        const cells = visCols.map(function (c) {
+          const val = String(n[c.key] || "");
+          if (c.type === "rating") {
+            const opts = ["", "1", "2", "3", "4", "5"].map(function (v) {
+              return '<option value="' + v + '"' + (String(val) === v ? " selected" : "") + '>' + (v ? v + "/5 ★" : "—") + '</option>';
+            }).join("");
+            return '<td><select class="mz-pn-mx-in mz-pn-mx-rating" data-id="' + esc(r.id) + '" data-f="' + esc(c.key) + '">' + opts + '</select></td>';
+          }
+          return '<td><textarea class="mz-pn-mx-in" data-id="' + esc(r.id) + '" data-f="' + esc(c.key) + '" rows="2" placeholder="' + esc(c.ph || "...") + '">' + esc(val) + '</textarea></td>';
+        }).join("");
+        const editBtn = r.sourceType === "manual"
+          ? '<button type="button" class="mz-pn-mx-row-btn" title="Edit metadata baris manual" onclick="mzPnMxEditBarisManual(\'' + esc(r.id) + '\')">✎</button>'
+          : '';
+        return '<tr>' +
+          '<td class="mz-pn-mx-chk-col"><input type="checkbox" class="mz-pn-mx-row-chk" value="' + esc(r.id) + '"' + checked + ' onchange="mzPnMxToggleRow(\'' + esc(r.id) + '\',this.checked)"></td>' +
+          '<td class="mz-pn-mx-src-col"><div class="mz-pn-mx-title">' + esc(r.judul) + '</div><div class="mz-pn-mx-meta">' + badge + ' ' + esc(r.penulis) + ' (' + esc(r.tahun) + ')' + (r.sumber ? ' · ' + esc(r.sumber) : '') + '</div></td>' +
+          cells +
+          '<td class="mz-pn-mx-act-col"><div class="mz-pn-mx-row-acts">' + editBtn +
+            '<button type="button" class="mz-pn-mx-row-btn is-danger" title="' + (r.sourceType === "manual" ? "Hapus baris manual" : "Hapus dari matriks (tetap aman di Pustaka)") + '" onclick="mzPnMxHapusBaris(\'' + esc(r.id) + '\',\'' + r.sourceType + '\')">🗑</button>' +
+          '</div></td>' +
+        '</tr>';
+      }).join("") || '<tr><td colspan="' + (visCols.length + 3) + '" class="mz-pn-mx-empty">Tidak ada baris yang cocok. Tambahkan baris manual atau klik <b>Pulihkan Pustaka</b>.</td></tr>';
+
+      mainHtml = '<div class="mz-pn-mx-table-wrap"><table class="mz-pn-mx-table"><thead>' + thead + '</thead><tbody>' + rowsHtml + '</tbody></table></div>';
+    }
 
     bodyEl.innerHTML = `
-      <div class="mz-pn-pro-card">
-        <div class="mz-pn-pro-toolbar">
-          <button type="button" class="is-gold" onclick="mzPnAutoIsiMatriksAI()">✦ Isi Otomatis AI</button>
-          <button type="button" onclick="mzPnEksporMatriks('pdf')">🖨 Ekspor PDF</button>
-          <button type="button" onclick="mzPnEksporMatriks('word')">📝 Ekspor Word</button>
-          <button type="button" onclick="mzPnSimpanMatriks()">💾 Simpan Catatan</button>
-          <span id="mzPnMxStatus" style="font-size:11px;font-weight:700;color:var(--pk-accent);"></span>
+      <div class="mz-pn-pro-card mz-pn-mx-shell">
+        <div class="mz-pn-mx-kpi-strip">
+          <div class="mz-pn-mx-kpi"><span>Total Entri</span><strong>${allRows.length}</strong></div>
+          <div class="mz-pn-mx-kpi"><span>Kolom Aktif</span><strong>${visCols.length} / ${allCols.length}</strong></div>
+          <div class="mz-pn-mx-kpi"><span>Kelengkapan</span><strong>${pct}%</strong></div>
+          <div class="mz-pn-mx-kpi"><span>Celah (Gap)</span><strong>${gapCount}</strong></div>
+          <div class="mz-pn-mx-kpi"><span>Rentang Tahun</span><strong>${esc(yrRange)}</strong></div>
         </div>
-        <div style="overflow-x:auto;">
-          <table class="mz-pn-mx-table">
-            <thead>
-              <tr><th>Artikel &amp; Penulis</th><th>Metode</th><th>Temuan Utama</th><th>Celah / Kritik</th></tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
+
+        <div class="mz-pn-mx-toolbar">
+          <div class="mz-pn-mx-grp">
+            <button type="button" class="mz-pn-mx-btn${meta.view === "table" ? " is-active" : ""}" onclick="mzPnMxSetView('table')">Tabel</button>
+            <button type="button" class="mz-pn-mx-btn${meta.view === "compare" ? " is-active" : ""}" onclick="mzPnMxSetView('compare')">Bandingkan (${selCount})</button>
+          </div>
+          <div class="mz-pn-mx-grp">
+            <button type="button" class="mz-pn-mx-btn is-primary" onclick="mzPnMxTambahBarisManual()" title="Tambah referensi manual (kitab, buku, narasumber)">+ Baris</button>
+            <button type="button" class="mz-pn-mx-btn" onclick="mzPnMxTambahKolom()" title="Tambah kolom perbandingan kustom">+ Kolom</button>
+            <button type="button" class="mz-pn-mx-btn" onclick="mzPnMxAturKolom()" title="Tampilkan atau sembunyikan kolom">Atur Kolom</button>
+            ${meta.excludedIds.length ? `<button type="button" class="mz-pn-mx-btn" onclick="mzPnMxPulihkanPustaka()" title="Pulihkan ${meta.excludedIds.length} artikel Pustaka yang sempat disembunyikan">Pulihkan (${meta.excludedIds.length})</button>` : ""}
+          </div>
+          <div class="mz-pn-mx-grp">
+            <button type="button" class="mz-pn-mx-btn is-primary" onclick="mzPnAutoIsiMatriksAI()" title="Isi otomatis kolom kosong dari abstrak/isi artikel">✦ Isi AI</button>
+            <button type="button" class="mz-pn-mx-btn" onclick="mzPnAnalisisPerbandinganAI()" title="Buat ringkasan perbandingan, persamaan, perbedaan &amp; research gap">✦ Sintesis AI</button>
+          </div>
+          <div class="mz-pn-mx-grp">
+            <button type="button" class="mz-pn-mx-btn" onclick="mzPnEksporMatriks('csv')" title="Unduh CSV rapi (langsung terbuka di Excel)">CSV/Excel</button>
+            <button type="button" class="mz-pn-mx-btn" onclick="mzPnEksporMatriks('word')" title="Unduh dokumen Word (.doc)">Word</button>
+            <button type="button" class="mz-pn-mx-btn" onclick="mzPnEksporMatriks('pdf')" title="Cetak / simpan PDF landscape">PDF</button>
+            <button type="button" class="mz-pn-mx-btn" onclick="mzPnSimpanMatriks();toast('Matriks tersimpan.');" title="Simpan perubahan saat ini">Simpan</button>
+            <button type="button" class="mz-pn-mx-btn is-danger" onclick="mzPnMxReset()" title="Kosongkan catatan matriks (artikel Pustaka tetap aman)">Reset</button>
+          </div>
         </div>
+
+        <div class="mz-pn-mx-filterbar">
+          <input type="search" id="mzPnMxSearch" value="${esc(meta.query)}" placeholder="Cari judul, penulis, metode, temuan, atau celah..." oninput="mzPnMxUpdateFilter('query',this.value)">
+          <select id="mzPnMxFilter" onchange="mzPnMxUpdateFilter('filter',this.value)">
+            <option value="all"${meta.filter === "all" ? " selected" : ""}>Semua Entri</option>
+            <option value="complete"${meta.filter === "complete" ? " selected" : ""}>Sudah Lengkap</option>
+            <option value="incomplete"${meta.filter === "incomplete" ? " selected" : ""}>Belum Lengkap</option>
+            <option value="pustaka"${meta.filter === "pustaka" ? " selected" : ""}>Dari Pustaka</option>
+            <option value="manual"${meta.filter === "manual" ? " selected" : ""}>Baris Manual</option>
+          </select>
+          <select id="mzPnMxSort" onchange="mzPnMxUpdateFilter('sort',this.value)">
+            <option value="default"${meta.sort === "default" ? " selected" : ""}>Urutan Default</option>
+            <option value="year_desc"${meta.sort === "year_desc" ? " selected" : ""}>Tahun Terbaru</option>
+            <option value="year_asc"${meta.sort === "year_asc" ? " selected" : ""}>Tahun Terlama</option>
+            <option value="title_asc"${meta.sort === "title_asc" ? " selected" : ""}>Judul A–Z</option>
+            <option value="score_desc"${meta.sort === "score_desc" ? " selected" : ""}>Relevansi Tertinggi</option>
+            <option value="complete_desc"${meta.sort === "complete_desc" ? " selected" : ""}>Paling Lengkap</option>
+          </select>
+        </div>
+
+        <div id="mzPnMxStatus" class="mz-pn-mx-status">Menampilkan ${shownRows.length} dari ${allRows.length} entri · Perubahan tersimpan otomatis.</div>
+        ${mainHtml}
+        <div id="mzPnMxAiOut" class="mz-pn-mx-ai-out" style="display:none;"></div>
       </div>
     `;
-    bodyEl.querySelectorAll(".mz-pn-mx-in").forEach(function (ta) {
-      ta.addEventListener("input", window.mzPnSimpanMatriks);
+
+    bodyEl.querySelectorAll(".mz-pn-mx-in").forEach(function (el) {
+      el.addEventListener(el.tagName === "SELECT" ? "change" : "input", window.mzPnSimpanMatriks);
     });
+  }
+
+  function mxRerender() {
+    const bodyEl = document.getElementById("mzPnMegaBody") || document.querySelector(".mz-pn-mx-shell")?.parentElement;
+    if (bodyEl) renderMatriks(bodyEl);
   }
 
   window.mzPnSimpanMatriks = function () {
     const notes = loadJson(KUNCI_MATRIKS, {});
-    document.querySelectorAll(".mz-pn-mx-in").forEach(function (ta) {
-      const id = ta.dataset.id;
-      const f = ta.dataset.f;
-      notes[id] = notes[id] || { metode: "", temuan: "", celah: "" };
-      notes[id][f] = ta.value;
+    document.querySelectorAll(".mz-pn-mx-in").forEach(function (el) {
+      const id = el.dataset.id;
+      const f = el.dataset.f;
+      if (!id || !f) return;
+      notes[id] = notes[id] || {};
+      notes[id][f] = el.value;
     });
     saveJson(KUNCI_MATRIKS, notes);
   };
 
+  window.mzPnMxSetView = function (v) {
+    window.mzPnSimpanMatriks();
+    const meta = loadMxMeta();
+    meta.view = (v === "compare") ? "compare" : "table";
+    saveMxMeta(meta);
+    mxRerender();
+  };
+
+  window.mzPnMxUpdateFilter = function (key, val) {
+    window.mzPnSimpanMatriks();
+    const meta = loadMxMeta();
+    meta[key] = val;
+    saveMxMeta(meta);
+    const bodyEl = document.getElementById("mzPnMegaBody") || document.querySelector(".mz-pn-mx-shell")?.parentElement;
+    if (!bodyEl) return;
+    if (key === "query") {
+      const pos = document.getElementById("mzPnMxSearch")?.selectionStart;
+      renderMatriks(bodyEl);
+      const inp = document.getElementById("mzPnMxSearch");
+      if (inp) { inp.focus(); if (typeof pos === "number") inp.setSelectionRange(pos, pos); }
+    } else {
+      renderMatriks(bodyEl);
+    }
+  };
+
+  window.mzPnMxToggleRow = function (id, checked) {
+    const meta = loadMxMeta();
+    const idx = meta.selectedIds.indexOf(id);
+    if (checked && idx === -1) meta.selectedIds.push(id);
+    if (!checked && idx !== -1) meta.selectedIds.splice(idx, 1);
+    saveMxMeta(meta);
+    const btn = document.querySelector(".mz-pn-mx-toolbar .mz-pn-mx-btn[onclick*='compare']");
+    if (btn) btn.textContent = "Bandingkan (" + meta.selectedIds.length + ")";
+  };
+
+  window.mzPnMxToggleAll = function (checked) {
+    const meta = loadMxMeta();
+    document.querySelectorAll(".mz-pn-mx-row-chk").forEach(function (chk) {
+      chk.checked = checked;
+      const idx = meta.selectedIds.indexOf(chk.value);
+      if (checked && idx === -1) meta.selectedIds.push(chk.value);
+      if (!checked && idx !== -1) meta.selectedIds.splice(idx, 1);
+    });
+    saveMxMeta(meta);
+    const btn = document.querySelector(".mz-pn-mx-toolbar .mz-pn-mx-btn[onclick*='compare']");
+    if (btn) btn.textContent = "Bandingkan (" + meta.selectedIds.length + ")";
+  };
+
+  window.mzPnMxTambahBarisManual = function () {
+    const judul = prompt("Judul referensi / kitab / buku / sumber:");
+    if (!judul || !judul.trim()) return;
+    const penulis = prompt("Nama penulis / penyusun:", "") || "-";
+    const tahun = prompt("Tahun terbit:", String(new Date().getFullYear())) || "-";
+    const sumber = prompt("Nama jurnal / penerbit / kitab:", "") || "";
+    const meta = loadMxMeta();
+    meta.manualRows.push({
+      id: "mx_man_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+      judul: judul.trim(),
+      penulis: penulis.trim() || "-",
+      tahun: tahun.trim() || "-",
+      sumber: sumber.trim()
+    });
+    saveMxMeta(meta);
+    mxRerender();
+    toast("Baris manual ditambahkan.");
+  };
+
+  window.mzPnMxEditBarisManual = function (id) {
+    const meta = loadMxMeta();
+    const row = meta.manualRows.find(function (r) { return r.id === id; });
+    if (!row) return;
+    const judul = prompt("Ubah judul referensi:", row.judul);
+    if (judul === null || !judul.trim()) return;
+    const penulis = prompt("Ubah penulis:", row.penulis);
+    const tahun = prompt("Ubah tahun:", row.tahun);
+    const sumber = prompt("Ubah jurnal / penerbit:", row.sumber || "");
+    row.judul = judul.trim();
+    if (penulis !== null) row.penulis = penulis.trim() || "-";
+    if (tahun !== null) row.tahun = tahun.trim() || "-";
+    if (sumber !== null) row.sumber = sumber.trim();
+    saveMxMeta(meta);
+    mxRerender();
+    toast("Baris manual diperbarui.");
+  };
+
+  window.mzPnMxHapusBaris = function (id, sourceType) {
+    const msg = sourceType === "manual"
+      ? "Hapus baris manual ini beserta seluruh catatannya dari matriks?"
+      : "Keluarkan artikel ini dari matriks? (Koleksi di menu Pustaka tetap aman & bisa dipulihkan kapan saja.)";
+    if (!confirm(msg)) return;
+    const meta = loadMxMeta();
+    const notes = loadJson(KUNCI_MATRIKS, {});
+    if (sourceType === "manual") {
+      meta.manualRows = meta.manualRows.filter(function (r) { return r.id !== id; });
+      delete notes[id];
+      saveJson(KUNCI_MATRIKS, notes);
+    } else if (meta.excludedIds.indexOf(id) === -1) {
+      meta.excludedIds.push(id);
+    }
+    meta.selectedIds = meta.selectedIds.filter(function (x) { return x !== id; });
+    saveMxMeta(meta);
+    mxRerender();
+    toast(sourceType === "manual" ? "Baris manual dihapus." : "Artikel dikeluarkan dari matriks.");
+  };
+
+  window.mzPnMxPulihkanPustaka = function () {
+    const meta = loadMxMeta();
+    meta.excludedIds = [];
+    saveMxMeta(meta);
+    mxRerender();
+    toast("Seluruh artikel Pustaka dipulihkan ke matriks.");
+  };
+
+  window.mzPnMxTambahKolom = function () {
+    const label = prompt("Nama kolom perbandingan baru (mis. Lokasi Studi, Variabel, Dalil Utama, Instrumen):");
+    if (!label || !label.trim()) return;
+    const key = "c_" + label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24) + "_" + (Date.now() % 1000);
+    const meta = loadMxMeta();
+    meta.customCols.push({ key: key, label: label.trim(), ph: "Isi " + label.trim().toLowerCase() + "..." });
+    saveMxMeta(meta);
+    mxRerender();
+    toast("Kolom '" + label.trim() + "' ditambahkan.");
+  };
+
+  window.mzPnMxHapusKolom = function (key) {
+    if (!confirm("Hapus kolom kustom ini dari tabel matriks?")) return;
+    const meta = loadMxMeta();
+    meta.customCols = meta.customCols.filter(function (c) { return c.key !== key; });
+    meta.hiddenCols = meta.hiddenCols.filter(function (k) { return k !== key; });
+    saveMxMeta(meta);
+    mxRerender();
+    toast("Kolom kustom dihapus.");
+  };
+
+  window.mzPnMxAturKolom = function () {
+    const old = document.getElementById("mzPnMxColModal");
+    if (old) old.remove();
+    const meta = loadMxMeta();
+    const allCols = getMxAllCols(meta);
+    const modal = document.createElement("div");
+    modal.id = "mzPnMxColModal";
+    modal.className = "mz-pn-tpl-backdrop";
+    modal.innerHTML =
+      '<div class="mz-pn-tpl-card" style="max-width:460px;">' +
+        '<div class="mz-pn-tpl-head"><div><div class="mz-pn-tpl-title">Atur Kolom Perbandingan</div>' +
+        '<div class="mz-pn-tpl-sub">Centang kolom yang ingin ditampilkan pada tabel dan ekspor.</div></div>' +
+        '<button type="button" class="mz-pn-tpl-close" onclick="document.getElementById(\'mzPnMxColModal\')?.remove()">✕</button></div>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;padding:12px 0;">' +
+          allCols.map(function (c) {
+            const chk = meta.hiddenCols.indexOf(c.key) === -1 ? " checked" : "";
+            return '<label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">' +
+              '<input type="checkbox" class="mz-pn-mx-col-chk" value="' + esc(c.key) + '"' + chk + '> ' +
+              '<span>' + esc(c.label) + (c.custom ? ' <small style="opacity:.65;">(Kustom)</small>' : '') + '</span></label>';
+          }).join("") +
+        '</div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+          '<button type="button" class="mz-pn-mx-btn" onclick="document.getElementById(\'mzPnMxColModal\')?.remove()">Batal</button>' +
+          '<button type="button" class="mz-pn-mx-btn is-primary" onclick="mzPnMxSimpanAturKolom()">Terapkan</button>' +
+        '</div>' +
+      '</div>';
+    modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+  };
+
+  window.mzPnMxSimpanAturKolom = function () {
+    const meta = loadMxMeta();
+    const hidden = [];
+    document.querySelectorAll(".mz-pn-mx-col-chk").forEach(function (chk) {
+      if (!chk.checked) hidden.push(chk.value);
+    });
+    meta.hiddenCols = hidden;
+    saveMxMeta(meta);
+    document.getElementById("mzPnMxColModal")?.remove();
+    mxRerender();
+  };
+
+  window.mzPnMxReset = function () {
+    if (!confirm("Kosongkan seluruh catatan matriks? Artikel di menu Pustaka tidak akan terhapus.")) return;
+    saveJson(KUNCI_MATRIKS, {});
+    const meta = loadMxMeta();
+    meta.selectedIds = [];
+    meta.excludedIds = [];
+    saveMxMeta(meta);
+    mxRerender();
+    toast("Catatan matriks direset.");
+  };
+
+  window.mzPnAnalisisPerbandinganAI = async function () {
+    window.mzPnSimpanMatriks();
+    const meta = loadMxMeta();
+    const notes = loadJson(KUNCI_MATRIKS, {});
+    const visCols = getMxVisibleCols(meta);
+    const rows = getMxAllRows(meta);
+    const out = document.getElementById("mzPnMxAiOut");
+    const st = document.getElementById("mzPnMxStatus");
+    if (rows.length < 2) { toast("Minimal butuh 2 entri untuk analisis perbandingan."); return; }
+    if (st) st.textContent = "⏳ AI menyusun sintesis & perbandingan...";
+    if (out) { out.style.display = "block"; out.innerHTML = "<em>Sedang menganalisis seluruh baris matriks...</em>"; }
+
+    const summaryData = rows.slice(0, 15).map(function (r, idx) {
+      const n = notes[r.id] || {};
+      const fields = visCols.map(function (c) { return c.label + ": " + (n[c.key] || "-"); }).join(" | ");
+      return (idx + 1) + ". " + r.judul + " (" + r.penulis + ", " + r.tahun + ") => " + fields;
+    }).join("\n");
+
+    const prompt = "Anda adalah dosen pembimbing penelitian & reviewer jurnal bereputasi. Berdasarkan matriks literatur berikut, buat analisis sintesis berbahasa Indonesia yang terstruktur dengan 5 bagian singkat dan tajam:\n" +
+      "1. **Persamaan & Benang Merah Utama**\n" +
+      "2. **Perbedaan Pendekatan, Teori & Metode**\n" +
+      "3. **Kontradiksi / Perdebatan Temuan**\n" +
+      "4. **Research Gap (Celah Penelitian Terkuat)**\n" +
+      "5. **Rekomendasi Posisi & Kebaruan Penelitian Baru**\n\nDATA MATRIKS:\n" + summaryData;
+    try {
+      const raw = await askAi(prompt);
+      if (out) {
+        out.innerHTML = '<div class="mz-pn-mx-ai-head"><strong>✦ Ringkasan Sintesis &amp; Perbandingan AI</strong><button type="button" class="mz-pn-mx-btn" onclick="this.closest(\'.mz-pn-mx-ai-out\').style.display=\'none\'">Tutup</button></div>' +
+          '<div class="mz-pn-mx-ai-body markdown-output">' + (window.mzRenderMd ? window.mzRenderMd(raw) : esc(raw).replace(/\n/g, "<br>")) + '</div>';
+      }
+      if (st) st.textContent = "✓ Analisis sintesis AI selesai.";
+    } catch (e) {
+      if (out) out.innerHTML = '<span style="color:#c62828;">Gagal membuat sintesis: ' + esc(e.message || e) + '</span>';
+      if (st) st.textContent = "Gagal membuat sintesis AI.";
+    }
+  };
+
   window.mzPnEksporMatriks = function (kind) {
     window.mzPnSimpanMatriks();
-    const arts = loadJson(KUNCI_ARTIKEL, []);
+    const meta = loadMxMeta();
     const notes = loadJson(KUNCI_MATRIKS, {});
-    const tr = arts.map(function (a) {
-      const n = notes[a.id] || {};
-      return '<tr><td style="border:1px solid #bbb;padding:6px;"><b>' + esc(a.judul) + '</b><br>' + esc(a.penulis || "-") + ' (' + esc(a.tahun || "-") + ')</td>' +
-        '<td style="border:1px solid #bbb;padding:6px;">' + esc(n.metode || "-") + '</td>' +
-        '<td style="border:1px solid #bbb;padding:6px;">' + esc(n.temuan || "-") + '</td>' +
-        '<td style="border:1px solid #bbb;padding:6px;">' + esc(n.celah || "-") + '</td></tr>';
+    const visCols = getMxVisibleCols(meta);
+    const rows = mxFilterAndSort(getMxAllRows(meta), notes, meta, visCols);
+    if (kind === "csv") {
+      const qCsv = function (s) { return '"' + String(s || "").replace(/"/g, '""').replace(/\r?\n/g, " ") + '"'; };
+      const header = ["Judul", "Penulis", "Tahun", "Sumber", "Tipe"].concat(visCols.map(function (c) { return c.label; })).map(qCsv).join(",");
+      const lines = rows.map(function (r) {
+        const n = notes[r.id] || {};
+        return [r.judul, r.penulis, r.tahun, r.sumber, r.sourceType].concat(visCols.map(function (c) { return n[c.key] || ""; })).map(qCsv).join(",");
+      });
+      const csv = "\uFEFF" + [header].concat(lines).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "matriks-sintesis-literatur.csv";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+      toast("File CSV/Excel diunduh.");
+      return;
+    }
+    const ths = '<th style="border:1px solid #999;padding:6px;">Artikel / Sumber</th>' + visCols.map(function (c) {
+      return '<th style="border:1px solid #999;padding:6px;">' + esc(c.label) + '</th>';
     }).join("");
-    const html = '<table style="width:100%;border-collapse:collapse;font-size:10.5pt;"><thead><tr style="background:#eee;"><th style="border:1px solid #bbb;padding:6px;">Artikel</th><th style="border:1px solid #bbb;padding:6px;">Metode</th><th style="border:1px solid #bbb;padding:6px;">Temuan</th><th style="border:1px solid #bbb;padding:6px;">Celah</th></tr></thead><tbody>' + tr + '</tbody></table>';
-    if (kind === "pdf") window.MZEditorTools && window.MZEditorTools.eksporCetakPDF("Matriks Sintesis Literatur", html, { isHtml: true });
-    else window.MZEditorTools && window.MZEditorTools.eksporWordDoc("Matriks Sintesis Literatur", html);
+    const tr = rows.map(function (r) {
+      const n = notes[r.id] || {};
+      return '<tr><td style="border:1px solid #bbb;padding:6px;"><b>' + esc(r.judul) + '</b><br>' + esc(r.penulis) + ' (' + esc(r.tahun) + ')' + (r.sumber ? '<br><i>' + esc(r.sumber) + '</i>' : '') + '</td>' +
+        visCols.map(function (c) { return '<td style="border:1px solid #bbb;padding:6px;">' + esc(n[c.key] || "-").replace(/\n/g, "<br>") + '</td>'; }).join("") +
+        '</tr>';
+    }).join("");
+    const html = '<table style="width:100%;border-collapse:collapse;font-size:9.5pt;"><thead><tr style="background:#eee;">' + ths + '</tr></thead><tbody>' + tr + '</tbody></table>';
+    if (kind === "pdf") window.MZEditorTools && window.MZEditorTools.eksporCetakPDF("Matriks Sintesis & Perbandingan Literatur", html, { isHtml: true });
+    else window.MZEditorTools && window.MZEditorTools.eksporWordDoc("Matriks Sintesis & Perbandingan Literatur", html);
   };
 
   /* ---- Pencarian Jurnal Online (CrossRef) ---- */
@@ -4612,27 +5089,34 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const arts = loadJson(KUNCI_ARTIKEL, []);
     const notes = loadJson(KUNCI_MATRIKS, {});
     const st = document.getElementById("mzPnMxStatus");
-    if (!arts.length) { toast("Belum ada artikel untuk dianalisis."); return; }
+    if (!arts.length) { toast("Belum ada artikel Pustaka untuk diisi AI."); return; }
 
     let done = 0;
     for (let i = 0; i < arts.length; i++) {
       const a = arts[i];
       const cur = notes[a.id] || {};
-      if (cur.metode && cur.temuan && cur.celah) continue;
-      if (st) st.textContent = "⏳ AI mengisi " + (i + 1) + "/" + arts.length + ": " + a.judul.slice(0, 28) + "...";
-      const teks = String(a.abstrak || a.isi || "").slice(0, 2400);
+      if (cur.tujuan && cur.teori && cur.metode && cur.temuan && cur.kelebihan && cur.celah && cur.relevansi) continue;
+      if (st) st.textContent = "⏳ AI mengisi " + (i + 1) + "/" + arts.length + ": " + String(a.judul || "").slice(0, 28) + "...";
+      const teks = String(a.abstrak || a.isi || "").slice(0, 2800);
       try {
-        const prompt = "Kembalikan HANYA objek JSON valid tanpa markdown dengan 3 kunci singkat (maks 1 kalimat tiap kunci): {\"metode\":\"...\",\"temuan\":\"...\",\"celah\":\"...\"}.\n\nJUDUL: " + a.judul + "\nPENULIS: " + (a.penulis || "-") + "\nTEKS:\n" + teks;
+        const prompt = "Kembalikan HANYA objek JSON valid tanpa markdown dengan 7 kunci singkat (maks 1 kalimat tiap kunci, kecuali relevansi angka 1-5): " +
+          "{\"tujuan\":\"...\",\"teori\":\"...\",\"metode\":\"...\",\"temuan\":\"...\",\"kelebihan\":\"...\",\"celah\":\"...\",\"relevansi\":\"4\"}.\n\n" +
+          "JUDUL: " + a.judul + "\nPENULIS: " + (a.penulis || "-") + "\nTEKS:\n" + teks;
         const raw = await askAi(prompt);
         const m = raw.match(/\{[\s\S]*\}/);
         let obj = null;
         if (m) { try { obj = JSON.parse(m[0]); } catch (e) {} }
         if (obj) {
-          notes[a.id] = {
+          const rv = String(obj.relevansi || "").match(/[1-5]/);
+          notes[a.id] = Object.assign({}, cur, {
+            tujuan: cur.tujuan || String(obj.tujuan || "").trim(),
+            teori: cur.teori || String(obj.teori || "").trim(),
             metode: cur.metode || String(obj.metode || "").trim(),
             temuan: cur.temuan || String(obj.temuan || "").trim(),
-            celah: cur.celah || String(obj.celah || "").trim()
-          };
+            kelebihan: cur.kelebihan || String(obj.kelebihan || "").trim(),
+            celah: cur.celah || String(obj.celah || "").trim(),
+            relevansi: cur.relevansi || (rv ? rv[0] : "")
+          });
           done++;
         }
       } catch (e) {

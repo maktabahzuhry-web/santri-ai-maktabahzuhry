@@ -10307,3 +10307,214 @@ html body[data-theme] #mzPnDrafPreviewPane .mz-pn-paper-empty {
   opacity: 0.52 !important;
   text-align: left !important;
 }
+
+/* =========================================================
+   MATRIKS SINTESIS & PERBANDINGAN v2 (LENGKAP & TEMA RAPI)
+   ========================================================= */
+html body[data-theme] .mz-pn-mx-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+html body[data-theme] .mz-pn-mx-kpi-strip {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)) !important;
+  gap: 8px !important;
+}
+html body[data-theme] .mz-pn-mx-kpi {
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border) !important;
+  border-radius: 10px !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+html body[data-theme] .mz-pn-mx-kpi span {
+  font-size: 10px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: var(--pk-ink-muted, var(--pk-ink-2)) !important;
+  font-weight: 700 !important;
+}
+html body[data-theme] .mz-pn-mx-kpi strong {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: var(--pk-accent) !important;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+}
+html body[data-theme] .mz-pn-mx-toolbar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+html body[data-theme] .mz-pn-mx-grp {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border) !important;
+}
+html body[data-theme] .mz-pn-mx-shell button.mz-pn-mx-btn,
+html body[data-theme] #mzPnMxColModal button.mz-pn-mx-btn {
+  background: var(--pk-surface) !important;
+  background-image: none !important;
+  color: var(--pk-ink) !important;
+  border: 1px solid var(--pk-border) !important;
+  border-radius: 7px !important;
+  height: 29px !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+  cursor: pointer !important;
+}
+html body[data-theme] .mz-pn-mx-shell button.mz-pn-mx-btn.is-primary,
+html body[data-theme] .mz-pn-mx-shell button.mz-pn-mx-btn.is-active,
+html body[data-theme] #mzPnMxColModal button.mz-pn-mx-btn.is-primary {
+  background: var(--pk-accent) !important;
+  background-image: none !important;
+  color: var(--pk-accent-ink, #fff) !important;
+  border-color: var(--pk-accent) !important;
+}
+html body[data-theme] .mz-pn-mx-shell button.mz-pn-mx-btn.is-danger {
+  color: #b71c1c !important;
+  border-color: rgba(183, 28, 28, 0.35) !important;
+}
+html body[data-theme] .mz-pn-mx-filterbar {
+  display: grid !important;
+  grid-template-columns: minmax(200px, 1fr) minmax(135px, 175px) minmax(145px, 185px) !important;
+  gap: 8px !important;
+}
+@media (max-width: 720px) {
+  html body[data-theme] .mz-pn-mx-filterbar {
+    grid-template-columns: 1fr !important;
+  }
+}
+html body[data-theme] .mz-pn-mx-filterbar input,
+html body[data-theme] .mz-pn-mx-filterbar select {
+  height: 34px !important;
+  border-radius: 8px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-surface) !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-mx-status {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--pk-accent) !important;
+}
+html body[data-theme] .mz-pn-mx-table-wrap {
+  overflow-x: auto !important;
+  border: 1px solid var(--pk-border) !important;
+  border-radius: 10px !important;
+  background: var(--pk-surface) !important;
+}
+html body[data-theme] .mz-pn-mx-table {
+  width: 100% !important;
+  min-width: 980px !important;
+  border-collapse: collapse !important;
+  font-size: 11.5px !important;
+}
+html body[data-theme] .mz-pn-mx-table th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 2 !important;
+  background: var(--pk-surface-2) !important;
+  color: var(--pk-ink) !important;
+  font-weight: 800 !important;
+  text-align: left !important;
+  padding: 8px 9px !important;
+  border-bottom: 1.5px solid var(--pk-border) !important;
+  border-right: 1px solid var(--pk-border) !important;
+  white-space: nowrap !important;
+}
+html body[data-theme] .mz-pn-mx-table td {
+  vertical-align: top !important;
+  padding: 7px 8px !important;
+  border-bottom: 1px solid var(--pk-border) !important;
+  border-right: 1px solid var(--pk-border) !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-mx-chk-col { width: 34px !important; text-align: center !important; }
+html body[data-theme] .mz-pn-mx-src-col { min-width: 210px !important; max-width: 260px !important; }
+html body[data-theme] .mz-pn-mx-act-col { width: 64px !important; text-align: center !important; }
+html body[data-theme] .mz-pn-mx-title { font-weight: 700 !important; font-size: 12px !important; line-height: 1.3 !important; margin-bottom: 3px !important; }
+html body[data-theme] .mz-pn-mx-meta { font-size: 10.5px !important; opacity: 0.8 !important; line-height: 1.3 !important; }
+html body[data-theme] .mz-pn-mx-badge {
+  display: inline-block !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  padding: 1px 5px !important;
+  border-radius: 5px !important;
+  background: var(--pk-badge-bg, var(--pk-surface-2)) !important;
+  color: var(--pk-accent) !important;
+  border: 1px solid var(--pk-border) !important;
+}
+html body[data-theme] .mz-pn-mx-badge.is-manual {
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-mx-in {
+  width: 100% !important;
+  min-width: 145px !important;
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+  padding: 5px 7px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--pk-border) !important;
+  background: var(--pk-bg) !important;
+  color: var(--pk-ink) !important;
+  resize: vertical !important;
+}
+html body[data-theme] select.mz-pn-mx-rating { min-width: 78px !important; height: 32px !important; }
+html body[data-theme] .mz-pn-mx-row-acts { display: flex !important; gap: 4px !important; justify-content: center !important; }
+html body[data-theme] button.mz-pn-mx-row-btn,
+html body[data-theme] button.mz-pn-mx-col-del {
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid var(--pk-border) !important;
+  color: var(--pk-ink) !important;
+  border-radius: 6px !important;
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+html body[data-theme] button.mz-pn-mx-row-btn.is-danger,
+html body[data-theme] button.mz-pn-mx-col-del { color: #b71c1c !important; border-color: rgba(183, 28, 28, 0.3) !important; }
+html body[data-theme] .mz-pn-mx-empty {
+  padding: 24px 14px !important;
+  text-align: center !important;
+  font-size: 12.5px !important;
+  opacity: 0.78 !important;
+}
+html body[data-theme] .mz-pn-mx-compare-table { min-width: 680px !important; }
+html body[data-theme] .mz-pn-mx-aspect { width: 170px !important; background: var(--pk-surface-2) !important; font-weight: 700 !important; }
+html body[data-theme] .mz-pn-mx-comp-head div { font-size: 12px !important; line-height: 1.3 !important; white-space: normal !important; }
+html body[data-theme] .mz-pn-mx-comp-head small { font-weight: 500 !important; opacity: 0.75 !important; }
+html body[data-theme] .mz-pn-mx-comp-cell { font-size: 12px !important; line-height: 1.5 !important; }
+html body[data-theme] .mz-pn-mx-muted { opacity: 0.5 !important; font-style: italic !important; }
+html body[data-theme] .mz-pn-mx-ai-out {
+  background: var(--pk-surface-2) !important;
+  border: 1.5px solid var(--pk-border-strong, var(--pk-border)) !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-mx-ai-head {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 10px !important;
+  padding-bottom: 6px !important;
+  border-bottom: 1px solid var(--pk-border) !important;
+}
