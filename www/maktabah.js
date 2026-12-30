@@ -962,6 +962,9 @@ function mzAksiHapusFolderAktif() {
           const covers = mzLoadJson(MZ_BOOK_COVERS_KEY, {});
           delete covers[idHapus];
           mzSaveJson(MZ_BOOK_COVERS_KEY, covers);
+          if (typeof window.mzHfHapusKitab === "function") {
+            window.mzHfHapusKitab(idHapus, judulHapus);
+          }
           kitabTerpilih = null;
           mzCloseModal();
           const koleksi = mzApplyLocalOverrides(window.dataKoleksiKitab || []);
@@ -1341,11 +1344,49 @@ window.mzHfSimpanKitab = async function(kitabMeta, halamanObj) {
       body: JSON.stringify(payload)
     });
     const data = await r.json().catch(function() { return null; });
+    if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+      window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menyimpan kitab.");
+      return data || { ok: false, error: "HTTP 401" };
+    }
     if (data && data.ok && typeof mzShowToast === "function") {
       mzShowToast("☁ Kitab tersinkron ke Hugging Face (" + user.email + ")");
     }
     return data || { ok: false, error: "HTTP " + r.status };
   } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+};
+
+window.mzHfHapusKitab = async function(idKitab, judulKitab) {
+  const user = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (!user) {
+    if (typeof mzShowToast === "function") {
+      mzShowToast("Kitab dihapus lokal. Login Google untuk ikut menghapus dari Hugging Face.");
+    }
+    return { ok: false, skipped: true };
+  }
+  try {
+    const r = await fetch(window.mzHfKitabWorkerBase() + "/api/kitab/hapus", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + user.token
+      },
+      body: JSON.stringify({ id: idKitab || "", judul: judulKitab || "" })
+    });
+    const data = await r.json().catch(function() { return null; });
+    if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+      window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menghapus kitab.");
+      return data || { ok: false, error: "HTTP 401" };
+    }
+    if (r.ok && data && data.ok && data.deleted) {
+      if (typeof mzShowToast === "function") mzShowToast("☁ Kitab dihapus dari Hugging Face");
+    } else if (data && data.error && typeof mzShowToast === "function") {
+      mzShowToast("Hapus HF: " + data.error);
+    }
+    return data || { ok: false, error: "HTTP " + r.status };
+  } catch (e) {
+    if (typeof mzShowToast === "function") mzShowToast("Hapus HF gagal: " + (e.message || e));
     return { ok: false, error: e.message || String(e) };
   }
 };
