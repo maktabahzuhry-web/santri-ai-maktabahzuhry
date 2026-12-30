@@ -1330,17 +1330,70 @@ window.mzHfSimpanKitab = async function(kitabMeta, halamanObj) {
   if (!user || !kitabMeta || !(kitabMeta.judul || kitabMeta.JUDUL_KITAB)) {
     return { ok: false, skipped: true, reason: "Belum login Google" };
   }
+  const baseUrl = window.mzHfKitabWorkerBase() + "/api/kitab/simpan";
+  const mkHeaders = { "Content-Type": "application/json", "Authorization": "Bearer " + user.token };
+  const judulSingkat = String(kitabMeta.judul || kitabMeta.JUDUL_KITAB || "Kitab").slice(0, 32);
+  const pageKeys = (halamanObj && typeof halamanObj === "object") ? Object.keys(halamanObj) : [];
+
+  // Mode bertahap (chunked 40 hal/request) untuk kitab sangat besar agar RAM WebView & CPU Worker tidak crash
+  const CHUNK_SIZE = 40;
+  if (pageKeys.length > 50) {
+    const totalBatch = Math.ceil(pageKeys.length / CHUNK_SIZE);
+    let lastData = null;
+    try {
+      for (let b = 0; b < totalBatch; b++) {
+        const sliceKeys = pageKeys.slice(b * CHUNK_SIZE, (b + 1) * CHUNK_SIZE);
+        const batchObj = {};
+        for (let k = 0; k < sliceKeys.length; k++) {
+          batchObj[sliceKeys[k]] = halamanObj[sliceKeys[k]];
+        }
+        const pct = Math.round(((b + 1) / totalBatch) * 100);
+        const lbl = "Batch " + (b + 1) + "/" + totalBatch + " · " + judulSingkat;
+        if (typeof window.mzUpdateUploadBox === "function") {
+          window.mzUpdateUploadBox(lbl, Math.max(2, Math.round((b / totalBatch) * 100)),
+            "Mengirim hal. " + (b * CHUNK_SIZE + 1) + "–" + Math.min(pageKeys.length, (b + 1) * CHUNK_SIZE) + " dari " + pageKeys.length + "...");
+        }
+        const metaCopy = Object.assign({}, kitabMeta, { totalHalaman: pageKeys.length });
+        const bodyStr = JSON.stringify({ kitab: metaCopy, halaman: batchObj });
+        const r = await fetch(baseUrl, { method: "POST", headers: mkHeaders, body: bodyStr });
+        lastData = await r.json().catch(function() { return null; });
+        if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
+          window.mzPnHandleAuth401((lastData && lastData.error) || "Sesi Google kedaluwarsa. Login ulang.");
+          return lastData || { ok: false, error: "HTTP 401" };
+        }
+        if (!r.ok || !(lastData && lastData.ok)) {
+          const errMsg = (lastData && lastData.error) || ("HTTP " + r.status);
+          if (typeof window.mzUpdateUploadBox === "function") {
+            window.mzUpdateUploadBox("✕ Gagal di Batch " + (b + 1) + "/" + totalBatch, pct, errMsg, "linear-gradient(90deg,#b83232,#e05a5a)");
+            if (typeof window.mzHideUploadBox === "function") window.mzHideUploadBox(4000);
+          }
+          return { ok: false, error: "Gagal di batch " + (b + 1) + "/" + totalBatch + ": " + errMsg };
+        }
+        // Beri napas event loop agar UI Android WebView tidak freeze/ANR
+        await new Promise(function(res) { setTimeout(res, 60); });
+      }
+      if (typeof window.mzUpdateUploadBox === "function") {
+        window.mzUpdateUploadBox("✓ " + judulSingkat, 100, pageKeys.length + " halaman tersimpan (" + totalBatch + " batch)", "linear-gradient(90deg,#2fa36b,#57cc99)");
+        if (typeof window.mzHideUploadBox === "function") window.mzHideUploadBox(2200);
+      }
+      if (typeof mzShowToast === "function") {
+        mzShowToast("☁ " + pageKeys.length + " halaman tersinkron bertahap (" + totalBatch + " batch)");
+      }
+      return lastData || { ok: true, batches: totalBatch };
+    } catch (e) {
+      return { ok: false, error: e.message || String(e) };
+    }
+  }
+
+  // Kitab kecil (<= 50 halaman): 1x kirim dengan progress bar real-time
   try {
     const payload = { kitab: kitabMeta };
-    if (halamanObj && typeof halamanObj === "object" && Object.keys(halamanObj).length) {
-      payload.halaman = halamanObj;
-    }
-    const mkHeaders = { "Content-Type": "application/json", "Authorization": "Bearer " + user.token };
+    if (pageKeys.length) payload.halaman = halamanObj;
     const mkBody = JSON.stringify(payload);
-    const mkLabel = "Upload Kitab: " + String(kitabMeta.judul || kitabMeta.JUDUL_KITAB || "Kitab").slice(0, 32);
+    const mkLabel = "Upload Kitab: " + judulSingkat;
     const r = (typeof window.mzUploadJsonWithProgress === "function")
-      ? await window.mzUploadJsonWithProgress(window.mzHfKitabWorkerBase() + "/api/kitab/simpan", mkHeaders, mkBody, mkLabel)
-      : await fetch(window.mzHfKitabWorkerBase() + "/api/kitab/simpan", { method: "POST", headers: mkHeaders, body: mkBody });
+      ? await window.mzUploadJsonWithProgress(baseUrl, mkHeaders, mkBody, mkLabel)
+      : await fetch(baseUrl, { method: "POST", headers: mkHeaders, body: mkBody });
     const data = await r.json().catch(function() { return null; });
     if (r.status === 401 && typeof window.mzPnHandleAuth401 === "function") {
       window.mzPnHandleAuth401((data && data.error) || "Sesi Google kedaluwarsa. Login ulang untuk menyimpan kitab.");

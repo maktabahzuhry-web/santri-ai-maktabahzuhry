@@ -88,9 +88,12 @@ window.MZ_CONFIG = {
     }, delayMs || 1800);
   }
 
+  window.mzUpdateUploadBox = updateBox;
+  window.mzHideUploadBox = scheduleHide;
+
   window.mzUploadJsonWithProgress = function (url, headers, bodyStr, label) {
     const textBody = typeof bodyStr === "string" ? bodyStr : JSON.stringify(bodyStr || {});
-    const totalEst = new Blob([textBody]).size;
+    const totalEst = textBody.length; // Hindari duplikasi RAM lewat new Blob([textBody]) untuk file besar
     const title = String(label || "Mengunggah data...");
 
     // Fallback bila XMLHttpRequest tidak tersedia

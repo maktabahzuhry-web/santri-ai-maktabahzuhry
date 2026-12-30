@@ -226,15 +226,19 @@
         var buf = await file.arrayBuffer();
         var pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
         var total = pdf.numPages;
-        var out = "";
+        var outChunks = [];
         for (var i = 1; i <= total; i++) {
-          setStatus(cfg.statusEl, "Mengekstrak halaman " + i + "/" + total + "...");
+          if (i === 1 || i % 10 === 0 || i === total) {
+            setStatus(cfg.statusEl, "Mengekstrak halaman " + i + "/" + total + "...");
+            await new Promise(function (res) { setTimeout(res, 0); });
+          }
           var page = await pdf.getPage(i);
           var tc = await page.getTextContent();
           var baris = tc.items.map(function (it) { return it.str; }).join(" ");
-          out += "\n\n--- Halaman " + i + " ---\n" + baris;
+          outChunks.push("\n\n--- Halaman " + i + " ---\n" + baris);
+          if (typeof page.cleanup === "function") page.cleanup();
         }
-        var hasil = out.trim();
+        var hasil = outChunks.join("").trim();
         if (targetEl) setTeksTarget(targetEl, hasil);
         setStatus(cfg.statusEl, "PDF selesai (" + total + " halaman). Siap diedit atau disimpan ke Google Drive.");
         return hasil;

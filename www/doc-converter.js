@@ -318,10 +318,14 @@
       var allText = [];
       for (var p = 1; p <= pdf.numPages; p++) {
         var labelMode = "ringan & rapi";
-        setStatus("⏳ Membaca PDF " + name + " halaman " + p + "/" + pdf.numPages + " (" + labelMode + ")...");
+        if (p === 1 || p % 10 === 0 || p === pdf.numPages) {
+          setStatus("⏳ Membaca PDF " + name + " halaman " + p + "/" + pdf.numPages + " (" + labelMode + ")...");
+          await new Promise(function (res) { setTimeout(res, 0); });
+        }
         var page = await pdf.getPage(p);
         var vp = page.getViewport({ scale: 1 });
         var tc = await page.getTextContent();
+        if (typeof page.cleanup === "function") page.cleanup();
         var styles = tc.styles || {};
         var rawItems = (tc.items || []).filter(function (it) { return it && String(it.str || "").trim(); });
 
