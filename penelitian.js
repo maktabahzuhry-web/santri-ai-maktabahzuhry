@@ -3802,7 +3802,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const rng = sel.getRangeAt(0);
     const node = rng.commonAncestorContainer;
     const el = node.nodeType === 1 ? node : node.parentElement;
-    const ed = el && el.closest ? el.closest(".mz-pn-rich-ed") : null;
+    const ed = el && el.closest ? el.closest(".mz-pn-rich-ed, .mz-pn-rich-lbl") : null;
     if (ed) {
       _drafLastTaId = ed.id;
       _drafLastRange = rng.cloneRange();
@@ -3849,11 +3849,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       span.appendChild(frag);
       rng.insertNode(span);
     }
+    const edHost = span.closest ? span.closest(".mz-pn-rich-ed, .mz-pn-rich-lbl") : null;
+    if (edHost && typeof edHost.focus === "function") { try { edHost.focus({ preventScroll: true }); } catch (e) {} }
     sel.removeAllRanges();
     const nextR = document.createRange();
     nextR.selectNodeContents(span);
     sel.addRange(nextR);
     _drafLastRange = nextR.cloneRange();
+    if (typeof syncDrafFmtBtnStates === "function") syncDrafFmtBtnStates();
     window.mzPnSaveDraf();
   }
 
@@ -3864,7 +3867,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const node = rng.commonAncestorContainer;
     const el = node.nodeType === 1 ? node : node.parentElement;
     const existing = el && el.closest ? el.closest("div.mz-rich-blk, blockquote, p") : null;
-    const ed = el && el.closest ? el.closest(".mz-pn-rich-ed") : null;
+    const ed = el && el.closest ? el.closest(".mz-pn-rich-ed, .mz-pn-rich-lbl") : null;
     if (existing && ed && ed.contains(existing) && existing !== ed) {
       fn(existing);
     } else {
@@ -7087,11 +7090,20 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const sp = document.createElement("span");
     sp.style[prop] = val;
     try { rng.surroundContents(sp); } catch (e) { sp.appendChild(rng.extractContents()); rng.insertNode(sp); }
+    if (ed && typeof ed.focus === "function") { try { ed.focus({ preventScroll: true }); } catch (e) {} }
     sel.removeAllRanges();
     const nr = document.createRange();
     nr.selectNodeContents(sp);
     sel.addRange(nr);
     _mzStLastRange = nr.cloneRange();
+    setTimeout(function () {
+      try {
+        if (ed) ed.focus({ preventScroll: true });
+        const s2 = window.getSelection();
+        if (s2 && _mzStLastRange) { s2.removeAllRanges(); s2.addRange(_mzStLastRange.cloneRange()); }
+      } catch (e) {}
+      syncStFmtBtns();
+    }, 10);
     syncStFmtBtns();
     window.mzPnStudioDraw();
   };
