@@ -1300,17 +1300,6 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
         <p>${esc(art.abstrak || "Belum ada abstrak.")}</p>
       </div>
       <div id="mzPnAuditBox" class="mz-pn-audit-box" style="display:none;"></div>
-      <div class="mz-pn-turats-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
-          <span style="font-size:10px;font-weight:900;letter-spacing:.08em;color:var(--pk-accent);">🔗 TAUTAN KITAB TURATS</span>
-          <button type="button" class="mz-exp-cover-reset-btn" style="padding:2px 8px;font-size:10px;" onclick="mzPnTautkanTurats('${esc(art.id)}')">＋ Tautkan</button>
-        </div>
-        <div id="mzPnTuratsLinks_${esc(art.id)}" style="font-size:11.5px;line-height:1.5;">${art.turatsLink ? esc(art.turatsLink).replace(/\n/g, "<br>") : '<span style="opacity:.7;">Belum ada tautan kitab turats.</span>'}</div>
-        <div style="display:flex;gap:6px;margin-top:6px;">
-          <button type="button" class="mz-exp-cover-reset-btn" style="flex:1;font-size:10.5px;" onclick="if(typeof openPage==='function')openPage('maktabah')">📚 Buka Maktabah</button>
-          <button type="button" class="mz-exp-cover-reset-btn" style="flex:1;font-size:10.5px;" onclick="if(typeof openPage==='function')openPage('ibarah')">🔎 Cari Ibarat</button>
-        </div>
-      </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
         <button type="button" class="mz-exp-cover-edit-btn" style="flex:1;" onclick="mzPnSalinSitasi('apa')">📋 Salin Sitasi APA</button>
@@ -6986,6 +6975,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   let _mzStAlign = "center";
   let _mzStLastId = "mzPnStBody";
   let _mzStLastRange = null;
+  let _mzStLineH = 1.45;
+  let _mzStBaseColor = "";
 
   function saveStRange() {
     const sel = window.getSelection ? window.getSelection() : null;
@@ -7000,7 +6991,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       syncStFmtBtns();
     }
   }
-  ["mouseup", "keyup", "focusin", "touchend"].forEach(function (evName) {
+  ["mouseup", "keyup", "focusin", "touchend", "input", "selectionchange"].forEach(function (evName) {
     document.addEventListener(evName, saveStRange);
   });
 
@@ -7009,21 +7000,38 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       const b = document.getElementById("mzStBtnB");
       const i = document.getElementById("mzStBtnI");
       const u = document.getElementById("mzStBtnU");
-      if (b) { const on = document.queryCommandState("bold"); b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
-      if (i) { const on = document.queryCommandState("italic"); i.classList.toggle("is-active", on); i.setAttribute("aria-pressed", on ? "true" : "false"); }
-      if (u) { const on = document.queryCommandState("underline"); u.classList.toggle("is-active", on); u.setAttribute("aria-pressed", on ? "true" : "false"); }
+      const setBtn = function (btn, on) {
+        if (!btn) return;
+        btn.classList.toggle("is-active", !!on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      };
+      const sel = window.getSelection ? window.getSelection() : null;
+      let inStudio = false;
+      if (sel && sel.rangeCount) {
+        const n = sel.getRangeAt(0).commonAncestorContainer;
+        const el = n.nodeType === 1 ? n : n.parentElement;
+        inStudio = !!(el && el.closest && el.closest(".mz-st-rich-ed"));
+      }
+      if (!inStudio && !document.activeElement?.closest?.(".mz-st-rich-ed")) return;
+      setBtn(b, document.queryCommandState("bold"));
+      setBtn(i, document.queryCommandState("italic"));
+      setBtn(u, document.queryCommandState("underline"));
+      ["Left","Center","Right","Justify"].forEach(function (k) {
+        setBtn(document.getElementById("mzStAl" + k), k.toLowerCase() === _mzStAlign);
+      });
     } catch (e) {}
   }
 
   function restoreStRange(requireSel) {
     const sel = window.getSelection ? window.getSelection() : null;
     if (!sel) return null;
+    const ed = document.getElementById(_mzStLastId) || document.getElementById("mzPnStBody");
     if (_mzStLastRange) {
-      sel.removeAllRanges();
-      sel.addRange(_mzStLastRange.cloneRange());
-    } else {
-      const ed = document.getElementById(_mzStLastId) || document.getElementById("mzPnStBody");
-      if (!ed) return null;
+      try {
+        sel.removeAllRanges();
+        sel.addRange(_mzStLastRange.cloneRange());
+      } catch (e) {}
+    } else if (ed) {
       ed.focus();
       const r = document.createRange();
       r.selectNodeContents(ed);
@@ -7032,8 +7040,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       sel.addRange(r);
     }
     if (requireSel && sel.isCollapsed) {
-      if (typeof toast === "function") toast("Blok teks dulu di Judul / Kutipan / Penulis untuk memformat bagian itu saja.");
-      return null;
+      return sel; // Tetap izinkan toggle format aktif untuk ketikan berikutnya
     }
     return sel;
   }
@@ -7049,16 +7056,33 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   };
 
   window.mzPnStudioCmd = function (cmd) {
-    if (!restoreStRange(true)) return;
+    const ed = document.getElementById(_mzStLastId) || document.getElementById("mzPnStBody");
+    if (ed) ed.focus();
+    restoreStRange(false);
     try { document.execCommand(cmd, false, null); } catch (e) {}
     saveStRange();
     syncStFmtBtns();
+    setTimeout(syncStFmtBtns, 0);
+    setTimeout(syncStFmtBtns, 45);
     window.mzPnStudioDraw();
   };
 
   window.mzPnStudioStyleSel = function (prop, val) {
+    const ed = document.getElementById(_mzStLastId) || document.getElementById("mzPnStBody");
+    if (ed) ed.focus();
     const sel = restoreStRange(true);
     if (!sel || !sel.rangeCount) return;
+    if (sel.isCollapsed) {
+      if (prop === "color") {
+        _mzStBaseColor = val;
+        if (ed) ed.style.color = val;
+        window.mzPnStudioDraw();
+        if (typeof toast === "function") toast("Warna diterapkan ke seluruh kolom aktif (atau blok sebagian teks dulu).");
+      } else {
+        if (typeof toast === "function") toast("Blok teks dulu di Judul / Kutipan / Penulis untuk memformat bagian itu saja.");
+      }
+      return;
+    }
     const rng = sel.getRangeAt(0);
     const sp = document.createElement("span");
     sp.style[prop] = val;
@@ -7068,7 +7092,19 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     nr.selectNodeContents(sp);
     sel.addRange(nr);
     _mzStLastRange = nr.cloneRange();
+    syncStFmtBtns();
     window.mzPnStudioDraw();
+  };
+
+  window.mzPnStudioSetLineH = function (val) {
+    const n = parseFloat(val);
+    if (!isNaN(n) && n >= 0.9 && n <= 3.0) {
+      _mzStLineH = n;
+      document.querySelectorAll(".mz-st-rich-ed").forEach(function (el) {
+        el.style.lineHeight = String(n);
+      });
+      window.mzPnStudioDraw();
+    }
   };
 
   function renderStudioPanel(bodyEl) {
@@ -7111,6 +7147,14 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
                 <label class="mz-pn-fmt-num" title="Ukuran font teks yang diblok (px) + Enter">
                   <span>px</span>
                   <input id="mzPnStSelSize" type="number" min="12" max="76" step="1" value="28" onchange="mzPnStudioStyleSel('fontSize',this.value+'px')" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnStudioStyleSel('fontSize',this.value+'px');}">
+                </label>
+                <label class="mz-pn-fmt-num" title="Spasi antarbaris poster (1.0–2.6)">
+                  <span>Spasi</span>
+                  <input id="mzPnStLineH" type="number" min="0.9" max="3.0" step="0.05" value="1.45" oninput="mzPnStudioSetLineH(this.value)" onchange="mzPnStudioSetLineH(this.value)">
+                </label>
+                <label class="mz-st-color-wrap" title="Warna font (untuk teks yang diblok atau kolom aktif)">
+                  <span>A</span>
+                  <input id="mzPnStColor" type="color" value="#1e1610" onmousedown="event.stopPropagation()" onchange="mzPnStudioStyleSel('color',this.value)">
                 </label>
               </div>
               <div class="mz-st-tb-row2">
@@ -7189,7 +7233,9 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
           const px = parseFloat(node.style.fontSize);
           if (!isNaN(px) && px >= 10) next.size = px;
         }
+        if (node.style.color) next.color = node.style.color;
       }
+      if (tag === "FONT" && node.getAttribute("color")) next.color = node.getAttribute("color");
       const isBlock = (tag === "DIV" || tag === "P");
       if (isBlock && tokens.length && !tokens[tokens.length - 1].br) tokens.push({ br: true });
       node.childNodes.forEach(function (ch) { walk(ch, next); });
@@ -7245,6 +7291,9 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       if (align === "center") x = xLeft + (maxW - ln.w) / 2;
       else if (align === "right") x = xLeft + (maxW - ln.w);
       ln.items.forEach(function (it) {
+        const tkColor = it.color || color;
+        ctx.fillStyle = tkColor;
+        ctx.strokeStyle = tkColor;
         ctx.font = (it.italic ? "italic " : "") + (it.bold ? "bold " : "") + Math.round(it.size) + "px " + it.font;
         if (!it.space) {
           ctx.fillText(it.text, x, y);
@@ -7303,7 +7352,8 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const bLines = layoutRichLines(ctx, extractRichTokens(document.getElementById("mzPnStBody"), baseFont, 23, false, false), maxW);
     const mLines = layoutRichLines(ctx, extractRichTokens(document.getElementById("mzPnStMeta"), "sans-serif", 19, true, false), maxW);
 
-    const tLH = 46, bLH = 35, mLH = 26;
+    const lhScale = (parseFloat(document.getElementById('mzPnStLineH')?.value) || _mzStLineH || 1.45) / 1.45;
+    const tLH = Math.round(46 * lhScale), bLH = Math.round(35 * lhScale), mLH = Math.round(26 * lhScale);
     const totalH = tLines.length * tLH + 22 + 3 + 34 + bLines.length * bLH;
     const usableTop = by + 44;
     const usableBot = (by + bh) - mLines.length * mLH - 36;
