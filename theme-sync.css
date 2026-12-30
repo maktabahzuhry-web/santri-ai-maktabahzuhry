@@ -11251,3 +11251,142 @@ html body[data-theme] .mz-pn-act-btn.is-active *,
 html body[data-theme] .mz-pn-act-btn[aria-pressed="true"] * {
   color: var(--mz-btn-act-fg) !important;
 }
+
+/* =========================================================
+   FIX KONTRAS JELAS TOMBOL NON-AKTIF vs AKTIF 3D (DRAF & STUDIO)
+   ========================================================= */
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn {
+  background: var(--pk-surface) !important;
+  background-image: none !important;
+  color: var(--pk-ink) !important;
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08) !important;
+  font-weight: 600 !important;
+  transform: none !important;
+}
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn *,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn *,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn * {
+  color: var(--pk-ink) !important;
+}
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn:hover:not(:disabled):not(.is-active):not(.is-primary),
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn:hover:not(:disabled):not(.is-active):not(.is-primary),
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn:hover:not(:disabled):not(.is-active):not(.is-primary) {
+  background: var(--pk-badge-bg, var(--pk-surface-2)) !important;
+  border-color: var(--pk-accent) !important;
+}
+
+/* Status AKTIF 3D sangat kontras & mudah dibedakan */
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn.is-primary,
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn[aria-pressed="true"],
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn.is-primary,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn[aria-pressed="true"],
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn.is-active,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn.is-primary,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn[aria-pressed="true"] {
+  background: var(--mz-btn-act-bg) !important;
+  background-image: none !important;
+  color: var(--mz-btn-act-fg) !important;
+  border: 1.5px solid var(--mz-btn-act-bd) !important;
+  font-weight: 800 !important;
+  transform: translateY(-1px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.28),
+    0 3px 0 rgba(0, 0, 0, 0.25),
+    var(--mz-btn-act-glow, 0 4px 12px rgba(0, 0, 0, 0.2)) !important;
+}
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn.is-active *,
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn.is-primary *,
+html body[data-theme] .mz-pn-draf-bar button.mz-pn-act-btn[aria-pressed="true"] *,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn.is-active *,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn.is-primary *,
+html body[data-theme] .mz-pn-draf-ribbon button.mz-pn-act-btn[aria-pressed="true"] *,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn.is-active *,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn.is-primary *,
+html body[data-theme] .mz-st-toolbar button.mz-pn-act-btn[aria-pressed="true"] * {
+  color: var(--mz-btn-act-fg) !important;
+}
+
+/* Subjudul Draf Karya bisa diedit langsung */
+html body[data-theme] .mz-pn-rich-lbl[contenteditable="true"] {
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+  border: 1px dashed transparent !important;
+  cursor: text !important;
+  outline: none !important;
+}
+html body[data-theme] .mz-pn-rich-lbl[contenteditable="true"]:hover {
+  border-color: var(--pk-border-strong, var(--pk-border)) !important;
+  background: var(--pk-surface-2) !important;
+}
+html body[data-theme] .mz-pn-rich-lbl[contenteditable="true"]:focus {
+  border-color: var(--pk-accent) !important;
+  background: var(--pk-surface) !important;
+}
+
+/* Studio Poster Toolbar 2 Baris Rapi & Seragam */
+html body[data-theme] .mz-st-toolbar {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  padding: 8px !important;
+  border-radius: 10px !important;
+  background: var(--pk-surface-2) !important;
+  border: 1px solid var(--pk-border) !important;
+  margin: 6px 0 !important;
+}
+html body[data-theme] .mz-st-tb-row1 {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+html body[data-theme] .mz-st-tb-row1 select {
+  width: 100% !important;
+  height: 34px !important;
+  padding: 0 26px 0 10px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+html body[data-theme] .mz-st-tb-row2 {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+html body[data-theme] .mz-st-tb-row2 button.mz-pn-act-btn {
+  width: 100% !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html body[data-theme] .mz-st-rich-ed {
+  min-height: 38px !important;
+  padding: 8px 10px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--pk-border-strong, var(--pk-border)) !important;
+  background: var(--pk-input-bg, #f5e6cc) !important;
+  color: var(--pk-ink, #1f1712) !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  outline: none !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+html body[data-theme] .mz-st-rich-ed.is-body {
+  min-height: 86px !important;
+  max-height: 220px !important;
+  overflow-y: auto !important;
+}
+html body[data-theme] .mz-st-rich-ed:focus {
+  border-color: var(--pk-accent) !important;
+}

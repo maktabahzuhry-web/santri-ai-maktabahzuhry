@@ -3417,7 +3417,15 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
       s3: readDrafField("mzPnDrafS3"),
       s4: readDrafField("mzPnDrafS4"),
       s5: readDrafField("mzPnDrafS5"),
-      s6: readDrafField("mzPnDrafS6")
+      s6: readDrafField("mzPnDrafS6"),
+      labels: {
+        s1: document.getElementById("mzPnLblS1")?.textContent || "",
+        s2: document.getElementById("mzPnLblS2")?.textContent || "",
+        s3: document.getElementById("mzPnLblS3")?.textContent || "",
+        s4: document.getElementById("mzPnLblS4")?.textContent || "",
+        s5: document.getElementById("mzPnLblS5")?.textContent || "",
+        s6: document.getElementById("mzPnLblS6")?.textContent || ""
+      }
     };
   }
 
@@ -3436,6 +3444,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     set("mzPnDrafS5", d.s5 || "");
     set("mzPnDrafS6", d.s6 || "");
     if (typeof window.mzPnApplyDrafLabels === "function") window.mzPnApplyDrafLabels();
+    if (d.labels && typeof d.labels === "object") { [1,2,3,4,5,6].forEach(function (n) { const el = document.getElementById("mzPnLblS" + n); if (el && d.labels["s" + n]) el.textContent = d.labels["s" + n]; }); }
     saveJson(KUNCI_DRAF, d);
   }
 
@@ -3739,12 +3748,12 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
             <label>Judul Karya Ilmiah<input id="mzPnDrafJudul" value="${esc(d.judul)}" placeholder="Judul makalah / artikel / skripsi..." oninput="mzPnSaveDraf()"></label>
             <label>Penulis / Penyusun<input id="mzPnDrafPenulis" value="${esc(d.penulis)}" placeholder="Nama penyusun..." oninput="mzPnSaveDraf()"></label>
           </div>
-          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS1">1. Pendahuluan</div><div id="mzPnDrafS1" class="mz-pn-rich-ed" contenteditable="true" data-ph="Tulis latar belakang, rumusan masalah &amp; tujuan..." oninput="mzPnSaveDraf()"></div></div>
-          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS2">2. Tinjauan Pustaka</div><div id="mzPnDrafS2" class="mz-pn-rich-ed" contenteditable="true" data-ph="Tulis kajian teori &amp; penelitian terdahulu..." oninput="mzPnSaveDraf()"></div></div>
-          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS3">3. Metodologi Penelitian</div><div id="mzPnDrafS3" class="mz-pn-rich-ed" contenteditable="true" data-ph="Jelaskan pendekatan, subjek &amp; teknik analisis..." oninput="mzPnSaveDraf()"></div></div>
-          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS4">4. Hasil &amp; Pembahasan</div><div id="mzPnDrafS4" class="mz-pn-rich-ed" contenteditable="true" data-ph="Paparkan temuan &amp; analisis mendalam..." oninput="mzPnSaveDraf()"></div></div>
-          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS5">5. Kesimpulan &amp; Saran</div><div id="mzPnDrafS5" class="mz-pn-rich-ed" contenteditable="true" data-ph="Rangkum kesimpulan utama &amp; saran lanjutan..." oninput="mzPnSaveDraf()"></div></div>
-          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS6">6. Daftar Pustaka</div><div id="mzPnDrafS6" class="mz-pn-rich-ed" contenteditable="true" data-ph="Daftar rujukan (bisa tarik otomatis dari tombol Pustaka)..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS1" contenteditable="true" title="Klik untuk mengubah judul bagian ini" oninput="mzPnSaveDraf()">1. Pendahuluan</div><div id="mzPnDrafS1" class="mz-pn-rich-ed" contenteditable="true" data-ph="Tulis latar belakang, rumusan masalah &amp; tujuan..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS2" contenteditable="true" title="Klik untuk mengubah judul bagian ini" oninput="mzPnSaveDraf()">2. Tinjauan Pustaka</div><div id="mzPnDrafS2" class="mz-pn-rich-ed" contenteditable="true" data-ph="Tulis kajian teori &amp; penelitian terdahulu..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS3" contenteditable="true" title="Klik untuk mengubah judul bagian ini" oninput="mzPnSaveDraf()">3. Metodologi Penelitian</div><div id="mzPnDrafS3" class="mz-pn-rich-ed" contenteditable="true" data-ph="Jelaskan pendekatan, subjek &amp; teknik analisis..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS4" contenteditable="true" title="Klik untuk mengubah judul bagian ini" oninput="mzPnSaveDraf()">4. Hasil &amp; Pembahasan</div><div id="mzPnDrafS4" class="mz-pn-rich-ed" contenteditable="true" data-ph="Paparkan temuan &amp; analisis mendalam..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS5" contenteditable="true" title="Klik untuk mengubah judul bagian ini" oninput="mzPnSaveDraf()">5. Kesimpulan &amp; Saran</div><div id="mzPnDrafS5" class="mz-pn-rich-ed" contenteditable="true" data-ph="Rangkum kesimpulan utama &amp; saran lanjutan..." oninput="mzPnSaveDraf()"></div></div>
+          <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl" id="mzPnLblS6" contenteditable="true" title="Klik untuk mengubah judul bagian ini" oninput="mzPnSaveDraf()">6. Daftar Pustaka</div><div id="mzPnDrafS6" class="mz-pn-rich-ed" contenteditable="true" data-ph="Daftar rujukan (bisa tarik otomatis dari tombol Pustaka)..." oninput="mzPnSaveDraf()"></div></div>
         </div>
         <article id="mzPnDrafPreviewPane" class="mz-pn-draf-paper" aria-label="Pratinjau Artikel"></article>
         </div>
@@ -6975,25 +6984,90 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
   })();
 
   let _mzStAlign = "center";
-  let _mzStBold = false;
-  let _mzStItalic = true;
+  let _mzStLastId = "mzPnStBody";
+  let _mzStLastRange = null;
+
+  function saveStRange() {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || !sel.rangeCount) return;
+    const rng = sel.getRangeAt(0);
+    const node = rng.commonAncestorContainer;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    const ed = el && el.closest ? el.closest(".mz-st-rich-ed") : null;
+    if (ed) {
+      _mzStLastId = ed.id;
+      _mzStLastRange = rng.cloneRange();
+      syncStFmtBtns();
+    }
+  }
+  ["mouseup", "keyup", "focusin", "touchend"].forEach(function (evName) {
+    document.addEventListener(evName, saveStRange);
+  });
+
+  function syncStFmtBtns() {
+    try {
+      const b = document.getElementById("mzStBtnB");
+      const i = document.getElementById("mzStBtnI");
+      const u = document.getElementById("mzStBtnU");
+      if (b) { const on = document.queryCommandState("bold"); b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
+      if (i) { const on = document.queryCommandState("italic"); i.classList.toggle("is-active", on); i.setAttribute("aria-pressed", on ? "true" : "false"); }
+      if (u) { const on = document.queryCommandState("underline"); u.classList.toggle("is-active", on); u.setAttribute("aria-pressed", on ? "true" : "false"); }
+    } catch (e) {}
+  }
+
+  function restoreStRange(requireSel) {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (!sel) return null;
+    if (_mzStLastRange) {
+      sel.removeAllRanges();
+      sel.addRange(_mzStLastRange.cloneRange());
+    } else {
+      const ed = document.getElementById(_mzStLastId) || document.getElementById("mzPnStBody");
+      if (!ed) return null;
+      ed.focus();
+      const r = document.createRange();
+      r.selectNodeContents(ed);
+      r.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+    if (requireSel && sel.isCollapsed) {
+      if (typeof toast === "function") toast("Blok teks dulu di Judul / Kutipan / Penulis untuk memformat bagian itu saja.");
+      return null;
+    }
+    return sel;
+  }
 
   window.mzPnStudioSetAlign = function (al) {
     _mzStAlign = al;
     ["Left","Center","Right","Justify"].forEach(function (k) {
       const b = document.getElementById("mzStAl" + k);
-      if (b) b.classList.toggle("is-primary", k.toLowerCase() === al);
+      const on = k.toLowerCase() === al;
+      if (b) { b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
     });
     window.mzPnStudioDraw();
   };
-  window.mzPnStudioToggleStyle = function (kind) {
-    if (kind === "bold") {
-      _mzStBold = !_mzStBold;
-      document.getElementById("mzStBtnB")?.classList.toggle("is-primary", _mzStBold);
-    } else {
-      _mzStItalic = !_mzStItalic;
-      document.getElementById("mzStBtnI")?.classList.toggle("is-primary", _mzStItalic);
-    }
+
+  window.mzPnStudioCmd = function (cmd) {
+    if (!restoreStRange(true)) return;
+    try { document.execCommand(cmd, false, null); } catch (e) {}
+    saveStRange();
+    syncStFmtBtns();
+    window.mzPnStudioDraw();
+  };
+
+  window.mzPnStudioStyleSel = function (prop, val) {
+    const sel = restoreStRange(true);
+    if (!sel || !sel.rangeCount) return;
+    const rng = sel.getRangeAt(0);
+    const sp = document.createElement("span");
+    sp.style[prop] = val;
+    try { rng.surroundContents(sp); } catch (e) { sp.appendChild(rng.extractContents()); rng.insertNode(sp); }
+    sel.removeAllRanges();
+    const nr = document.createRange();
+    nr.selectNodeContents(sp);
+    sel.addRange(nr);
+    _mzStLastRange = nr.cloneRange();
     window.mzPnStudioDraw();
   };
 
@@ -7022,10 +7096,10 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
               </select></label>
             </div>
 
-            <!-- Toolbar Edit Poster (Font, Ukuran, Perataan, B/I) -->
-            <div class="mz-pn-draf-ribbon" style="margin:6px 0 4px;">
-              <div class="mz-pn-ribbon-body">
-                <select id="mzPnStFont" class="mz-pn-fmt-select" onchange="mzPnStudioDraw()" title="Pilih font poster">
+            <!-- Toolbar Edit Poster 2 Baris Rapi & Seragam (Berlaku per teks yang diblok!) -->
+            <div class="mz-st-toolbar">
+              <div class="mz-st-tb-row1">
+                <select id="mzPnStFont" class="mz-pn-fmt-select" onmousedown="event.stopPropagation()" onchange="mzPnStudioStyleSel('fontFamily',this.value)" title="Terapkan font ke teks yang diblok">
                   <option value='Georgia, "Amiri", serif'>Georgia</option>
                   <option value='"Times New Roman", "Amiri", serif'>Times New Roman</option>
                   <option value='"Amiri", Georgia, serif'>Amiri (Arab)</option>
@@ -7034,27 +7108,26 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
                   <option value='"Plus Jakarta Sans", sans-serif'>Plus Jakarta Sans</option>
                   <option value='"Courier New", monospace'>Courier New</option>
                 </select>
-                <label class="mz-pn-fmt-num" title="Ukuran font judul (px)">
-                  <span>Judul</span>
-                  <input id="mzPnStTitleSize" type="number" min="20" max="72" step="1" value="38" onchange="mzPnStudioDraw()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnStudioDraw();}">
+                <label class="mz-pn-fmt-num" title="Ukuran font teks yang diblok (px) + Enter">
+                  <span>px</span>
+                  <input id="mzPnStSelSize" type="number" min="12" max="76" step="1" value="28" onchange="mzPnStudioStyleSel('fontSize',this.value+'px')" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnStudioStyleSel('fontSize',this.value+'px');}">
                 </label>
-                <label class="mz-pn-fmt-num" title="Ukuran font kutipan/isi (px)">
-                  <span>Isi</span>
-                  <input id="mzPnStBodySize" type="number" min="14" max="44" step="1" value="24" onchange="mzPnStudioDraw()" onkeydown="if(event.key==='Enter'){event.preventDefault();mzPnStudioDraw();}">
-                </label>
-                <button type="button" id="mzStAlLeft" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri" onclick="mzPnStudioSetAlign('left')">≡L</button>
-                <button type="button" id="mzStAlCenter" class="mz-pn-act-btn mz-pn-sq-btn is-primary" title="Rata Tengah" onclick="mzPnStudioSetAlign('center')">≡C</button>
-                <button type="button" id="mzStAlRight" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kanan" onclick="mzPnStudioSetAlign('right')">≡R</button>
-                <button type="button" id="mzStAlJustify" class="mz-pn-act-btn mz-pn-sq-btn" title="Rata Kiri-Kanan (Justify)" onclick="mzPnStudioSetAlign('justify')">≡J</button>
-                <button type="button" id="mzStBtnB" class="mz-pn-act-btn mz-pn-sq-btn" title="Tebalkan isi" onclick="mzPnStudioToggleStyle('bold')"><b>B</b></button>
-                <button type="button" id="mzStBtnI" class="mz-pn-act-btn mz-pn-sq-btn is-primary" title="Miringkan isi" onclick="mzPnStudioToggleStyle('italic')"><i>I</i></button>
+              </div>
+              <div class="mz-st-tb-row2">
+                <button type="button" id="mzStAlLeft" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Rata Kiri" onclick="mzPnStudioSetAlign('left')">≡L</button>
+                <button type="button" id="mzStAlCenter" class="mz-pn-act-btn is-active" aria-pressed="true" onmousedown="event.preventDefault()" title="Rata Tengah" onclick="mzPnStudioSetAlign('center')">≡C</button>
+                <button type="button" id="mzStAlRight" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Rata Kanan" onclick="mzPnStudioSetAlign('right')">≡R</button>
+                <button type="button" id="mzStAlJustify" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Rata Kiri-Kanan (Justify)" onclick="mzPnStudioSetAlign('justify')">≡J</button>
+                <button type="button" id="mzStBtnB" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Tebalkan teks yang diblok" onclick="mzPnStudioCmd('bold')"><b>B</b></button>
+                <button type="button" id="mzStBtnI" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Miringkan teks yang diblok" onclick="mzPnStudioCmd('italic')"><i>I</i></button>
+                <button type="button" id="mzStBtnU" class="mz-pn-act-btn" onmousedown="event.preventDefault()" title="Garis bawah teks yang diblok" onclick="mzPnStudioCmd('underline')"><u>U</u></button>
               </div>
             </div>
 
-            <label>Judul Poster<input id="mzPnStTitle" value="${esc(first.judul)}" oninput="mzPnStudioDraw()"></label>
-            <label>Kutipan / Intisari<textarea id="mzPnStBody" rows="4" oninput="mzPnStudioDraw()">${esc(first.abstrak || first.isi || "")}</textarea></label>
-            <label>Penulis · Jurnal · Tahun<input id="mzPnStMeta" value="${esc((first.penulis || "-") + " · " + (first.jurnal || "") + " (" + (first.tahun || "") + ")")}" oninput="mzPnStudioDraw()"></label>
-            <button type="button" class="is-gold" style="margin-top:6px;" onclick="mzPnStudioDownload()">⬇ Unduh Poster PNG</button>
+            <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl">Judul Poster (bisa blok &amp; format sebagian teks)</div><div id="mzPnStTitle" class="mz-st-rich-ed" contenteditable="true" oninput="mzPnStudioDraw()">${esc(first.judul)}</div></div>
+            <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl">Kutipan / Intisari (bisa blok &amp; format sebagian teks)</div><div id="mzPnStBody" class="mz-st-rich-ed is-body" contenteditable="true" oninput="mzPnStudioDraw()">${esc(first.abstrak || first.isi || "")}</div></div>
+            <div class="mz-pn-rich-field"><div class="mz-pn-rich-lbl">Penulis · Jurnal · Tahun (bisa blok &amp; format sebagian teks)</div><div id="mzPnStMeta" class="mz-st-rich-ed" contenteditable="true" oninput="mzPnStudioDraw()">${esc((first.penulis || "-") + " · " + (first.jurnal || "") + " (" + (first.tahun || "") + ")")}</div></div>
+            <button type="button" class="is-gold" style="margin-top:4px;" onclick="mzPnStudioDownload()">⬇ Unduh Poster PNG</button>
           </div>
           <div class="mz-pn-studio-preview">
             <canvas id="mzPnStudioCanvas" width="720" height="720" style="max-width:100%;height:auto;border-radius:12px;border:1.5px solid var(--pk-border-strong);"></canvas>
@@ -7069,68 +7142,125 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (idxStr === "") return;
     const a = loadJson(KUNCI_ARTIKEL, [])[Number(idxStr)];
     if (!a) return;
-    document.getElementById("mzPnStTitle").value = a.judul || "";
-    document.getElementById("mzPnStBody").value = (a.abstrak || a.isi || "").slice(0, 320);
-    document.getElementById("mzPnStMeta").value = (a.penulis || "-") + " · " + (a.jurnal || "") + " (" + (a.tahun || "") + ")";
+    const tEl = document.getElementById("mzPnStTitle");
+    const bEl = document.getElementById("mzPnStBody");
+    const mEl = document.getElementById("mzPnStMeta");
+    if (tEl) tEl.textContent = a.judul || "";
+    if (bEl) bEl.textContent = (a.abstrak || a.isi || "").slice(0, 320);
+    if (mEl) mEl.textContent = (a.penulis || "-") + " · " + (a.jurnal || "") + " (" + (a.tahun || "") + ")";
     window.mzPnStudioDraw();
   };
 
-  function wrapLines(ctx, text, maxW, maxLines) {
-    const paras = String(text || "").replace(/\r/g, "").split("\n");
-    const lines = [];
-    for (let p = 0; p < paras.length; p++) {
-      const words = paras[p].trim().split(/\s+/).filter(Boolean);
-      if (!words.length) {
-        if (lines.length > 0 && lines.length < maxLines) lines.push("");
-        continue;
-      }
-      let cur = "";
-      for (let i = 0; i < words.length; i++) {
-        const test = cur ? (cur + " " + words[i]) : words[i];
-        if (ctx.measureText(test).width > maxW && cur) {
-          lines.push(cur);
-          cur = words[i];
-          if (lines.length >= maxLines - 1) {
-            lines.push(cur + (i < words.length - 1 || p < paras.length - 1 ? "…" : ""));
-            return lines;
+  // Parse contenteditable HTML menjadi token kata berformat (bold, italic, underline, font, size)
+  function extractRichTokens(el, baseFont, baseSize, baseBold, baseItalic) {
+    const tokens = [];
+    if (!el) return tokens;
+    const walk = function (node, st) {
+      if (node.nodeType === 3) {
+        const parts = node.textContent.replace(/\r/g, "").split(/(\s+)/);
+        parts.forEach(function (p) {
+          if (!p) return;
+          if (p.indexOf("\n") !== -1) {
+            p.split("\n").forEach(function (sub, idx) {
+              if (idx > 0) tokens.push({ br: true });
+              if (sub.trim()) tokens.push(Object.assign({ text: sub }, st));
+            });
+          } else if (/^\s+$/.test(p)) {
+            if (tokens.length && !tokens[tokens.length - 1].br) tokens.push(Object.assign({ text: " ", space: true }, st));
+          } else {
+            tokens.push(Object.assign({ text: p }, st));
           }
-        } else cur = test;
+        });
+        return;
       }
-      if (cur) lines.push(cur);
-      if (lines.length >= maxLines) return lines.slice(0, maxLines);
+      if (node.nodeType !== 1) return;
+      const tag = node.tagName.toUpperCase();
+      if (tag === "BR") { tokens.push({ br: true }); return; }
+      const next = Object.assign({}, st);
+      if (tag === "B" || tag === "STRONG") next.bold = true;
+      if (tag === "I" || tag === "EM") next.italic = true;
+      if (tag === "U") next.underline = true;
+      if (node.style) {
+        if (node.style.fontWeight === "bold" || Number(node.style.fontWeight) >= 600) next.bold = true;
+        if (node.style.fontStyle === "italic") next.italic = true;
+        if (node.style.textDecoration && node.style.textDecoration.indexOf("underline") !== -1) next.underline = true;
+        if (node.style.fontFamily) next.font = node.style.fontFamily;
+        if (node.style.fontSize) {
+          const px = parseFloat(node.style.fontSize);
+          if (!isNaN(px) && px >= 10) next.size = px;
+        }
+      }
+      const isBlock = (tag === "DIV" || tag === "P");
+      if (isBlock && tokens.length && !tokens[tokens.length - 1].br) tokens.push({ br: true });
+      node.childNodes.forEach(function (ch) { walk(ch, next); });
+      if (isBlock && tokens.length && !tokens[tokens.length - 1].br) tokens.push({ br: true });
+    };
+    walk(el, { font: baseFont, size: baseSize, bold: baseBold, italic: baseItalic, underline: false });
+    return tokens;
+  }
+
+  function layoutRichLines(ctx, tokens, maxW) {
+    const lines = [];
+    let cur = [], curW = 0;
+    const setFont = function (tk) {
+      ctx.font = (tk.italic ? "italic " : "") + (tk.bold ? "bold " : "") + Math.round(tk.size) + "px " + tk.font;
+    };
+    tokens.forEach(function (tk) {
+      if (tk.br) {
+        lines.push({ items: cur, w: curW, isParaEnd: true });
+        cur = []; curW = 0;
+        return;
+      }
+      setFont(tk);
+      const tw = ctx.measureText(tk.text).width;
+      if (tk.space && !cur.length) return;
+      if (!tk.space && cur.length && curW + tw > maxW) {
+        // Trim trailing space
+        while (cur.length && cur[cur.length - 1].space) { curW -= cur.pop().w; }
+        lines.push({ items: cur, w: curW, isParaEnd: false });
+        cur = []; curW = 0;
+      }
+      cur.push(Object.assign({ w: tw }, tk));
+      curW += tw;
+    });
+    if (cur.length) {
+      while (cur.length && cur[cur.length - 1].space) { curW -= cur.pop().w; }
+      lines.push({ items: cur, w: curW, isParaEnd: true });
     }
     return lines;
   }
 
-  function drawAlignedLine(ctx, text, xLeft, maxW, y, align, isLast) {
-    if (align === "left") {
-      ctx.textAlign = "left";
-      ctx.fillText(text, xLeft, y);
-    } else if (align === "right") {
-      ctx.textAlign = "right";
-      ctx.fillText(text, xLeft + maxW, y);
-    } else if (align === "justify" && !isLast) {
-      const words = text.trim().split(/\s+/);
-      if (words.length <= 1) {
-        ctx.textAlign = "left";
-        ctx.fillText(text, xLeft, y);
-        return;
-      }
-      const totalWordW = words.reduce(function (s, wd) { return s + ctx.measureText(wd).width; }, 0);
-      const gap = (maxW - totalWordW) / (words.length - 1);
-      ctx.textAlign = "left";
-      let cx = xLeft;
-      words.forEach(function (wd) {
-        ctx.fillText(wd, cx, y);
-        cx += ctx.measureText(wd).width + gap;
+  function drawRichBlock(ctx, lines, xLeft, maxW, startY, lineH, align, color) {
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.textAlign = "left";
+    let y = startY;
+    lines.forEach(function (ln) {
+      if (!ln.items.length) { y += Math.round(lineH * 0.55); return; }
+      const wordsOnly = ln.items.filter(function (it) { return !it.space; });
+      const spaceCount = ln.items.filter(function (it) { return it.space; }).length;
+      const useJustify = (align === "justify" && !ln.isParaEnd && wordsOnly.length > 1 && spaceCount > 0);
+      const extraGap = useJustify ? Math.max(0, (maxW - ln.w) / spaceCount) : 0;
+      let x = xLeft;
+      if (align === "center") x = xLeft + (maxW - ln.w) / 2;
+      else if (align === "right") x = xLeft + (maxW - ln.w);
+      ln.items.forEach(function (it) {
+        ctx.font = (it.italic ? "italic " : "") + (it.bold ? "bold " : "") + Math.round(it.size) + "px " + it.font;
+        if (!it.space) {
+          ctx.fillText(it.text, x, y);
+          if (it.underline) {
+            ctx.lineWidth = Math.max(1.2, it.size / 18);
+            ctx.beginPath();
+            ctx.moveTo(x, y + 3);
+            ctx.lineTo(x + it.w, y + 3);
+            ctx.stroke();
+          }
+        }
+        x += it.w + (it.space ? extraGap : 0);
       });
-    } else if (align === "justify" && isLast) {
-      ctx.textAlign = "left";
-      ctx.fillText(text, xLeft, y);
-    } else {
-      ctx.textAlign = "center";
-      ctx.fillText(text, xLeft + maxW / 2, y);
-    }
+      y += lineH;
+    });
+    return y;
   }
 
   window.mzPnStudioDraw = function () {
@@ -7138,12 +7268,7 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     if (!c) return;
     const ratio = document.getElementById("mzPnStRatio")?.value || "1:1";
     const theme = document.getElementById("mzPnStTheme")?.value || "emerald_gold";
-    const fontFam = document.getElementById("mzPnStFont")?.value || 'Georgia, "Amiri", serif';
-    const titleSz = Math.min(72, Math.max(20, parseFloat(document.getElementById("mzPnStTitleSize")?.value) || 38));
-    const bodySz = Math.min(44, Math.max(14, parseFloat(document.getElementById("mzPnStBodySize")?.value) || 24));
-    const title = document.getElementById("mzPnStTitle")?.value || "Judul Artikel";
-    const body = document.getElementById("mzPnStBody")?.value || "";
-    const meta = document.getElementById("mzPnStMeta")?.value || "";
+    const baseFont = 'Georgia, "Amiri", serif';
 
     const w = 720;
     const h = ratio === "4:5" ? 900 : (ratio === "9:16" ? 1280 : 720);
@@ -7151,21 +7276,19 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
     const ctx = c.getContext("2d");
 
     const palettes = MZ_STUDIO_THEMES[theme] || MZ_STUDIO_THEMES.emerald_gold;
-
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, palettes.bg1);
     grad.addColorStop(1, palettes.bg2);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Bingkai ganda presisi + ornamen sudut tipis elegan
+    // Bingkai ganda + ornamen sudut tipis elegan
     const bx = 34, by = 34, bw = w - 68, bh = h - 78;
     ctx.strokeStyle = palettes.accent;
     ctx.lineWidth = 3;
     ctx.strokeRect(bx, by, bw, bh);
     ctx.lineWidth = 1;
     ctx.strokeRect(bx + 10, by + 10, bw - 20, bh - 20);
-    // Ornamen sudut kecil di keempat pojok dalam bingkai
     const cm = 14;
     ctx.fillStyle = palettes.accent;
     ctx.fillRect(bx - 3, by - 3, cm, 3); ctx.fillRect(bx - 3, by - 3, 3, cm);
@@ -7175,61 +7298,26 @@ window.toggleRisetProDiPenelitian = toggleRisetProDiPenelitian;
 
     const padX = 76;
     const maxW = w - padX * 2;
-    const tLineH = Math.round(titleSz * 1.26);
-    const bLineH = Math.round(bodySz * 1.52);
 
-    ctx.font = "bold " + titleSz + "px " + fontFam;
-    const tLines = wrapLines(ctx, title, maxW, 4);
+    const tLines = layoutRichLines(ctx, extractRichTokens(document.getElementById("mzPnStTitle"), baseFont, 36, true, false), maxW);
+    const bLines = layoutRichLines(ctx, extractRichTokens(document.getElementById("mzPnStBody"), baseFont, 23, false, false), maxW);
+    const mLines = layoutRichLines(ctx, extractRichTokens(document.getElementById("mzPnStMeta"), "sans-serif", 19, true, false), maxW);
 
-    const weight = _mzStBold ? "bold " : "";
-    const style = _mzStItalic ? "italic " : "";
-    ctx.font = style + weight + bodySz + "px " + fontFam;
-    const maxBodyLines = ratio === "9:16" ? 16 : (ratio === "4:5" ? 11 : 8);
-    const bLines = wrapLines(ctx, body, maxW, maxBodyLines);
-
-    ctx.font = "bold 19px sans-serif";
-    const mLines = wrapLines(ctx, meta, maxW, 2);
-
-    // Hitung posisi vertikal presisi agar judul + garis + isi seimbang di tengah bingkai
-    const gapTitleDiv = 22;
-    const gapDivBody = 36;
-    const totalContentH = (tLines.length * tLineH) + gapTitleDiv + 3 + gapDivBody + (bLines.length * bLineH);
+    const tLH = 46, bLH = 35, mLH = 26;
+    const totalH = tLines.length * tLH + 22 + 3 + 34 + bLines.length * bLH;
     const usableTop = by + 44;
-    const usableBottom = (by + bh) - (mLines.length * 26) - 44;
-    let y = Math.max(usableTop + titleSz, usableTop + ((usableBottom - usableTop) - totalContentH) / 2 + titleSz * 0.85);
+    const usableBot = (by + bh) - mLines.length * mLH - 36;
+    let y = Math.max(usableTop + 34, usableTop + ((usableBot - usableTop) - totalH) / 2 + 30);
 
-    // Render Judul
-    ctx.fillStyle = palettes.text;
-    ctx.font = "bold " + titleSz + "px " + fontFam;
-    tLines.forEach(function (ln, idx) {
-      drawAlignedLine(ctx, ln, padX, maxW, y, _mzStAlign === "justify" ? "center" : _mzStAlign, idx === tLines.length - 1);
-      y += tLineH;
-    });
-
-    // Garis pemisah tipis presisi mengikuti perataan
+    y = drawRichBlock(ctx, tLines, padX, maxW, y, tLH, _mzStAlign === "justify" ? "center" : _mzStAlign, palettes.text);
     ctx.fillStyle = palettes.accent;
     const divX = _mzStAlign === "left" ? padX : (_mzStAlign === "right" ? (padX + maxW - 104) : (w / 2 - 52));
-    ctx.fillRect(divX, y - tLineH + titleSz + 6, 104, 2.5);
-    y += gapDivBody - 6;
+    ctx.fillRect(divX, y - tLH + 40, 104, 2.5);
+    y += 30;
+    drawRichBlock(ctx, bLines, padX, maxW, y, bLH, _mzStAlign, palettes.sub);
 
-    // Render Kutipan / Isi (hormati paragraf kosong & justify rata kanan-kiri penuh)
-    ctx.fillStyle = palettes.sub;
-    ctx.font = style + weight + bodySz + "px " + fontFam;
-    bLines.forEach(function (ln, idx) {
-      if (!ln.trim()) { y += Math.round(bLineH * 0.65); return; }
-      const isParaEnd = (idx === bLines.length - 1) || !String(bLines[idx + 1] || "").trim();
-      drawAlignedLine(ctx, ln, padX, maxW, y, _mzStAlign, isParaEnd);
-      y += bLineH;
-    });
-
-    // Render Metadata penulis / jurnal / tahun rapi di bagian bawah dalam bingkai
-    ctx.fillStyle = palettes.accent;
-    ctx.font = "bold 19px sans-serif";
-    let fy = (by + bh) - 24 - ((mLines.length - 1) * 25);
-    mLines.forEach(function (ln, idx) {
-      drawAlignedLine(ctx, ln, padX, maxW, fy, _mzStAlign === "justify" ? "center" : _mzStAlign, idx === mLines.length - 1);
-      fy += 25;
-    });
+    const fy = (by + bh) - 20 - (mLines.length - 1) * mLH;
+    drawRichBlock(ctx, mLines, padX, maxW, fy, mLH, _mzStAlign === "justify" ? "center" : _mzStAlign, palettes.accent);
 
     // Watermark kecil & sederhana di pojok kiri bawah DI LUAR border/bingkai
     ctx.save();
