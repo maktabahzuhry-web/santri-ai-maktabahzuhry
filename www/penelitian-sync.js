@@ -17,16 +17,17 @@
       const tok = params.get("id_token");
       if (!tok) return;
       const part = tok.split(".")[1];
-      const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      let b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
       const pay = JSON.parse(decodeURIComponent(escape(atob(b64))));
       localStorage.setItem(KUNCI_GTOK, tok);
       localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
+      localStorage.setItem("mz_google_login_at", String(Date.now()));
       try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
       setTimeout(function () {
         const btn = document.getElementById("mzPnBtnAuthHF");
         if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
-        const m = document.getElementById("mzPnGoogleModal"); if (m) m.remove();
-        const gate = document.getElementById("mzLoginGate"); if (gate) gate.remove();
+        document.querySelectorAll("#mzPnGoogleModal, #mzLoginGate").forEach(function (el) { el.remove(); });
         if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
         if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + (pay.email || "Google"));
       }, 200);
@@ -46,11 +47,10 @@
     }
     localStorage.setItem(KUNCI_GTOK, clean);
     localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
+    localStorage.setItem("mz_google_login_at", String(Date.now()));
     const btn = document.getElementById("mzPnBtnAuthHF");
     if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
-    const m = document.getElementById("mzPnGoogleModal");
-    if (m) m.remove();
-    const gate = document.getElementById("mzLoginGate"); if (gate) gate.remove();
+    document.querySelectorAll("#mzPnGoogleModal, #mzLoginGate").forEach(function (el) { el.remove(); });
     if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
     if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + pay.email);
     return true;
@@ -74,7 +74,8 @@
     try {
       const part = String(tok || "").split(".")[1];
       if (!part) return null;
-      const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      let b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
       return JSON.parse(decodeURIComponent(escape(atob(b64))));
     } catch (e) { return null; }
   }
@@ -85,9 +86,10 @@
       const usr = JSON.parse(localStorage.getItem(KUNCI_GUSER) || "null");
       if (!tok || !usr || !usr.email) return null;
       const pay = parseJwtPayload(tok);
-      if (pay && pay.exp && Date.now() / 1000 > Number(pay.exp)) {
+      if (pay && pay.exp && Date.now() / 1000 > Number(pay.exp) + 60) {
         localStorage.removeItem(KUNCI_GTOK);
         localStorage.removeItem(KUNCI_GUSER);
+    localStorage.removeItem("mz_google_login_at");
         return null;
       }
       return { token: tok, email: usr.email, name: usr.name || usr.email.split("@")[0] };
@@ -104,9 +106,15 @@
   };
 
   window.mzPnHandleAuth401 = function (msg) {
+    const loginAt = Number(localStorage.getItem("mz_google_login_at") || 0);
+    if (loginAt && Date.now() - loginAt < 30000) {
+      if (typeof mzShowToast === "function") mzShowToast(msg || "Sinkronisasi cloud gagal sementara (401). Cek GOOGLE_CLIENT_ID di Worker.");
+      return;
+    }
     try {
       localStorage.removeItem(KUNCI_GTOK);
       localStorage.removeItem(KUNCI_GUSER);
+      localStorage.removeItem("mz_google_login_at");
     } catch (e) {}
     const btn = document.getElementById("mzPnBtnAuthHF");
     if (btn) btn.textContent = "☁ Login";
@@ -217,6 +225,7 @@
             const pay = parseJwtPayload(resp.credential) || {};
             localStorage.setItem(KUNCI_GTOK, resp.credential);
             localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
+            localStorage.setItem("mz_google_login_at", String(Date.now()));
             const btn = document.getElementById("mzPnBtnAuthHF");
             if (btn) btn.textContent = "✓ " + (pay.name || pay.email || "Login").slice(0, 12);
             const m = document.getElementById("mzPnGoogleModal");
