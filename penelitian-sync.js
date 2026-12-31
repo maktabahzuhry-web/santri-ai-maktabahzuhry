@@ -8,6 +8,42 @@
   const KUNCI_GTOK = "mz_google_id_token";
   const KUNCI_GUSER = "mz_google_user";
 
+  function safeSaveGoogleSession(tok, pay) {
+    const email = (pay && pay.email) || "";
+    const name = (pay && pay.name) || (email ? email.split("@")[0] : "Pengguna");
+    const usrObj = { email: email, name: name };
+    window.__mzSessionAuth = { token: tok, email: email, name: name, loginAt: Date.now() };
+    try {
+      localStorage.setItem(KUNCI_GTOK, tok);
+      localStorage.setItem(KUNCI_GUSER, JSON.stringify(usrObj));
+      localStorage.setItem("mz_google_login_at", String(Date.now()));
+    } catch (e) {
+      // localStorage penuh (biasanya akibat sampul PNG lama yang besar) — bersihkan cache sampul lama lalu coba ulang
+      try {
+        localStorage.removeItem("mzai_book_covers_v1");
+        localStorage.setItem(KUNCI_GTOK, tok);
+        localStorage.setItem(KUNCI_GUSER, JSON.stringify(usrObj));
+        localStorage.setItem("mz_google_login_at", String(Date.now()));
+      } catch (e2) {
+        // Tetap simpan di sessionStorage & memori sesi agar login tidak pernah macet
+        try {
+          sessionStorage.setItem(KUNCI_GTOK, tok);
+          sessionStorage.setItem(KUNCI_GUSER, JSON.stringify(usrObj));
+        } catch (e3) {}
+      }
+    }
+    try {
+      const btn = document.getElementById("mzPnBtnAuthHF");
+      if (btn) btn.textContent = "✓ " + String(name || email || "Login").slice(0, 12);
+    } catch (e) {}
+    try {
+      document.querySelectorAll("#mzPnGoogleModal, #mzLoginGate").forEach(function (el) { el.remove(); });
+    } catch (e) {}
+    try {
+      if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
+    } catch (e) {}
+  }
+
   // Tangkap hasil login Google dari redirect (#id_token=...) supaya tidak pernah layar putih di APK WebView
   (function captureGoogleRedirectToken() {
     try {
@@ -20,15 +56,10 @@
       let b64 = part.replace(/-/g, "+").replace(/_/g, "/");
       while (b64.length % 4) b64 += "=";
       const pay = JSON.parse(decodeURIComponent(escape(atob(b64))));
-      localStorage.setItem(KUNCI_GTOK, tok);
-      localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
-      localStorage.setItem("mz_google_login_at", String(Date.now()));
+      safeSaveGoogleSession(tok, pay);
       try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
       setTimeout(function () {
-        const btn = document.getElementById("mzPnBtnAuthHF");
-        if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
-        document.querySelectorAll("#mzPnGoogleModal, #mzLoginGate").forEach(function (el) { el.remove(); });
-        if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
+        safeSaveGoogleSession(tok, pay);
         if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + (pay.email || "Google"));
       }, 200);
     } catch (e) {}
@@ -45,13 +76,7 @@
       alert("Kode login tidak bisa dibaca.");
       return false;
     }
-    localStorage.setItem(KUNCI_GTOK, clean);
-    localStorage.setItem(KUNCI_GUSER, JSON.stringify({ email: pay.email || "", name: pay.name || "" }));
-    localStorage.setItem("mz_google_login_at", String(Date.now()));
-    const btn = document.getElementById("mzPnBtnAuthHF");
-    if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
-    document.querySelectorAll("#mzPnGoogleModal, #mzLoginGate").forEach(function (el) { el.remove(); });
-    if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
+    safeSaveGoogleSession(clean, pay);
     if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + pay.email);
     return true;
   };
@@ -82,8 +107,9 @@
 
   window.mzPnGetUser = function () {
     try {
-      const tok = localStorage.getItem(KUNCI_GTOK) || "";
-      const usr = JSON.parse(localStorage.getItem(KUNCI_GUSER) || "null");
+      const tok = localStorage.getItem(KUNCI_GTOK) || sessionStorage.getItem(KUNCI_GTOK) || (window.__mzSessionAuth && window.__mzSessionAuth.token) || "";
+      const rawUsr = localStorage.getItem(KUNCI_GUSER) || sessionStorage.getItem(KUNCI_GUSER) || "";
+      const usr = rawUsr ? JSON.parse(rawUsr) : (window.__mzSessionAuth || null);
       if (!tok || !usr || !usr.email) return null;
       const pay = parseJwtPayload(tok);
       if (pay && pay.exp && Date.now() / 1000 > Number(pay.exp) + 60) {
