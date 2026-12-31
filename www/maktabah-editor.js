@@ -350,7 +350,7 @@ function buatHtmlRibbonEditorKitab(daftar, index, nomor) {
       <div class="mz-menu-content" id="panelTabBeranda">
         <div class="mz-tool-caption">✦ HURUF &amp; GAYA TEKS</div>
         <div class="mz-grid-justify mz-grid-beranda-1">
-          <select id="fontKitab" class="mz-select-3d" title="Jenis Huruf" onmousedown="simpanPosisiKursorKitab()" onchange="terapkanFontKitabManual(this.value)">
+          <select id="fontKitab" class="mz-select-3d" title="Jenis Huruf" onpointerdown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" onmousedown="simpanPosisiKursorKitab()" onchange="terapkanFontKitabManual(this.value)">
             <option value="Amiri">Amiri</option>
             <option value="Scheherazade New">Scheherazade</option>
             <option value="Traditional Arabic">Trad. Arabic</option>
@@ -358,7 +358,7 @@ function buatHtmlRibbonEditorKitab(daftar, index, nomor) {
             <option value="Times New Roman">Times Roman</option>
           </select>
           <input type="number" id="ukuranFontKitab" class="mz-input-3d" value="23" min="10" max="72" step="1" title="Ukuran Huruf (px)"
-            onmousedown="simpanPosisiKursorKitab()" onchange="terapkanUkuranHurufManual(this.value)"
+            onpointerdown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" onmousedown="simpanPosisiKursorKitab()" onchange="terapkanUkuranHurufManual(this.value)"
             onkeydown="if(event.key==='Enter'){event.preventDefault();terapkanUkuranHurufManual(this.value);}">
           <button type="button" class="mz-btn-3d-emerald" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('bold')" title="Tebal">
             <svg class="mz-svg" viewBox="0 0 24 24"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
@@ -897,12 +897,7 @@ function terapkanSpanGayaKitab(properti, nilai) {
       }
     }
   } else {
-    const p = dapatkanParagrafKursorKitab();
-    if (!p) {
-      if (typeof mzShowToast === "function") mzShowToast("Letakkan kursor atau blok teks di dalam kitab dulu.");
-      else alert("Letakkan kursor atau blok teks di dalam kitab terlebih dahulu.");
-      return;
-    }
+    const p = dapatkanParagrafKursorKitab() || isi;
     p.style.setProperty(cssProp, nilai, "important");
     p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
       sp.style.setProperty(cssProp, nilai, "important");
@@ -915,7 +910,12 @@ function terapkanSpanGayaKitab(properti, nilai) {
 }
 
 
-function terapkanFontKitabManual(namaFont) { terapkanSpanGayaKitab("fontFamily", namaFont); }
+function terapkanFontKitabManual(namaFont) {
+  const f = String(namaFont || "Amiri").trim();
+  const formatted = f.includes(" ") ? "'" + f + "'" : f;
+  const fallback = (f === "Arial" || f === "Times New Roman") ? (f === "Arial" ? ", sans-serif" : ", serif") : ", serif";
+  terapkanSpanGayaKitab("fontFamily", formatted + fallback);
+}
 function terapkanUkuranHurufManual(ukuran) {
   const angka = Math.min(72, Math.max(10, Number(ukuran) || 23));
   terapkanSpanGayaKitab("fontSize", angka + "px");
@@ -1005,7 +1005,8 @@ function aturSpasiParagrafKitab(properti, nilai) {
   rapikanParagrafKanvasKitab();
   const paragraf = dapatkanParagrafKursorKitab();
   if (!paragraf) { alert("Letakkan kursor pada paragraf yang ingin diatur terlebih dahulu."); return; }
-  paragraf.style[properti] = nilai;
+  const cssProp = String(properti || "").replace(/[A-Z]/g, function(m) { return "-" + m.toLowerCase(); });
+  paragraf.style.setProperty(cssProp, nilai, "important");
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
 }

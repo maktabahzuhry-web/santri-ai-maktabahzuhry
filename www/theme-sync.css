@@ -639,8 +639,8 @@ body[data-theme="kutub"][data-submode="light"] .atmosphere::after {
 .arab,
 #isiHalamanArab,
 #hasilOcrKitab {
-  font-family: "Amiri", "Traditional Arabic", serif !important;
-  line-height: 2.1 !important;
+  font-family: "Amiri", "Traditional Arabic", serif;
+  line-height: 2.1;
 }
 
 /* =====================================================================
@@ -5484,8 +5484,8 @@ body.mz-aihub-rail-docked #pkAiHubPanel:not(.is-full) select {
       inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
   }
   #ruangBacaKitabFullscreen #isiHalamanArab {
-    line-height: 2.32 !important;
-    letter-spacing: 0.01em !important;
+    line-height: 2.32;
+    letter-spacing: 0.01em;
   }
 
   /* Tombol Rail lebih mewah & taktil (3D halus) */
