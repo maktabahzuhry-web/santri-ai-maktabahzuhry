@@ -1719,16 +1719,32 @@ window.mzHfHapusKitab = async function(idKitab, judulKitab) {
 };
 
 function mzGabungKoleksiDenganHf(gasItems, hfItems) {
-  const hasil = Array.isArray(gasItems) ? gasItems.slice() : [];
-  const seen = new Set(hasil.map(function(k) {
-    return String(k.ID_KITAB || k.id || k.JUDUL_KITAB || k.judul || "").toLowerCase().trim();
-  }).filter(Boolean));
-  (hfItems || []).forEach(function(hk) {
-    const key = String(hk.ID_KITAB || hk.id || hk.JUDUL_KITAB || hk.judul || "").toLowerCase().trim();
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    hasil.push(hk);
-  });
+  const norm = function(s) {
+    return String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+  };
+  const getId = function(k) {
+    return norm(k && (k.ID_KITAB || k.id));
+  };
+  const getSig = function(k) {
+    const j = norm(k && (k.JUDUL_KITAB || k.judul));
+    const p = norm(k && (k.PENGARANG || k.PENULIS || k.penulis || k.pengarang));
+    return j ? (j + "|" + p) : "";
+  };
+  const hasil = [];
+  const seenIds = new Set();
+  const seenSigs = new Set();
+  const pushUnique = function(item) {
+    if (!item) return;
+    const id = getId(item);
+    const sig = getSig(item);
+    if (!id && !sig) return;
+    if ((id && seenIds.has(id)) || (sig && seenSigs.has(sig))) return;
+    if (id) seenIds.add(id);
+    if (sig) seenSigs.add(sig);
+    hasil.push(item);
+  };
+  (Array.isArray(gasItems) ? gasItems : []).forEach(pushUnique);
+  (Array.isArray(hfItems) ? hfItems : []).forEach(pushUnique);
   return hasil;
 }
 
