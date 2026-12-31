@@ -369,7 +369,7 @@ function buatHtmlRibbonEditorKitab(daftar, index, nomor) {
           <button type="button" class="mz-btn-3d-emerald" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('underline')" title="Garis Bawah">
             <svg class="mz-svg" viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="20" x2="20" y2="20"/></svg>
           </button>
-          <input type="color" id="warnaFontKitab" class="mz-color-3d" value="#29251e" onmousedown="simpanPosisiKursorKitab()" onchange="terapkanWarnaTeksKitab(this.value)" title="Warna Teks">
+          <input type="color" id="warnaFontKitab" class="mz-color-3d" value="#29251e" onmousedown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" oninput="terapkanWarnaTeksKitab(this.value)" onchange="terapkanWarnaTeksKitab(this.value)" title="Warna Teks">
         </div>
 
 
@@ -902,39 +902,51 @@ function terapkanUkuranHurufManual(ukuran) {
 function terapkanWarnaTeksKitab(warna) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) { alert("Aktifkan Editor terlebih dahulu."); return; }
-  pulihkanSeleksiKitab();
+  const hex = String(warna || "#29251e").trim();
+  const isRed = /#a00000|#b91c1c|#dc2626|#ef4444|#ff0000|#8b0000|red/i.test(hex);
+  const saved = pulihkanSeleksiKitab();
   const sel = window.getSelection ? window.getSelection() : null;
-  const selText = sel ? sel.toString() : "";
 
-  try {
-    document.execCommand("styleWithCSS", false, true);
-    document.execCommand("foreColor", false, warna);
-  } catch (_) {}
-
-  // Override warna span bersarang di dalam seleksi (memperbaiki kasus Bismillah merah sulit diubah hitam)
-  if (sel && sel.rangeCount > 0) {
-    const range = sel.getRangeAt(0);
-    const parent = range.commonAncestorContainer.nodeType === 1
-      ? range.commonAncestorContainer
-      : range.commonAncestorContainer.parentElement;
-    if (parent && isi.contains(parent)) {
-      const hex = String(warna || "").toLowerCase();
-      const isRed = /#a00000|#b91c1c|#dc2626|#ef4444|#ff0000|#8b0000|red/.test(hex);
-      const isMatanText = isRed && /\(.*\)|\(.*\)/.test(selText || parent.textContent || "");
-      parent.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
-        if (sel.containsNode(sp, true)) {
-          sp.style.setProperty("color", warna, "important");
-          if (sp.tagName === "FONT") sp.removeAttribute("color");
-          if (isMatanText) sp.setAttribute("data-matan", "1");
-          else sp.removeAttribute("data-matan");
-        }
+  if (saved && sel && !sel.isCollapsed) {
+    const selText = sel.toString() || "";
+    const isMatanText = isRed && /\(.*\)/.test(selText);
+    try {
+      const span = document.createElement("span");
+      span.style.setProperty("color", hex, "important");
+      if (isMatanText) span.setAttribute("data-matan", "1");
+      const konten = saved.extractContents();
+      // Bersihkan warna lama di dalam konten agar warna baru selalu menang
+      konten.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
+        sp.style.setProperty("color", hex, "important");
+        if (sp.tagName === "FONT") sp.removeAttribute("color");
+        if (isMatanText) sp.setAttribute("data-matan", "1");
+        else sp.removeAttribute("data-matan");
       });
-      if (parent.tagName === "SPAN") {
-        parent.style.color = warna;
-        if (isMatanText) parent.setAttribute("data-matan", "1");
-        else parent.removeAttribute("data-matan");
-      }
+      span.appendChild(konten);
+      saved.insertNode(span);
+      sel.removeAllRanges();
+      const newRange = document.createRange();
+      newRange.selectNodeContents(span);
+      sel.addRange(newRange);
+      window.rentangSeleksiKitab = newRange.cloneRange();
+    } catch (_) {
+      try {
+        document.execCommand("styleWithCSS", false, true);
+        document.execCommand("foreColor", false, hex);
+      } catch (__) {}
     }
+  } else {
+    // Jika kursor hanya diletakkan tanpa blok, terapkan ke seluruh paragraf aktif
+    const p = dapatkanParagrafKursorKitab();
+    if (!p) {
+      if (typeof mzShowToast === "function") mzShowToast("Blok teks atau letakkan kursor di dalam kitab dulu.");
+      return;
+    }
+    p.style.setProperty("color", hex, "important");
+    p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
+      sp.style.setProperty("color", hex, "important");
+      if (sp.tagName === "FONT") sp.removeAttribute("color");
+    });
   }
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
@@ -1054,22 +1066,28 @@ function simpanDokumenKitabSekarang(tampilkanNotif) {
   const status = document.getElementById("statusSimpanKitab");
   if (status) status.textContent = "Menyimpan perubahan halaman...";
   window.dokumenKitabBelumTersimpan = false;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (window.cacheHalamanKitab) {
-        const kunci = String(idKitab) + "|" + String(nomorHalaman);
-        window.cacheHalamanKitab[kunci] = kontenHTML;
+  const jamStr = new Date().toLocaleTimeString("id-ID");
+  const gUser = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (gUser && gUser.token && typeof window.mzHfSimpanKitab === "function") {
+    const kObj = (typeof kitabTerpilih !== "undefined" && kitabTerpilih) ? kitabTerpilih : {
+      ID_KITAB: idKitab,
+      JUDUL_KITAB: window.judulKitabAktif || idKitab
+    };
+    const pagesPatch = {};
+    pagesPatch[String(nomorHalaman)] = kontenHTML;
+    window.mzHfSimpanKitab(kObj, pagesPatch).then(function(hfRes) {
+      if (hfRes && hfRes.ok) {
+        if (status) status.textContent = "✓ Tersimpan lokal & cloud HF/D1 (" + jamStr + ")";
+      } else {
+        const msg = (hfRes && hfRes.error) ? hfRes.error : "tersimpan di perangkat";
+        if (status) status.textContent = "✓ Tersimpan lokal (" + jamStr + ") · Cloud: " + msg;
       }
-      if (status) {
-        status.textContent = (res && res.pesan) ? res.pesan + " (" + new Date().toLocaleTimeString("id-ID") + ")" : "Perubahan tersimpan.";
-      }
-    })
-    .withFailureHandler(function(err) {
-      window.dokumenKitabBelumTersimpan = true;
-      if (status) status.textContent = "Gagal menyimpan: " + err.message;
-      if (tampilkanNotif) alert("Gagal menyimpan halaman: " + err.message);
-    })
-    .simpanDokumenEditingKitab({ idKitab: idKitab, nomorHalaman: nomorHalaman, konten: kontenHTML });
+    }).catch(function() {
+      if (status) status.textContent = "✓ Tersimpan lokal di perangkat (" + jamStr + ")";
+    });
+  } else {
+    if (status) status.textContent = "✓ Tersimpan di perangkat (" + jamStr + ") · Login Google untuk sinkron cloud.";
+  }
 }
 
 
