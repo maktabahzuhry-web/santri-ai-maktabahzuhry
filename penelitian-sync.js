@@ -25,8 +25,11 @@
       setTimeout(function () {
         const btn = document.getElementById("mzPnBtnAuthHF");
         if (btn) btn.textContent = "✓ " + String(pay.name || pay.email || "Login").slice(0, 12);
+        const m = document.getElementById("mzPnGoogleModal"); if (m) m.remove();
+        const gate = document.getElementById("mzLoginGate"); if (gate) gate.remove();
+        if (typeof window.perbaruiStatusAkunGoogleMZAI === "function") window.perbaruiStatusAkunGoogleMZAI();
         if (typeof mzShowToast === "function") mzShowToast("Berhasil login: " + (pay.email || "Google"));
-      }, 400);
+      }, 200);
     } catch (e) {}
   })();
 
@@ -113,6 +116,9 @@
     if (typeof mzShowToast === "function") {
       mzShowToast(msg || "Sesi login Google kedaluwarsa. Silakan login ulang.");
     }
+    // Jangan paksa popup login berulang kali jika sudah tampil atau user sedang dalam Mode Baca
+    if (document.getElementById("mzPnGoogleModal")) return;
+    if (sessionStorage.getItem("mz_skip_login_gate") === "1") return;
     if (typeof window.mzPnLoginGoogleHF === "function") {
       window.mzPnLoginGoogleHF();
     }
@@ -151,6 +157,7 @@
     modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.remove(); });
     document.body.appendChild(modal);
 
+
     const isCapacitor = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform())
       || (window.location.hostname === "localhost" && window.location.protocol === "https:");
 
@@ -166,7 +173,8 @@
         "&nonce=" + encodeURIComponent(nonce);
     };
 
-    if (isCapacitor) {
+    const hasNativeBridge = Boolean(window.AndroidLauncher && typeof window.AndroidLauncher.openOwnBrowser === "function");
+    if (isCapacitor || hasNativeBridge) {
       const host = document.getElementById("mzPnGsiBtnHost");
       if (host) {
         host.innerHTML =
@@ -175,13 +183,25 @@
         const rb = document.getElementById("mzPnGsiRedirectBtn");
         if (rb) rb.onclick = function () {
           const authUrl = buildRedirectLoginUrl();
-          if (window.AndroidLauncher && typeof window.AndroidLauncher.openOwnBrowser === "function") {
-            window.AndroidLauncher.openOwnBrowser(authUrl);
+          const errEl = document.getElementById("mzPnGsiErr");
+          if (hasNativeBridge) {
+            try {
+              if (errEl) { errEl.style.color = "#0d5c3e"; errEl.textContent = "Membuka jendela login Google..."; }
+              window.AndroidLauncher.openOwnBrowser(authUrl);
+            } catch (e) {
+              window.location.href = authUrl;
+            }
           } else {
-            window.location.href = authUrl;
+            // Mode browser/web: gunakan popup OAuth yang mengirim postMessage kembali ke aplikasi
+            const pop = window.open(authUrl, "mz_google_oauth", "width=480,height=640,scrollbars=yes,resizable=yes");
+            if (!pop || pop.closed || typeof pop.closed === "undefined") {
+              window.location.href = authUrl;
+            } else if (errEl) {
+              errEl.style.color = "#0d5c3e";
+              errEl.textContent = "Silakan pilih akun Google pada jendela yang terbuka...";
+            }
           }
         };
-
       }
       return;
     }
