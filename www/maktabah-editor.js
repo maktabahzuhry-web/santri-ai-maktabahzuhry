@@ -327,6 +327,9 @@ function buatHtmlRibbonEditorKitab(daftar, index, nomor) {
             <svg class="mz-svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             Simpan
           </button>
+          <button type="button" class="mz-btn-3d-emerald" id="tombolBagi9BarisKitab" style="display:none;width:auto;padding:0 14px;" onclick="mzBukaModalBagi9Baris()" title="Upload / Tempel Seluruh Teks &amp; Bagi Otomatis 9 Baris/Halaman">
+            📄 Bagi 9 Baris
+          </button>
           <button type="button" class="mz-btn-3d-emerald" id="tombolResetAsliKitab" style="display:none;width:auto;padding:0 14px;" onclick="pulihkanNaskahAsliKitab()">
             <svg class="mz-svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             Naskah Asli
@@ -835,6 +838,7 @@ function aktifkanEditorKitab() {
     if (menuBar) menuBar.style.display = "grid";
     if (tombolSimpan) tombolSimpan.style.display = "inline-flex";
     if (tombolReset) tombolReset.style.display = "inline-flex";
+    const bBagi = document.getElementById("tombolBagi9BarisKitab"); if (bBagi) bBagi.style.display = "inline-flex";
     if (btnBeranda) btnBeranda.classList.remove("active");
     if (btnSisipkan) btnSisipkan.classList.remove("active");
     if (panelBeranda) panelBeranda.classList.remove("open");
@@ -852,6 +856,7 @@ function aktifkanEditorKitab() {
     if (panelSisipkan) panelSisipkan.classList.remove("open");
     if (tombolSimpan) tombolSimpan.style.display = "none";
     if (tombolReset) tombolReset.style.display = "none";
+    const bBagi = document.getElementById("tombolBagi9BarisKitab"); if (bBagi) bBagi.style.display = "none";
   }
 }
 
@@ -1370,3 +1375,233 @@ function hapusShapeTerpilih() {
   jadwalkanSimpanDokumenKitab();
 }
 
+
+/* =========================================================
+   TEMPEL OTOMATIS (AMIRI 23px · SPASI 2.2) & BAGI 9 BARIS/HALAMAN
+========================================================= */
+function mzEscapeHtmlEditor(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function mzFormatParagrafAmiri23(teks) {
+  const escaped = mzEscapeHtmlEditor(teks).replace(/\(([^()]+)\)/g, function(full) {
+    return '<span data-matan="1" style="color:#a00000 !important;font-weight:bold;">' + full + '</span>';
+  });
+  const isArab = /[\u0600-\u06FF]/.test(teks);
+  const dir = isArab ? "rtl" : "ltr";
+  const align = isArab ? "justify" : "left";
+  return '<p class="mz-paragraf-kitab" dir="' + dir + '" style="font-family:\'Amiri\',serif;font-size:23px;line-height:2.2;text-align:' + align + ';margin:0 0 10px;">' + escaped + '</p>';
+}
+
+document.addEventListener("paste", function(event) {
+  const isi = document.getElementById("isiHalamanArab");
+  if (!isi || !window.modeEditorKitabAktif) return;
+  if (!isi.contains(event.target) && event.target !== isi) return;
+  const cd = event.clipboardData || window.clipboardData;
+  if (!cd) return;
+  const plain = cd.getData("text/plain");
+  if (!plain || !plain.trim()) return;
+  event.preventDefault();
+
+  const lines = String(plain).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  const htmlParts = [];
+  lines.forEach(function(ln) {
+    const t = ln.replace(/[ \t]{2,}/g, " ").trim();
+    if (t) htmlParts.push(mzFormatParagrafAmiri23(t));
+  });
+  const htmlHasil = htmlParts.join("");
+  if (!htmlHasil) return;
+
+  pulihkanSeleksiKitab();
+  try {
+    document.execCommand("insertHTML", false, htmlHasil);
+  } catch (e) {
+    isi.insertAdjacentHTML("beforeend", htmlHasil);
+  }
+  if (typeof prosesTampilanMatanDanSyarah === "function") prosesTampilanMatanDanSyarah();
+  if (typeof window.mzRefreshKotakMatan === "function") window.mzRefreshKotakMatan();
+  simpanPosisiKursorKitab();
+  catatRiwayatUndoKitab();
+  jadwalkanSimpanDokumenKitab();
+  if (typeof mzShowToast === "function") mzShowToast("Ditempel otomatis: Amiri 23px · spasi 2,2");
+});
+
+function mzHitungPanjangHurufTampak(s) {
+  // Abaikan harakat/tashkeel saat menghitung lebar baris agar akurat di layar
+  return String(s || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").length;
+}
+
+function mzSplitTeksPerBaris(rawText, barisPerHal, charPerBaris) {
+  const maxLines = Math.max(1, Number(barisPerHal) || 9);
+  const maxChars = Math.max(30, Number(charPerBaris) || 72);
+  const paras = String(rawText || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map(function(l) { return l.replace(/[ \t]{2,}/g, " ").trim(); })
+    .filter(Boolean);
+
+  const pages = [];
+  let curLines = [];
+  let curCount = 0;
+
+  const flushPage = function() {
+    if (!curLines.length) return;
+    pages.push(curLines.map(mzFormatParagrafAmiri23).join(""));
+    curLines = [];
+    curCount = 0;
+  };
+
+  paras.forEach(function(para) {
+    const words = para.split(/\s+/);
+    let lineBuf = "";
+    let lineLen = 0;
+    const paraWrapped = [];
+
+    words.forEach(function(w) {
+      const wl = mzHitungPanjangHurufTampak(w);
+      if (lineBuf && lineLen + 1 + wl > maxChars) {
+        paraWrapped.push(lineBuf.trim());
+        lineBuf = w;
+        lineLen = wl;
+      } else {
+        lineBuf = lineBuf ? (lineBuf + " " + w) : w;
+        lineLen += (lineBuf === w ? wl : 1 + wl);
+      }
+    });
+    if (lineBuf.trim()) paraWrapped.push(lineBuf.trim());
+
+    // Masukkan paragraf baris demi baris ke halaman; begitu mencapai maxLines, lanjut halaman berikutnya
+    let chunk = [];
+    paraWrapped.forEach(function(ln) {
+      if (curCount >= maxLines) {
+        if (chunk.length) {
+          curLines.push(chunk.join(" "));
+          chunk = [];
+        }
+        flushPage();
+      }
+      chunk.push(ln);
+      curCount += 1;
+    });
+    if (chunk.length) curLines.push(chunk.join(" "));
+  });
+  flushPage();
+  return pages;
+}
+
+window.mzBukaModalBagi9Baris = function() {
+  const idKitab = window.idKitabAktif || window.idKitabHalamanAktif;
+  if (!idKitab) {
+    if (typeof mzShowToast === "function") mzShowToast("Buka kitab terlebih dahulu.");
+    return;
+  }
+  const old = document.getElementById("mzModalBagi9Baris");
+  if (old) old.remove();
+
+  const curPage = Number(window.nomorHalamanAktif || (window.daftarHalamanAktif && window.daftarHalamanAktif[window.indexHalamanAktif]) || 1);
+  const modal = document.createElement("div");
+  modal.id = "mzModalBagi9Baris";
+  modal.style.cssText = "position:fixed;inset:0;z-index:200000;background:rgba(2,18,13,.75);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;";
+  modal.innerHTML =
+    '<div style="width:100%;max-width:560px;max-height:90vh;overflow:auto;background:#fffdf8;border:1.5px solid #8a6933;border-radius:16px;padding:18px;color:#2c1810;box-shadow:0 16px 40px rgba(0,0,0,.4);">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+        '<div style="font-weight:800;font-size:15px;color:#0d5c3e;">📄 Upload / Bagi Teks Otomatis (Amiri 23px · Spasi 2,2)</div>' +
+        '<button type="button" onclick="document.getElementById(\'mzModalBagi9Baris\')?.remove()" style="border:none;background:none;font-size:18px;cursor:pointer;color:#5c240c;">✕</button>' +
+      '</div>' +
+      '<div style="font-size:12px;opacity:.85;line-height:1.5;margin-bottom:10px;">Tempel seluruh teks atau unggah file <b>.txt / .md / .docx / .pdf</b>. Sistem akan otomatis membagi per <b>9 baris Syarah</b> tanpa memotong kata atau harakat, sekaligus mewarnai semua teks di dalam kurung <b>( )</b> menjadi merah maroon.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;background:#0d5c3e;color:#f7ebd0;font-size:12px;font-weight:700;cursor:pointer;">' +
+          '📎 Upload File' +
+          '<input type="file" id="mzBagiFileInp" accept=".txt,.md,.docx,.pdf,.html" style="display:none;">' +
+        '</label>' +
+        '<label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;">Baris/Hal:' +
+          '<input type="number" id="mzBagiBarisInp" value="9" min="3" max="30" style="width:52px;padding:5px;border:1px solid #8a6933;border-radius:8px;text-align:center;">' +
+        '</label>' +
+        '<label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;">Karakter/Baris:' +
+          '<input type="number" id="mzBagiCharInp" value="72" min="35" max="140" style="width:56px;padding:5px;border:1px solid #8a6933;border-radius:8px;text-align:center;">' +
+        '</label>' +
+        '<label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;">Mulai Hal:' +
+          '<input type="number" id="mzBagiStartInp" value="' + curPage + '" min="1" style="width:56px;padding:5px;border:1px solid #8a6933;border-radius:8px;text-align:center;">' +
+        '</label>' +
+      '</div>' +
+      '<textarea id="mzBagiTextInp" dir="auto" placeholder="Tempel seluruh teks Arab / Syarah di sini..." style="width:100%;height:210px;box-sizing:border-box;padding:10px;border:1.5px solid #8a6933;border-radius:10px;font-family:\'Amiri\',serif;font-size:18px;line-height:1.9;resize:vertical;"></textarea>' +
+      '<div id="mzBagiPreviewInfo" style="font-size:12px;font-weight:700;color:#0d5c3e;margin:8px 0 12px;">Estimasi: 0 halaman</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+        '<button type="button" onclick="document.getElementById(\'mzModalBagi9Baris\')?.remove()" style="padding:9px 14px;border-radius:10px;border:1px solid #8a6933;background:#fff;color:#2c1810;font-weight:700;cursor:pointer;">Batal</button>' +
+        '<button type="button" id="mzBagiApplyBtn" style="padding:9px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,#0d5c3e,#16694a);color:#f7ebd0;font-weight:800;cursor:pointer;">Terapkan &amp; Bagi Halaman</button>' +
+      '</div>' +
+    '</div>';
+  modal.addEventListener("click", function(ev) { if (ev.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
+
+  const ta = document.getElementById("mzBagiTextInp");
+  const barisInp = document.getElementById("mzBagiBarisInp");
+  const charInp = document.getElementById("mzBagiCharInp");
+  const startInp = document.getElementById("mzBagiStartInp");
+  const infoEl = document.getElementById("mzBagiPreviewInfo");
+  const fileInp = document.getElementById("mzBagiFileInp");
+
+  const updateInfo = function() {
+    const t = ta.value || "";
+    if (!t.trim()) { infoEl.textContent = "Estimasi: 0 halaman"; return; }
+    const pages = mzSplitTeksPerBaris(t, barisInp.value, charInp.value);
+    const startNo = Math.max(1, Number(startInp.value) || 1);
+    infoEl.textContent = "Estimasi: " + pages.length + " halaman (Hal. " + startNo + " s/d " + (startNo + pages.length - 1) + ")";
+  };
+  [ta, barisInp, charInp, startInp].forEach(function(el) { el.addEventListener("input", updateInfo); });
+
+  fileInp.addEventListener("change", async function() {
+    const f = fileInp.files && fileInp.files[0];
+    if (!f) return;
+    infoEl.textContent = "Membaca file " + f.name + "...";
+    try {
+      if (/\.(txt|md|html?)$/i.test(f.name)) {
+        const raw = await f.text();
+        ta.value = /\.html?$/i.test(f.name) ? raw.replace(/<[^>]+>/g, "\n") : raw;
+      } else if (typeof window.mzParseAnyKitabFile === "function") {
+        const parsed = await window.mzParseAnyKitabFile(f);
+        const vals = parsed && parsed.pages ? Object.values(parsed.pages) : [];
+        ta.value = vals.join("\n\n").replace(/<[^>]+>/g, " ").replace(/[ \t]{2,}/g, " ").trim();
+      } else {
+        ta.value = await f.text();
+      }
+      updateInfo();
+    } catch (e) {
+      infoEl.textContent = "Gagal membaca file: " + (e && e.message ? e.message : "format tidak didukung");
+    }
+  });
+
+  document.getElementById("mzBagiApplyBtn").onclick = function() {
+    const raw = (ta.value || "").trim();
+    if (!raw) { alert("Tempel teks atau unggah file terlebih dahulu."); return; }
+    const pages = mzSplitTeksPerBaris(raw, barisInp.value, charInp.value);
+    if (!pages.length) return;
+    const startNo = Math.max(1, Number(startInp.value) || 1);
+    const localData = mzGetLocalPages(idKitab);
+    localData.pages = Array.isArray(localData.pages) ? localData.pages : [];
+    localData.contents = localData.contents || {};
+    window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
+
+    pages.forEach(function(htmlPage, idx) {
+      const no = startNo + idx;
+      if (!localData.pages.includes(no)) localData.pages.push(no);
+      localData.contents[String(no)] = htmlPage;
+      window.cacheHalamanKitab[String(idKitab) + "|" + String(no)] = htmlPage;
+    });
+    localData.pages.sort(function(a, b) { return a - b; });
+    mzSaveLocalPages(idKitab, localData);
+    window.daftarHalamanAktif = localData.pages.slice();
+    const targetIdx = window.daftarHalamanAktif.indexOf(startNo);
+    window.indexHalamanAktif = targetIdx >= 0 ? targetIdx : 0;
+    modal.remove();
+    if (typeof renderHalamanKitab === "function") renderHalamanKitab();
+    if (typeof mzShowToast === "function") {
+      mzShowToast("✓ Berhasil dibagi menjadi " + pages.length + " halaman (Amiri 23px · spasi 2,2). Klik Simpan untuk sinkron cloud.");
+    }
+  };
+};
