@@ -527,32 +527,47 @@ function mzRefreshKotakMatan() {
     }
   } catch (_) {}
 
-  const targetBox = kotak || (pemisah && pemisah.previousElementSibling);
+  // Hapus duplikat kotak matan / garis pemisah jika ada lebih dari 1
+  const semuaKotak = isi.querySelectorAll(".mz-blok-matan-atas, .mz-kotak-matan, [data-mz-kotak-matan]");
+  semuaKotak.forEach(function(el, i) { if (i > 0) el.remove(); });
+  const semuaPemisah = isi.querySelectorAll(".mz-garis-pemisah-matan");
+  semuaPemisah.forEach(function(el, i) { if (i > 0) el.remove(); });
+
+  const targetBox = semuaKotak[0] || kotak || (semuaPemisah[0] && semuaPemisah[0].previousElementSibling);
+  const targetPemisah = semuaPemisah[0] || pemisah;
   if (targetBox) {
     if (!kandidat.length) {
       targetBox.style.display = "none";
       targetBox.classList.add("is-hidden");
-      if (pemisah) {
-        pemisah.style.display = "none";
-        pemisah.classList.add("is-hidden");
+      if (targetPemisah) {
+        targetPemisah.style.display = "none";
+        targetPemisah.classList.add("is-hidden");
       }
     } else {
       targetBox.style.display = "";
       targetBox.classList.remove("is-hidden");
-      if (pemisah) {
-        pemisah.style.display = "flex";
-        pemisah.classList.remove("is-hidden");
+      if (targetPemisah) {
+        targetPemisah.style.display = "flex";
+        targetPemisah.classList.remove("is-hidden");
       }
-      const pMatan = targetBox.querySelector("p");
-      if (pMatan) {
-        const teksBaru = kandidat
-          .join(" ")
-          .replace(/\s+([،؛\.\؟\!])/g, "$1")
-          .replace(/\s{2,}/g, " ")
-          .trim();
-        if (pMatan.textContent !== teksBaru) {
-          pMatan.textContent = teksBaru;
-        }
+      // Pastikan hanya ada 1 paragraf teks matan di dalam kotak (buang duplikat <p> lama)
+      const allP = targetBox.querySelectorAll("p");
+      let pMatan = allP[0];
+      allP.forEach(function(el, i) { if (i > 0) el.remove(); });
+      if (!pMatan) {
+        pMatan = document.createElement("p");
+        pMatan.className = "mz-paragraf-kitab";
+        pMatan.dir = "rtl";
+        pMatan.style.cssText = "margin:0;color:#a00000;font-weight:bold;text-align:justify;";
+        targetBox.appendChild(pMatan);
+      }
+      const teksBaru = kandidat
+        .join(" ")
+        .replace(/\s+([،؛\.\؟\!])/g, "$1")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      if (pMatan.textContent !== teksBaru) {
+        pMatan.textContent = teksBaru;
       }
     }
   }

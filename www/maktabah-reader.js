@@ -430,12 +430,10 @@ function prosesTampilanMatanDanSyarah() {
     }
   } catch (_) {}
 
-  // Jika kotak matan sudah ada, cukup perbarui isinya tanpa membuat kotak ganda
-  const kotakLama = isi.querySelector(".mz-blok-matan-atas");
-  if (kotakLama) {
-    if (typeof window.mzRefreshKotakMatan === "function") window.mzRefreshKotakMatan();
-    return;
-  }
+  // Bersihkan kotak matan / garis pemisah lama agar selalu segar 1 kotak utuh tanpa duplikat
+  isi.querySelectorAll(".mz-blok-matan-atas, .mz-garis-pemisah-matan").forEach(function(el) {
+    el.remove();
+  });
 
 
   if (!potonganMatan.length) return;

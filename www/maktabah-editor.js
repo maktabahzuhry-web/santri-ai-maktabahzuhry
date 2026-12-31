@@ -1150,7 +1150,12 @@ function simpanDokumenKitabSekarang(tampilkanNotif, syncCloud) {
   const nomorHalaman = window.nomorHalamanAktif || (window.daftarHalamanAktif && window.daftarHalamanAktif[window.indexHalamanAktif]);
   if (!isi || !idKitab || !nomorHalaman) return;
   if (typeof mzStripSearchHighlights === "function") mzStripSearchHighlights(isi);
-  const kontenHTML = isi.innerHTML;
+  // Simpan naskah Syarah murni tanpa kotak matan otomatis agar tidak pernah tersimpan dobel
+  const cloneSave = isi.cloneNode(true);
+  cloneSave.querySelectorAll(".mz-blok-matan-atas, .mz-garis-pemisah-matan").forEach(function(el) {
+    el.remove();
+  });
+  const kontenHTML = cloneSave.innerHTML;
   // Simpan instan ke perangkat agar halaman baru & tanpa batas selalu aman (offline/online)
   try {
     const localData = mzGetLocalPages(idKitab);
