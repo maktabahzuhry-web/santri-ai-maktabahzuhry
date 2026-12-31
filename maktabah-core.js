@@ -509,13 +509,23 @@ function mzRefreshKotakMatan() {
   // Kumpulkan hanya teks berwarna merah yang berada di dalam tanda kurung (...)
   // Lalu tampilkan menyambung tanpa tanda kurung dan tanpa titik pemisah otomatis
   const kandidat = [];
+  const sudahDiambil = new Set();
+  const seenNodes = [];
   isi.querySelectorAll("span, font, b, strong").forEach(function(el) {
+    // Jangan pernah ambil teks dari kotak matan atas, garis pemisah, atau catatan kaki
+    if (el.closest(".mz-blok-matan-atas, .mz-garis-pemisah-matan, .mz-catatan-kitab, [data-mz-kotak-matan]")) return;
+    // Cegah duplikasi jika elemen ini anak dari elemen merah yang sudah diambil
+    if (seenNodes.some(function(parent) { return parent.contains(el); })) return;
     const col = el.style.color || el.getAttribute("color") || "";
     const txt = (el.textContent || "").trim();
     if (!txt) return;
     if (mzIsColorRed(col) && /\([^)]+\)/.test(txt)) {
       const bersih = txt.replace(/[()]/g, "").replace(/\s+/g, " ").trim();
-      if (bersih) kandidat.push(bersih);
+      if (bersih && !sudahDiambil.has(bersih)) {
+        sudahDiambil.add(bersih);
+        seenNodes.push(el);
+        kandidat.push(bersih);
+      }
     }
   });
 
@@ -537,11 +547,14 @@ function mzRefreshKotakMatan() {
       }
       const pMatan = targetBox.querySelector("p");
       if (pMatan) {
-        pMatan.textContent = kandidat
+        const teksBaru = kandidat
           .join(" ")
           .replace(/\s+([،؛\.\؟\!])/g, "$1")
           .replace(/\s{2,}/g, " ")
           .trim();
+        if (pMatan.textContent !== teksBaru) {
+          pMatan.textContent = teksBaru;
+        }
       }
     }
   }
@@ -567,8 +580,10 @@ function mzSyncTopEditorBtns() {
   if (typeof mzSyncLandscapeRibbonDock === "function") mzSyncLandscapeRibbonDock();
   if (typeof mzDockAiHubToReaderRail === "function") mzDockAiHubToReaderRail();
   if (typeof mzUpdateNuskhahBadge === "function") mzUpdateNuskhahBadge();
-  if (typeof mzRefreshKotakMatan === "function") mzRefreshKotakMatan();
-  if (typeof mzApplySearchHighlightsInReader === "function") mzApplySearchHighlightsInReader();
+  if (!window.modeEditorKitabAktif) {
+    if (typeof mzRefreshKotakMatan === "function") mzRefreshKotakMatan();
+    if (typeof mzApplySearchHighlightsInReader === "function") mzApplySearchHighlightsInReader();
+  }
   if (sSrc && sTop) sTop.style.display = sSrc.style.display;
   if (rSrc && rTop) rTop.style.display = rSrc.style.display;
 }

@@ -348,28 +348,43 @@ function buatHtmlRibbonEditorKitab(daftar, index, nomor) {
 
 
       <div class="mz-menu-content" id="panelTabBeranda">
-        <div class="mz-tool-caption">✦ HURUF &amp; GAYA TEKS</div>
+        <div class="mz-tool-caption">✦ HURUF &amp; GAYA TEKS (DEFAULT: AMIRI 23px)</div>
         <div class="mz-grid-justify mz-grid-beranda-1">
           <select id="fontKitab" class="mz-select-3d" title="Jenis Huruf" onpointerdown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" onmousedown="simpanPosisiKursorKitab()" onchange="terapkanFontKitabManual(this.value)">
-            <option value="Amiri">Amiri</option>
+            <option value="Amiri" selected>Amiri (Default)</option>
             <option value="Scheherazade New">Scheherazade</option>
             <option value="Traditional Arabic">Trad. Arabic</option>
+            <option value="Aref Ruqaa">Aref Ruqaa</option>
             <option value="Arial">Arial</option>
             <option value="Times New Roman">Times Roman</option>
           </select>
-          <input type="number" id="ukuranFontKitab" class="mz-input-3d" value="23" min="10" max="72" step="1" title="Ukuran Huruf (px)"
-            onpointerdown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" onmousedown="simpanPosisiKursorKitab()" onchange="terapkanUkuranHurufManual(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();terapkanUkuranHurufManual(this.value);}">
-          <button type="button" class="mz-btn-3d-emerald" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('bold')" title="Tebal">
+          <div style="display:flex;align-items:center;gap:2px;min-width:0;">
+            <button type="button" class="mz-btn-3d-emerald" style="width:26px;padding:0;font-size:15px;font-weight:800;" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="ubahUkuranHurufStep(-1)" title="Perkecil">−</button>
+            <input type="number" id="ukuranFontKitab" class="mz-input-3d" style="padding:0 2px;font-size:12px;" value="23" min="10" max="72" step="1" title="Ukuran Huruf (px)"
+              onpointerdown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" onmousedown="simpanPosisiKursorKitab()" onchange="terapkanUkuranHurufManual(this.value)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();terapkanUkuranHurufManual(this.value);}">
+            <button type="button" class="mz-btn-3d-emerald" style="width:26px;padding:0;font-size:15px;font-weight:800;" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="ubahUkuranHurufStep(1)" title="Perbesar">+</button>
+          </div>
+          <button type="button" class="mz-btn-3d-emerald" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('bold')" title="Tebal">
             <svg class="mz-svg" viewBox="0 0 24 24"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
           </button>
-          <button type="button" class="mz-btn-3d-emerald" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('italic')" title="Miring">
+          <button type="button" class="mz-btn-3d-emerald" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('italic')" title="Miring">
             <svg class="mz-svg" viewBox="0 0 24 24"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
           </button>
-          <button type="button" class="mz-btn-3d-emerald" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('underline')" title="Garis Bawah">
+          <button type="button" class="mz-btn-3d-emerald" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanGayaTeksKitab('underline')" title="Garis Bawah">
             <svg class="mz-svg" viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="20" x2="20" y2="20"/></svg>
           </button>
-          <input type="color" id="warnaFontKitab" class="mz-color-3d" value="#29251e" onmousedown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" oninput="terapkanWarnaTeksKitab(this.value)" onchange="terapkanWarnaTeksKitab(this.value)" title="Warna Teks">
+          <input type="color" id="warnaFontKitab" class="mz-color-3d" value="#29251e" onpointerdown="simpanPosisiKursorKitab()" ontouchstart="simpanPosisiKursorKitab()" onmousedown="simpanPosisiKursorKitab()" oninput="terapkanWarnaTeksKitab(this.value)" onchange="terapkanWarnaTeksKitab(this.value)" title="Pilih Warna Bebas">
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+          <span style="font-size:10px;color:#e4c786;font-weight:700;letter-spacing:.6px;">WARNA CEPAT:</span>
+          <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanWarnaTeksKitab('#29251e')" title="Hitam Syarah" style="width:28px;height:28px;border-radius:8px;border:1.5px solid rgba(255,255,255,.5);background:#29251e;cursor:pointer;"></button>
+          <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanWarnaTeksKitab('#a00000')" title="Merah Matan" style="width:28px;height:28px;border-radius:8px;border:1.5px solid rgba(255,255,255,.65);background:#a00000;cursor:pointer;"></button>
+          <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanWarnaTeksKitab('#0d5c3e')" title="Hijau" style="width:28px;height:28px;border-radius:8px;border:1.5px solid rgba(255,255,255,.5);background:#0d5c3e;cursor:pointer;"></button>
+          <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanWarnaTeksKitab('#1d4ed8')" title="Biru" style="width:28px;height:28px;border-radius:8px;border:1.5px solid rgba(255,255,255,.5);background:#1d4ed8;cursor:pointer;"></button>
+          <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanWarnaTeksKitab('#8a6933')" title="Emas Turats" style="width:28px;height:28px;border-radius:8px;border:1.5px solid rgba(255,255,255,.5);background:#8a6933;cursor:pointer;"></button>
+          <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="terapkanWarnaTeksKitab('#a00000', true)" title="Jadikan Matan (Merah + Kurung)" style="height:28px;padding:0 9px;border-radius:8px;border:1px solid #ff9b9b;background:rgba(160,0,0,.35);color:#fff;font-size:11px;font-weight:700;cursor:pointer;">( ) Matan</button>
+          <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="resetGayaDefaultKitab()" title="Reset ke Amiri 23px Hitam" style="height:28px;padding:0 9px;border-radius:8px;border:1px solid rgba(228,199,134,.5);background:rgba(255,255,255,.1);color:#f3dfb0;font-size:11px;font-weight:700;cursor:pointer;">Reset</button>
         </div>
 
 
@@ -875,7 +890,7 @@ function terapkanSpanGayaKitab(properti, nilai) {
       const konten = range.extractContents();
       konten.querySelectorAll("span, font, b, strong, em, u, p, div").forEach(function(el) {
         if (el.classList && el.classList.contains("mz-catatan-kitab")) return;
-        el.style.setProperty(cssProp, nilai, "important");
+        el.style.removeProperty(cssProp);
         if (el.tagName === "FONT" && properti === "fontFamily") el.removeAttribute("face");
         if (el.tagName === "FONT" && properti === "fontSize") el.removeAttribute("size");
       });
@@ -920,30 +935,61 @@ function terapkanUkuranHurufManual(ukuran) {
   const angka = Math.min(72, Math.max(10, Number(ukuran) || 23));
   terapkanSpanGayaKitab("fontSize", angka + "px");
 }
-function terapkanWarnaTeksKitab(warna) {
+function ubahUkuranHurufStep(delta) {
+  const inp = document.getElementById("ukuranFontKitab");
+  const cur = Number((inp && inp.value) || 23);
+  const next = Math.min(72, Math.max(10, cur + Number(delta || 0)));
+  if (inp) inp.value = next;
+  terapkanUkuranHurufManual(next);
+}
+
+function resetGayaDefaultKitab() {
+  const isi = document.getElementById("isiHalamanArab");
+  if (!isi || !window.modeEditorKitabAktif) return;
+  const fSel = document.getElementById("fontKitab");
+  const sInp = document.getElementById("ukuranFontKitab");
+  const cInp = document.getElementById("warnaFontKitab");
+  if (fSel) fSel.value = "Amiri";
+  if (sInp) sInp.value = "23";
+  if (cInp) cInp.value = "#29251e";
+  terapkanSpanGayaKitab("fontFamily", "'Amiri', serif");
+  terapkanSpanGayaKitab("fontSize", "23px");
+  terapkanWarnaTeksKitab("#29251e", false);
+}
+
+function terapkanWarnaTeksKitab(warna, paksaMatanKurung) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) { alert("Aktifkan Editor terlebih dahulu."); return; }
   const hex = String(warna || "#29251e").trim();
+  const cInp = document.getElementById("warnaFontKitab");
+  if (cInp && /^#[0-9a-f]{6}$/i.test(hex)) cInp.value = hex;
   const isRed = /#a00000|#b91c1c|#dc2626|#ef4444|#ff0000|#8b0000|red/i.test(hex);
   const saved = pulihkanSeleksiKitab();
   const sel = window.getSelection ? window.getSelection() : null;
 
   if (saved && sel && !sel.isCollapsed && isi.contains(saved.commonAncestorContainer)) {
-    const selText = sel.toString() || "";
-    const isMatanText = isRed && /\(.*\)/.test(selText);
+    const selTextRaw = (sel.toString() || "").trim();
     try {
+      const konten = saved.extractContents();
+      // Bersihkan warna & atribut data-matan lama di dalam anak agar TIDAK dobel di kotak matan
+      konten.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
+        sp.style.removeProperty("color");
+        sp.removeAttribute("data-matan");
+        if (sp.tagName === "FONT") sp.removeAttribute("color");
+      });
       const span = document.createElement("span");
       span.style.setProperty("color", hex, "important");
-      if (isMatanText) span.setAttribute("data-matan", "1");
-      const konten = saved.extractContents();
-      // Bersihkan warna lama di dalam konten agar warna baru selalu menang
-      konten.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
-        sp.style.setProperty("color", hex, "important");
-        if (sp.tagName === "FONT") sp.removeAttribute("color");
-        if (isMatanText) sp.setAttribute("data-matan", "1");
-        else sp.removeAttribute("data-matan");
-      });
-      span.appendChild(konten);
+      if (paksaMatanKurung) {
+        const bersih = selTextRaw.replace(/^[\(\[]+|[\)\]]+$/g, "").trim();
+        span.textContent = "(" + bersih + ")";
+        span.style.setProperty("font-weight", "bold");
+        span.setAttribute("data-matan", "1");
+      } else {
+        span.appendChild(konten);
+        if (isRed && /\([^)]+\)/.test(selTextRaw)) {
+          span.setAttribute("data-matan", "1");
+        }
+      }
       saved.insertNode(span);
       sel.removeAllRanges();
       const newRange = document.createRange();
@@ -958,18 +1004,16 @@ function terapkanWarnaTeksKitab(warna) {
       } catch (__) {}
     }
   } else {
-    // Jika kursor hanya diletakkan tanpa blok, terapkan ke seluruh paragraf aktif
-    const p = dapatkanParagrafKursorKitab();
-    if (!p) {
-      if (typeof mzShowToast === "function") mzShowToast("Blok teks atau letakkan kursor di dalam kitab dulu.");
-      return;
-    }
+    const p = dapatkanParagrafKursorKitab() || isi;
     p.style.setProperty("color", hex, "important");
     p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
-      sp.style.setProperty("color", hex, "important");
+      if (sp.closest(".mz-blok-matan-atas, .mz-garis-pemisah-matan")) return;
+      sp.style.removeProperty("color");
+      sp.removeAttribute("data-matan");
       if (sp.tagName === "FONT") sp.removeAttribute("color");
     });
   }
+  if (typeof window.mzRefreshKotakMatan === "function") window.mzRefreshKotakMatan();
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
 }
