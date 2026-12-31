@@ -506,28 +506,26 @@ function mzRefreshKotakMatan() {
   const pemisah = document.querySelector(".mz-garis-pemisah-matan");
   if (!isi) return;
 
-  // Kumpulkan hanya teks berwarna merah yang berada di dalam tanda kurung (...)
-  // Lalu tampilkan menyambung tanpa tanda kurung dan tanpa titik pemisah otomatis
+  // Kumpulkan SEMUA isi di dalam kurung (...) di area Syarah sesuai urutan asli
+  // Termasuk 1 huruf seperti (وَ) yang muncul berulang, koma, titik, maupun simbol
   const kandidat = [];
-  const sudahDiambil = new Set();
-  const seenNodes = [];
-  isi.querySelectorAll("span, font, b, strong").forEach(function(el) {
-    // Jangan pernah ambil teks dari kotak matan atas, garis pemisah, atau catatan kaki
-    if (el.closest(".mz-blok-matan-atas, .mz-garis-pemisah-matan, .mz-catatan-kitab, [data-mz-kotak-matan]")) return;
-    // Cegah duplikasi jika elemen ini anak dari elemen merah yang sudah diambil
-    if (seenNodes.some(function(parent) { return parent.contains(el); })) return;
-    const col = el.style.color || el.getAttribute("color") || "";
-    const txt = (el.textContent || "").trim();
-    if (!txt) return;
-    if (mzIsColorRed(col) && /\([^)]+\)/.test(txt)) {
-      const bersih = txt.replace(/[()]/g, "").replace(/\s+/g, " ").trim();
-      if (bersih && !sudahDiambil.has(bersih)) {
-        sudahDiambil.add(bersih);
-        seenNodes.push(el);
-        kandidat.push(bersih);
-      }
+  const skipSel = ".mz-blok-matan-atas, .mz-garis-pemisah-matan, .mz-catatan-kitab, [data-mz-kotak-matan], script, style";
+  try {
+    const walker = document.createTreeWalker(isi, NodeFilter.SHOW_TEXT, null);
+    let node;
+    let teksGabung = "";
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest(skipSel)) continue;
+      teksGabung += (node.nodeValue || "");
     }
-  });
+    const reKurung = /\(([^()]+)\)/g;
+    let m;
+    while ((m = reKurung.exec(teksGabung)) !== null) {
+      const bersih = String(m[1] || "").replace(/\s+/g, " ").trim();
+      if (bersih) kandidat.push(bersih);
+    }
+  } catch (_) {}
 
   const targetBox = kotak || (pemisah && pemisah.previousElementSibling);
   if (targetBox) {

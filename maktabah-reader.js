@@ -348,12 +348,51 @@ function bangunHTMLParagrafKitab(blok, daftarCatatan) {
 function prosesTampilanMatanDanSyarah() {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi) return;
-  if (isi.querySelector(".mz-blok-matan-atas")) return;
+  const skipSel = ".mz-blok-matan-atas, .mz-garis-pemisah-matan, .mz-catatan-kitab, [data-mz-kotak-matan], script, style";
 
+  // 1. Otomatis warnai SEMUA teks/tanda baca/simbol di dalam tanda kurung (...) menjadi merah maroon (#a00000)
+  try {
+    const textNodes = [];
+    const walker = document.createTreeWalker(isi, NodeFilter.SHOW_TEXT, null);
+    let tn;
+    while ((tn = walker.nextNode())) {
+      const parent = tn.parentElement;
+      if (!parent || parent.closest(skipSel)) continue;
+      if (parent.hasAttribute && parent.hasAttribute("data-matan")) {
+        parent.style.setProperty("color", "#a00000", "important");
+        parent.style.setProperty("font-weight", "bold");
+        continue;
+      }
+      if (/\([^()]+\)/.test(tn.nodeValue || "")) {
+        textNodes.push(tn);
+      }
+    }
+    textNodes.forEach(function(node) {
+      const val = node.nodeValue || "";
+      const parts = val.split(/(\([^()]+\))/g);
+      if (parts.length <= 1) return;
+      const frag = document.createDocumentFragment();
+      parts.forEach(function(part) {
+        if (!part) return;
+        if (/^\([^()]+\)$/.test(part)) {
+          const sp = document.createElement("span");
+          sp.setAttribute("data-matan", "1");
+          sp.style.setProperty("color", "#a00000", "important");
+          sp.style.setProperty("font-weight", "bold");
+          sp.textContent = part;
+          frag.appendChild(sp);
+        } else {
+          frag.appendChild(document.createTextNode(part));
+        }
+      });
+      if (node.parentNode) node.parentNode.replaceChild(frag, node);
+    });
+  } catch (_) {}
 
-  const potonganMatan = [];
-  const semuaSpan = isi.querySelectorAll("span, font, b, strong");
-  semuaSpan.forEach(function(el) {
+  // 2. Pastikan span merah lama yang belum berkurung ikut diberi kurung & warna maroon
+  isi.querySelectorAll("span, font, b, strong").forEach(function(el) {
+    if (el.closest(skipSel)) return;
+    if (el.hasAttribute && el.hasAttribute("data-matan")) return;
     const warna = (el.style.color || el.getAttribute("color") || "").toLowerCase();
     const teks = (el.textContent || "").trim();
     if (!teks) return;
@@ -361,31 +400,41 @@ function prosesTampilanMatanDanSyarah() {
       warna.includes("a00000") ||
       warna.includes("red") ||
       warna.includes("160, 0, 0") ||
-      warna.includes("139, 0, 0");
-    if (isMerah) {
-      if (!/^[\(\[«﴿].*[\)\]»﴾]$/.test(teks)) {
-        el.textContent = "(" + teks + ")";
-      }
-      el.style.color = "#a00000";
-      el.style.fontWeight = "bold";
-      const bersihMatan = teks
-        .replace(/[\(\)\[\]«»﴿﴾〔〕]/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (bersihMatan) potonganMatan.push(bersihMatan);
+      warna.includes("139, 0, 0") ||
+      warna.includes("800000") ||
+      warna.includes("128, 0, 0");
+    if (isMerah && !/\([^()]+\)/.test(teks)) {
+      el.textContent = "(" + teks + ")";
+      el.setAttribute("data-matan", "1");
+      el.style.setProperty("color", "#a00000", "important");
+      el.style.setProperty("font-weight", "bold");
     }
   });
 
-
-  if (!potonganMatan.length) {
-    const teksUtuh = isi.textContent || "";
-    const cocokKurung = teksUtuh.match(/\(([^()]{3,})\)/g);
-    if (cocokKurung) {
-      cocokKurung.forEach(function(item) {
-        const bersih = item.replace(/[\(\)]/g, "").trim();
-        if (bersih) potonganMatan.push(bersih);
-      });
+  // 3. Kumpulkan SEMUA isi kurung (...) sesuai urutan asli (termasuk huruf/koma/titik/simbol yang berulang)
+  const potonganMatan = [];
+  try {
+    const walker2 = document.createTreeWalker(isi, NodeFilter.SHOW_TEXT, null);
+    let tn2;
+    let teksGabung = "";
+    while ((tn2 = walker2.nextNode())) {
+      const parent = tn2.parentElement;
+      if (!parent || parent.closest(skipSel)) continue;
+      teksGabung += (tn2.nodeValue || "");
     }
+    const reKurung = /\(([^()]+)\)/g;
+    let m;
+    while ((m = reKurung.exec(teksGabung)) !== null) {
+      const bersih = String(m[1] || "").replace(/\s+/g, " ").trim();
+      if (bersih) potonganMatan.push(bersih);
+    }
+  } catch (_) {}
+
+  // Jika kotak matan sudah ada, cukup perbarui isinya tanpa membuat kotak ganda
+  const kotakLama = isi.querySelector(".mz-blok-matan-atas");
+  if (kotakLama) {
+    if (typeof window.mzRefreshKotakMatan === "function") window.mzRefreshKotakMatan();
+    return;
   }
 
 
