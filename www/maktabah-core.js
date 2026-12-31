@@ -695,7 +695,11 @@ function mzGetBookKey(kitab) {
 
 function mzApplyLocalOverrides(list) {
   const customBooks = mzLoadJson(MZ_CUSTOM_BOOKS_KEY, []);
-  list = (list || []).concat(customBooks);
+  const deletedIds = new Set(mzLoadJson("mzai_deleted_books_v1", []).map(String));
+  list = mzGabungKoleksiDenganHf(list || [], customBooks).filter(function(b) {
+    const id = String((b && (b.ID_KITAB || b.id)) || "");
+    return !id || !deletedIds.has(id);
+  });
   const moves = mzLoadJson(MZ_BOOK_MOVES_KEY, {});
   const renames = mzLoadJson(MZ_BOOK_RENAMES_KEY, {});
   return (list || []).map(function(k) {
