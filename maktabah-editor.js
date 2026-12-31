@@ -5,7 +5,7 @@ function buatHtmlRibbonEditorKitab(daftar, index, nomor) {
   return `
     <style>
       #isiHalamanArab, #isiHalamanArab .mz-paragraf-kitab, #isiHalamanArab p {
-        font-family: 'Amiri', 'Traditional Arabic', serif !important;
+        font-family: 'Amiri', 'Traditional Arabic', serif;
         font-size: 23px;
         line-height: 2.2;
       }
@@ -323,7 +323,7 @@ function buatHtmlRibbonEditorKitab(daftar, index, nomor) {
           <button type="button" class="mz-btn-3d-gold" style="width:auto;padding:0 16px;" id="tombolEditorKitab" onclick="aktifkanEditorKitab()">
             ✎ Aktifkan Editor
           </button>
-          <button type="button" class="mz-btn-3d-gold" id="tombolSimpanManualKitab" style="display:none;width:auto;padding:0 16px;" onclick="simpanDokumenKitabSekarang(true)">
+          <button type="button" class="mz-btn-3d-gold" id="tombolSimpanManualKitab" style="display:none;width:auto;padding:0 16px;" onclick="simpanDokumenKitabSekarang(true, true)">
             <svg class="mz-svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             Simpan
           </button>
@@ -827,7 +827,7 @@ function aktifkanEditorKitab() {
     const status = document.getElementById("statusSimpanKitab");
     if (status) status.textContent = "Editor Aktif. Klik menu BERANDA atau SISIPKAN untuk memunculkan alat.";
   } else {
-    simpanDokumenKitabSekarang(true);
+    simpanDokumenKitabSekarang(true, true);
     isi.contentEditable = "false";
     isi.style.outline = "none";
     isi.style.padding = "0";
@@ -865,13 +865,20 @@ function dapatkanParagrafKursorKitab() {
 function terapkanSpanGayaKitab(properti, nilai) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) { alert("Aktifkan Editor terlebih dahulu."); return; }
+  const cssProp = String(properti || "").replace(/[A-Z]/g, function(m) { return "-" + m.toLowerCase(); });
   const range = pulihkanSeleksiKitab();
-  const sel = window.getSelection();
-  if (range && sel && !sel.isCollapsed) {
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (range && sel && !sel.isCollapsed && isi.contains(range.commonAncestorContainer)) {
     const span = document.createElement("span");
-    span.style[properti] = nilai;
+    span.style.setProperty(cssProp, nilai, "important");
     try {
       const konten = range.extractContents();
+      konten.querySelectorAll("span, font, b, strong, em, u, p, div").forEach(function(el) {
+        if (el.classList && el.classList.contains("mz-catatan-kitab")) return;
+        el.style.setProperty(cssProp, nilai, "important");
+        if (el.tagName === "FONT" && properti === "fontFamily") el.removeAttribute("face");
+        if (el.tagName === "FONT" && properti === "fontSize") el.removeAttribute("size");
+      });
       span.appendChild(konten);
       range.insertNode(span);
       sel.removeAllRanges();
@@ -879,15 +886,29 @@ function terapkanSpanGayaKitab(properti, nilai) {
       newRange.selectNodeContents(span);
       sel.addRange(newRange);
       window.rentangSeleksiKitab = newRange.cloneRange();
+      window.paragrafAktifKitab = span.closest("p, div") || window.paragrafAktifKitab;
     } catch (e) {
       const p = dapatkanParagrafKursorKitab();
-      if (p) p.style[properti] = nilai;
+      if (p) {
+        p.style.setProperty(cssProp, nilai, "important");
+        p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
+          sp.style.setProperty(cssProp, nilai, "important");
+        });
+      }
     }
   } else {
     const p = dapatkanParagrafKursorKitab();
-    if (!p) { alert("Letakkan kursor atau blok teks di dalam kitab terlebih dahulu."); return; }
-    p.style[properti] = nilai;
-    p.querySelectorAll("span").forEach(function(sp) { sp.style[properti] = nilai; });
+    if (!p) {
+      if (typeof mzShowToast === "function") mzShowToast("Letakkan kursor atau blok teks di dalam kitab dulu.");
+      else alert("Letakkan kursor atau blok teks di dalam kitab terlebih dahulu.");
+      return;
+    }
+    p.style.setProperty(cssProp, nilai, "important");
+    p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
+      sp.style.setProperty(cssProp, nilai, "important");
+      if (sp.tagName === "FONT" && properti === "fontFamily") sp.removeAttribute("face");
+      if (sp.tagName === "FONT" && properti === "fontSize") sp.removeAttribute("size");
+    });
   }
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
@@ -907,7 +928,7 @@ function terapkanWarnaTeksKitab(warna) {
   const saved = pulihkanSeleksiKitab();
   const sel = window.getSelection ? window.getSelection() : null;
 
-  if (saved && sel && !sel.isCollapsed) {
+  if (saved && sel && !sel.isCollapsed && isi.contains(saved.commonAncestorContainer)) {
     const selText = sel.toString() || "";
     const isMatanText = isRed && /\(.*\)/.test(selText);
     try {
@@ -929,6 +950,7 @@ function terapkanWarnaTeksKitab(warna) {
       newRange.selectNodeContents(span);
       sel.addRange(newRange);
       window.rentangSeleksiKitab = newRange.cloneRange();
+      window.paragrafAktifKitab = span.closest("p, div") || window.paragrafAktifKitab;
     } catch (_) {
       try {
         document.execCommand("styleWithCSS", false, true);
@@ -957,8 +979,9 @@ function terapkanGayaTeksKitab(jenis) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) { alert("Aktifkan Editor terlebih dahulu."); return; }
   pulihkanSeleksiKitab();
-  document.execCommand("styleWithCSS", false, true);
-  document.execCommand(jenis, false, null);
+  try { document.execCommand("styleWithCSS", false, true); } catch (_) {}
+  try { document.execCommand(jenis, false, null); } catch (_) {}
+  simpanPosisiKursorKitab();
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
 }
@@ -1021,6 +1044,37 @@ let timerSimpanDokumenKitab = null;
 window.dokumenKitabBelumTersimpan = false;
 
 
+document.addEventListener("selectionchange", function() {
+  if (!window.modeEditorKitabAktif) return;
+  const isi = document.getElementById("isiHalamanArab");
+  if (!isi || !window.getSelection) return;
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  try {
+    const r = sel.getRangeAt(0);
+    if (isi.contains(r.commonAncestorContainer)) {
+      window.rentangSeleksiKitab = r.cloneRange();
+      let node = r.startContainer;
+      if (node.nodeType === 3) node = node.parentElement;
+      if (node && isi.contains(node)) {
+        const p = node.closest("p, div");
+        if (p && p !== isi && isi.contains(p)) window.paragrafAktifKitab = p;
+      }
+    }
+  } catch (_) {}
+});
+
+["mouseup", "touchend", "keyup"].forEach(function(evtName) {
+  document.addEventListener(evtName, function(event) {
+    if (!window.modeEditorKitabAktif) return;
+    const isi = document.getElementById("isiHalamanArab");
+    if (!isi) return;
+    if (event.target === isi || isi.contains(event.target)) {
+      simpanPosisiKursorKitab();
+    }
+  }, { passive: true });
+});
+
 document.addEventListener("input", function(event) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) return;
@@ -1043,7 +1097,7 @@ function jadwalkanSimpanDokumenKitab(lewatiCatatUndo) {
 }
 
 
-function simpanDokumenKitabSekarang(tampilkanNotif) {
+function simpanDokumenKitabSekarang(tampilkanNotif, syncCloud) {
   clearTimeout(timerSimpanDokumenKitab);
   timerSimpanDokumenKitab = null;
   const isi = document.getElementById("isiHalamanArab");
@@ -1068,6 +1122,10 @@ function simpanDokumenKitabSekarang(tampilkanNotif) {
   window.dokumenKitabBelumTersimpan = false;
   const jamStr = new Date().toLocaleTimeString("id-ID");
   const gUser = (typeof window.mzPnGetUser === "function") ? window.mzPnGetUser() : null;
+  if (!syncCloud) {
+    if (status) status.textContent = "✓ Tersimpan lokal otomatis (" + jamStr + ") · Klik Simpan untuk sinkron cloud.";
+    return;
+  }
   if (gUser && gUser.token && typeof window.mzHfSimpanKitab === "function") {
     const kObj = (typeof kitabTerpilih !== "undefined" && kitabTerpilih) ? kitabTerpilih : {
       ID_KITAB: idKitab,
