@@ -457,7 +457,9 @@ window.simpanBookmarkCatatanKitab = simpanBookmarkCatatanKitab;
     __mzReaderObsTimer = setTimeout(function() {
       __mzReaderObsTimer = null;
       const isi = document.getElementById("isiHalamanArab");
-      mzSyncTopEditorBtns();
+      if (!window.modeEditorKitabAktif) {
+        mzSyncTopEditorBtns();
+      }
       if (!isi || document.getElementById("mzReaderSantriBar")) return;
       const bar = document.createElement("div");
       bar.id = "mzReaderSantriBar";
