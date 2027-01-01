@@ -246,7 +246,7 @@
           riwayat: compactHist,
           pertanyaanDiskusi: promptText,
           aiConfig: {
-            style: "ringkas",
+            style: (agent && agent._styleOverride) ? agent._styleOverride : "ringkas",
             modelUtama: eng
           }
         }]
@@ -1199,15 +1199,23 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       // SESI 6: Rumusan Ahli Tarjih & Penutup Moderator
       addDivider("SESI 6 · TARJIH & PENUTUP");
       if (status) status.textContent = "⏳ Sesi 6 (Tarjih) · " + tarjih.nama + "...";
-      const pTarjih = buildAgentPrompt(tarjih, "Sesi 6 — Rumusan Ahli Tarjih",
-        "Rumuskan hasil musyawarah secara bijak tanpa menghapus khilaf: (1) pokok perbedaan Pro vs Kontra, (2) pendapat paling rajih & alasan terkuat, (3) catatan khilaf mu'tabar.");
-      const outTarjih = await callWorkerForAgent(tarjih, pTarjih, riwayat, sharedRefs);
+      const tarjihDeep = Object.assign({}, tarjih, { _styleOverride: "mendalam" });
+      const pTarjih = buildAgentPrompt(tarjihDeep, "Sesi 6 — Rumusan Ahli Tarjih",
+        "Tulis rumusan tarjih yang BIJAK, MENDALAM, dan LENGKAP (minimal 3–4 paragraf atau poin jelas, jangan cuma 2 kalimat!):\n" +
+        "1. Duduk masalah & titik perselisihan utama antara kubu Pro dan Kontra.\n" +
+        "2. Pemetaan kekuatan dalil, kaidah fikih, dan ibarat kitab dari kedua belah pihak secara adil.\n" +
+        "3. Pendapat yang paling rajih (unggul) beserta alasan & qayyidnya.\n" +
+        "4. Catatan khilaf mu'tabar dan sikap kebijaksanaan hukum dalam penerapannya.");
+      const outTarjih = await callWorkerForAgent(tarjihDeep, pTarjih, riwayat, sharedRefs);
       pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
 
       if (status) status.textContent = "⏳ Sesi 6 (Penutup & Referensi) · " + mod.nama + "...";
-      const pMod = buildAgentPrompt(mod, "Sesi 6 — Keputusan Akhir & Referensi (Moderator)",
-        "Tutup forum Bahtsul Masail secara alami, tegas, dan enak dibaca (TANPA daftar bernomor kaku 1..9). Sampaikan: keputusan akhir berdasarkan rumusan Ahli Tarjih beserta rujukan kitab/ibarat Arab utama (tulis nama kitab, pengarang, dan halaman bila ada; tulis 'perlu cek cetakan' bila halaman belum pasti).");
-      const outMod = await callWorkerForAgent(mod, pMod, riwayat, sharedRefs);
+      const modDeep = Object.assign({}, mod, { _styleOverride: "mendalam" });
+      const pMod = buildAgentPrompt(modDeep, "Sesi 6 — Keputusan Akhir & Referensi (Moderator)",
+        "Tutup forum Bahtsul Masail secara alami, tegas, dan enak dibaca (TANPA daftar bernomor kaku 1..9). Pisahkan dengan jelas dua sub-bagian:\n" +
+        "KEPUTUSAN AKHIR: sampaikan hukum/jawaban akhir tegas berdasarkan rumusan Ahli Tarjih.\n" +
+        "REFERENSI & IBARAT KITAB: wajib kutip kembali ibarat Arab asli dari Sesi 4 / sumber kitab beserta nama kitab, pengarang, jilid/halaman bila ada ('perlu cek cetakan' bila belum pasti).");
+      const outMod = await callWorkerForAgent(modDeep, pMod, riwayat, sharedRefs);
       pushLog(6, "Keputusan Akhir & Referensi (Moderator)", mod, outMod.text, true);
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
 
@@ -1295,8 +1303,25 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
     const fSumber = "Bahtsul Masail AI";
     const fTag = pickField(6, fBab !== "-" ? fBab + ", " + fBidang : fBidang);
     const fDesk = pickField(7, masalah);
-    const fJawab = pickField(8, rawFinal);
-    const fIbarat = pickField(9, "");
+    // Pisahkan secara akurat bagian KEPUTUSAN vs REFERENSI & IBARAT KITAB
+    let cleanJawab = rawFinal;
+    let cleanIbarat = "";
+    const splitRx = /(?:REFERENSI\s*(?:&|DAN)?\s*IBARAT(?:\s*KITAB)?|IBARAT\s*(?:&|DAN)?\s*REFERENSI)\s*[:\n]/i;
+    const sp = rawFinal.split(splitRx);
+    if (sp.length >= 2) {
+      cleanJawab = sp[0].replace(/KEPUTUSAN\s*AKHIR\s*[:\n]*/i, "").trim();
+      cleanIbarat = sp.slice(1).join("\n").trim();
+    }
+    // Kumpulkan juga seluruh ibarat kitab asli dari Sesi 4 agar kolom referensi arsip selalu lengkap!
+    const s4Turns = (window.mzBahtsulSesiTerakhir || []).filter(function (t) {
+      return /Sesi\s*4/i.test(String(t.nama || "")) && !/Membuka|Menutup/i.test(String(t.nama || ""));
+    });
+    const s4Refs = s4Turns.map(function (t) {
+      return "[" + (t.speaker || "Peserta") + "]\n" + String(t.isi || t.message || "").trim();
+    }).join("\n\n");
+    const combinedIbarat = [cleanIbarat, s4Refs].filter(Boolean).join("\n\n--- Referensi Sesi 4 ---\n").trim();
+    const fJawab = pickField(8, cleanJawab || rawFinal);
+    const fIbarat = pickField(9, combinedIbarat);
 
     const list = loadJson("mzai_arsip_lokal_v1", []);
     const item = {

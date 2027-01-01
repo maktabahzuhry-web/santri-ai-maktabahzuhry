@@ -833,7 +833,11 @@
       }
     } catch (_) {}
 
-    if (hasil && (internalCardsHtml || htmlCards)) hasil.innerHTML = internalCardsHtml + htmlCards;
+    if (hasil) {
+      hasil.innerHTML = '<div style="margin:12px 0;padding:16px 18px;border-radius:12px;border:1px solid rgba(212,175,55,0.4);background:rgba(212,175,55,0.08);font-size:13px;line-height:1.6;">' +
+        '⏳ <strong>Memuat jawaban AI berdasarkan teks kitab di Baca Kitab...</strong><br>' +
+        '<span style="opacity:.82;font-size:12px;">' + (internalRefs.length ? internalRefs.length + ' kandidat sumber internal ditemukan, sedang disaring agar hanya menampilkan ibarat yang relevan.' : 'Menyiapkan penjelasan & rujukan...') + '</span></div>';
+    }
 
     const fanList = activeBidang.length ? activeBidang.join(", ") : "Semua Fan";
     const mzList = activeMazhab.length ? activeMazhab.join(", ") : "Semua Madzhab";
@@ -915,7 +919,7 @@ Format wajib untuk setiap ibarat:
       window.__mzLastIbarahState = { query: kata, html: hasil.innerHTML, status: (status ? status.textContent : ''), refs: internalRefs };
       if (status) {
         const arInfo = (typeof expanded !== "undefined" && expanded && expanded.arTerms && expanded.arTerms.length) ? " · Arab: " + expanded.arTerms.slice(0, 3).join(", ") : "";
-        status.textContent = "Selesai (v231) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
+        status.textContent = "Selesai (v233) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
       }
     } catch (err) {
       if (status) status.textContent = "Gagal: " + err.message;
@@ -1217,7 +1221,39 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
 
   window.mzBukaKitabDariSumber = async function (kitabId, halaman, judulKitab, hlTerms) {
     try {
+      // Simpan penuh state & posisi scroll Berburu Ibarat agar tidak hilang saat kembali
+      const hasilElSave = document.getElementById("hasilIbarat");
+      const inpSave = document.getElementById("inputIbarat") || document.getElementById("cariIbarat");
+      const stSave = document.getElementById("statusIbarat");
+      if (hasilElSave && hasilElSave.innerHTML.trim()) {
+        window.__mzLastIbarahState = {
+          query: inpSave ? inpSave.value : "",
+          html: hasilElSave.innerHTML,
+          status: stSave ? stSave.textContent : "",
+          scrollY: window.scrollY || 0
+        };
+      }
       if (typeof hideExtWebView === "function") hideExtWebView();
+      // Pasang tombol mengambang "← Kembali ke Berburu Ibarat"
+      try {
+        document.getElementById("mzFloatBackToIbarah")?.remove();
+        const backPill = document.createElement("button");
+        backPill.id = "mzFloatBackToIbarah";
+        backPill.type = "button";
+        backPill.textContent = "← Kembali ke Berburu Ibarat";
+        backPill.style.cssText = "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99997;padding:10px 18px;border-radius:999px;border:1.5px solid #d4af37;background:#6d1539;color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,0.4);cursor:pointer;";
+        backPill.onclick = function () {
+          backPill.remove();
+          if (typeof window.openPage === "function") window.openPage("ibarah");
+          setTimeout(function () {
+            if (typeof window.mzRestoreLastIbarahIfEmpty === "function") window.mzRestoreLastIbarahIfEmpty();
+            if (window.__mzLastIbarahState && window.__mzLastIbarahState.scrollY) {
+              window.scrollTo({ top: window.__mzLastIbarahState.scrollY, behavior: "instant" });
+            }
+          }, 120);
+        };
+        document.body.appendChild(backPill);
+      } catch (_) {}
       document.body.classList.remove("in-ibarah");
       if (typeof window.openPage === "function") window.openPage("maktabah");
       var list = Array.isArray(window.dataKoleksiKitab) ? window.dataKoleksiKitab.slice() : [];
@@ -1889,3 +1925,43 @@ window.mzRestoreLastIbarahIfEmpty = function () {
   if (inp && !inp.value.trim() && st.query) inp.value = st.query;
   if (statusEl && st.status) statusEl.textContent = st.status;
 };
+
+
+/* Tombol Sembunyikan/Tampilkan Browser AI Mengambang di Berburu Ibarat (v233) */
+window.mzToggleExtBrowserIbarah = function (btnEl) {
+  window.__mzIbBrowserHidden = !window.__mzIbBrowserHidden;
+  const hidden = Boolean(window.__mzIbBrowserHidden);
+  if (hidden) {
+    if (typeof hideExtWebView === "function") hideExtWebView();
+    if (btnEl) btnEl.textContent = "👁 Tampilkan Browser";
+    if (typeof mzShowToast === "function") mzShowToast("Browser AI disembunyikan.");
+  } else {
+    if (typeof window.mzBukaAppEksternalIbarah === "function") {
+      window.mzBukaAppEksternalIbarah();
+    } else if (typeof showExtWebView === "function") {
+      showExtWebView();
+    }
+    if (btnEl) btnEl.textContent = "🙈 Sembunyikan";
+  }
+};
+(function () {
+  function injectBrowserToggleBtn() {
+    if (document.getElementById("mzIbBtnToggleBrowser")) return;
+    const dock = document.querySelector(".mz-ib-dock") || document.getElementById("mzIbExtAppSelect")?.parentElement;
+    if (!dock) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "mzIbBtnToggleBrowser";
+    b.textContent = "🙈 Sembunyikan";
+    b.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid #8a1f4b;background:#fdf2f6;color:#6d1539;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;margin-left:6px;";
+    b.onclick = function () { window.mzToggleExtBrowserIbarah(b); };
+    dock.appendChild(b);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectBrowserToggleBtn);
+  else setTimeout(injectBrowserToggleBtn, 300);
+  // Pantau bila halaman ibarah dirender dinamis
+  const mo = new MutationObserver(function () {
+    if (document.body.classList.contains("in-ibarah")) injectBrowserToggleBtn();
+  });
+  if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+})();
