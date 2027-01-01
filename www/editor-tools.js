@@ -1071,10 +1071,12 @@
     const safeFn = String(filename || "dokumen.txt");
     const desc = String(label || "Dokumen");
     window.mzShowDlLoading("Mengunduh " + safeFn + "...");
-    await new Promise(function (r) { setTimeout(r, 260); });
 
-    // Prioritas 1: File System Access API (bisa pilih folder langsung di Chrome/Edge desktop)
-    if (typeof window.showSaveFilePicker === "function") {
+    // Di Android WebView / tablet, gunakan <a download> langsung agar tidak terpicu AbortError dari showSaveFilePicker
+    const isTouchMobile = /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent || "") || Boolean(window.Capacitor || window.AndroidLauncher);
+
+    // Prioritas 1: File System Access API hanya di desktop (tanpa jeda setTimeout agar user-activation tidak hilang!)
+    if (!isTouchMobile && typeof window.showSaveFilePicker === "function") {
       try {
         const extMatch = safeFn.match(/(\.[a-z0-9]+)$/i);
         const ext = extMatch ? extMatch[1].toLowerCase() : ".txt";

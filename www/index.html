@@ -1512,7 +1512,25 @@ body[data-theme="arab"] #homeView .heading .line {
   background: linear-gradient(90deg, transparent, #9c621d, transparent) !important;
 }
 </style>
-<link rel="stylesheet" href="./theme-sync.css?v=230">
+<link rel="stylesheet" href="./theme-sync.css?v=232">
+<style id="mzFixHome16x9V231">
+@media (min-width: 900px) {
+  #home .grid, #beranda .grid, section.grid {
+    gap: 14px !important;
+    padding-bottom: 36px !important;
+    align-items: stretch !important;
+  }
+  #home .card, #beranda .card, section.grid .card {
+    min-height: 155px !important;
+    height: auto !important;
+    padding: 18px 20px !important;
+  }
+  #home, #beranda, .container, main {
+    overflow-y: auto !important;
+    max-height: none !important;
+  }
+}
+</style>
 </head>
 <body data-theme="jarvis" data-submode="dark">
 <!-- ===== SPLASH SCREEN SANTRI AI — MAKTABAH ZUHRY ===== -->
@@ -1689,7 +1707,7 @@ body[data-theme="arab"] #homeView .heading .line {
             <path d="M4 17a2 2 0 0 1 2-2h14M8 7h8M8 10h7"/>
           </svg>
         </div>
-        <h3>MAKTABAH</h3>
+        <h3>GUDANG KITAB</h3>
         <p>Koleksi kitab turats dan perpustakaan digital.</p>
         <span class="arrow">↗</span>
       </div>
@@ -1702,7 +1720,7 @@ body[data-theme="arab"] #homeView .heading .line {
             <path d="m15 15 6 6M7 8h6M7 11h4"/>
           </svg>
         </div>
-        <h3>PENCARIAN IBARAT</h3>
+        <h3>BERBURU IBARAT</h3>
         <p>Menelusuri teks Arab dan sumber referensi kitab.</p>
         <span class="arrow">↗</span>
       </div>
@@ -1726,7 +1744,7 @@ body[data-theme="arab"] #homeView .heading .line {
             <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>
           </svg>
         </div>
-        <h3>ASISTEN PENELITIAN</h3>
+        <h3>RISET PENELITIAN</h3>
         <p>Analisis masalah, dalil, dan argumentasi ilmiah.</p>
         <span class="arrow">↗</span>
       </div>
@@ -2125,35 +2143,35 @@ function renderMarkdown(teks) {
 </script>
 
 <!-- Modul Aplikasi Santri AI -->
-<script src="./editor-tools.js?v=230"></script>
-<script src="./doc-converter.js?v=230"></script>
-<script src="./app-config.js?v=230"></script>
-<script src="./api-bridge.js?v=230"></script>
-<script src="./maktabah-core.js?v=230"></script>
-  <script src="./maktabah-reader.js?v=230"></script>
-  <script src="./maktabah-editor.js?v=230"></script>
-  <script src="./maktabah-ocr.js?v=230"></script>
-<script src="./ibarah.js?v=230"></script>
-<script src="./bahtsul.js?v=230"></script>
-<script src="./penelitian-core.js?v=230"></script>
-  <script src="./penelitian-draf.js?v=230"></script>
-  <script src="./penelitian-ai.js?v=230"></script>
-  <script src="./penelitian-studio.js?v=230"></script>
-  <script src="./penelitian-stat.js?v=230"></script>
-  <script src="./penelitian-sync.js?v=230"></script>
-<script src="./arsip.js?v=230"></script>
-<script src="./themes-engine.js?v=230"></script>
-<script src="./ai-hub.js?v=230"></script>
-<script src="./pengaturan.js?v=230"></script>
-<script src="./kamus.js?v=230"></script>
-<script src="./riset-pro.js?v=230"></script>
-<script src="./pdf-studio.js?v=230"></script>
+<script src="./editor-tools.js?v=232"></script>
+<script src="./doc-converter.js?v=232"></script>
+<script src="./app-config.js?v=232"></script>
+<script src="./api-bridge.js?v=232"></script>
+<script src="./maktabah-core.js?v=232"></script>
+  <script src="./maktabah-reader.js?v=232"></script>
+  <script src="./maktabah-editor.js?v=232"></script>
+  <script src="./maktabah-ocr.js?v=232"></script>
+<script src="./ibarah.js?v=232"></script>
+<script src="./bahtsul.js?v=232"></script>
+<script src="./penelitian-core.js?v=232"></script>
+  <script src="./penelitian-draf.js?v=232"></script>
+  <script src="./penelitian-ai.js?v=232"></script>
+  <script src="./penelitian-studio.js?v=232"></script>
+  <script src="./penelitian-stat.js?v=232"></script>
+  <script src="./penelitian-sync.js?v=232"></script>
+<script src="./arsip.js?v=232"></script>
+<script src="./themes-engine.js?v=232"></script>
+<script src="./ai-hub.js?v=232"></script>
+<script src="./pengaturan.js?v=232"></script>
+<script src="./kamus.js?v=232"></script>
+<script src="./riset-pro.js?v=232"></script>
+<script src="./pdf-studio.js?v=232"></script>
 
 <!-- Registrasi Service Worker PWA Auto-Update -->
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function() {
-    navigator.serviceWorker.register("./sw.js?v=230").then(function(reg) {
+    navigator.serviceWorker.register("./sw.js?v=232").then(function(reg) {
       reg.update();
     }).catch(function(err) {
       console.warn("SW gagal:", err);

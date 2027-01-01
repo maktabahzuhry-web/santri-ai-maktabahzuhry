@@ -478,12 +478,7 @@
           ${canOpenBook ? `<button type="button" class="mz-ib-btn-open" onclick="bukaHasilIbarat(${bookIndex})">📖 Buka Teks Asli</button>` : ""}
         </div>
         <div class="mz-ib-card-body">${htmlBody}</div>
-        <div class="mz-ib-actions4">
-          <button type="button" class="mz-ib-act-btn" onclick="mzIbarahAnalisis('${keyId}', 'terjemah')">Terjemah</button>
-          <button type="button" class="mz-ib-act-btn" onclick="mzIbarahAnalisis('${keyId}', 'nahwu')">Nahwu &amp; Shorof</button>
-          <button type="button" class="mz-ib-act-btn" onclick="mzIbarahAnalisis('${keyId}', 'kamus')">Kamus / Mu'jam</button>
-          <button type="button" class="mz-ib-act-btn" onclick="mzIbarahAnalisis('${keyId}', 'syarah')">Penjelasan / Syarah</button>
-        </div>
+
         <div class="mz-ib-analisis-box" id="mzIbAn_${keyId}"></div>
       </div>
     `;
@@ -878,12 +873,49 @@ Format wajib untuk setiap ibarat:
         false,
         -1
       );
-      if (hasil) hasil.innerHTML = aiCard + internalCardsHtml + htmlCards;
+      // Filter ibarat internal agar HANYA menampilkan halaman yang benar-benar disebut AI (mis. Hal. 111)
+      let filteredInternalHtml = internalCardsHtml;
+      try {
+        const aiTextStr = String(out.text || "");
+        const citedPages = [];
+        const pRx = /(?:hal\.?|halaman|ص)\s*[:\-]?\s*(\d{1,4})/gi;
+        let pm;
+        while ((pm = pRx.exec(aiTextStr)) !== null) {
+          if (citedPages.indexOf(pm[1]) === -1) citedPages.push(pm[1]);
+        }
+        if (d1Kitab.length > 0) {
+          const picked = citedPages.length
+            ? d1Kitab.filter(function (k) { return citedPages.indexOf(String(k.halaman || "")) !== -1; })
+            : [d1Kitab[0]];
+          const finalKitab = picked.length ? picked : [d1Kitab[0]];
+          const escF = function (s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+          const hlTermsF = (expanded && Array.isArray(expanded.arTerms) && expanded.arTerms.length) ? expanded.arTerms : [kata];
+          const fRows = finalKitab.map(function (k) {
+            const halL = k.halaman ? "Hal. " + k.halaman : "Hal. 1";
+            const lbl = "[Maktabah] " + (k.kitab || k.judul || "Kitab") + " (" + halL + ")" + (k._local ? " · Lokal" : "");
+            const snipP = mzStripHtmlPlain(k.text || k.teks || k.snippet || "").slice(0, 480);
+            const snipH = mzHighlightArabicHtml(snipP, hlTermsF);
+            const btn = '<button type="button" onclick="window.mzBukaKitabDariSumber(' +
+              escF(JSON.stringify(String(k.kitabId || ""))) + ',' +
+              escF(JSON.stringify(String(k.halaman || "1"))) + ',' +
+              escF(JSON.stringify(String(k.kitab || k.judul || ""))) + ',' +
+              escF(JSON.stringify(hlTermsF.slice(0, 6))) +
+              ')" style="border:1px solid #8a1f4b;background:#8a1f4b;color:#fff;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">📖 Buka ' + escF(halL) + '</button>';
+            return '<div style="padding:10px 0;border-top:1px solid rgba(128,128,128,0.2);">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+              '<strong style="font-size:12.5px;">' + escF(lbl) + '</strong>' + btn + '</div>' +
+              '<div dir="rtl" style="font-family:Amiri,serif;font-size:19px;line-height:2.05;text-align:right;background:rgba(255,250,240,0.75);color:#24140c;border-right:4px solid #c9a148;border-radius:8px;padding:8px 12px;">' + snipH + '</div></div>';
+          }).join("");
+          filteredInternalHtml = '<div style="margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(212,175,55,0.4);background:rgba(212,175,55,0.08);">' +
+            '<div style="font-size:12.5px;font-weight:800;margin-bottom:4px;">📚 Ibarat Internal Rujukan AI (' + finalKitab.length + ' halaman)</div>' + fRows + '</div>';
+        }
+      } catch (_) {}
+      if (hasil) hasil.innerHTML = aiCard + filteredInternalHtml + htmlCards;
       // Simpan hasil pencarian agar tidak hilang saat kembali
       window.__mzLastIbarahState = { query: kata, html: hasil.innerHTML, status: (status ? status.textContent : ''), refs: internalRefs };
       if (status) {
         const arInfo = (typeof expanded !== "undefined" && expanded && expanded.arTerms && expanded.arTerms.length) ? " · Arab: " + expanded.arTerms.slice(0, 3).join(", ") : "";
-        status.textContent = "Selesai (v230) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
+        status.textContent = "Selesai (v231) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
       }
     } catch (err) {
       if (status) status.textContent = "Gagal: " + err.message;
