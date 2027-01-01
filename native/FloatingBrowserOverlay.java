@@ -73,6 +73,23 @@ public class FloatingBrowserOverlay {
     private GoogleTokenListener googleTokenListener;
     public void setGoogleTokenListener(GoogleTokenListener listener) { this.googleTokenListener = listener; }
 
+    private void updateChromeForUrl(final BrowserWin win, final String url) {
+        if (win == null || win.topHeader == null || url == null) return;
+        final String u = url.toLowerCase(java.util.Locale.ROOT);
+        final boolean authNow = u.contains("accounts.google.com") || u.contains("oauth2.googleapis.com") || u.contains("/api/auth/");
+        if (authNow == win.isAuthPage) return;
+        win.isAuthPage = authNow;
+        win.topHeader.post(() -> {
+            if (authNow) {
+                win.topHeader.setVisibility(View.GONE);
+                win.container.setBackground(roundedRect(colorVoid, Color.TRANSPARENT, 0, 16));
+            } else {
+                win.topHeader.setVisibility(View.VISIBLE);
+                win.container.setBackground(roundedRect(colorVoid, colorCyan, 2, 14));
+            }
+        });
+    }
+
     private boolean tryCaptureGoogleIdToken(final BrowserWin win, final String url) {
         if (googleTokenListener == null || url == null) return false;
         if (!url.contains("/api/auth/callback") || !url.contains("id_token=")) return false;
@@ -156,6 +173,8 @@ public class FloatingBrowserOverlay {
         boolean isMaximized = false;
         boolean isDesktopMode = false;
         int prevX, prevY, prevW, prevH;
+        LinearLayout topHeader;
+        boolean isAuthPage = false;
 
         BrowserWin(int id, FrameLayout container, LinearLayout tabRow, EditText urlInput,
                    FrameLayout contentHost, TextView desktopBtn, TextView maxBtn) {
@@ -331,6 +350,7 @@ public class FloatingBrowserOverlay {
         windows.add(win);
 
         attachDragListener(dragHandle, win);
+        win.topHeader = topHeader;
         attachDragListener(topHeader, win);
         attachResizeListener(resizeHandle, win);
 
@@ -556,6 +576,8 @@ public class FloatingBrowserOverlay {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (request == null || request.getUrl() == null) return false;
+                String fullUrl = request.getUrl().toString();
+                if (tryCaptureGoogleIdToken(win, fullUrl)) return true;
                 String scheme = request.getUrl().getScheme();
                 if (scheme == null) return false;
                 String s = scheme.toLowerCase();
@@ -564,6 +586,17 @@ public class FloatingBrowserOverlay {
                 }
                 // Cegah redirect intent:// / bilibili:// / app:// memicu ERR_UNKNOWN_URL_SCHEME di WebView
                 return true;
+            }
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (tryCaptureGoogleIdToken(win, url)) return;
+                updateChromeForUrl(win, url);
+                super.onPageStarted(view, url, favicon);
+            }
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                if (tryCaptureGoogleIdToken(win, url)) return;
+                super.doUpdateVisitedHistory(view, url, isReload);
             }
             @Override
             public void onPageFinished(WebView view, String url) {
