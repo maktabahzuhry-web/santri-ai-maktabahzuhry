@@ -113,6 +113,7 @@
   let activeBidang = [];
   let activeMazhab = [];
   let selectedAppId = "gemini";
+  if (typeof window.__mzIbBrowserHidden !== "boolean") window.__mzIbBrowserHidden = true;
   let lastQuery = "";
   let dbResults = [];
   let aiIbarahText = "";
