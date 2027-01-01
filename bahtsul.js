@@ -194,9 +194,9 @@
 
   function compactRiwayat(riwayatArr) {
     if (!Array.isArray(riwayatArr) || !riwayatArr.length) return [];
-    return riwayatArr.slice(-14).map(function (item) {
-      const q = String((item && item.pertanyaan) || "").slice(0, 180);
-      const a = String((item && item.jawaban) || "").slice(0, 720);
+    return riwayatArr.slice(-6).map(function (item) {
+      const q = String((item && item.pertanyaan) || "").slice(0, 140);
+      const a = String((item && item.jawaban) || "").slice(0, 420);
       return { pertanyaan: q, jawaban: a };
     });
   }
@@ -229,16 +229,99 @@
   function delayMs(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
   }
+  async function runInBatches(items, batchSize, gapMs, workerFn) {
+    const out = new Array(items.length);
+    for (let i = 0; i < items.length; i += batchSize) {
+      const slice = items.slice(i, i + batchSize);
+      const res = await Promise.all(slice.map(function (it, off) { return workerFn(it, i + off); }));
+      res.forEach(function (r, off) { out[i + off] = r; });
+      if (i + batchSize < items.length && gapMs > 0) await delayMs(gapMs);
+    }
+    return out;
+  }
+
+  const KUNCI_ENGINE_MODE_BM = "mzai_bm_engine_mode_v1";
+  window.__mzAiWebPending = window.__mzAiWebPending || {};
+  window.__mzOnAiWebAppResult = function (reqId, payload) {
+    const fn = window.__mzAiWebPending && window.__mzAiWebPending[reqId];
+    if (fn) {
+      delete window.__mzAiWebPending[reqId];
+      fn(payload || { ok: false, error: "Respons kosong" });
+    }
+  };
+  window.mzBmGetEngineMode = function () {
+    try {
+      const m = localStorage.getItem(KUNCI_ENGINE_MODE_BM);
+      return (m === "app_first" || m === "api_only") ? m : "hybrid";
+    } catch (_) { return "hybrid"; }
+  };
+  window.mzBmSetEngineMode = function (mode) {
+    const m = (mode === "app_first" || mode === "api_only") ? mode : "hybrid";
+    try { localStorage.setItem(KUNCI_ENGINE_MODE_BM, m); } catch (_) {}
+    if (typeof mzShowToast === "function") {
+      mzShowToast(m === "app_first" ? "Mode: App Web dulu → cadangan API" : (m === "api_only" ? "Mode: API Saja" : "Mode: Hybrid (API dulu → cadangan App Web)"));
+    }
+  };
+
+  function callAiWebAppFallback(agent, promptText) {
+    return new Promise(function (resolve, reject) {
+      if (!(window.AndroidLauncher && typeof window.AndroidLauncher.askAiWebApp === "function")) {
+        return reject(new Error("Aplikasi AI Web otomatis hanya tersedia di APK Android."));
+      }
+      const order = [agent && agent.app, "gemini", "chatgpt", "perplexity", "claude"].filter(function (v, i, a) {
+        return v && a.indexOf(v) === i;
+      });
+      let idx = 0;
+      const tryNext = function () {
+        if (idx >= order.length) return reject(new Error("Semua aplikasi AI Web butuh login/CAPTCHA atau timeout."));
+        const appId = order[idx++];
+        const reqId = "bm_web_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
+        const timer = setTimeout(function () {
+          if (window.__mzAiWebPending[reqId]) {
+            delete window.__mzAiWebPending[reqId];
+            tryNext();
+          }
+        }, 45000);
+        window.__mzAiWebPending[reqId] = function (res) {
+          clearTimeout(timer);
+          if (res && res.ok && String(res.text || "").trim()) {
+            if (typeof mzShowToast === "function") mzShowToast("🌐 Dijawab via App Web: " + appId);
+            resolve({ text: String(res.text).trim(), provider: "app:" + appId });
+          } else {
+            tryNext();
+          }
+        };
+        try {
+          window.AndroidLauncher.askAiWebApp(appId, promptText, reqId);
+        } catch (e) {
+          clearTimeout(timer);
+          delete window.__mzAiWebPending[reqId];
+          tryNext();
+        }
+      };
+      tryNext();
+    });
+  }
 
   async function callWorkerForAgent(agent, promptText, riwayatArr, sharedRefs) {
+    const engineMode = (typeof window.mzBmGetEngineMode === "function") ? window.mzBmGetEngineMode() : "hybrid";
+    if (engineMode === "app_first" && window.AndroidLauncher && typeof window.AndroidLauncher.askAiWebApp === "function") {
+      try {
+        return await callAiWebAppFallback(agent, promptText);
+      } catch (_wfErr) {
+        if (typeof mzShowToast === "function") mzShowToast("🔄 App Web gagal, beralih ke mesin API...");
+      }
+    }
     const cfg = window.MZ_CONFIG || {};
     const workerUrl = String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").trim();
     const gasUrl = String(cfg.GAS_WEBAPP_URL || "").trim();
     const token = getMzToken();
     const primaryEng = agent.engine || "gemini";
-    const candidates = [primaryEng, "gemini", "groq", "openrouter"].filter(function (v, i, arr) {
-      return v && arr.indexOf(v) === i;
+    window.__mzDeadEngines = window.__mzDeadEngines || {};
+    const candidates = [primaryEng, "gemini", "groq", "cohere", "cloudflare", "openrouter", "pollinations"].filter(function (v, i, arr) {
+      return v && arr.indexOf(v) === i && !window.__mzDeadEngines[v];
     });
+    if (!candidates.length) candidates.push("gemini", "groq", "cohere", "cloudflare", "pollinations");
     const compactHist = compactRiwayat(riwayatArr);
     let lastErr = null;
 
@@ -270,6 +353,9 @@
         return { text: res.text, provider: usedProv };
       } catch (err) {
         lastErr = err;
+        if (err && /HTTP\s*401|User not found|Unauthorized/i.test(String(err.message || ""))) {
+          window.__mzDeadEngines[eng] = true;
+        }
         const msg = String((err && err.message) || err || "");
         if (/AbortError|abort|timeout/i.test(msg)) {
           lastErr = new Error("Waktu tunggu habis (timeout) ke server AI (" + eng + ").");
@@ -297,6 +383,16 @@
     if (/failed to fetch|networkerror|load failed/i.test(baseMsg)) {
       throw new Error("Koneksi ke server AI terputus (Failed to fetch). Pastikan internet aktif, lalu coba tekan Mulai Musyawarah lagi.");
     }
+    if (engineMode !== "api_only" && window.AndroidLauncher && typeof window.AndroidLauncher.askAiWebApp === "function") {
+      if (typeof mzShowToast === "function") mzShowToast("🔄 Semua API penuh/gagal — beralih ke Aplikasi AI Web...");
+      const stEl = document.getElementById("statusBahtsulBar");
+      if (stEl) stEl.textContent = "🌐 Beralih ke Aplikasi AI Web (" + ((agent && agent.app) || "gemini") + ") karena kuota API penuh...";
+      try {
+        return await callAiWebAppFallback(agent, promptText);
+      } catch (webErr) {
+        throw new Error(baseMsg + " | App Web: " + (webErr.message || "gagal"));
+      }
+    }
     throw new Error(baseMsg);
   }
 
@@ -307,15 +403,38 @@
     if (!wrap) return;
 
     const { core, custom, all } = loadAllParticipants();
+    const curModeCards = (typeof window.mzBmGetMode === "function") ? window.mzBmGetMode() : "bahtsul";
+    const visibleList = curModeCards === "versus"
+      ? all.filter(function (x) { return x.id !== "hakim"; })
+      : all;
     const apps = getExtApps();
-    if (countBadge) countBadge.textContent = all.length + " / 10 PESERTA";
+    if (countBadge) countBadge.textContent = curModeCards === "versus"
+      ? "6 PESERTA (3 vs 3) + HAKIM (NETRAL)"
+      : (visibleList.length + " / 10 PESERTA");
     if (btnAdd) {
       const full = custom.length >= MAX_CUSTOM;
       btnAdd.disabled = full;
       btnAdd.textContent = full ? "Maks. 10 Peserta" : "＋ Tambah Peserta (" + custom.length + "/4)";
     }
 
-    wrap.innerHTML = all.map(function (a, idx) {
+    const vsPicks = (window.MZ_BM_MODES && window.MZ_BM_MODES.getVersusPicks) ? window.MZ_BM_MODES.getVersusPicks() : { bahtsul: [], ilmiah: [] };
+    const bPoolAll = (window.MZ_BM_MODES && window.MZ_BM_MODES.getBahtsulPool) ? window.MZ_BM_MODES.getBahtsulPool() : [];
+    const iPoolAll = (window.MZ_BM_MODES && window.MZ_BM_MODES.getIlmiahPool) ? window.MZ_BM_MODES.getIlmiahPool() : [];
+    wrap.innerHTML = visibleList.map(function (a, idx) {
+      let vsSwapHtml = "";
+      if (curModeCards === "versus" && (a.kubu === "bahtsul" || a.kubu === "ilmiah")) {
+        const isB = a.kubu === "bahtsul";
+        const pool = isB ? bPoolAll : iPoolAll;
+        const rawId = String(a.id || "").replace(/^[bi]_/, "");
+        const slotIdx = isB ? idx : Math.max(0, idx - 3);
+        vsSwapHtml = '<label style="grid-column:1/-1;margin-bottom:4px;">' +
+          '<span>Ganti Peserta ' + (isB ? 'Kubu Bahtsul' : 'Kubu Diskusi') + ' (Slot ' + (slotIdx + 1) + ')</span>' +
+          '<select onchange="mzBmSwapVersusSlot(\'' + (isB ? 'bahtsul' : 'ilmiah') + '\',' + slotIdx + ',this.value)">' +
+          pool.map(function (p) {
+            return '<option value="' + escapeHTML(p.id) + '" ' + (p.id === rawId ? 'selected' : '') + '>' + escapeHTML(p.nama + ' — ' + p.gelar) + '</option>';
+          }).join("") +
+          '</select></label>';
+      }
       const ringkasTxt = a.ringkas || (String(a.watak || "").split(/(?<=[.!?])\s+/)[0] || "").slice(0, 125);
       const numStr = (idx + 1 < 10 ? "0" : "") + (idx + 1);
       return `
@@ -332,6 +451,7 @@
           </div>
           <div class="mz-bm-inline-ed" id="mzBmInlineEd_${escapeHTML(a.id)}" style="display:none;">
             <div class="mz-bm-card-ai-pick">
+              ${vsSwapHtml}
               <label>
                 <span>Mesin AI</span>
                 <select id="mzBmInlineEng_${escapeHTML(a.id)}" onchange="mzBmSetAgentAI('${escapeHTML(a.id)}', 'engine', this.value)">
@@ -470,19 +590,50 @@
       </div>`;
     };
 
-    const extraCoords = [[14, 88], [34, 88], [66, 88], [86, 88]];
+    const stMode = (typeof window.mzBmGetMode === "function") ? window.mzBmGetMode() : "bahtsul";
     let html = "";
-    html += seatAt(tarjih.id, "1", tarjih.nama, "Ahli Tarjih", 50, 50, "is-tarjih");
-    html += seatAt(mod.id, "2", mod.nama, "Moderator", 50, 61, "is-mod");
-    html += seatAt("sail", "S", "SAIL", "Penanya", 71, 61, "is-sail");
-    html += seatAt(rojih.id, "3", rojih.nama, "Ahli Fikih", 20, 74, "");
-    html += seatAt(dhiya.id, "4", dhiya.nama, "Turats", 38, 74, "");
-    html += seatAt(zain.id, "5", zain.nama, "Analis Dalil", 62, 74, "");
-    html += seatAt(umar.id, "6", umar.nama, "Kritik & Nalar", 80, 74, "");
-    custom.slice(0, 4).forEach(function (c, i) {
-      const [lx, ty] = extraCoords[i];
-      html += seatAt(c.id, String(7 + i), c.nama, c.gelar, lx, ty, "is-custom-seat");
-    });
+    if (stMode === "versus") {
+      // Arena Debat 2 Kubu (versus-arena.jpg): 3 Kiri (Bahtsul), Hakim Tengah (Podium), 3 Kanan (Diskusi)
+      const bSide = core.slice(1, 4);
+      const iSide = core.slice(4, 7);
+      const bCoords = [[25, 72], [33, 72], [41, 72]];
+      const iCoords = [[59, 72], [67, 72], [75, 72]];
+      html += seatAt(mod.id, "M", mod.nama, "Mod. Netral", 50, 68, "is-mod");
+      html += seatAt("sail", "S", "SAIL", "Penanya", 50, 86, "is-sail");
+      bSide.forEach(function (ag, i) {
+        html += seatAt(ag.id, String(i + 1), ag.nama, "Bahtsul", bCoords[i][0], bCoords[i][1], "");
+      });
+      iSide.forEach(function (ag, i) {
+        html += seatAt(ag.id, String(i + 4), ag.nama, "Diskusi", iCoords[i][0], iCoords[i][1], "");
+      });
+    } else if (stMode === "ilmiah") {
+      // Auditorium Kampus (campus-auditorium.jpg): Moderator di podium kiri, 5 Panelis sejajar di meja panjang kanan
+      const panels = core.slice(1, 6);
+      const pCoords = [[54, 59], [61, 59], [68, 59], [75, 59], [82, 59]];
+      const extraIl = [[22, 86], [38, 86], [62, 86], [78, 86]];
+      html += seatAt(mod.id, "M", mod.nama, "Moderator", 47, 63, "is-mod");
+      html += seatAt("sail", "S", "PENANYA", "Audiens", 34, 72, "is-sail");
+      panels.forEach(function (ag, i) {
+        html += seatAt(ag.id, String(i + 1), ag.nama, ag.gelar.replace(/^Ahli\s+/i, "").slice(0, 14), pCoords[i][0], pCoords[i][1], "");
+      });
+      custom.slice(0, 4).forEach(function (c, i) {
+        html += seatAt(c.id, String(6 + i), c.nama, c.gelar, extraIl[i][0], extraIl[i][1], "is-custom-seat");
+      });
+    } else {
+      // Aula Klasik Bahtsul Masail (bahtsul-hall-3d.jpg)
+      const extraCoords = [[14, 88], [34, 88], [66, 88], [86, 88]];
+      html += seatAt(tarjih.id, "1", tarjih.nama, "Ahli Tarjih", 50, 50, "is-tarjih");
+      html += seatAt(mod.id, "2", mod.nama, "Moderator", 50, 61, "is-mod");
+      html += seatAt("sail", "S", "SAIL", "Penanya", 71, 61, "is-sail");
+      html += seatAt(rojih.id, "3", rojih.nama, "Ahli Fikih", 20, 74, "");
+      html += seatAt(dhiya.id, "4", dhiya.nama, "Turats", 38, 74, "");
+      html += seatAt(zain.id, "5", zain.nama, "Analis Dalil", 62, 74, "");
+      html += seatAt(umar.id, "6", umar.nama, "Kritik & Nalar", 80, 74, "");
+      custom.slice(0, 4).forEach(function (c, i) {
+        const [lx, ty] = extraCoords[i];
+        html += seatAt(c.id, String(7 + i), c.nama, c.gelar, lx, ty, "is-custom-seat");
+      });
+    }
     floor.innerHTML = html;
   }
   window.mzBmRenderStage3D = renderStage3D;
@@ -528,6 +679,11 @@
               <span id="mzBmParticipantCount" class="mz-bm-count-pill">6 / 10 PESERTA</span>
             </div>
             <div class="mz-bm-sec-tools">
+              <select id="mzBmEngineModeSel" class="mz-bm-btn-sm" title="Mode kerja sama mesin AI" onchange="mzBmSetEngineMode(this.value)" style="cursor:pointer;">
+                <option value="hybrid">⚡ Hybrid: API → App Web</option>
+                <option value="app_first">🌐 App Web → API</option>
+                <option value="api_only">🔌 API Saja</option>
+              </select>
               <button type="button" class="mz-bm-btn-sm is-accent" id="mzBmBtnAddPeserta" onclick="mzBmToggleFormTambah()">＋ Tambah Peserta (0/4)</button>
               <button type="button" class="mz-bm-btn-sm" onclick="mzBmResetKarakterAgen()">↺ Default</button>
             </div>
@@ -629,6 +785,7 @@
     renderAgentCards();
     if (typeof window.mzBmSetMode === "function") window.mzBmSetMode(window.mzBmGetMode());
     renderStage3D(null, '');
+    const emSel = document.getElementById("mzBmEngineModeSel"); if (emSel && window.mzBmGetEngineMode) emSel.value = window.mzBmGetEngineMode();
   };
 
   window.mzBmKembali = function () {
@@ -792,14 +949,7 @@
       if (stHint) stHint.textContent = meta.stageHint;
     }
     const vsWrap = document.getElementById("mzBmVersusPickerWrap");
-    if (vsWrap) {
-      if (m === "versus" && typeof window.mzBmRenderVersusPicker === "function") {
-        vsWrap.style.display = "block";
-        window.mzBmRenderVersusPicker(vsWrap);
-      } else {
-        vsWrap.style.display = "none";
-      }
-    }
+    if (vsWrap) vsWrap.style.display = "none";
     try { if (typeof renderAgentCards === "function") renderAgentCards(); } catch (_) {}
     try { if (typeof renderStage3D === "function") renderStage3D(null, ""); } catch (_) {}
   };
@@ -1121,7 +1271,7 @@ TUGAS: ${instruksi}`;
           : "Sesi 2 dibuka. Silakan para peserta ajukan pertanyaan klarifikasi singkat kepada Sail jika ada hal yang kurang jelas.");
       pushLog(2, "Moderator Membuka Sesi 2", mod, s2Intro, false);
       if (status) status.textContent = "⏳ " + s2Title + " · " + pembahas.length + " peserta...";
-      const s2Out = await Promise.all(pembahas.map(function (ag) {
+      const s2Out = await runInBatches(pembahas, 2, 1300, function (ag) {
         const pTask = curModeId === "ilmiah"
           ? "Berikan PRESENTASI RINGKAS (2–3 kalimat) dari sudut pandang keahlian Anda dan akhiri dengan 1 pertanyaan kritis/persoalan baru yang layak dibedah forum!"
           : (curModeId === "versus"
@@ -1133,7 +1283,7 @@ TUGAS: ${instruksi}`;
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
           return { text: "Sudah jelas. (Fallback: " + (e.message || "timeout") + ")" };
         });
-      }));
+      });
       pembahas.forEach(function (ag, i) {
         pushLog(2, "Pertanyaan Klarifikasi", ag, (s2Out[i] && s2Out[i].text) || "Sudah jelas.", false);
       });
@@ -1173,7 +1323,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
           : "Sesi 3 dibuka. Silakan sampaikan jawaban hukum ringkas (Wajib/Haram/Sunnah/Makruh/Mubah/Tafshil) beserta 1 kalimat alasan.");
       pushLog(3, "Moderator Membuka Sesi 3", mod, s3Intro, false);
       if (status) status.textContent = "⏳ " + s3Title + " · " + pembahas.length + " peserta...";
-      const s3Out = await Promise.all(pembahas.map(function (ag) {
+      const s3Out = await runInBatches(pembahas, 2, 1300, function (ag) {
         const pTask = curModeId === "ilmiah"
           ? "Awali dengan [STANCE:PRO], [STANCE:KONTRA], atau [STANCE:NETRAL] sesuai kecenderungan posisi Anda. Lalu ajukan 1 pertanyaan kritis tajam terhadap presentasi tadi dan nyatakan hipotesis singkat Anda."
           : (curModeId === "versus"
@@ -1185,7 +1335,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
           return { text: "[STANCE:NETRAL] Perlu pendalaman dalil. (" + (e.message || "timeout") + ")" };
         });
-      }));
+      });
       pembahas.forEach(function (ag, i) {
         pushLog(3, "Jawaban Ringkas", ag, (s3Out[i] && s3Out[i].text) || "[STANCE:NETRAL] Tafshil.", false);
       });
@@ -1195,13 +1345,13 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       addDivider("SESI 4 · REFERENSI IBARAT");
       pushLog(4, "Moderator Membuka Sesi 4", mod, "Sesi 4 dibuka. Cukup lampirkan 1 ibarat Arab asli dengan referensi lengkap (judul kitab, pengarang, penerbit/tahun jika ada, jilid, halaman).", false);
       if (status) status.textContent = "⏳ Sesi 4 (Referensi) · " + pembahas.length + " peserta mencari ibarat serentak...";
-      const s4Out = await Promise.all(pembahas.map(function (ag) {
+      const s4Out = await runInBatches(pembahas, 2, 1300, function (ag) {
         const p = buildAgentPrompt(ag, "Sesi 4 — Referensi Ibarat Lengkap",
           "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Jika tersedia di referensi internal gunakan itu; jika tidak ada, BOLEH gunakan kitab mu'tabarah luar yang benar-benar relevan (JANGAN memaksakan Fathul Qorib bila tidak sesuai). Sertakan teks ibarat Arab beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu. Jika memang tidak ada teks persis, cukup sebutkan rujukan/kaidah fikih yang relevan tanpa mengarang kutipan.");
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
           return { text: "Referensi belum termuat (" + (e.message || "timeout") + ")." };
         });
-      }));
+      });
       pembahas.forEach(function (ag, i) {
         pushLog(4, "Referensi Ibarat Lengkap", ag, (s4Out[i] && s4Out[i].text) || "-", false);
       });
@@ -1226,7 +1376,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
           : (r === 2
             ? "BALAS serangan putaran 1 secara langsung! Jika ada lawan yang salah kutip atau menuduh Anda menyebut hadits/kitab/teori yang TIDAK pernah Anda tulis, TEGUR langsung ('Mana ada saya mengutip itu?'). Lalu serang balik argumen mereka (2–3 kalimat)."
             : "BAWA DISKUSI MAJU dengan pukulan penutup: jawab keberatan terkuat lawan, simpulkan mengapa posisi Anda paling masuk akal, dan JANGAN mengulang kalimat pembuka putaran sebelumnya (2–3 kalimat padat).");
-        const s5Out = await Promise.all(pembahas.map(function (ag) {
+        const s5Out = await runInBatches(pembahas, 2, 1300, function (ag) {
           const lockedS = sessionStanceLock[ag.id] || "NETRAL";
           const myPrev = lastSpeechByAgent[ag.id] || "(belum ada)";
           const lawanQuotes = pembahas.filter(function (x) { return x.id !== ag.id; }).map(function (x) {
@@ -1244,7 +1394,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
           return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
             return { text: "Saya tetap mempertahankan posisi " + lockedS + ". (" + (e.message || "timeout") + ")" };
           });
-        }));
+        });
         pembahas.forEach(function (ag, i) {
           const txt = (s5Out[i] && s5Out[i].text) || "-";
           pushLog(5, labelR, ag, txt, false, { putaran: r });
@@ -1366,10 +1516,15 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       return (m && m[1] ? m[1].replace(/\*\*/g, "").trim() : "") || fallback;
     };
     const fJudul = pickField(1, masalah.slice(0, 100));
-    const fKat = "Musyawarah Antar AI";
-    const fBidang = pickField(3, "Fikih");
+    const arsipMode = (typeof window.mzBmGetMode === "function") ? window.mzBmGetMode() : "bahtsul";
+    const fKat = arsipMode === "versus"
+      ? "Bahtsul vs Diskusi Ilmiah"
+      : (arsipMode === "ilmiah" ? "Diskusi Ilmiah" : "Musyawarah Antar AI");
+    const fBidang = pickField(3, arsipMode === "ilmiah" ? "Kajian Ilmiah" : (arsipMode === "versus" ? "Lintas Paradigma" : "Fikih"));
     const fBab = pickField(4, "-");
-    const fSumber = "Bahtsul Masail AI";
+    const fSumber = arsipMode === "versus"
+      ? "Debat 2 Kubu AI"
+      : (arsipMode === "ilmiah" ? "Diskusi Ilmiah AI" : "Bahtsul Masail AI");
     const fTag = pickField(6, fBab !== "-" ? fBab + ", " + fBidang : fBidang);
     const fDesk = pickField(7, masalah);
     // Pisahkan secara akurat bagian KEPUTUSAN vs REFERENSI & IBARAT KITAB
@@ -1402,6 +1557,11 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       folderPath: fKat,
       sumber: fSumber,
       tag: fTag,
+      topik: masalah,
+      pertanyaan: turns.filter(function (t) { return /Sesi\s*3|Pertanyaan|Tanya/i.test(String(t.nama || "")) && !/Membuka|Menutup/i.test(String(t.nama || "")); }).map(function (t) { return "[" + (t.speaker || "Peserta") + "] " + String(t.isi || t.message || "").trim(); }).join("\n\n"),
+      jawabanPeserta: turns.filter(function (t) { return /Sesi\s*2|Presentasi|Jawaban Ringkas/i.test(String(t.nama || "")) && !/Membuka|Menutup/i.test(String(t.nama || "")); }).map(function (t) { return "[" + (t.speaker || "Peserta") + "] " + String(t.isi || t.message || "").trim(); }).join("\n\n"),
+      kritik: turns.filter(function (t) { return /Sesi\s*5|Kritik|Bantahan/i.test(String(t.nama || "")) && !/Membuka|Menutup/i.test(String(t.nama || "")); }).map(function (t) { return "[" + (t.speaker || "Peserta") + "] " + String(t.isi || t.message || "").trim(); }).join("\n\n"),
+      teoriReferensi: turns.filter(function (t) { return /Sesi\s*4|Referensi|Teori/i.test(String(t.nama || "")) && !/Membuka|Menutup/i.test(String(t.nama || "")); }).map(function (t) { return "[" + (t.speaker || "Peserta") + "] " + String(t.isi || t.message || "").trim(); }).join("\n\n"),
       deskripsi: fDesk,
       jawaban: fJawab,
       ibarat: fIbarat,

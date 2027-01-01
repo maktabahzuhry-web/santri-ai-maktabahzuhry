@@ -217,7 +217,8 @@
   };
 
   function getBahtsulPool() {
-    return BAHTSUL_CORE.filter(function (a) { return a.kubu === "bahtsul"; });
+    // 5 pilihan karakter (setara dengan Diskusi Ilmiah): Rojih, Dhiya', Zain, Umar, Ali
+    return BAHTSUL_CORE.filter(function (a) { return a.kubu === "bahtsul" || a.kubu === "tarjih"; });
   }
   function getIlmiahPool() {
     return ILMIAH_CORE.filter(function (a) { return a.kubu === "ilmiah"; });
@@ -319,6 +320,31 @@
       '</div></div>';
   };
 
+  window.mzBmSwapVersusSlot = function (kubu, slotIdx, newRawId) {
+    const picks = loadVersusPicks();
+    const key = kubu === "bahtsul" ? "bahtsul" : "ilmiah";
+    const pool = key === "bahtsul" ? getBahtsulPool() : getIlmiahPool();
+    const arr = picks[key].slice(0, 3);
+    while (arr.length < 3) {
+      const nxt = pool.find(function (p) { return !arr.includes(p.id); });
+      if (!nxt) break;
+      arr.push(nxt.id);
+    }
+    const existingIdx = arr.indexOf(newRawId);
+    if (existingIdx !== -1 && existingIdx !== slotIdx) {
+      // Tukar posisi agar tidak ada duplikat karakter
+      const tmp = arr[slotIdx];
+      arr[slotIdx] = newRawId;
+      arr[existingIdx] = tmp;
+    } else {
+      arr[slotIdx] = newRawId;
+    }
+    picks[key] = arr.slice(0, 3);
+    saveVersusPicks(picks);
+    if (typeof window.mzBmRefreshParticipantsUI === "function") window.mzBmRefreshParticipantsUI();
+    if (typeof mzShowToast === "function") mzShowToast("Peserta Kubu " + (key === "bahtsul" ? "Bahtsul" : "Diskusi") + " diperbarui.");
+  };
+
   window.MZ_BM_MODES = {
     getMeta: function (mode) {
       return MODE_META[mode] || MODE_META.bahtsul;
@@ -329,6 +355,8 @@
       return src.map(function (a) { return Object.assign({}, a); });
     },
     getVersusPicks: loadVersusPicks,
+    getBahtsulPool: getBahtsulPool,
+    getIlmiahPool: getIlmiahPool,
     listIds: function () {
       return ["bahtsul", "ilmiah", "versus"];
     }
