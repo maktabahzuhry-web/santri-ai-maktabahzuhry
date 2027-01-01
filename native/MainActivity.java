@@ -170,6 +170,12 @@ public class MainActivity extends BridgeActivity {
     private TextToSpeech jarvisTts;
     private boolean jarvisTtsReady = false;
     private boolean isJarvisListening = false;
+    private WebView aiAutoWebView = null;
+    private String aiAutoCurrentReqId = "";
+    private String aiAutoLastAppUrl = "";
+    private final android.os.Handler aiAutoHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable aiAutoPollRunnable = null;
+    private Runnable aiAutoTimeoutRunnable = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -2109,6 +2115,180 @@ public class MainActivity extends BridgeActivity {
                 }
             } catch (Exception ignored) {}
             return false;
+        }
+
+        // ===== COOPERATIVE AI WEB APP BRIDGE (Hybrid API <-> App Web di balik layar, v238) =====
+        @JavascriptInterface
+        public boolean canAskAiWebApp() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void askAiWebApp(final String appId, final String promptText, final String reqId) {
+            runOnUiThread(() -> startHiddenAiWebAppTask(appId, promptText, reqId));
+        }
+    }
+
+    private void emitAiWebAppResult(String reqId, boolean ok, String appId, String text, String errorMsg) {
+        try {
+            if (aiAutoPollRunnable != null) { aiAutoHandler.removeCallbacks(aiAutoPollRunnable); aiAutoPollRunnable = null; }
+            if (aiAutoTimeoutRunnable != null) { aiAutoHandler.removeCallbacks(aiAutoTimeoutRunnable); aiAutoTimeoutRunnable = null; }
+            JSONObject obj = new JSONObject();
+            obj.put("ok", ok);
+            obj.put("appId", appId != null ? appId : "");
+            obj.put("text", text != null ? text : "");
+            obj.put("error", errorMsg != null ? errorMsg : "");
+            String js = "window.__mzOnAiWebAppResult && window.__mzOnAiWebAppResult(" +
+                    JSONObject.quote(reqId != null ? reqId : "") + "," + obj.toString() + ");";
+            runOnUiThread(() -> {
+                WebView mainWv = getBridge() != null ? getBridge().getWebView() : null;
+                if (mainWv != null) mainWv.evaluateJavascript(js, null);
+            });
+        } catch (Exception ignored) {}
+    }
+
+    private String resolveAiWebUrl(String appId) {
+        String id = appId != null ? appId.toLowerCase(Locale.ROOT).trim() : "gemini";
+        if (id.contains("chatgpt") || id.contains("openai")) return "https://chatgpt.com/";
+        if (id.contains("claude")) return "https://claude.ai/";
+        if (id.contains("perplexity")) return "https://www.perplexity.ai/";
+        return "https://gemini.google.com/app";
+    }
+
+    private void startHiddenAiWebAppTask(final String appId, final String promptText, final String reqId) {
+        try {
+            if (aiAutoPollRunnable != null) { aiAutoHandler.removeCallbacks(aiAutoPollRunnable); aiAutoPollRunnable = null; }
+            if (aiAutoTimeoutRunnable != null) { aiAutoHandler.removeCallbacks(aiAutoTimeoutRunnable); aiAutoTimeoutRunnable = null; }
+            aiAutoCurrentReqId = reqId != null ? reqId : "";
+            final String targetUrl = resolveAiWebUrl(appId);
+            final String safePromptJson = JSONObject.quote(promptText != null ? promptText : "");
+
+            if (aiAutoWebView == null) {
+                aiAutoWebView = new WebView(this);
+                WebSettings ws = aiAutoWebView.getSettings();
+                ws.setJavaScriptEnabled(true);
+                ws.setDomStorageEnabled(true);
+                ws.setDatabaseEnabled(true);
+                ws.setUserAgentString(ws.getUserAgentString().replace("; wv", ""));
+                CookieManager.getInstance().setAcceptCookie(true);
+                CookieManager.getInstance().setAcceptThirdPartyCookies(aiAutoWebView, true);
+                aiAutoWebView.setVisibility(View.INVISIBLE);
+                if (embeddedAiHost != null) {
+                    embeddedAiHost.addView(aiAutoWebView, new FrameLayout.LayoutParams(1, 1));
+                }
+            }
+
+            final Runnable injectAndPoll = () -> {
+                if (!reqId.equals(aiAutoCurrentReqId)) return;
+                String injectJs =
+                    "(function(){" +
+                    "try{" +
+                    "var href=(location.href||'').toLowerCase();" +
+                    "var bodyTxt=(document.body&&document.body.innerText||'').toLowerCase();" +
+                    "if(href.indexOf('accounts.google.com')>=0||href.indexOf('auth0')>=0||href.indexOf('/login')>=0){return 'NEED_LOGIN';}" +
+                    "if(bodyTxt.indexOf('verify you are human')>=0||bodyTxt.indexOf('just a moment...')>=0||document.querySelector('iframe[src*="turnstile"],iframe[src*="recaptcha"]')){return 'CAPTCHA';}" +
+                    "var sel=['textarea[data-id="root"]','textarea#prompt-textarea','div#prompt-textarea[contenteditable="true"]','div.ql-editor[contenteditable="true"]','div[contenteditable="true"][role="textbox"]','textarea'];" +
+                    "var box=null;" +
+                    "for(var i=0;i<sel.length;i++){var el=document.querySelector(sel[i]);if(el){box=el;break;}}" +
+                    "if(!box){return 'NO_INPUT';}" +
+                    "var p=" + safePromptJson + ";" +
+                    "box.focus();" +
+                    "if(box.tagName==='TEXTAREA'){box.value=p;box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));}" +
+                    "else{box.innerText=p;box.dispatchEvent(new InputEvent('input',{bubbles:true,data:p}));}" +
+                    "setTimeout(function(){" +
+                    "var btns=['button[data-testid="send-button"]','button[aria-label*="Send" i]','button[aria-label*="Kirim" i]','button[type="submit"]','button.send-button'];" +
+                    "for(var j=0;j<btns.length;j++){var b=document.querySelector(btns[j]);if(b&&!b.disabled){b.click();return;}}" +
+                    "box.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));" +
+                    "},350);" +
+                    "return 'SENT';" +
+                    "}catch(e){return 'ERR:'+e.message;}" +
+                    "})();";
+
+                aiAutoWebView.evaluateJavascript(injectJs, val -> {
+                    String s = val != null ? val.replace(""", "") : "";
+                    if ("NEED_LOGIN".equals(s)) {
+                        emitAiWebAppResult(reqId, false, appId, "", "Belum login di " + appId);
+                        return;
+                    }
+                    if ("CAPTCHA".equals(s)) {
+                        emitAiWebAppResult(reqId, false, appId, "", "Terdeteksi verifikasi/CAPTCHA di " + appId);
+                        return;
+                    }
+                    if (s.startsWith("ERR:") || "NO_INPUT".equals(s)) {
+                        emitAiWebAppResult(reqId, false, appId, "", "Kotak input belum siap di " + appId + " (" + s + ")");
+                        return;
+                    }
+                    final String[] lastText = {""};
+                    final int[] stableCount = {0};
+                    aiAutoPollRunnable = new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!reqId.equals(aiAutoCurrentReqId) || aiAutoWebView == null) return;
+                            String readJs =
+                                "(function(){" +
+                                "var q=['model-response .markdown','[data-message-author-role="assistant"]','.font-claude-message','.prose','article'];" +
+                                "var best='';" +
+                                "for(var i=0;i<q.length;i++){" +
+                                "var list=document.querySelectorAll(q[i]);" +
+                                "if(list&&list.length){" +
+                                "var t=(list[list.length-1].innerText||'').trim();" +
+                                "if(t.length>best.length)best=t;" +
+                                "}" +
+                                "}" +
+                                "return best;" +
+                                "})();";
+                            aiAutoWebView.evaluateJavascript(readJs, raw -> {
+                                String cur = "";
+                                try {
+                                    if (raw != null && raw.startsWith(""")) {
+                                        cur = new JSONArray("[" + raw + "]").optString(0, "").trim();
+                                    }
+                                } catch (Exception ignored) {}
+                                if (cur.length() >= 25) {
+                                    if (cur.equals(lastText[0])) {
+                                        stableCount[0]++;
+                                        if (stableCount[0] >= 2) {
+                                            emitAiWebAppResult(reqId, true, appId, cur, "");
+                                            return;
+                                        }
+                                    } else {
+                                        lastText[0] = cur;
+                                        stableCount[0] = 0;
+                                    }
+                                }
+                                aiAutoHandler.postDelayed(this, 1300);
+                            });
+                        }
+                    };
+                    aiAutoHandler.postDelayed(aiAutoPollRunnable, 3200);
+                });
+            };
+
+            aiAutoTimeoutRunnable = () -> {
+                if (reqId.equals(aiAutoCurrentReqId)) {
+                    emitAiWebAppResult(reqId, false, appId, "", "Timeout menunggu jawaban dari " + appId);
+                }
+            };
+            aiAutoHandler.postDelayed(aiAutoTimeoutRunnable, 42000);
+
+            aiAutoWebView.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    if (reqId.equals(aiAutoCurrentReqId)) {
+                        aiAutoHandler.postDelayed(injectAndPoll, 1800);
+                    }
+                }
+            });
+
+            if (targetUrl.equals(aiAutoLastAppUrl)) {
+                aiAutoHandler.postDelayed(injectAndPoll, 500);
+            } else {
+                aiAutoLastAppUrl = targetUrl;
+                aiAutoWebView.loadUrl(targetUrl);
+            }
+        } catch (Exception e) {
+            emitAiWebAppResult(reqId, false, appId, "", e.getMessage() != null ? e.getMessage() : "Gagal menjalankan WebView AI");
         }
     }
 
