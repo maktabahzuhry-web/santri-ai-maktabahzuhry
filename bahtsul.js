@@ -43,7 +43,7 @@
       nama: "ROJIH",
       ringkas: "Faqih konservatif-ihtiyath yang memegang ketat qawl mu'tamad & syarat furu', enggan melonggarkan hukum demi alasan zaman.",
       gelar: "Ahli Fikih Syafi'iyah",
-      engine: "gemini",
+      engine: "cloudflare",
       app: "chatgpt",
       watak:
         "Rojih adalah faqih senior berwatak ketat, berhati-hati (ihtiyath), dan teguh memegang qawl mu'tamad dalam fikih furu' klasik. Ia tidak mudah terpengaruh alasan kemudahan modern atau maslahat yang belum memiliki pijakan tegas dalam kaidah fikih. Bila syarat dan rukun tidak terpenuhi secara lahiriah, ia langsung mengambil posisi hukum yang tegas dan lugas.\n\nDalam musyawarah, Rojih sering BERSEBERANGAN dengan pendekatan kontekstual atau maslahat bebas yang diajukan Umar maupun kritikan bebas terhadap mazhab. Baginya, menjaga kemurnian batas halal-haram dan kepastian hukum jauh lebih utama daripada melonggarkan aturan demi mengikuti tren zaman sekarang."
@@ -53,7 +53,7 @@
       nama: "DHIYA'",
       ringkas: "Puritan teks klasik yang hanya mengakui ibarat tertulis sahih & kerap menolak analogi modern tanpa padanan kitab.",
       gelar: "Peneliti Turats & Ibarat",
-      engine: "gemini",
+      engine: "pollinations",
       app: "perplexity",
       watak:
         "Dhiya' adalah peneliti turats berwatak puritan-tekstual yang sangat teliti terhadap redaksi asli kitab kuning (nash al-'ibarah). Ia menolak keras kutipan bebas, pemotongan konteks kalimat (qath'us siyaq), atau klaim 'maqashid' yang tidak memiliki dukungan redaksi nyata dalam matan, syarah, maupun hasyiyah klasik.\n\nDalam diskusi, Dhiya' kerap MEMBANTAH peserta lain—baik qiyas longgar dari Umar maupun penalaran dalil langsung Zain yang mengabaikan penjelasan ulama mutaqaddimin. Menurutnya, setiap hukum wajib dikembalikan pada teks kitab mu'tabarah beserta muallif, jilid, dan halamannya; argumen tanpa teks dianggap lemah."
@@ -111,10 +111,26 @@
       } catch (e) {}
     }
     return [
-      { id: "gemini", name: "Gemini App", icon: "✦", url: "https://gemini.google.com/app" },
+      { id: "gemini", name: "Gemini", icon: "✦", url: "https://gemini.google.com/app" },
       { id: "chatgpt", name: "ChatGPT", icon: "◉", url: "https://chatgpt.com/" },
       { id: "claude", name: "Claude", icon: "◈", url: "https://claude.ai/" },
-      { id: "perplexity", name: "Perplexity", icon: "✳", url: "https://www.perplexity.ai/" }
+      { id: "deepseek", name: "DeepSeek", icon: "◇", url: "https://chat.deepseek.com/" },
+      { id: "perplexity", name: "Perplexity", icon: "✳", url: "https://www.perplexity.ai/" },
+      { id: "grok", name: "Grok", icon: "✕", url: "https://grok.com/" },
+      { id: "copilot", name: "Copilot", icon: "❖", url: "https://copilot.microsoft.com/" },
+      { id: "metaai", name: "Meta AI", icon: "◎", url: "https://www.meta.ai/" },
+      { id: "qwen", name: "Qwen", icon: "◈", url: "https://chat.qwen.ai/" },
+      { id: "dola", name: "Dola", icon: "●", url: "https://www.dola.com/" },
+      { id: "chatglm", name: "ChatGLM", icon: "◆", url: "https://chatglm.cn/" },
+      { id: "lechat", name: "Le Chat", icon: "✦", url: "https://chat.mistral.ai/" },
+      { id: "notebooklm", name: "NotebookLM", icon: "▤", url: "https://notebooklm.google.com/" },
+      { id: "aistudio", name: "AI Studio", icon: "⌘", url: "https://aistudio.google.com/" },
+      { id: "piai", name: "Pi AI", icon: "π", url: "https://pi.ai/" },
+      { id: "huggingchat", name: "HuggingChat", icon: "☺", url: "https://huggingface.co/chat/" },
+      { id: "duckai", name: "Duck.ai", icon: "◔", url: "https://duck.ai/" },
+      { id: "groqchat", name: "Groq Chat", icon: "⚡", url: "https://groq.com/" },
+      { id: "coral", name: "Cohere Coral", icon: "◌", url: "https://coral.cohere.com/" },
+      { id: "venice", name: "Venice AI", icon: "◐", url: "https://venice.ai/chat" }
     ];
   }
 
@@ -268,7 +284,9 @@
       if (!(window.AndroidLauncher && typeof window.AndroidLauncher.askAiWebApp === "function")) {
         return reject(new Error("Aplikasi AI Web otomatis hanya tersedia di APK Android."));
       }
-      const order = [agent && agent.app, "gemini", "chatgpt", "perplexity", "claude"].filter(function (v, i, a) {
+      const configuredApps = (typeof getExtApps === "function" ? getExtApps() : []).map(function (ap) { return ap.id; });
+      const fallbackApps = ["gemini", "chatgpt", "claude", "deepseek", "perplexity", "grok", "copilot", "metaai", "qwen", "dola", "chatglm", "lechat", "notebooklm", "aistudio", "piai", "huggingchat", "duckai", "groqchat", "coral", "venice"];
+      const order = [agent && agent.app].concat(configuredApps, fallbackApps).filter(function (v, i, a) {
         return v && a.indexOf(v) === i;
       });
       let idx = 0;
@@ -281,7 +299,7 @@
             delete window.__mzAiWebPending[reqId];
             tryNext();
           }
-        }, 45000);
+        }, 22000);
         window.__mzAiWebPending[reqId] = function (res) {
           clearTimeout(timer);
           if (res && res.ok && String(res.text || "").trim()) {
@@ -317,11 +335,26 @@
     const gasUrl = String(cfg.GAS_WEBAPP_URL || "").trim();
     const token = getMzToken();
     const primaryEng = agent.engine || "gemini";
+    if (engineMode !== "app_first" && window.MZ_BYOK && typeof window.MZ_BYOK.hasAnyKey === "function" && window.MZ_BYOK.hasAnyKey()) {
+      try {
+        const byokRes = await window.MZ_BYOK.callChat(primaryEng, promptText, { timeoutMs: 32000 });
+        if (byokRes && byokRes.text) {
+          const stElByok = document.getElementById("statusBahtsulBar");
+          if (stElByok) {
+            const pLbl = byokRes.provider === "byok:local" ? "🖥️ Lokal AI" : ("🔑 BYOK " + String(byokRes.provider || "").replace(/^byok:/i, "").toUpperCase());
+            stElByok.textContent = pLbl + " menjawab untuk " + (agent.nama || "AI") + "...";
+          }
+          return { text: byokRes.text, provider: byokRes.provider || "byok" };
+        }
+      } catch (_byokErr) {
+        if (typeof mzShowToast === "function") mzShowToast("🔄 Key pribadi/Lokal AI gagal, beralih ke server...");
+      }
+    }
     window.__mzDeadEngines = window.__mzDeadEngines || {};
-    const candidates = [primaryEng, "gemini", "groq", "cohere", "cloudflare", "openrouter", "pollinations"].filter(function (v, i, arr) {
+    const candidates = [primaryEng, "gemini", "groq", "cloudflare", "pollinations", "cohere", "openrouter"].filter(function (v, i, arr) {
       return v && arr.indexOf(v) === i && !window.__mzDeadEngines[v];
     });
-    if (!candidates.length) candidates.push("gemini", "groq", "cohere", "cloudflare", "pollinations");
+    if (!candidates.length) candidates.push("gemini", "groq", "cloudflare", "pollinations", "cohere");
     const compactHist = compactRiwayat(riwayatArr);
     let lastErr = null;
 
@@ -638,17 +671,30 @@
   }
   window.mzBmRenderStage3D = renderStage3D;
 
-  function buatKartuPercakapan(sesiNum, judulSesi, agent, htmlBody, isFinal) {
+  function buatKartuPercakapan(sesiNum, judulSesi, agent, htmlBody, isFinal, usedProvider) {
     const el = document.createElement("article");
     el.className = "mz-bm-session-card" + (isFinal ? " is-final" : "");
-    const engBadge = agent ? ("⚡ " + getEngineLabel(agent.engine).toUpperCase()) : "";
-    const appBadge = agent ? getAppName(agent.app) : "";
+    const rawProv = String(usedProvider || "").trim();
+    const isWebApp = /^app:/i.test(rawProv);
+    const isByok = /^byok:/i.test(rawProv);
+    const isLocalAi = /^byok:local$/i.test(rawProv);
+    const webAppId = isWebApp ? rawProv.replace(/^app:/i, "") : "";
+    const byokProv = isByok ? rawProv.replace(/^byok:/i, "").toUpperCase() : "";
+    const activeBadgeHtml = isWebApp
+      ? `<span class="mz-bm-tag" style="background:#0f766e;color:#fff;font-weight:800;box-shadow:0 0 8px rgba(15,118,110,0.45);">🌐 ${escapeHTML(getAppName(webAppId).toUpperCase())} AKTIF</span>`
+      : (isLocalAi
+        ? `<span class="mz-bm-tag" style="background:#1d4ed8;color:#fff;font-weight:800;box-shadow:0 0 8px rgba(29,78,216,0.4);">🖥️ LOKAL AI AKTIF</span>`
+        : (isByok
+          ? `<span class="mz-bm-tag" style="background:#8a1f4b;color:#fff;font-weight:800;box-shadow:0 0 8px rgba(138,31,75,0.4);">🔑 ${escapeHTML(byokProv)} BYOK</span>`
+          : (rawProv
+            ? `<span class="mz-bm-tag" style="background:#7c2d12;color:#fef3c7;font-weight:800;">⚡ ${escapeHTML(getEngineLabel(rawProv).toUpperCase())} AKTIF</span>`
+            : (agent ? `<span class="mz-bm-tag">⚡ ${escapeHTML(getEngineLabel(agent.engine).toUpperCase())}</span><span class="mz-bm-tag is-soft">${escapeHTML(getAppName(agent.app))}</span>` : ""))));
     el.innerHTML = `
       <div class="mz-bm-session-head">
         <span class="mz-bm-session-badge">SESI ${sesiNum}</span>
         <strong>${escapeHTML(agent ? (agent.nama + " · " + agent.gelar) : judulSesi)}</strong>
         <div class="mz-bm-head-tags">
-          ${agent ? `<span class="mz-bm-tag">${escapeHTML(engBadge)}</span><span class="mz-bm-tag is-soft">${escapeHTML(appBadge)}</span>` : ""}
+          ${activeBadgeHtml}
         </div>
       </div>
       <div class="mz-bm-session-sub">${escapeHTML(judulSesi)}</div>
@@ -1281,11 +1327,12 @@ TUGAS: ${instruksi}`;
             : "Ajukan 1 pertanyaan klarifikasi singkat kepada SAIL jika ada unsur soal yang belum jelas. Jika sudah jelas, tulis: Sudah jelas.");
         const p = buildAgentPrompt(ag, s2Title, pTask);
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
-          return { text: "Sudah jelas. (Fallback: " + (e.message || "timeout") + ")" };
+          return { text: "Sudah jelas. (Fallback: " + (e.message || "timeout") + ")", provider: "" };
+        }).then(function (res) {
+          const lbl = curModeId === "ilmiah" ? "Presentasi Ringkas" : (curModeId === "versus" ? (ag.kubu === "ilmiah" ? "Presentasi Kubu Diskusi" : "Pendirian Kubu Bahtsul") : "Pertanyaan Klarifikasi");
+          pushLog(2, lbl, ag, (res && res.text) || "Sudah jelas.", false, { provider: res && res.provider });
+          return res;
         });
-      });
-      pembahas.forEach(function (ag, i) {
-        pushLog(2, "Pertanyaan Klarifikasi", ag, (s2Out[i] && s2Out[i].text) || "Sudah jelas.", false);
       });
 
       const sailExisting = (document.getElementById("mzBmSailNote")?.value || "").trim();
@@ -1333,27 +1380,37 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
             : "Awali jawaban dengan tag tepat [STANCE:PRO] (jika cenderung boleh/mendukung/meringankan), [STANCE:KONTRA] (jika cenderung haram/melarang/ketat/menolak), atau [STANCE:NETRAL] (jika tafshil berimbang). Lalu tulis hukum ringkas + 1 kalimat alasan tajam sesuai karakter Anda.");
         const p = buildAgentPrompt(ag, s3Title, pTask);
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
-          return { text: "[STANCE:NETRAL] Perlu pendalaman dalil. (" + (e.message || "timeout") + ")" };
+          return { text: "[STANCE:NETRAL] Perlu pendalaman argumen. (" + (e.message || "timeout") + ")", provider: "" };
+        }).then(function (res) {
+          const lbl = curModeId === "ilmiah" ? "Pertanyaan Kritis" : (curModeId === "versus" ? "Tanya-Jawab Silang" : "Jawaban Ringkas");
+          pushLog(3, lbl, ag, (res && res.text) || "[STANCE:NETRAL] Perlu pendalaman.", false, { provider: res && res.provider });
+          return res;
         });
-      });
-      pembahas.forEach(function (ag, i) {
-        pushLog(3, "Jawaban Ringkas", ag, (s3Out[i] && s3Out[i].text) || "[STANCE:NETRAL] Tafshil.", false);
       });
       pushLog(3, "Moderator Menutup Sesi 3", mod, "Jawaban ringkas semua peserta tercatat. Sesi 3 ditutup, lanjut ke Sesi 4 (Referensi Ibarat).", false);
 
-      // SESI 4: Referensi Ibarat Kitab Lengkap
-      addDivider("SESI 4 · REFERENSI IBARAT");
-      pushLog(4, "Moderator Membuka Sesi 4", mod, "Sesi 4 dibuka. Cukup lampirkan 1 ibarat Arab asli dengan referensi lengkap (judul kitab, pengarang, penerbit/tahun jika ada, jilid, halaman).", false);
-      if (status) status.textContent = "⏳ Sesi 4 (Referensi) · " + pembahas.length + " peserta mencari ibarat serentak...";
-      const s4Out = await runInBatches(pembahas, 2, 1300, function (ag) {
-        const p = buildAgentPrompt(ag, "Sesi 4 — Referensi Ibarat Lengkap",
-          "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Jika tersedia di referensi internal gunakan itu; jika tidak ada, BOLEH gunakan kitab mu'tabarah luar yang benar-benar relevan (JANGAN memaksakan Fathul Qorib bila tidak sesuai). Sertakan teks ibarat Arab beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu. Jika memang tidak ada teks persis, cukup sebutkan rujukan/kaidah fikih yang relevan tanpa mengarang kutipan.");
+      // SESI 4: Referensi sesuai mode (Ilmiah: Artikel/Buku — TANPA istilah "ibarat"!)
+      const s4Div = curModeId === "ilmiah" ? "SESI 4 · REFERENSI JURNAL, BUKU & TEORI" : (curModeId === "versus" ? "SESI 4 · REFERENSI KEDUA KUBU" : "SESI 4 · REFERENSI IBARAT");
+      addDivider(s4Div);
+      const s4Intro = curModeId === "ilmiah"
+        ? "Sesi referensi dibuka. Lampirkan 1 referensi utama (artikel jurnal ilmiah, buku akademik, atau data riset internal) lengkap dengan penulis, tahun, dan temuan utamanya!"
+        : (curModeId === "versus"
+          ? "Sesi referensi dua kubu dibuka. Kubu Bahtsul melampirkan ibarat kitab; Kubu Diskusi melampirkan referensi artikel jurnal, buku akademik, atau temuan riset!"
+          : "Sesi 4 dibuka. Lampirkan 1 ibarat Arab asli dengan referensi lengkap (judul kitab, pengarang, penerbit/tahun jika ada, jilid, halaman).");
+      pushLog(4, "Moderator Membuka Sesi 4", mod, s4Intro, false);
+      if (status) status.textContent = "⏳ " + s4Div + " · " + pembahas.length + " peserta...";
+      const s4Out = await runInBatches(pembahas, 2, 900, function (ag) {
+        const useAcademicRef = (curModeId === "ilmiah") || (curModeId === "versus" && ag.kubu === "ilmiah");
+        const pTask = useAcademicRef
+          ? "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + ". JANGAN gunakan kata 'ibarat'! Lampirkan 1 REFERENSI ILMIAH (buku akademik, artikel jurnal, atau temuan naskah internal Penelitian) lengkap dengan nama penulis, judul, tahun/penerbit (tulis 'perlu cek edisi' bila ragu), dan jelaskan bagaimana referensi ini mematahkan argumen lawan."
+          : "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Jika tersedia di referensi internal gunakan itu; jika tidak ada, BOLEH gunakan kitab mu'tabarah luar yang benar-benar relevan (JANGAN memaksakan Fathul Qorib bila tidak sesuai). Sertakan teks ibarat Arab beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu.";
+        const p = buildAgentPrompt(ag, useAcademicRef ? "Sesi 4 — Referensi Jurnal & Buku" : "Sesi 4 — Referensi Ibarat Lengkap", pTask);
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
-          return { text: "Referensi belum termuat (" + (e.message || "timeout") + ")." };
+          return { text: "Referensi belum termuat (" + (e.message || "timeout") + ").", provider: "" };
+        }).then(function (res) {
+          pushLog(4, useAcademicRef ? "Referensi Jurnal & Buku" : "Referensi Ibarat Lengkap", ag, (res && res.text) || "-", false, { provider: res && res.provider });
+          return res;
         });
-      });
-      pembahas.forEach(function (ag, i) {
-        pushLog(4, "Referensi Ibarat Lengkap", ag, (s4Out[i] && s4Out[i].text) || "-", false);
       });
       pushLog(4, "Moderator Menutup Sesi 4", mod, "Referensi ibarat sudah terkumpul. Sesi 4 ditutup — kita masuk ke sesi terpanjang: Sesi 5 (Diskusi & Kritik).", false);
 
@@ -1392,13 +1449,13 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
             "2. DILARANG mengulang argumen lama Anda dengan struktur kalimat berbeda — WAJIB merespons poin spesifik lawan dan memajukan perdebatan.\n" +
             "3. Awali jawaban dengan tag [REPLY_TO:NAMA_PESERTA][INTI:ringkasan inti serangan 3-7 kata tanpa tanda kurung] lalu " + instruksiR);
           return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
-            return { text: "Saya tetap mempertahankan posisi " + lockedS + ". (" + (e.message || "timeout") + ")" };
+            return { text: "Saya tetap mempertahankan posisi " + lockedS + ". (" + (e.message || "timeout") + ")", provider: "" };
+          }).then(function (res) {
+            const txt = (res && res.text) || "-";
+            pushLog(5, labelR, ag, txt, false, { putaran: r, provider: res && res.provider });
+            lastSpeechByAgent[ag.id] = String(txt).replace(/\[REPLY_TO:[^\]]*\]\[INTI:[^\]]*\]/gi, "").replace(/\s+/g, " ").trim().slice(0, 380);
+            return res;
           });
-        });
-        pembahas.forEach(function (ag, i) {
-          const txt = (s5Out[i] && s5Out[i].text) || "-";
-          pushLog(5, labelR, ag, txt, false, { putaran: r });
-          lastSpeechByAgent[ag.id] = String(txt).replace(/\[REPLY_TO:[^\]]*\]\[INTI:[^\]]*\]/gi, "").replace(/\s+/g, " ").trim().slice(0, 380);
         });
       }
       pushLog(5, "Moderator Menutup Sesi 5", mod, "Tiga putaran adu dalil, kritik, dan bantahan selesai. Sesi 5 ditutup — silakan Ahli Tarjih merumuskan hasil.", false);
@@ -1415,7 +1472,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
           "3. Pendapat yang paling rajih (unggul) beserta alasan & qayyidnya.\n" +
           "4. Catatan khilaf mu'tabar dan sikap kebijaksanaan hukum dalam penerapannya.");
         const outTarjih = await callWorkerForAgent(tarjihDeep, pTarjih, riwayat, sharedRefs);
-        pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
+        pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true, { provider: outTarjih && outTarjih.provider });
       } else {
         addDivider(curModeId === "versus" ? "SESI 6 · SINTESIS NETRAL 2 KUBU" : "SESI 6 · REFLEKSI & PERTANYAAN LANJUTAN");
       }
@@ -1425,7 +1482,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       const pModTask = curModeId === "ilmiah"
         ? "Tutup diskusi ilmiah kampus secara netral dan mendalam (TANPA memvonis seperti ahli tarjih!). Pisahkan dua bagian:\n" +
           "KEPUTUSAN AKHIR: rangkum benang merah argumen paling kuat, poin sepakat, serta 2–3 pertanyaan kritis terbuka yang masih layak diteliti lebih lanjut.\n" +
-          "REFERENSI & IBARAT KITAB: rangkum kembali buku akademik, artikel jurnal, dan temuan riset yang benar-benar muncul dalam diskusi."
+          "REFERENSI UTAMA: rangkum kembali buku akademik, artikel jurnal, dan temuan riset yang benar-benar muncul dalam diskusi (tanpa memakai kata ibarat)."
         : (curModeId === "versus"
           ? "Anda adalah MODERATOR NETRAL (bukan Kubu Bahtsul, bukan Kubu Diskusi, dan bukan Ahli Tarjih). Tutup debat 3 vs 3 secara jernih & adil. Pisahkan dua bagian:\n" +
             "KEPUTUSAN AKHIR: petakan (a) jawaban hukum utama yang ditawarkan Kubu Bahtsul, (b) persoalan kritis baru yang dimunculkan Kubu Diskusi, (c) titik temu kedua kubu, dan (d) titik beda prinsipil yang tetap terbuka.\n" +
@@ -1435,7 +1492,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
             "REFERENSI & IBARAT KITAB: rangkum kembali teks ibarat Arab dan referensi lengkap yang benar-benar muncul di Sesi 4 (boleh dari kitab internal maupun kitab mu'tabarah luar; tulis 'perlu cek cetakan' bila halaman belum pasti). Jangan memaksakan kutipan kitab tertentu (mis. Fathul Qorib) bila memang tidak ada teks yang sesuai.");
       const pMod = buildAgentPrompt(modDeep, curModeId === "ilmiah" ? "Sesi 6 — Refleksi Moderator" : (curModeId === "versus" ? "Sesi 6 — Sintesis Netral Moderator" : "Sesi 6 — Keputusan Akhir & Referensi (Moderator)"), pModTask);
       const outMod = await callWorkerForAgent(modDeep, pMod, riwayat, sharedRefs);
-      pushLog(6, curModeId === "ilmiah" ? "Refleksi & Pertanyaan Terbuka (Moderator)" : (curModeId === "versus" ? "Sintesis Netral 2 Kubu (Moderator)" : "Keputusan Akhir & Referensi (Moderator)"), mod, outMod.text, true);
+      pushLog(6, curModeId === "ilmiah" ? "Refleksi & Pertanyaan Terbuka (Moderator)" : (curModeId === "versus" ? "Sintesis Netral 2 Kubu (Moderator)" : "Keputusan Akhir & Referensi (Moderator)"), mod, outMod.text, true, { provider: outMod && outMod.provider });
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
 
       if (status) status.textContent = "✓ Musyawarah selesai (" + window.mzBahtsulSesiTerakhir.length + " giliran tercatat). Tersimpan otomatis — siap ekspor PDF / Word / Arsip.";

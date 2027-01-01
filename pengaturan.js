@@ -173,6 +173,7 @@ function renderPengaturanTabsShell(content, activeTab, pushHistory) {
     ["profil",   "👤 Profil"],
     ["tampilan", "🖥️ Tampilan"],
     ["ai",       "🤖 Mesin AI"],
+    ["byok",     "🔑 API Key"],
     ["ilmiah",   "📚 Keilmuan"],
     ["tentang",  "ℹ️ Tentang"]
   ];
@@ -247,6 +248,15 @@ window.simpanTabAktifPengaturan = simpanTabAktifPengaturan;
 function isiTabPengaturan(menu) {
   const content = document.getElementById("pkSettingsBody");
   if (!content) return;
+  if (menu === "byok") {
+    content.innerHTML = '<div id="mzByokMount"></div>';
+    if (window.MZ_BYOK && typeof window.MZ_BYOK.renderSettingsCard === "function") {
+      window.MZ_BYOK.renderSettingsCard(document.getElementById("mzByokMount"));
+    } else {
+      content.innerHTML = '<div style="padding:14px;border-radius:10px;border:1px solid rgba(200,50,50,.3);">Modul <b>byok-keys.js</b> belum termuat. Silakan muat ulang aplikasi.</div>';
+    }
+    return;
+  }
   let isiHalaman = "";
   if (menu === "ai") {
     const pilihan = ambilPendampingAI();
