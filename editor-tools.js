@@ -1072,6 +1072,30 @@
     const desc = String(label || "Dokumen");
     window.mzShowDlLoading("Mengunduh " + safeFn + "...");
 
+    // Prioritas 0 (UTAMA DI APK ANDROID): Simpan ASLI via MediaStore.Downloads (PkDownloadEngine.saveDataUrl)
+    if (window.AndroidLauncher && typeof window.AndroidLauncher.saveBlobDataUrl === "function") {
+      try {
+        const dataUrl = await new Promise(function (resolve, reject) {
+          const fr = new FileReader();
+          fr.onload = function () { resolve(String(fr.result || "")); };
+          fr.onerror = function () { reject(new Error("Gagal membaca data file")); };
+          fr.readAsDataURL(blob);
+        });
+        const safeMime = (blob && blob.type ? blob.type.split(";")[0] : "") || "application/octet-stream";
+        const rawRes = window.AndroidLauncher.saveBlobDataUrl(dataUrl, safeFn, safeMime);
+        let parsed = {};
+        try { parsed = typeof rawRes === "string" ? JSON.parse(rawRes) : (rawRes || {}); } catch (_) {}
+        if (parsed && parsed.ok) {
+          const loc = parsed.savedPath || ("Downloads/Santri AI_Maktabah Zuhry/" + (parsed.folder || "Arsip") + "/" + (parsed.name || safeFn));
+          window.mzShowDlDone("File ASLI tersimpan: " + (parsed.name || safeFn), loc);
+          return { ok: true, method: "native_mediastore", folder: loc, uri: parsed.uri || "" };
+        }
+        window.mzShowDlDone("Gagal simpan native: " + ((parsed && parsed.error) || "tidak diketahui"), "Mencoba metode cadangan...");
+      } catch (natErr) {
+        window.mzShowDlDone("Bridge native gagal: " + (natErr && natErr.message ? natErr.message : String(natErr)), "Mencoba metode cadangan...");
+      }
+    }
+
     // Di Android WebView / tablet, gunakan <a download> langsung agar tidak terpicu AbortError dari showSaveFilePicker
     const isTouchMobile = /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent || "") || Boolean(window.Capacitor || window.AndroidLauncher);
 
