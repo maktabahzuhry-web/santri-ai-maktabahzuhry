@@ -386,7 +386,7 @@
         return { text: res.text, provider: usedProv };
       } catch (err) {
         lastErr = err;
-        if (err && /HTTP\s*401|User not found|Unauthorized/i.test(String(err.message || ""))) {
+        if (err && /HTTP\s*(401|402|403)|User not found|Unauthorized|invalid_api_key|API key not valid|insufficient|credit/i.test(String(err.message || ""))) {
           window.__mzDeadEngines[eng] = true;
         }
         const msg = String((err && err.message) || err || "");
@@ -415,6 +415,33 @@
     }
     if (/failed to fetch|networkerror|load failed/i.test(baseMsg)) {
       throw new Error("Koneksi ke server AI terputus (Failed to fetch). Pastikan internet aktif, lalu coba tekan Mulai Musyawarah lagi.");
+    }
+    // Cadangan darurat gratis otomatis (Pollinations tanpa key) bila semua server API habis/error
+    if (!window.__mzDeadEngines["pollinations_direct"]) {
+      try {
+        const pollCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        const pollTimer = pollCtrl ? setTimeout(function () { pollCtrl.abort(); }, 22000) : null;
+        const pr = await fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "openai",
+            messages: [{ role: "user", content: promptText }]
+          }),
+          signal: pollCtrl ? pollCtrl.signal : undefined
+        });
+        if (pollTimer) clearTimeout(pollTimer);
+        if (pr.ok) {
+          const pd = await pr.json().catch(function () { return {}; });
+          const pTxt = (pd && pd.choices && pd.choices[0] && pd.choices[0].message && pd.choices[0].message.content) || "";
+          if (pTxt) {
+            if (typeof mzShowToast === "function") mzShowToast("🔄 Mesin utama gagal, otomatis beralih ke Pollinations gratis");
+            return { text: String(pTxt).trim(), provider: "pollinations" };
+          }
+        } else if (pr.status === 401 || pr.status === 403) {
+          window.__mzDeadEngines["pollinations_direct"] = true;
+        }
+      } catch (_pErr) {}
     }
     if (engineMode !== "api_only" && window.AndroidLauncher && typeof window.AndroidLauncher.askAiWebApp === "function") {
       if (typeof mzShowToast === "function") mzShowToast("🔄 Semua API penuh/gagal — beralih ke Aplikasi AI Web...");

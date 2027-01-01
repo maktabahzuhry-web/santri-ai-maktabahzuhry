@@ -1,5 +1,5 @@
 /* =========================================================
-   MODUL BYOK: byok-keys.js (v242)
+   MODUL BYOK: byok-keys.js (v243 — Auto-Skip 401/402/429 & OpenRouter :free Fallback)
    - Bring Your Own Key (BYOK) lintas provider gratis/berbayar
      Tersimpan HANYA di localStorage perangkat pengguna masing-masing
      (TIDAK dikirim ke D1, Hugging Face, atau Cloudflare Worker pemilik)
@@ -299,25 +299,44 @@
         "Content-Type": "application/json",
         "Authorization": "Bearer " + apiKey
       };
+      const modelsToTry = (p.id === "openrouter")
+        ? [p.model, "openrouter/free", "meta-llama/llama-3.3-70b-instruct:free", "qwen/qwen3-next-80b-a3b-instruct:free"].filter(function (v, idx, arr) { return v && arr.indexOf(v) === idx; })
+        : [p.model];
       if (p.id === "openrouter") {
         headers["HTTP-Referer"] = location.origin || "https://maktabahzuhry.workers.dev";
         headers["X-Title"] = "Santri AI Maktabah Zuhry";
       }
-      const r = await fetch(p.baseUrl + "/chat/completions", {
-        method: "POST",
-        headers: headers,
-        body: JSON.stringify({
-          model: p.model,
-          messages: [{ role: "user", content: promptText }],
-          temperature: 0.65
-        }),
-        signal: controller ? controller.signal : undefined
-      });
-      const d = await r.json().catch(function () { return {}; });
-      if (!r.ok) throw new Error("HTTP " + r.status + (d.error && d.error.message ? ": " + d.error.message : ""));
-      const txt = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-      if (!txt) throw new Error("Respons " + p.label + " kosong.");
-      return { text: String(txt).trim(), provider: "byok:" + p.id };
+      let lastModelErr = null;
+      for (let mi = 0; mi < modelsToTry.length; mi++) {
+        const mdl = modelsToTry[mi];
+        const r = await fetch(p.baseUrl + "/chat/completions", {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({
+            model: mdl,
+            messages: [{ role: "user", content: promptText }],
+            temperature: 0.65
+          }),
+          signal: controller ? controller.signal : undefined
+        });
+        const d = await r.json().catch(function () { return {}; });
+        if (!r.ok) {
+          const eMsg = "HTTP " + r.status + (d.error && d.error.message ? ": " + d.error.message : "");
+          lastModelErr = new Error(eMsg);
+          // Jika key tidak valid (401/403) jangan buang waktu coba model lain di provider yang sama
+          if (r.status === 401 || r.status === 403 || /user not found|invalid_api_key/i.test(eMsg)) {
+            throw lastModelErr;
+          }
+          continue;
+        }
+        const txt = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+        if (!txt) {
+          lastModelErr = new Error("Respons " + p.label + " kosong.");
+          continue;
+        }
+        return { text: String(txt).trim(), provider: "byok:" + p.id };
+      }
+      throw lastModelErr || new Error("Semua model " + p.label + " gagal.");
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -336,13 +355,21 @@
         candidates.push(p.id);
       }
     });
-    if (!candidates.length) throw new Error("Belum ada API key pribadi (BYOK) yang diisi.");
+    window.__mzDeadByok = window.__mzDeadByok || {};
+    const activeCandidates = candidates.filter(function (id) { return !window.__mzDeadByok[id]; });
+    const runList = activeCandidates.length ? activeCandidates : candidates;
+    if (!runList.length) throw new Error("Belum ada API key pribadi (BYOK) yang diisi.");
     let lastErr = null;
-    for (let i = 0; i < candidates.length; i++) {
+    for (let i = 0; i < runList.length; i++) {
+      const cid = runList[i];
       try {
-        return await callSingleProvider(candidates[i], promptText, opts);
+        return await callSingleProvider(cid, promptText, opts);
       } catch (err) {
         lastErr = err;
+        const em = String((err && err.message) || err || "");
+        if (/HTTP\s*(401|402|403)|user not found|invalid_api_key|insufficient|credit/i.test(em)) {
+          window.__mzDeadByok[cid] = true;
+        }
       }
     }
     throw lastErr || new Error("Semua API key pribadi gagal.");
@@ -460,6 +487,7 @@
       const el = document.getElementById("mzByokIn_" + pid);
       const accEl = document.getElementById("mzByokAcc_" + pid);
       const st = document.getElementById("mzByokSt_" + pid);
+      if (window.__mzDeadByok) delete window.__mzDeadByok[pid];
       saveKey(pid, el ? el.value : "", accEl ? accEl.value : undefined);
       if (st) st.textContent = el && el.value.trim() ? "Tersimpan di perangkat ini." : "Key dikosongkan.";
       if (typeof mzShowToast === "function") mzShowToast("Pengaturan API key diperbarui.");
@@ -467,6 +495,7 @@
       if (mount) renderSettingsCard(mount);
     },
     _uiTogglePollinations: function (turnOn) {
+      if (window.__mzDeadByok) delete window.__mzDeadByok["pollinations"];
       saveKey("pollinations", turnOn ? "ON" : "");
       if (typeof mzShowToast === "function") mzShowToast(turnOn ? "Pollinations AI diaktifkan." : "Pollinations AI dinonaktifkan.");
       const mount = document.getElementById("mzByokMount");
