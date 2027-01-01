@@ -418,6 +418,126 @@ function hapusHalamanKitabAktif() {
 }
 window.hapusHalamanKitabAktif = hapusHalamanKitabAktif;
 
+function mzSisipkanHalamanDiPosisi(targetPos) {
+  const idKitab = window.idKitabHalamanAktif || window.idKitabAktif;
+  if (!idKitab) return;
+  if (typeof simpanDokumenKitabSekarang === "function" && (window.dokumenKitabBelumTersimpan || window.modeEditorKitabAktif)) {
+    simpanDokumenKitabSekarang(false);
+  }
+  const local = mzGetLocalPages(idKitab);
+  const current = mzMergePageLists(window.daftarHalamanAktif || [], local.pages);
+  if (!current.length) {
+    tambahHalamanBaruKitab();
+    return;
+  }
+  const pos = Math.max(1, Math.min(Number(targetPos) || 1, current.length + 1));
+
+  // Ambil konten lama tiap halaman (prioritaskan local -> cache memori)
+  const oldContents = {};
+  current.forEach(function(pNum) {
+    const k = String(idKitab) + "|" + String(pNum);
+    const val = (local.contents && local.contents[String(pNum)] != null)
+      ? local.contents[String(pNum)]
+      : (window.cacheHalamanKitab && window.cacheHalamanKitab[k] != null ? window.cacheHalamanKitab[k] : "");
+    if (val) oldContents[String(pNum)] = val;
+  });
+
+  // Geser semua halaman mulai dari indeks (pos - 1) ke +1 agar halaman baru masuk rapi di tengah
+  const newPages = [];
+  const newContents = {};
+  window.cacheHalamanKitab = window.cacheHalamanKitab || Object.create(null);
+
+  // Bersihkan cache lama untuk kitab ini agar tidak ada sisa nomor halaman lama
+  Object.keys(window.cacheHalamanKitab).forEach(function(ck) {
+    if (ck.indexOf(String(idKitab) + "|") === 0) delete window.cacheHalamanKitab[ck];
+  });
+
+  let newNum = pos;
+  for (let i = 0; i < current.length; i++) {
+    const oldNum = Number(current[i]);
+    const shiftedNum = (i + 1 >= pos) ? (oldNum + 1) : oldNum;
+    if (i + 1 === pos) {
+      newNum = oldNum;
+      newPages.push(newNum);
+      const blankHtml = '<p class="mz-paragraf-kitab" dir="rtl" style="font-family:\'Amiri\',serif;font-size:23px;line-height:2.2;text-align:justify;margin-bottom:12px;"><br></p>';
+      newContents[String(newNum)] = blankHtml;
+      window.cacheHalamanKitab[String(idKitab) + "|" + String(newNum)] = blankHtml;
+    }
+    newPages.push(shiftedNum);
+    if (oldContents[String(oldNum)] != null) {
+      newContents[String(shiftedNum)] = oldContents[String(oldNum)];
+      window.cacheHalamanKitab[String(idKitab) + "|" + String(shiftedNum)] = oldContents[String(oldNum)];
+    }
+  }
+  if (pos > current.length) {
+    newNum = Math.max.apply(null, current) + 1;
+    newPages.push(newNum);
+    const blankHtml = '<p class="mz-paragraf-kitab" dir="rtl" style="font-family:\'Amiri\',serif;font-size:23px;line-height:2.2;text-align:justify;margin-bottom:12px;"><br></p>';
+    newContents[String(newNum)] = blankHtml;
+    window.cacheHalamanKitab[String(idKitab) + "|" + String(newNum)] = blankHtml;
+  }
+
+  newPages.sort(function(a, b) { return a - b; });
+  local.pages = newPages;
+  local.contents = newContents;
+  mzSaveLocalPages(idKitab, local);
+
+  window.daftarHalamanAktif = newPages;
+  window.indexHalamanAktif = Math.max(0, newPages.indexOf(newNum));
+  window.dokumenKitabBelumTersimpan = true;
+  if (typeof renderHalamanKitab === "function") renderHalamanKitab();
+  if (typeof mzShowToast === "function") {
+    mzShowToast("Halaman baru disisipkan di Hal. " + newNum + " (total " + newPages.length + " hal).");
+  }
+  setTimeout(function() {
+    if (typeof toggleEditorKitab === "function" && !window.modeEditorKitabAktif) {
+      toggleEditorKitab();
+    }
+  }, 120);
+}
+window.mzSisipkanHalamanDiPosisi = mzSisipkanHalamanDiPosisi;
+
+function bukaMenuSisipHalamanKitab() {
+  const idKitab = window.idKitabHalamanAktif || window.idKitabAktif;
+  if (!idKitab) return;
+  const local = mzGetLocalPages(idKitab);
+  const current = mzMergePageLists(window.daftarHalamanAktif || [], local.pages);
+  const idx = Math.max(0, Number(window.indexHalamanAktif) || 0);
+  const halAktif = current.length ? Number(current[idx] || 1) : 1;
+  const posAktif = idx + 1;
+
+  try { document.getElementById("mzSisipHalModal")?.remove(); } catch (_) {}
+  const modal = document.createElement("div");
+  modal.id = "mzSisipHalModal";
+  modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.62);display:flex;align-items:center;justify-content:center;padding:16px;";
+  modal.innerHTML =
+    '<div style="width:min(380px,100%);background:#fffdf8;color:#2b1b12;border:1.5px solid #8a1f4b;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.4);">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+    '<strong style="font-size:15px;color:#6d1539;">↳ Sisipkan Halaman</strong>' +
+    '<button type="button" id="mzSisipClose" style="border:none;background:none;font-size:22px;cursor:pointer;color:#666;">×</button></div>' +
+    '<div style="font-size:12.5px;line-height:1.5;margin-bottom:12px;color:#4a3529;">Saat ini Anda berada di <b>Hal. ' + halAktif + '</b> (total ' + current.length + ' halaman). Halaman setelahnya akan otomatis bergeser +1.</div>' +
+    '<div style="display:flex;flex-direction:column;gap:8px;">' +
+    '<button type="button" id="mzSisipBefore" style="padding:10px 14px;border-radius:10px;border:1px solid #8a1f4b;background:#fdf2f6;color:#6d1539;font-weight:700;cursor:pointer;text-align:left;">⬅ Sisipkan Sebelum Hal. ' + halAktif + '</button>' +
+    '<button type="button" id="mzSisipAfter" style="padding:10px 14px;border-radius:10px;border:none;background:#8a1f4b;color:#fff;font-weight:700;cursor:pointer;text-align:left;">➡ Sisipkan Setelah Hal. ' + halAktif + '</button>' +
+    '<div style="display:flex;gap:6px;align-items:center;margin-top:4px;padding-top:8px;border-top:1px solid #eadce1;">' +
+    '<label style="font-size:12px;white-space:nowrap;">Di posisi hal:</label>' +
+    '<input type="number" id="mzSisipCustomPos" min="1" max="' + (current.length + 1) + '" value="' + posAktif + '" style="width:74px;padding:6px 8px;border:1px solid #cfaab8;border-radius:8px;font-size:13px;">' +
+    '<button type="button" id="mzSisipCustomGo" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #8a1f4b;background:#fff;color:#8a1f4b;font-weight:700;cursor:pointer;">Sisipkan</button>' +
+    '</div></div></div>';
+  document.body.appendChild(modal);
+  modal.querySelector("#mzSisipClose").onclick = function() { modal.remove(); };
+  modal.onclick = function(ev) { if (ev.target === modal) modal.remove(); };
+  modal.querySelector("#mzSisipBefore").onclick = function() { modal.remove(); mzSisipkanHalamanDiPosisi(posAktif); };
+  modal.querySelector("#mzSisipAfter").onclick = function() { modal.remove(); mzSisipkanHalamanDiPosisi(posAktif + 1); };
+  modal.querySelector("#mzSisipCustomGo").onclick = function() {
+    const val = Number(modal.querySelector("#mzSisipCustomPos").value || posAktif);
+    modal.remove();
+    mzSisipkanHalamanDiPosisi(val);
+  };
+}
+window.bukaMenuSisipHalamanKitab = bukaMenuSisipHalamanKitab;
+
+
 
 function mzStripSearchHighlights(root) {
   if (!root) return;
@@ -2346,6 +2466,9 @@ function bukaFiturKitab(jenis) {
             </button>
             <button type="button" class="mz-rail-btn" onclick="hapusHalamanKitabAktif()" title="Hapus halaman aktif">
               <span>🗑</span><span>Hapus Hal</span>
+            </button>
+            <button type="button" class="mz-rail-btn" style="grid-column:span 2;" onclick="bukaMenuSisipHalamanKitab()" title="Sisipkan halaman kosong di tengah (sebelum/sesudah halaman ini)">
+              <span>↳</span><span>Sisipkan Halaman</span>
             </button>
           </div>
 
