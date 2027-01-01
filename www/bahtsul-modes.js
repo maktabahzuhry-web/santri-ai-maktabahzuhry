@@ -23,9 +23,11 @@
       startLabel: "✦ MULAI MUSYAWARAH MAJELIS (6 SESI + SAIL)",
       d1Sources: ["kitab", "arsip"],
       hasTarjih: true,
-      glossaryMode: false,
+      glossaryMode: true,
       rules:
-        "Mode Aktif: BAHTSUL MASAIL (Menjawab Persoalan) — Utamakan dalil fikih, kaidah ushul, ibarat Kitab Maktabah internal, atau kitab mu'tabarah luar (bila internal tidak tersedia). Jangan memaksakan kitab tertentu (mis. Fathul Qorib) bila tidak relevan."
+        "Mode Aktif: BAHTSUL MASAIL (Menjawab Persoalan) — Utamakan dalil fikih, kaidah ushul, ibarat Kitab Maktabah internal, atau kitab mu'tabarah luar (bila internal tidak tersedia). Jangan memaksakan kitab tertentu (mis. Fathul Qorib) bila tidak relevan.\n" +
+        "WAJIB GLOSARIUM AWAM: Setiap kali memakai istilah fikih/ushul/turats Arab yang mungkin asing bagi pembaca awam (mis. i'anah 'alal ma'shiyat, qawl mu'tamad, ihtiyath, 'illat, sadd dzari'ah, tahqiq al-manath, tafshil, dll.), tuliskan artinya secara sederhana di baris PALING AKHIR dalam kolom chat Anda dengan format persis:\n" +
+        "[Istilah: istilah1 = arti sederhana 1 kalimat; istilah2 = arti sederhana 1 kalimat]"
     },
     ilmiah: {
       id: "ilmiah",
@@ -40,7 +42,7 @@
       hasTarjih: false,
       glossaryMode: true,
       rules:
-        "Mode Aktif: DISKUSI ILMIAH KAMPUS (Menciptakan & Membedah Persoalan) — Tanpa Ahli Tarjih/Mushohih! Gaya bicara ala mahasiswa/akademisi kritis, santai-cerdas, namun mudah dipahami awam. Utamakan isi naskah artikel jurnal internal (bila ada), buku akademik, dan temuan riset.\n" +
+        "Mode Aktif: DISKUSI ILMIAH KAMPUS (Menciptakan & Membedah Persoalan) — Tanpa Ahli Tarjih/Mushohih! Gaya bicara ala mahasiswa/akademisi kritis, santai-cerdas, namun mudah dipahami awam. WAJIB gunakan istilah perkuliahan (seperti REFERENSI, BUKU, ARTIKEL JURNAL, DATA, TEORI) — JANGAN menyebut kata 'ibarat' di mode ini! Panelis WAJIB mengambil posisi saling bertentangan dan menyerang celah logika/data lawan, bukan sekadar setuju.\n" +
         "WAJIB GLOSARIUM AWAM: Setiap kali memakai istilah ilmiah/filsafat/intelektual yang asing bagi pembaca awam, tuliskan artinya secara sederhana di baris PALING AKHIR kolom chat dengan format persis:\n" +
         "[Istilah: kata1 = arti sederhana 1 kalimat; kata2 = arti sederhana 1 kalimat]"
     },
@@ -379,7 +381,7 @@
           return '<div style="margin-top:2px;">• ' + it + '</div>';
         }).join("");
         return '<div class="mz-bm-glossary-note" style="margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(15,118,110,0.09);border-left:3px solid #0f766e;font-size:11.5px;line-height:1.45;color:inherit;opacity:0.95;">' +
-          '<div style="font-weight:800;font-size:10.5px;letter-spacing:0.3px;color:#0f766e;margin-bottom:2px;">💡 ARTI ISTILAH ILMIAH</div>' +
+          '<div style="font-weight:800;font-size:10.5px;letter-spacing:0.3px;color:' + ((typeof window.mzBmGetMode === "function" && window.mzBmGetMode() === "bahtsul") ? '#8a1f4b' : '#0f766e') + ';margin-bottom:2px;">' + ((typeof window.mzBmGetMode === "function" && window.mzBmGetMode() === "bahtsul") ? '📖 ARTI ISTILAH FIKIH & TURATS' : ((typeof window.mzBmGetMode === "function" && window.mzBmGetMode() === "versus") ? '💡 ARTI ISTILAH FIKIH & ILMIAH' : '💡 ARTI ISTILAH ILMIAH')) + '</div>' +
           rows + '</div>';
       }
     );
