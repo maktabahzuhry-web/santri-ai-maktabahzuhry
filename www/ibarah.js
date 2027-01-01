@@ -721,16 +721,67 @@
     const internalLines = [];
     let internalCardsHtml = "";
     try {
-      if (status) status.textContent = "⏳ Mencari ibarat & jawaban internal (Maktabah, Arsip & Artikel)...";
-      let d1Res = null;
+      if (status) status.textContent = "⏳ Menerjemahkan istilah ke Arab & mencari di Maktabah, Arsip & Artikel...";
+      // === LAPIS 1 & 2: Ekspansi kata kunci lintas bahasa (Indonesia <-> Arab) ===
+      let expanded = { all: [kata], arTerms: [], idTerms: [] };
+      if (typeof window.mzExpandCrossLingualQueries === "function") {
+        expanded = await window.mzExpandCrossLingualQueries(kata, async function (expPrompt) {
+          const outExp = await callWorkerAI(expPrompt, [], []);
+          return outExp && outExp.text ? outExp.text : "";
+        });
+      }
+      const queryList = (expanded.all && expanded.all.length) ? expanded.all : [kata];
+
       if (window.mzD1Hub && typeof window.mzD1Hub.search === "function") {
-        d1Res = await window.mzD1Hub.search(kata, ["kitab", "arsip", "artikel"], 4);
+        const d1Batch = await Promise.all(
+          queryList.map(function (qStr) {
+            return window.mzD1Hub.search(qStr, ["kitab", "arsip", "artikel"], 4).catch(function () { return null; });
+          })
+        );
+        const seenKitab = new Set();
+        const seenArsip = new Set();
+        const seenArtikel = new Set();
+        d1Batch.forEach(function (d1Res) {
+          if (!d1Res || !d1Res.ok) return;
+          (Array.isArray(d1Res.kitab) ? d1Res.kitab : []).forEach(function (k) {
+            const key = String(k.kitabId || k.kitab || k.judul || "") + "|" + String(k.halaman || "");
+            if (seenKitab.has(key)) return;
+            seenKitab.add(key);
+            d1Kitab.push(k);
+          });
+          (Array.isArray(d1Res.arsip) ? d1Res.arsip : []).forEach(function (ar) {
+            const key = String(ar.id || ar.judul || "");
+            if (seenArsip.has(key)) return;
+            seenArsip.add(key);
+            d1Arsip.push(ar);
+          });
+          (Array.isArray(d1Res.artikel) ? d1Res.artikel : []).forEach(function (a) {
+            const key = String(a.id || a.judul || "");
+            if (seenArtikel.has(key)) return;
+            seenArtikel.add(key);
+            d1Artikel.push(a);
+          });
+        });
+        d1Kitab = d1Kitab.slice(0, 8);
+        d1Arsip = d1Arsip.slice(0, 6);
+        d1Artikel = d1Artikel.slice(0, 6);
       }
-      if (d1Res && d1Res.ok) {
-        d1Kitab = Array.isArray(d1Res.kitab) ? d1Res.kitab : [];
-        d1Arsip = Array.isArray(d1Res.arsip) ? d1Res.arsip : [];
-        d1Artikel = Array.isArray(d1Res.artikel) ? d1Res.artikel : [];
+
+      // === LAPIS 3: Fallback pencarian lokal halaman Baca Kitab (belum tersinkron D1) ===
+      if (typeof window.mzSearchLocalKitabPages === "function") {
+        const locKitab = window.mzSearchLocalKitabPages(expanded, 6);
+        const existingKitabKeys = new Set(d1Kitab.map(function (k) {
+          return String(k.kitabId || k.kitab || k.judul || "") + "|" + String(k.halaman || "");
+        }));
+        locKitab.forEach(function (lk) {
+          const key = String(lk.kitabId || lk.kitab || lk.judul || "") + "|" + String(lk.halaman || "");
+          if (!existingKitabKeys.has(key)) {
+            existingKitabKeys.add(key);
+            d1Kitab.push(lk);
+          }
+        });
       }
+
       // Fallback arsip lokal bila D1 arsip belum ada hasil
       if (!d1Arsip.length && window.MZArsipAPI && typeof window.MZArsipAPI.search === "function") {
         const locAr = await window.MZArsipAPI.search(kata).catch(function () { return []; });
@@ -750,8 +801,9 @@
           '<div style="min-width:0;flex:1;"><strong style="font-size:12.5px;">' + escI(lbl) + '</strong><div style="font-size:12px;opacity:.88;margin-top:2px;line-height:1.45;">' + escI(snip) + '</div></div>' + btn + '</div>';
       });
       d1Kitab.forEach(function (k) {
-        const lbl = "[Maktabah] " + (k.kitab || k.judul || "Kitab") + (k.halaman ? " (Hal. " + k.halaman + ")" : "");
-        const snip = String(k.teks || k.snippet || "").replace(/\s+/g, " ").trim().slice(0, 280);
+        const tagLokal = k._local ? " · Lokal" : "";
+        const lbl = "[Maktabah] " + (k.kitab || k.judul || "Kitab") + (k.halaman ? " (Hal. " + k.halaman + ")" : "") + tagLokal;
+        const snip = String(k.text || k.teks || k.snippet || "").replace(/\s+/g, " ").trim().slice(0, 300);
         internalRefs.push({ sumber: lbl, isi: snip, tipe: "kitab", kitabId: k.kitabId || "", halaman: k.halaman || "" });
         internalLines.push(lbl + ": " + snip);
         const btn = (k.kitabId && typeof window.mzBukaKitabDariSumber === "function")
@@ -767,10 +819,13 @@
         internalLines.push(lbl + ": " + snip);
         rowsHtml += '<div style="padding:8px 0;border-top:1px solid rgba(128,128,128,0.18);"><strong style="font-size:12.5px;">' + escI(lbl) + '</strong><div style="font-size:12px;opacity:.88;margin-top:2px;line-height:1.45;">' + escI(snip) + '</div></div>';
       });
+      const arBadge = (expanded.arTerms && expanded.arTerms.length)
+        ? '<div style="font-size:11px;opacity:.82;margin-bottom:4px;">🔎 Kata kunci Arab: <span dir="rtl">' + escI(expanded.arTerms.slice(0, 5).join(" · ")) + '</span></div>'
+        : "";
       if (rowsHtml) {
         internalCardsHtml = '<div style="margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(212,175,55,0.4);background:rgba(212,175,55,0.08);">' +
-          '<div style="font-size:12.5px;font-weight:800;margin-bottom:4px;">⚡ Sumber Internal Ditemukan (' + internalRefs.length + ') — ' +
-          d1Arsip.length + ' Arsip · ' + d1Kitab.length + ' Kitab · ' + d1Artikel.length + ' Artikel</div>' + rowsHtml + '</div>';
+          '<div style="font-size:12.5px;font-weight:800;margin-bottom:2px;">⚡ Sumber Internal Ditemukan (' + internalRefs.length + ') — ' +
+          d1Arsip.length + ' Arsip · ' + d1Kitab.length + ' Kitab · ' + d1Artikel.length + ' Artikel</div>' + arBadge + rowsHtml + '</div>';
       }
     } catch (_) {}
 
@@ -1249,6 +1304,369 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
   };
 })();
 
+
+/* ===== CROSS-LINGUAL SEARCH EXPANSION (Indonesia <-> Arab) & LOCAL KITAB FALLBACK (v224) ===== */
+(function () {
+  const MZ_ID_STOPWORDS = new Set([
+    "sebutkan", "jelaskan", "apa", "apakah", "bagaimana", "siapa", "kapan", "dimana", "mana",
+    "yang", "dan", "atau", "dengan", "dari", "di", "ke", "pada", "untuk", "dalam", "adalah",
+    "tentang", "menurut", "hukum", "hukumnya", "ibarat", "kitab", "maktabah", "arsip", "penelitian",
+    "cari", "carikan", "minta", "tolong", "coba", "saya", "aku", "kami", "nya", "itu", "ini", "tersebut",
+    "ada", "bisa", "tidak", "bukan", "juga", "serta", "sesuai", "data", "mohon", "kasih", "tunjukkan"
+  ]);
+
+  // Kamus instan pesantren (0 ms) untuk istilah fiqih/ibadah/nahwu yang paling sering dicari
+  const MZ_FIQH_DICT_ID_AR = {
+    "wudlu": ["الوضوء", "وضوء"],
+    "wudhu": ["الوضوء", "وضوء"],
+    "wudu": ["الوضوء", "وضوء"],
+    "sunnah": ["سنن", "سنة", "مسنونات"],
+    "sunnahnya": ["سنن", "سنة", "مسنونات"],
+    "sunah": ["سنن", "سنة", "مسنونات"],
+    "sunahnya": ["سنن", "سنة", "مسنونات"],
+    "rukun": ["اركان", "فروض", "فرض"],
+    "rukunnya": ["اركان", "فروض", "فرض"],
+    "fardhu": ["فروض", "فرض"],
+    "fardlu": ["فروض", "فرض"],
+    "fardu": ["فروض", "فرض"],
+    "wajib": ["واجب", "فرض", "فروض"],
+    "syarat": ["شروط", "شرط"],
+    "syaratnya": ["شروط", "شرط"],
+    "sah": ["صحة", "يصح", "شروط"],
+    "batal": ["نواقض", "مبطلات", "ينقض", "يبطل"],
+    "membatalkan": ["نواقض", "مبطلات", "ينقض", "يبطل"],
+    "makruh": ["مكروه", "مكروهات", "كراهة"],
+    "haram": ["حرام", "يحرم", "محرمات"],
+    "halal": ["حلال", "يجوز", "مباح"],
+    "sholat": ["الصلاة", "صلاة"],
+    "shalat": ["الصلاة", "صلاة"],
+    "salat": ["الصلاة", "صلاة"],
+    "thaharah": ["الطهارة", "طهارة"],
+    "taharah": ["الطهارة", "طهارة"],
+    "toharoh": ["الطهارة", "طهارة"],
+    "bersuci": ["الطهارة", "التطهير"],
+    "najis": ["النجاسة", "نجاسة", "نجس"],
+    "najisnya": ["النجاسة", "نجاسة"],
+    "air": ["الماء", "المياه"],
+    "mandi": ["الغسل", "غسل"],
+    "junub": ["الجنابة", "جنب"],
+    "tayamum": ["التيمم", "تيمم"],
+    "tayammum": ["التيمم", "تيمم"],
+    "puasa": ["الصوم", "الصيام", "صوم"],
+    "shaum": ["الصوم", "الصيام"],
+    "zakat": ["الزكاة", "زكاة"],
+    "haji": ["الحج", "حج"],
+    "umrah": ["العمرة", "عمرة"],
+    "nikah": ["النكاح", "نكاح"],
+    "kawin": ["النكاح"],
+    "talak": ["الطلاق", "طلاق"],
+    "thalaq": ["الطلاق", "طلاق"],
+    "jual": ["البيع", "بيع"],
+    "beli": ["البيع", "الشراء"],
+    "riba": ["الربا", "ربا"],
+    "hutang": ["الدين", "القرض"],
+    "utang": ["الدين", "القرض"],
+    "gadai": ["الرهن"],
+    "sewa": ["الاجارة"],
+    "waris": ["الفرائض", "الميراث", "الارث"],
+    "niat": ["النية", "نية"],
+    "doa": ["الدعاء", "دعاء"],
+    "dzikir": ["الذكر", "اذكار"],
+    "istinja": ["الاستنجاء", "استنجاء"],
+    "siwak": ["السواك", "سواك"],
+    "haid": ["الحيض", "حيض"],
+    "nifas": ["النفاس", "نفاس"],
+    "imam": ["الامام", "امامة"],
+    "makmum": ["الماموم", "المقتدي"],
+    "jamaah": ["الجماعة", "جماعة"],
+    "jumat": ["الجمعة", "جمعة"],
+    "jenazah": ["الجنازة", "الجنائز", "الميت"],
+    "kurban": ["الاضحية", "اضحية"],
+    "qurban": ["الاضحية", "اضحية"],
+    "aqiqah": ["العقيقة", "عقيقة"],
+    "akikah": ["العقيقة", "عقيقة"],
+    "adzan": ["الاذان", "اذان"],
+    "iqamah": ["الاقامة", "اقامة"],
+    "kiblat": ["القبلة", "قبلة"],
+    "aurat": ["العورة", "عورة"],
+    "khutbah": ["الخطبة", "خطبة"],
+    "sumpah": ["اليمين", "الايمان"],
+    "nadzar": ["النذر", "نذر"],
+    "waqaf": ["الوقف", "وقف"],
+    "wakaf": ["الوقف", "وقف"],
+    "sedekah": ["الصدقة", "صدقة"],
+    "hibah": ["الهبة", "هبة"],
+    "nahwu": ["النحو", "اعراب"],
+    "shorof": ["الصرف", "تصريف"],
+    "sharaf": ["الصرف", "تصريف"],
+    "mubtada": ["المبتدا", "مبتدا"],
+    "khobar": ["الخبر", "خبر"],
+    "fail": ["الفاعل", "فاعل"],
+    "isim": ["الاسم", "اسم"],
+    "fiil": ["الفعل", "فعل"]
+  };
+
+  function mzNormalizeArabSearch(str) {
+    return String(str || "")
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "") // hapus harakat/tashkeel
+      .replace(/\u0640/g, "") // hapus tatweel
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/[ىئ]/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ة/g, "ه")
+      .replace(/[\(\)\[\]\{\}۞﴿﴾«»"'.,;:!?؟،؛]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function mzStripHtmlToText(html) {
+    return String(html || "")
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<\/(p|div|li|h[1-6])>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function mzHasArabic(str) {
+    return /[\u0600-\u06FF]/.test(String(str || ""));
+  }
+
+  function mzHasLatin(str) {
+    return /[A-Za-z]/.test(String(str || ""));
+  }
+
+  function mzExtractIdKeywords(raw) {
+    const cleaned = String(raw || "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return cleaned.split(" ").filter(function (w) {
+      return w.length >= 2 && !MZ_ID_STOPWORDS.has(w);
+    });
+  }
+
+  function mzLookupDictArabic(raw) {
+    const words = mzExtractIdKeywords(raw);
+    const hits = [];
+    const primary = [];
+    words.forEach(function (w) {
+      const bare = w.replace(/(nya|lah|kah|pun)$/i, "");
+      const arr = MZ_FIQH_DICT_ID_AR[w] || MZ_FIQH_DICT_ID_AR[bare];
+      if (arr && arr.length) {
+        primary.push(arr[0]);
+        arr.forEach(function (t) {
+          if (hits.indexOf(t) === -1) hits.push(t);
+        });
+      }
+    });
+    // Bentuk frasa kombinasi 2 kata Arab jika >= 2 istilah terdeteksi (mis. "سنن الوضوء")
+    const phrases = [];
+    if (primary.length >= 2) {
+      const p1 = primary[0].replace(/^ال/, "");
+      const p2 = primary[1];
+      phrases.push(p1 + " " + p2);
+      phrases.push(primary[0] + " " + p2);
+    }
+    return { idWords: words, arTerms: hits, arPhrases: phrases };
+  }
+
+  window.mzNormalizeArabSearch = mzNormalizeArabSearch;
+
+  window.mzExpandCrossLingualQueries = async function (rawQuery, aiExpandFn) {
+    const raw = String(rawQuery || "").trim();
+    if (!raw) return { all: [], arTerms: [], idTerms: [] };
+
+    const dict = mzLookupDictArabic(raw);
+    const arTerms = [];
+    const idTerms = [];
+    const addAr = function (s) {
+      const v = String(s || "").trim();
+      if (!v || v.length < 2) return;
+      if (arTerms.indexOf(v) === -1) arTerms.push(v);
+    };
+    const addId = function (s) {
+      const v = String(s || "").trim();
+      if (!v || v.length < 2) return;
+      if (idTerms.indexOf(v) === -1) idTerms.push(v);
+    };
+
+    if (mzHasArabic(raw)) {
+      addAr(raw);
+      addAr(mzNormalizeArabSearch(raw));
+    }
+    if (mzHasLatin(raw)) {
+      addId(raw);
+      if (dict.idWords.length >= 2) addId(dict.idWords.slice(0, 3).join(" "));
+    }
+
+    dict.arPhrases.forEach(addAr);
+    dict.arTerms.forEach(addAr);
+
+    // Lapis 1: AI ringan untuk mengekstrak kata kunci Arab turats jika pertanyaan berbahasa Indonesia
+    if (mzHasLatin(raw) && typeof aiExpandFn === "function") {
+      try {
+        const prompt =
+          'Ubah pertanyaan bahasa Indonesia ini menjadi daftar kata kunci pencarian singkat untuk kitab kuning/turats berbahasa Arab (tanpa harakat).\n' +
+          'Balas HANYA array JSON berisi 4 sampai 6 string frasa Arab pendek (contoh: ["سنن الوضوء","سنة الوضوء","الوضوء","التسمية","المضمضة"]). Tanpa penjelasan, tanpa markdown.\n' +
+          'Pertanyaan: "' + raw + '"';
+        const timeoutPromise = new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error("expand_timeout")); }, 7500);
+        });
+        const aiText = await Promise.race([aiExpandFn(prompt), timeoutPromise]);
+        const s = String(aiText || "");
+        const m = s.match(/\[[\s\S]*?\]/);
+        if (m) {
+          const parsed = JSON.parse(m[0]);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(function (item) {
+              const t = String(item || "").trim();
+              if (t && mzHasArabic(t)) {
+                addAr(t);
+                const norm = mzNormalizeArabSearch(t);
+                if (norm && norm !== t) addAr(norm);
+              }
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Gabungkan kata kunci terbaik (maksimal 5 query ke D1 agar cepat & ringan)
+    const all = [];
+    const pushUnique = function (s) {
+      const v = String(s || "").trim();
+      if (!v) return;
+      if (all.indexOf(v) === -1) all.push(v);
+    };
+    pushUnique(raw);
+    arTerms.slice(0, 4).forEach(pushUnique);
+    if (dict.idWords.length && all.length < 6) pushUnique(dict.idWords.slice(0, 3).join(" "));
+
+    return {
+      all: all.slice(0, 6),
+      arTerms: arTerms.slice(0, 10),
+      idTerms: idTerms.slice(0, 6)
+    };
+  };
+
+  window.mzSearchLocalKitabPages = function (expandedObj, limit) {
+    const maxOut = Number(limit || 6);
+    const termsRaw = [];
+    if (Array.isArray(expandedObj)) {
+      expandedObj.forEach(function (t) { if (t) termsRaw.push(String(t)); });
+    } else if (expandedObj && typeof expandedObj === "object") {
+      (expandedObj.arTerms || []).forEach(function (t) { if (t) termsRaw.push(String(t)); });
+      (expandedObj.all || []).forEach(function (t) { if (t) termsRaw.push(String(t)); });
+      (expandedObj.idTerms || []).forEach(function (t) { if (t) termsRaw.push(String(t)); });
+    }
+    const normTerms = [];
+    termsRaw.forEach(function (t) {
+      const n = mzNormalizeArabSearch(t);
+      if (n && n.length >= 2 && normTerms.indexOf(n) === -1) normTerms.push(n);
+      // Pecah juga frasa Arab 2-3 kata menjadi token tunggal untuk penilaian relevansi
+      if (mzHasArabic(n) && n.includes(" ")) {
+        n.split(" ").forEach(function (part) {
+          const p = part.replace(/^ال/, "");
+          if (part.length >= 3 && normTerms.indexOf(part) === -1) normTerms.push(part);
+          if (p.length >= 3 && normTerms.indexOf(p) === -1) normTerms.push(p);
+        });
+      }
+    });
+    if (!normTerms.length) return [];
+
+    // Peta metadata judul kitab lokal
+    const metaMap = {};
+    try {
+      const sources = [];
+      if (Array.isArray(window.dataKoleksiKitab)) sources.push.apply(sources, window.dataKoleksiKitab);
+      try {
+        const customBooks = JSON.parse(localStorage.getItem("mzai_custom_books_v1") || "[]");
+        if (Array.isArray(customBooks)) sources.push.apply(sources, customBooks);
+      } catch (_) {}
+      sources.forEach(function (b) {
+        if (!b) return;
+        const id = String(b.ID_KITAB || b.id || "").trim();
+        if (id) metaMap[id] = b;
+      });
+    } catch (_) {}
+
+    const results = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        let kitabId = "";
+        if (key.indexOf("mz_custom_pages_v1_") === 0) {
+          kitabId = key.slice("mz_custom_pages_v1_".length);
+        } else if (key.indexOf("mzai_custom_pages_") === 0) {
+          kitabId = key.slice("mzai_custom_pages_".length);
+        } else {
+          continue;
+        }
+        let parsed = null;
+        try { parsed = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
+        if (!parsed || !parsed.contents || typeof parsed.contents !== "object") continue;
+
+        const bookMeta = metaMap[kitabId] || {};
+        const judulKitab = String(bookMeta.JUDUL_KITAB || bookMeta.judul || kitabId || "Kitab Lokal");
+        const pages = Array.isArray(parsed.pages) && parsed.pages.length
+          ? parsed.pages
+          : Object.keys(parsed.contents).map(Number).filter(Boolean);
+
+        pages.forEach(function (pg) {
+          const html = parsed.contents[String(pg)] || parsed.contents[pg] || "";
+          if (!html) return;
+          const plain = mzStripHtmlToText(html);
+          if (!plain) return;
+          const normPlain = mzNormalizeArabSearch(plain);
+          if (!normPlain) return;
+
+          let score = 0;
+          let firstHitPos = -1;
+          normTerms.forEach(function (term) {
+            const idx = normPlain.indexOf(term);
+            if (idx !== -1) {
+              // Beri bobot lebih tinggi pada frasa lengkap
+              score += term.includes(" ") ? 5 : 2;
+              if (firstHitPos === -1 || idx < firstHitPos) firstHitPos = idx;
+            }
+          });
+          if (score > 0) {
+            // Ambil potongan teks asli (berharakat) di sekitar posisi kecocokan
+            const ratio = normPlain.length ? Math.max(0, firstHitPos / normPlain.length) : 0;
+            const estPos = Math.max(0, Math.floor(ratio * plain.length) - 70);
+            const snippet = plain.slice(estPos, estPos + 300).trim();
+            results.push({
+              kitabId: kitabId,
+              kitab: judulKitab,
+              judul: judulKitab,
+              halaman: String(pg),
+              text: snippet,
+              teks: snippet,
+              snippet: snippet,
+              _score: score,
+              _local: true
+            });
+          }
+        });
+      }
+    } catch (_) {}
+
+    results.sort(function (a, b) {
+      if (b._score !== a._score) return b._score - a._score;
+      return Number(a.halaman || 0) - Number(b.halaman || 0);
+    });
+    return results.slice(0, maxOut);
+  };
+})();
 
 /* ===== SHARED CROSS-MENU D1 FTS5 HUB (Maktabah · Artikel · Arsip · Ibarah · Bahtsul) ===== */
 window.mzD1Hub = {
