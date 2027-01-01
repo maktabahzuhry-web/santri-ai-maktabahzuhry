@@ -202,7 +202,7 @@ function renderPengaturanTabsShell(content, activeTab, pushHistory) {
       </div>
       <div class="pk-set-topbar-right">
         <button type="button" id="pkSetSaveBtn" class="pk-set-save-pill" onclick="simpanTabAktifPengaturan()" style="${["profil","ai","ilmiah"].includes(activeTab) ? "" : "display:none;"}">Simpan</button>
-        <button type="button" class="pk-set-back-pill" onclick="handlePageBack()">← Kembali</button>
+        <button type="button" class="pk-set-back-pill" onclick="if(typeof goHome==='function'){goHome();}else{document.querySelectorAll('.page').forEach(function(el){el.style.display='none';});var h=document.getElementById('home')||document.getElementById('beranda');if(h)h.style.display='block';}">← Kembali</button>
       </div>
     </div>
     <div class="pk-set-tabs" role="tablist">${tabBtns}</div>

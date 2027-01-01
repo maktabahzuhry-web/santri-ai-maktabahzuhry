@@ -1100,7 +1100,24 @@
       }
     }
 
-    // Prioritas 2: <a download> DOM-attached (Folder Unduhan / Download default)
+    // Prioritas 1b: Web Share API dengan File di Android/iOS (benar-benar menyimpan file ke perangkat/Drive!)
+    if (isTouchMobile && typeof navigator.share === "function" && typeof File === "function") {
+      try {
+        const shareFile = new File([blob], safeFn, { type: (blob && blob.type) || "text/plain" });
+        if (!navigator.canShare || navigator.canShare({ files: [shareFile] })) {
+          await navigator.share({ title: safeFn, files: [shareFile] });
+          window.mzShowDlDone("File dibagikan/disimpan: " + safeFn, "Sesuai aplikasi/folder tujuan yang Anda pilih");
+          return { ok: true, method: "share", folder: "Tujuan pilihan Anda" };
+        }
+      } catch (shErr) {
+        if (shErr && shErr.name === "AbortError") {
+          window.mzShowDlDone("Berbagi file dibatalkan.", "Gunakan tombol Salin Isi File jika ingin menyalin manual");
+          return { ok: false, aborted: true };
+        }
+      }
+    }
+
+    // Prioritas 2: <a download> DOM-attached (berfungsi penuh di Chrome/Edge/Firefox browser)
     try {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1114,7 +1131,11 @@
         try { a.remove(); } catch (_) {}
         try { URL.revokeObjectURL(url); } catch (_) {}
       }, 3000);
-      window.mzShowDlDone("Proses unduh dikirim: " + safeFn, "Folder Unduhan / Download perangkat Anda");
+      if (isTouchMobile && (window.Capacitor || window.AndroidLauncher || /\bwv\b/i.test(navigator.userAgent || ""))) {
+        window.mzShowDlDone("File dikirim ke WebView: " + safeFn, "Jika tidak muncul di Folder Download, buka di Chrome atau tekan Salin Isi File (WebView APK memblokir unduhan blob langsung).");
+      } else {
+        window.mzShowDlDone("File diunduh: " + safeFn, "Folder Unduhan / Download perangkat Anda");
+      }
       return { ok: true, method: "anchor", folder: "Folder Unduhan / Download perangkat Anda" };
     } catch (e) {
       window.mzShowDlDone("Gagal mengunduh langsung", "Gunakan tombol Salin Isi File");
