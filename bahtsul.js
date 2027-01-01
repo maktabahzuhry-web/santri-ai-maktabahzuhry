@@ -42,7 +42,7 @@
       id: "rojih",
       nama: "ROJIH",
       ringkas: "Faqih konservatif-ihtiyath yang memegang ketat qawl mu'tamad & syarat furu', enggan melonggarkan hukum demi alasan zaman.",
-      gelar: "Kiai Ahli Fikih",
+      gelar: "Ahli Fikih Syafi'iyah",
       engine: "gemini",
       app: "chatgpt",
       watak:
@@ -52,7 +52,7 @@
       id: "dhiya",
       nama: "DHIYA'",
       ringkas: "Puritan teks klasik yang hanya mengakui ibarat tertulis sahih & kerap menolak analogi modern tanpa padanan kitab.",
-      gelar: "Kiai Peneliti Turats",
+      gelar: "Peneliti Turats & Ibarat",
       engine: "gemini",
       app: "perplexity",
       watak:
@@ -62,7 +62,7 @@
       id: "zain",
       nama: "ZAIN",
       ringkas: "Analis dalil kritis (anti-taqlid buta) yang menguji kesahihan hadis & berani mengoreksi pendapat furu' populer.",
-      gelar: "Kiai Analis Dalil",
+      gelar: "Analis Dalil & Ushul",
       engine: "groq",
       app: "claude",
       watak:
@@ -72,7 +72,7 @@
       id: "umar",
       nama: "UMAR",
       ringkas: "Kritikus progresif-maqashid yang membela maslahat zaman sekarang & berani menentang kekakuan tekstualisme lama.",
-      gelar: "Kiai Ahli Nalar",
+      gelar: "Ahli Nalar & Maqashid",
       engine: "openrouter",
       app: "chatgpt",
       watak:
@@ -82,7 +82,7 @@
       id: "ali",
       nama: "ALI",
       ringkas: "Pentarjih & mushohih matang yang menimbang dalil serta maqashid untuk menetapkan pendapat terkuat.",
-      gelar: "Kiai Ahli Tarjih",
+      gelar: "Ahli Tarjih & Mushohih",
       engine: "gemini",
       app: "gemini",
       watak:
@@ -132,7 +132,11 @@
   function loadAllParticipants() {
     const ovKarakter = loadJson(KUNCI_KARAKTER_INTI, {});
     const ovAi = loadJson(KUNCI_PILIHAN_AI_AGEN, {});
-    const core = DEFAULT_CORE_AGENTS.map(function (d) {
+    const activeModeId = (typeof window.mzBmGetMode === "function") ? window.mzBmGetMode() : "bahtsul";
+    const modeDefaults = (window.MZ_BM_MODES && typeof window.MZ_BM_MODES.getAgents === "function")
+      ? window.MZ_BM_MODES.getAgents(activeModeId)
+      : DEFAULT_CORE_AGENTS;
+    const core = modeDefaults.map(function (d) {
       const ai = ovAi[d.id] || {};
       return {
         id: d.id,
@@ -163,9 +167,12 @@
   }
 
   function renderCleanHtml(txt) {
-    if (typeof window.mzCleanRenderAiOutput === "function") return window.mzCleanRenderAiOutput(txt);
-    if (typeof renderMarkdown === "function") return renderMarkdown(txt);
-    return escapeHTML(String(txt || "")).replace(/\n/g, "<br>");
+    let out = "";
+    if (typeof window.mzCleanRenderAiOutput === "function") out = window.mzCleanRenderAiOutput(txt);
+    else if (typeof renderMarkdown === "function") out = renderMarkdown(txt);
+    else out = escapeHTML(String(txt || "")).replace(/\n/g, "<br>");
+    if (typeof window.mzBmFormatGlossaryHtml === "function") out = window.mzBmFormatGlossaryHtml(out);
+    return out;
   }
 
   function getMzToken() {
@@ -187,9 +194,9 @@
 
   function compactRiwayat(riwayatArr) {
     if (!Array.isArray(riwayatArr) || !riwayatArr.length) return [];
-    return riwayatArr.slice(-8).map(function (item) {
-      const q = String((item && item.pertanyaan) || "").slice(0, 120);
-      const a = String((item && item.jawaban) || "").slice(0, 420);
+    return riwayatArr.slice(-14).map(function (item) {
+      const q = String((item && item.pertanyaan) || "").slice(0, 180);
+      const a = String((item && item.jawaban) || "").slice(0, 720);
       return { pertanyaan: q, jawaban: a };
     });
   }
@@ -562,9 +569,11 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;" role="group" aria-label="Pilih Mode Sidang">
               <button type="button" id="mzBmModeBahtsul" class="mz-bm-btn-sm is-accent" aria-pressed="true" onclick="mzBmSetMode('bahtsul')">⚖️ Mode Bahtsul Masail</button>
               <button type="button" id="mzBmModeIlmiah" class="mz-bm-btn-sm" aria-pressed="false" onclick="mzBmSetMode('ilmiah')">🎓 Mode Diskusi Ilmiah</button>
+              <button type="button" id="mzBmModeVersus" class="mz-bm-btn-sm" aria-pressed="false" onclick="mzBmSetMode('versus')">⚔️ Bahtsul vs Ilmiah</button>
             </div>
             <small id="mzBmModeHint" style="font-size:11.5px;opacity:.82;">Referensi otomatis: Kitab Maktabah + Arsip Hasil Bahtsul.</small>
           </div>
+          <div id="mzBmVersusPickerWrap" style="display:none;"></div>
           <div class="mz-bm-q-grid">
             <div class="mz-bm-q-col">
               <label for="masalah">MASALAH YANG AKAN DIMUSYAWARAHKAN</label>
@@ -587,12 +596,12 @@
 
         <!-- Panggung 3D Nyata Aula Bahtsul Masail + Avatar & Gelembung Dialog Komik -->
         <section class="mz-bm-stage-wrap" aria-label="Aula 3D Majelis Bahtsul Masail">
-          <div class="mz-bm-stage-title">✦ AULA 3D MAJELIS BAHTSUL MASAIL</div>
+          <div class="mz-bm-stage-title" id="mzBmStageTitle">✦ AULA 3D MAJLIS BAHTSUL MASAIL</div>
           <div class="mz-bm-hall-viewport">
-            <img src="./bahtsul-hall-3d.jpg" alt="Aula 3D Bahtsul Masail" class="mz-bm-hall-bg">
+            <img src="./bahtsul-hall-3d.jpg" alt="Panggung Diskusi" class="mz-bm-hall-bg" id="mzBmStageBgImg">
             <div class="mz-bm-hall-overlay" id="mzBmStageFloor"></div>
           </div>
-          <div class="mz-bm-stage-hint">Ahli Tarjih di meja pimpinan belakang · Moderator tepat di depannya · Sail di meja samping kanan · Peserta yang bicara menyala dengan gelembung dialog komik.</div>
+          <div class="mz-bm-stage-hint" id="mzBmStageHint">Ahli Tarjih di meja pimpinan belakang · Moderator di depannya · Sail di kanan · Peserta yang bicara menyala dengan gelembung dialog komik.</div>
         </section>
 
         <!-- Tombol Simpan & Ekspor mewah 4 kolom rata kanan-kiri -->
@@ -753,48 +762,58 @@
   window.mzBmGetMode = function () {
     try {
       const m = localStorage.getItem(KUNCI_MODE_BM);
-      return m === "ilmiah" ? "ilmiah" : "bahtsul";
+      return (m === "ilmiah" || m === "versus") ? m : "bahtsul";
     } catch (_) {
       return "bahtsul";
     }
   };
   window.mzBmSetMode = function (mode) {
-    const m = mode === "ilmiah" ? "ilmiah" : "bahtsul";
+    const m = (mode === "ilmiah" || mode === "versus") ? mode : "bahtsul";
     try { localStorage.setItem(KUNCI_MODE_BM, m); } catch (_) {}
+    const meta = (window.MZ_BM_MODES && window.MZ_BM_MODES.getMeta) ? window.MZ_BM_MODES.getMeta(m) : null;
     const btnBm = document.getElementById("mzBmModeBahtsul");
     const btnIl = document.getElementById("mzBmModeIlmiah");
+    const btnVs = document.getElementById("mzBmModeVersus");
     const hint = document.getElementById("mzBmModeHint");
     const ta = document.getElementById("masalah");
     const startBtn = document.getElementById("btnMulaiMusyawarah");
-    if (btnBm) {
-      btnBm.classList.toggle("is-accent", m === "bahtsul");
-      btnBm.setAttribute("aria-pressed", m === "bahtsul" ? "true" : "false");
+    const stTitle = document.getElementById("mzBmStageTitle");
+    const stBg = document.getElementById("mzBmStageBgImg");
+    const stHint = document.getElementById("mzBmStageHint");
+    if (btnBm) { btnBm.classList.toggle("is-accent", m === "bahtsul"); btnBm.setAttribute("aria-pressed", m === "bahtsul" ? "true" : "false"); }
+    if (btnIl) { btnIl.classList.toggle("is-accent", m === "ilmiah"); btnIl.setAttribute("aria-pressed", m === "ilmiah" ? "true" : "false"); }
+    if (btnVs) { btnVs.classList.toggle("is-accent", m === "versus"); btnVs.setAttribute("aria-pressed", m === "versus" ? "true" : "false"); }
+    if (meta) {
+      if (hint) hint.textContent = meta.hint;
+      if (ta) ta.placeholder = meta.placeholder;
+      if (startBtn) startBtn.textContent = meta.startLabel;
+      if (stTitle) stTitle.textContent = meta.stageTitle;
+      if (stBg) stBg.src = meta.stageBg;
+      if (stHint) stHint.textContent = meta.stageHint;
     }
-    if (btnIl) {
-      btnIl.classList.toggle("is-accent", m === "ilmiah");
-      btnIl.setAttribute("aria-pressed", m === "ilmiah" ? "true" : "false");
+    const vsWrap = document.getElementById("mzBmVersusPickerWrap");
+    if (vsWrap) {
+      if (m === "versus" && typeof window.mzBmRenderVersusPicker === "function") {
+        vsWrap.style.display = "block";
+        window.mzBmRenderVersusPicker(vsWrap);
+      } else {
+        vsWrap.style.display = "none";
+      }
     }
-    if (hint) {
-      hint.textContent = m === "ilmiah"
-        ? "Referensi otomatis: Artikel Jurnal + Arsip (tanpa kitab teks berat)."
-        : "Referensi otomatis: Kitab Maktabah + Arsip Hasil Bahtsul.";
-    }
-    if (ta) {
-      ta.placeholder = m === "ilmiah"
-        ? "Tuliskan topik diskusi ilmiah, teori, atau permasalahan riset yang akan dibahas..."
-        : "Tuliskan persoalan fikih atau pertanyaan yang akan dimusyawarahkan...";
-    }
-    if (startBtn) {
-      startBtn.textContent = m === "ilmiah"
-        ? "✦ MULAI DISKUSI ILMIAH (6 SESI + SAIL)"
-        : "✦ MULAI MUSYAWARAH MAJELIS (6 SESI + SAIL)";
-    }
+    try { if (typeof renderAgentCards === "function") renderAgentCards(); } catch (_) {}
+    try { if (typeof renderStage3D === "function") renderStage3D(null, ""); } catch (_) {}
+  };
+  window.mzBmRefreshParticipantsUI = function () {
+    try { if (typeof renderAgentCards === "function") renderAgentCards(); } catch (_) {}
+    try { if (typeof renderStage3D === "function") renderStage3D(null, ""); } catch (_) {}
   };
 
   async function fetchSharedD1RefsForBahtsul(masalahText, mode) {
     const q = String(masalahText || "").trim();
-    const activeMode = mode === "ilmiah" ? "ilmiah" : "bahtsul";
-    const targetSources = activeMode === "ilmiah" ? ["artikel", "arsip"] : ["kitab", "arsip"];
+    const activeMode = (mode === "ilmiah" || mode === "versus") ? mode : "bahtsul";
+    const targetSources = activeMode === "versus"
+      ? ["kitab", "artikel", "arsip"]
+      : (activeMode === "ilmiah" ? ["artikel", "arsip"] : ["kitab", "arsip"]);
     if (!q) return { mode: activeMode, kitab: [], artikel: [], arsip: [], refs: [], text: "" };
     try {
       let d = null;
@@ -889,22 +908,19 @@
     window._mzBmSkipArsipCheck = false;
 
     const { core, custom } = loadAllParticipants();
-    const mod = core[0];     // AHMAD (Moderator)
-    const rojih = core[1];   // ROJIH (Ahli Fikih)
-    const dhiya = core[2];   // DHIYA' (Peneliti Turats)
-    const zain = core[3];    // ZAIN (Analis Dalil)
-    const umar = core[4];    // UMAR (Ahli Nalar)
-    const tarjih = core[5];  // ALI (Ahli Tarjih)
-    const pembahas = [rojih, dhiya, zain, umar].concat(custom);
-    const keilmuanInfo = getKeilmuanText() + (
-      (typeof window.mzBmGetMode === "function" && window.mzBmGetMode() === "ilmiah")
-        ? "\nMode Aktif: DISKUSI ILMIAH — Utamakan argumen akademik, metodologi riset, dan rujukan Artikel Jurnal serta Arsip."
-        : "\nMode Aktif: BAHTSUL MASAIL — Utamakan dalil fikih, ibarat Kitab Maktabah, dan rujukan Arsip Hasil Bahtsul."
-    );
+    const curModeId = (typeof window.mzBmGetMode === "function") ? window.mzBmGetMode() : "bahtsul";
+    const curModeMeta = (window.MZ_BM_MODES && window.MZ_BM_MODES.getMeta) ? window.MZ_BM_MODES.getMeta(curModeId) : null;
+    const hasTarjih = curModeMeta ? Boolean(curModeMeta.hasTarjih) : (curModeId === "bahtsul");
+    const mod = core[0];
+    const tarjih = hasTarjih ? core[5] : null;
+    const pembahas = (curModeId === "versus")
+      ? core.slice(1, 7) // Tepat 3 Kubu Bahtsul + 3 Kubu Diskusi (Total 7 dengan Moderator Netral!)
+      : (hasTarjih ? core.slice(1, 5).concat(custom) : core.slice(1).concat(custom));
+    const keilmuanInfo = getKeilmuanText() + "\n" + (curModeMeta ? curModeMeta.rules : "Mode Aktif: BAHTSUL MASAIL.");
 
     // === TARIK REFERENSI D1 SESUAI MODE (SEKALI UNTUK SELURUH AGEN AI — HEMAT KUOTA 8x) ===
     const activeMode = typeof window.mzBmGetMode === "function" ? window.mzBmGetMode() : "bahtsul";
-    const modeLabel = activeMode === "ilmiah" ? "Mode Diskusi Ilmiah (Artikel Jurnal & Arsip)" : "Mode Bahtsul Masail (Kitab & Arsip)";
+    const modeLabel = activeMode === "versus" ? "Mode Bahtsul vs Diskusi Ilmiah (Kitab + Artikel + Arsip)" : (activeMode === "ilmiah" ? "Mode Diskusi Ilmiah (Artikel Jurnal & Arsip)" : "Mode Bahtsul Masail (Kitab & Arsip)");
     if (status) status.textContent = "⏳ Menarik referensi D1 · " + modeLabel + "...";
     const bmD1 = await fetchSharedD1RefsForBahtsul(masalah, activeMode);
     const sharedRefs = bmD1.refs || [];
@@ -1095,13 +1111,25 @@ TUGAS: ${instruksi}`;
     await acquireBmWakeLock();
 
     try {
-      // SESI 2: Klarifikasi (Tasawwur) — PARALEL agar ~4x lebih cepat!
-      addDivider("SESI 2 · KLARIFIKASI & SAIL");
-      pushLog(2, "Moderator Membuka Sesi 2", mod, "Sesi 2 dibuka. Silakan para peserta ajukan pertanyaan klarifikasi singkat kepada Sail jika ada hal yang kurang jelas.", false);
-      if (status) status.textContent = "⏳ Sesi 2 (Klarifikasi) · " + pembahas.length + " peserta menjawab serentak...";
+      // SESI 2: Disesuaikan dengan mode (Bahtsul: Klarifikasi | Ilmiah: Presentasi Ringkas | Versus: Presentasi Kubu Diskusi & Pendirian Kubu Bahtsul)
+      const s2Title = curModeId === "ilmiah" ? "SESI 2 · PRESENTASI RINGKAS" : (curModeId === "versus" ? "SESI 2 · PRESENTASI & PENDIRIAN 2 KUBU" : "SESI 2 · KLARIFIKASI & SAIL");
+      addDivider(s2Title);
+      const s2Intro = curModeId === "ilmiah"
+        ? "Sesi presentasi ringkas dibuka. Setiap panelis silakan memaparkan sudut pandang singkat untuk memetakan dan memunculkan persoalan kritis dari topik ini!"
+        : (curModeId === "versus"
+          ? "Debat 2 kubu dimulai (1 Moderator Netral + 3 Kubu Bahtsul vs 3 Kubu Diskusi). Kubu Diskusi silakan presentasi ringkas untuk memunculkan persoalan kritis; Kubu Bahtsul silakan sampaikan jawaban/pendirian awal!"
+          : "Sesi 2 dibuka. Silakan para peserta ajukan pertanyaan klarifikasi singkat kepada Sail jika ada hal yang kurang jelas.");
+      pushLog(2, "Moderator Membuka Sesi 2", mod, s2Intro, false);
+      if (status) status.textContent = "⏳ " + s2Title + " · " + pembahas.length + " peserta...";
       const s2Out = await Promise.all(pembahas.map(function (ag) {
-        const p = buildAgentPrompt(ag, "Sesi 2 — Pertanyaan Klarifikasi",
-          "Ajukan 1 pertanyaan klarifikasi singkat kepada SAIL jika ada unsur soal yang belum jelas. Jika sudah jelas, tulis: Sudah jelas.");
+        const pTask = curModeId === "ilmiah"
+          ? "Berikan PRESENTASI RINGKAS (2–3 kalimat) dari sudut pandang keahlian Anda dan akhiri dengan 1 pertanyaan kritis/persoalan baru yang layak dibedah forum!"
+          : (curModeId === "versus"
+            ? (ag.kubu === "ilmiah"
+              ? "[KUBU DISKUSI] Berikan presentasi ringkas (2–3 kalimat) dari sisi akademik/sains/filsafat dan MUNCULKAN 1 persoalan kritis untuk dijawab Kubu Bahtsul!"
+              : "[KUBU BAHTSUL] Berikan pendirian awal singkat (2–3 kalimat) untuk MENJAWAB persoalan dari kacamata fikih & kaidah syariat!")
+            : "Ajukan 1 pertanyaan klarifikasi singkat kepada SAIL jika ada unsur soal yang belum jelas. Jika sudah jelas, tulis: Sudah jelas.");
+        const p = buildAgentPrompt(ag, s2Title, pTask);
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
           return { text: "Sudah jelas. (Fallback: " + (e.message || "timeout") + ")" };
         });
@@ -1135,13 +1163,25 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       pushLog(2, "Konfirmasi Sail (Penanya)", sailAgent, sailAnswerText, false);
       pushLog(2, "Moderator Menutup Sesi 2", mod, "Klarifikasi Sail diterima. Duduk masalah sudah jelas — Sesi 2 ditutup, kita lanjut ke Sesi 3.", false);
 
-      // SESI 3: Jawaban Ringkas (AI otomatis menandai [STANCE:PRO] atau [STANCE:KONTRA])
-      addDivider("SESI 3 · JAWABAN RINGKAS");
-      pushLog(3, "Moderator Membuka Sesi 3", mod, "Sesi 3 dibuka. Silakan sampaikan jawaban hukum ringkas (Wajib/Haram/Sunnah/Makruh/Mubah/Tafshil) beserta 1 kalimat alasan.", false);
-      if (status) status.textContent = "⏳ Sesi 3 (Jawaban Ringkas) · " + pembahas.length + " peserta menjawab serentak...";
+      // SESI 3: Disesuaikan dengan mode
+      const s3Title = curModeId === "ilmiah" ? "SESI 3 · PERTANYAAN KRITIS" : (curModeId === "versus" ? "SESI 3 · TANYA-JAWAB SILANG 2 KUBU" : "SESI 3 · JAWABAN RINGKAS");
+      addDivider(s3Title);
+      const s3Intro = curModeId === "ilmiah"
+        ? "Masuk sesi tanya-jawab kritis. Ajukan pertanyaan paling tajam yang menggali celah asumsi, data, atau dampak sosial dari presentasi sebelumnya!"
+        : (curModeId === "versus"
+          ? "Sesi tanya-jawab silang dibuka. Kubu Diskusi menguji dalil/penerapan Kubu Bahtsul; Kubu Bahtsul menguji batas metodologi/etika Kubu Diskusi!"
+          : "Sesi 3 dibuka. Silakan sampaikan jawaban hukum ringkas (Wajib/Haram/Sunnah/Makruh/Mubah/Tafshil) beserta 1 kalimat alasan.");
+      pushLog(3, "Moderator Membuka Sesi 3", mod, s3Intro, false);
+      if (status) status.textContent = "⏳ " + s3Title + " · " + pembahas.length + " peserta...";
       const s3Out = await Promise.all(pembahas.map(function (ag) {
-        const p = buildAgentPrompt(ag, "Sesi 3 — Jawaban Ringkas",
-          "Awali jawaban dengan tag tepat [STANCE:PRO] (jika cenderung boleh/mendukung/meringankan), [STANCE:KONTRA] (jika cenderung haram/melarang/ketat/menolak), atau [STANCE:NETRAL] (jika tafshil berimbang). Lalu tulis hukum ringkas + 1 kalimat alasan tajam sesuai karakter Anda.");
+        const pTask = curModeId === "ilmiah"
+          ? "Awali dengan [STANCE:PRO], [STANCE:KONTRA], atau [STANCE:NETRAL] sesuai kecenderungan posisi Anda. Lalu ajukan 1 pertanyaan kritis tajam terhadap presentasi tadi dan nyatakan hipotesis singkat Anda."
+          : (curModeId === "versus"
+            ? (ag.kubu === "ilmiah"
+              ? "Awali dengan [STANCE:KONTRA] atau [STANCE:NETRAL]. Sebagai KUBU DISKUSI, lontarkan 1 pertanyaan tajam menguji relevansi atau dampak nyata jawaban Kubu Bahtsul!"
+              : "Awali dengan [STANCE:PRO] atau [STANCE:NETRAL]. Sebagai KUBU BAHTSUL, lontarkan 1 pertanyaan balik menguji batas etika/normatif atau konsistensi logika Kubu Diskusi!")
+            : "Awali jawaban dengan tag tepat [STANCE:PRO] (jika cenderung boleh/mendukung/meringankan), [STANCE:KONTRA] (jika cenderung haram/melarang/ketat/menolak), atau [STANCE:NETRAL] (jika tafshil berimbang). Lalu tulis hukum ringkas + 1 kalimat alasan tajam sesuai karakter Anda.");
+        const p = buildAgentPrompt(ag, s3Title, pTask);
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
           return { text: "[STANCE:NETRAL] Perlu pendalaman dalil. (" + (e.message || "timeout") + ")" };
         });
@@ -1167,58 +1207,85 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       });
       pushLog(4, "Moderator Menutup Sesi 4", mod, "Referensi ibarat sudah terkumpul. Sesi 4 ditutup — kita masuk ke sesi terpanjang: Sesi 5 (Diskusi & Kritik).", false);
 
-      // SESI 5: Sesi PALING PANJANG (3 Putaran Penuh Saling Mengkritik & Membantah)
+      // SESI 5: Sesi PALING PANJANG (3 Putaran Penuh Saling Menyerang Argumen Asli — Anti-Halusinasi & Anti-Pengulangan!)
       addDivider("SESI 5 · DISKUSI & KRITIK (PUTARAN 1)");
-      pushLog(5, "Moderator Membuka Sesi 5", mod, "Sesi 5 dibuka (3 putaran). Silakan saling mengkritisi, membantah, atau menolak argumen dan referensi peserta lain secara tajam namun beradab.", false);
+      pushLog(5, "Moderator Membuka Sesi 5", mod, "Sesi 5 dibuka (3 putaran). Wajib baca ucapan asli lawan sebelum membantah — dilarang mengarang tuduhan kutipan dan dilarang mengulang argumen lama!", false);
+      const lastSpeechByAgent = {};
+      pembahas.forEach(function (ag, idx) {
+        const s4Txt = (s4Out && s4Out[idx] && s4Out[idx].text) ? String(s4Out[idx].text) : "";
+        const s3Txt = (typeof s3Out !== "undefined" && s3Out && s3Out[idx] && s3Out[idx].text) ? String(s3Out[idx].text) : "";
+        lastSpeechByAgent[ag.id] = (s4Txt || s3Txt).replace(/\s+/g, " ").trim().slice(0, 380);
+      });
       for (let r = 1; r <= 3; r++) {
         if (r === 2) addDivider("SESI 5 · BANTAHAN BALIK (PUTARAN 2)");
         if (r === 3) addDivider("SESI 5 · PENEGASAN AKHIR (PUTARAN 3)");
-        if (status) status.textContent = "⏳ Sesi 5 Putaran " + r + "/3 · " + pembahas.length + " peserta beradu dalil serentak...";
+        if (status) status.textContent = "⏳ Sesi 5 Putaran " + r + "/3 · " + pembahas.length + " peserta beradu argumen serentak...";
         const labelR = r === 1 ? "Kritik & Sanggahan (Put. 1)" : (r === 2 ? "Bantahan Balik (Put. 2)" : "Penegasan Akhir (Put. 3)");
         const instruksiR = r === 1
-          ? "sebut nama peserta tersebut dan bantah/kritisi dalil, ibarat, atau logikanya secara tajam (2 kalimat ilmiah)!"
+          ? "SERANG 1 celah logika, asumsi tersembunyi, atau kelemahan bukti dari KUTIPAN ASLI lawan di atas! Sebut nama lawan dan poin persis yang Anda serang (2–3 kalimat tajam)."
           : (r === 2
-            ? "tanggapi balik kritik dari peserta tersebut pada putaran 1, pertahankan atau tajamkan argumen Anda dalam 2 kalimat!"
-            : "berikan bantahan/penegasan terakhir atas perdebatan putaran 1–2 untuk mengunci kekuatan dalil posisi Anda (2 kalimat padat)!");
+            ? "BALAS serangan putaran 1 secara langsung! Jika ada lawan yang salah kutip atau menuduh Anda menyebut hadits/kitab/teori yang TIDAK pernah Anda tulis, TEGUR langsung ('Mana ada saya mengutip itu?'). Lalu serang balik argumen mereka (2–3 kalimat)."
+            : "BAWA DISKUSI MAJU dengan pukulan penutup: jawab keberatan terkuat lawan, simpulkan mengapa posisi Anda paling masuk akal, dan JANGAN mengulang kalimat pembuka putaran sebelumnya (2–3 kalimat padat).");
         const s5Out = await Promise.all(pembahas.map(function (ag) {
           const lockedS = sessionStanceLock[ag.id] || "NETRAL";
-          const lawanList = pembahas.filter(function (x) { return x.id !== ag.id; }).map(function (x) {
-            return x.nama + " (" + (sessionStanceLock[x.id] || "NETRAL") + ")";
-          }).join(", ");
+          const myPrev = lastSpeechByAgent[ag.id] || "(belum ada)";
+          const lawanQuotes = pembahas.filter(function (x) { return x.id !== ag.id; }).map(function (x) {
+            const kTag = (curModeId === "versus" && x.kubu) ? (" [" + x.kubu.toUpperCase() + "]") : "";
+            return "- " + x.nama + kTag + " (" + (sessionStanceLock[x.id] || "NETRAL") + "): \"" + (lastSpeechByAgent[x.id] || "-") + "\"";
+          }).join("\n");
           const p = buildAgentPrompt(ag, "Sesi 5 — Diskusi & Kritik Putaran " + r,
-            "POSISI TETAP ANDA: " + lockedS + " (WAJIB konsisten di posisi ini, jangan berpindah kubu!). Daftar peserta lain: " + lawanList + ". " +
-            "Awali jawaban dengan tag [REPLY_TO:NAMA_PESERTA][INTI:ringkasan inti kritik 3-7 kata tanpa tanda kurung] lalu " + instruksiR);
+            "POSISI TETAP ANDA: " + lockedS + " (WAJIB konsisten, jangan pindah kubu!).\n" +
+            "UCAPAN ANDA SEBELUMNYA: \"" + myPrev + "\"\n" +
+            "KUTIPAN ASLI LAWAN SAAT INI (BACA TELITI, JANGAN MENGARANG!):\n" + lawanQuotes + "\n\n" +
+            "ATURAN ANTI-HALUSINASI & ANTI-PENGULANGAN:\n" +
+            "1. DILARANG KERAS menuduh lawan mengutip hadits, ayat, kitab, atau teori yang TIDAK tertulis dalam KUTIPAN ASLI LAWAN di atas!\n" +
+            "2. DILARANG mengulang argumen lama Anda dengan struktur kalimat berbeda — WAJIB merespons poin spesifik lawan dan memajukan perdebatan.\n" +
+            "3. Awali jawaban dengan tag [REPLY_TO:NAMA_PESERTA][INTI:ringkasan inti serangan 3-7 kata tanpa tanda kurung] lalu " + instruksiR);
           return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
             return { text: "Saya tetap mempertahankan posisi " + lockedS + ". (" + (e.message || "timeout") + ")" };
           });
         }));
         pembahas.forEach(function (ag, i) {
-          pushLog(5, labelR, ag, (s5Out[i] && s5Out[i].text) || "-", false, { putaran: r });
+          const txt = (s5Out[i] && s5Out[i].text) || "-";
+          pushLog(5, labelR, ag, txt, false, { putaran: r });
+          lastSpeechByAgent[ag.id] = String(txt).replace(/\[REPLY_TO:[^\]]*\]\[INTI:[^\]]*\]/gi, "").replace(/\s+/g, " ").trim().slice(0, 380);
         });
       }
       pushLog(5, "Moderator Menutup Sesi 5", mod, "Tiga putaran adu dalil, kritik, dan bantahan selesai. Sesi 5 ditutup — silakan Ahli Tarjih merumuskan hasil.", false);
 
-      // SESI 6: Rumusan Ahli Tarjih & Penutup Moderator
-      addDivider("SESI 6 · TARJIH & PENUTUP");
-      if (status) status.textContent = "⏳ Sesi 6 (Tarjih) · " + tarjih.nama + "...";
-      const tarjihDeep = Object.assign({}, tarjih, { _styleOverride: "mendalam" });
-      const pTarjih = buildAgentPrompt(tarjihDeep, "Sesi 6 — Rumusan Ahli Tarjih",
-        "Tulis rumusan tarjih yang BIJAK, MENDALAM, dan LENGKAP (minimal 3–4 paragraf atau poin jelas, jangan cuma 2 kalimat!):\n" +
-        "1. Duduk masalah & titik perselisihan utama antara kubu Pro dan Kontra.\n" +
-        "2. Pemetaan kekuatan dalil, kaidah fikih, dan ibarat kitab dari kedua belah pihak secara adil.\n" +
-        "3. Pendapat yang paling rajih (unggul) beserta alasan & qayyidnya.\n" +
-        "4. Catatan khilaf mu'tabar dan sikap kebijaksanaan hukum dalam penerapannya.");
-      const outTarjih = await callWorkerForAgent(tarjihDeep, pTarjih, riwayat, sharedRefs);
-      pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
+      // SESI 6: Dengan Ahli Tarjih hanya di mode 'bahtsul'. Mode 'ilmiah' & 'versus' TANPA Ahli Tarjih!
+      if (hasTarjih && tarjih) {
+        addDivider("SESI 6 · TARJIH & PENUTUP");
+        if (status) status.textContent = "⏳ Sesi 6 (Tarjih) · " + tarjih.nama + "...";
+        const tarjihDeep = Object.assign({}, tarjih, { _styleOverride: "mendalam" });
+        const pTarjih = buildAgentPrompt(tarjihDeep, "Sesi 6 — Rumusan Ahli Tarjih",
+          "Tulis rumusan tarjih yang BIJAK, MENDALAM, dan LENGKAP (minimal 3–4 paragraf atau poin jelas, jangan cuma 2 kalimat!):\n" +
+          "1. Duduk masalah & titik perselisihan utama antara kubu Pro dan Kontra.\n" +
+          "2. Pemetaan kekuatan dalil, kaidah fikih, dan ibarat kitab dari kedua belah pihak secara adil.\n" +
+          "3. Pendapat yang paling rajih (unggul) beserta alasan & qayyidnya.\n" +
+          "4. Catatan khilaf mu'tabar dan sikap kebijaksanaan hukum dalam penerapannya.");
+        const outTarjih = await callWorkerForAgent(tarjihDeep, pTarjih, riwayat, sharedRefs);
+        pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
+      } else {
+        addDivider(curModeId === "versus" ? "SESI 6 · SINTESIS NETRAL 2 KUBU" : "SESI 6 · REFLEKSI & PERTANYAAN LANJUTAN");
+      }
 
-      if (status) status.textContent = "⏳ Sesi 6 (Penutup & Referensi) · " + mod.nama + "...";
+      if (status) status.textContent = "⏳ Sesi 6 (Penutup Moderator) · " + mod.nama + "...";
       const modDeep = Object.assign({}, mod, { _styleOverride: "mendalam" });
-      const pMod = buildAgentPrompt(modDeep, "Sesi 6 — Keputusan Akhir & Referensi (Moderator)",
-        "Tutup forum Bahtsul Masail secara alami, tegas, dan enak dibaca (TANPA daftar bernomor kaku 1..9). Pisahkan dengan jelas dua sub-bagian:\n" +
-        "KEPUTUSAN AKHIR: sampaikan hukum/jawaban akhir tegas berdasarkan rumusan Ahli Tarjih.\n" +
-        "REFERENSI & IBARAT KITAB: rangkum kembali teks ibarat Arab dan referensi lengkap yang benar-benar muncul di Sesi 4 (boleh dari kitab internal maupun kitab mu'tabarah luar; tulis 'perlu cek cetakan' bila halaman belum pasti). Jangan memaksakan kutipan kitab tertentu (mis. Fathul Qorib) bila memang tidak ada teks yang sesuai.");
+      const pModTask = curModeId === "ilmiah"
+        ? "Tutup diskusi ilmiah kampus secara netral dan mendalam (TANPA memvonis seperti ahli tarjih!). Pisahkan dua bagian:\n" +
+          "KEPUTUSAN AKHIR: rangkum benang merah argumen paling kuat, poin sepakat, serta 2–3 pertanyaan kritis terbuka yang masih layak diteliti lebih lanjut.\n" +
+          "REFERENSI & IBARAT KITAB: rangkum kembali buku akademik, artikel jurnal, dan temuan riset yang benar-benar muncul dalam diskusi."
+        : (curModeId === "versus"
+          ? "Anda adalah MODERATOR NETRAL (bukan Kubu Bahtsul, bukan Kubu Diskusi, dan bukan Ahli Tarjih). Tutup debat 3 vs 3 secara jernih & adil. Pisahkan dua bagian:\n" +
+            "KEPUTUSAN AKHIR: petakan (a) jawaban hukum utama yang ditawarkan Kubu Bahtsul, (b) persoalan kritis baru yang dimunculkan Kubu Diskusi, (c) titik temu kedua kubu, dan (d) titik beda prinsipil yang tetap terbuka.\n" +
+            "REFERENSI & IBARAT KITAB: rangkum kembali ibarat kitab dari Kubu Bahtsul dan rujukan jurnal/buku dari Kubu Diskusi yang benar-benar muncul di Sesi 4."
+          : "Tutup forum Bahtsul Masail secara alami, tegas, dan enak dibaca (TANPA daftar bernomor kaku 1..9). Pisahkan dengan jelas dua sub-bagian:\n" +
+            "KEPUTUSAN AKHIR: sampaikan hukum/jawaban akhir tegas berdasarkan rumusan Ahli Tarjih.\n" +
+            "REFERENSI & IBARAT KITAB: rangkum kembali teks ibarat Arab dan referensi lengkap yang benar-benar muncul di Sesi 4 (boleh dari kitab internal maupun kitab mu'tabarah luar; tulis 'perlu cek cetakan' bila halaman belum pasti). Jangan memaksakan kutipan kitab tertentu (mis. Fathul Qorib) bila memang tidak ada teks yang sesuai.");
+      const pMod = buildAgentPrompt(modDeep, curModeId === "ilmiah" ? "Sesi 6 — Refleksi Moderator" : (curModeId === "versus" ? "Sesi 6 — Sintesis Netral Moderator" : "Sesi 6 — Keputusan Akhir & Referensi (Moderator)"), pModTask);
       const outMod = await callWorkerForAgent(modDeep, pMod, riwayat, sharedRefs);
-      pushLog(6, "Keputusan Akhir & Referensi (Moderator)", mod, outMod.text, true);
+      pushLog(6, curModeId === "ilmiah" ? "Refleksi & Pertanyaan Terbuka (Moderator)" : (curModeId === "versus" ? "Sintesis Netral 2 Kubu (Moderator)" : "Keputusan Akhir & Referensi (Moderator)"), mod, outMod.text, true);
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
 
       if (status) status.textContent = "✓ Musyawarah selesai (" + window.mzBahtsulSesiTerakhir.length + " giliran tercatat). Tersimpan otomatis — siap ekspor PDF / Word / Arsip.";
