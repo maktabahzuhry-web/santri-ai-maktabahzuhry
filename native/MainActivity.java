@@ -2186,8 +2186,8 @@ public class MainActivity extends BridgeActivity {
                     "var href=(location.href||'').toLowerCase();" +
                     "var bodyTxt=(document.body&&document.body.innerText||'').toLowerCase();" +
                     "if(href.indexOf('accounts.google.com')>=0||href.indexOf('auth0')>=0||href.indexOf('/login')>=0){return 'NEED_LOGIN';}" +
-                    "if(bodyTxt.indexOf('verify you are human')>=0||bodyTxt.indexOf('just a moment...')>=0||document.querySelector('iframe[src*="turnstile"],iframe[src*="recaptcha"]')){return 'CAPTCHA';}" +
-                    "var sel=['textarea[data-id="root"]','textarea#prompt-textarea','div#prompt-textarea[contenteditable="true"]','div.ql-editor[contenteditable="true"]','div[contenteditable="true"][role="textbox"]','textarea'];" +
+                    "if(bodyTxt.indexOf('verify you are human')>=0||bodyTxt.indexOf('just a moment...')>=0||document.querySelector('iframe[src*=\"turnstile\"],iframe[src*=\"recaptcha\"]')){return 'CAPTCHA';}" +
+                    "var sel=['textarea[data-id=\"root\"]','textarea#prompt-textarea','div#prompt-textarea[contenteditable=\"true\"]','div.ql-editor[contenteditable=\"true\"]','div[contenteditable=\"true\"][role=\"textbox\"]','textarea'];" +
                     "var box=null;" +
                     "for(var i=0;i<sel.length;i++){var el=document.querySelector(sel[i]);if(el){box=el;break;}}" +
                     "if(!box){return 'NO_INPUT';}" +
@@ -2196,7 +2196,7 @@ public class MainActivity extends BridgeActivity {
                     "if(box.tagName==='TEXTAREA'){box.value=p;box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));}" +
                     "else{box.innerText=p;box.dispatchEvent(new InputEvent('input',{bubbles:true,data:p}));}" +
                     "setTimeout(function(){" +
-                    "var btns=['button[data-testid="send-button"]','button[aria-label*="Send" i]','button[aria-label*="Kirim" i]','button[type="submit"]','button.send-button'];" +
+                    "var btns=['button[data-testid=\"send-button\"]','button[aria-label*=\"Send\" i]','button[aria-label*=\"Kirim\" i]','button[type=\"submit\"]','button.send-button'];" +
                     "for(var j=0;j<btns.length;j++){var b=document.querySelector(btns[j]);if(b&&!b.disabled){b.click();return;}}" +
                     "box.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));" +
                     "},350);" +
@@ -2205,7 +2205,7 @@ public class MainActivity extends BridgeActivity {
                     "})();";
 
                 aiAutoWebView.evaluateJavascript(injectJs, val -> {
-                    String s = val != null ? val.replace(""", "") : "";
+                    String s = val != null ? val.replace("\"", "") : "";
                     if ("NEED_LOGIN".equals(s)) {
                         emitAiWebAppResult(reqId, false, appId, "", "Belum login di " + appId);
                         return;
@@ -2226,7 +2226,7 @@ public class MainActivity extends BridgeActivity {
                             if (!reqId.equals(aiAutoCurrentReqId) || aiAutoWebView == null) return;
                             String readJs =
                                 "(function(){" +
-                                "var q=['model-response .markdown','[data-message-author-role="assistant"]','.font-claude-message','.prose','article'];" +
+                                "var q=['model-response .markdown','[data-message-author-role=\"assistant\"]','.font-claude-message','.prose','article'];" +
                                 "var best='';" +
                                 "for(var i=0;i<q.length;i++){" +
                                 "var list=document.querySelectorAll(q[i]);" +
@@ -2240,7 +2240,7 @@ public class MainActivity extends BridgeActivity {
                             aiAutoWebView.evaluateJavascript(readJs, raw -> {
                                 String cur = "";
                                 try {
-                                    if (raw != null && raw.startsWith(""")) {
+                                    if (raw != null && raw.startsWith("\"")) {
                                         cur = new JSONArray("[" + raw + "]").optString(0, "").trim();
                                     }
                                 } catch (Exception ignored) {}
