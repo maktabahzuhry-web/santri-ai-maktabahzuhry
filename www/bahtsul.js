@@ -916,6 +916,8 @@
 - Jawab SINGKAT, PADAT, TO THE POINT, langsung inti tanpa pembuka/penutup bertele-tele.
 - DILARANG sekadar sepakat/berbasa-basi dengan peserta lain. Dalam persoalan fikih hampir selalu ada KHILAF — WAJIB tampilkan sudut pandang tegas & berani berbeda sesuai karakter Anda!
 - DILARANG menggunakan simbol mentah pagar (#) atau bintang (*). Gunakan tabel Markdown hanya bila diperlukan.
+- REFERENSI & IBARAT: Jika teks ibarat relevan tersedia di referensi internal Maktabah, prioritaskan itu. Jika TIDAK ada atau belum memadai, BOLEH mengutip ibarat dari kitab mu'tabarah luar (mis. Fathul Mu'in, I'anatut Thalibin, Al-Majmu', Hasyiyah al-Bajuri, Nihayatuz Zain, Bughyatul Mustarsyidin, dll.) lengkap dengan teks Arab dan referensinya (nama kitab, pengarang, jilid/bab/halaman bila yakin; tulis 'perlu cek cetakan' bila belum pasti).
+- JANGAN memaksakan mengutip kitab tertentu (mis. Fathul Qorib) bila memang tidak relevan/tidak tersedia untuk masalah ini. Jika ada teks ibarat, sertakan langsung di dalam uraian/kolom debat Anda (bukan dipaksa terpisah di luar debat).
 ${keilmuanInfo}${bmD1Block}`;
 
     const buildAgentPrompt = function (agent, sesiLabel, instruksi) {
@@ -1155,7 +1157,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       if (status) status.textContent = "⏳ Sesi 4 (Referensi) · " + pembahas.length + " peserta mencari ibarat serentak...";
       const s4Out = await Promise.all(pembahas.map(function (ag) {
         const p = buildAgentPrompt(ag, "Sesi 4 — Referensi Ibarat Lengkap",
-          "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Lampirkan 1 ibarat Arab asli beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu.");
+          "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Jika tersedia di referensi internal gunakan itu; jika tidak ada, BOLEH gunakan kitab mu'tabarah luar yang benar-benar relevan (JANGAN memaksakan Fathul Qorib bila tidak sesuai). Sertakan teks ibarat Arab beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu. Jika memang tidak ada teks persis, cukup sebutkan rujukan/kaidah fikih yang relevan tanpa mengarang kutipan.");
         return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
           return { text: "Referensi belum termuat (" + (e.message || "timeout") + ")." };
         });
@@ -1214,7 +1216,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       const pMod = buildAgentPrompt(modDeep, "Sesi 6 — Keputusan Akhir & Referensi (Moderator)",
         "Tutup forum Bahtsul Masail secara alami, tegas, dan enak dibaca (TANPA daftar bernomor kaku 1..9). Pisahkan dengan jelas dua sub-bagian:\n" +
         "KEPUTUSAN AKHIR: sampaikan hukum/jawaban akhir tegas berdasarkan rumusan Ahli Tarjih.\n" +
-        "REFERENSI & IBARAT KITAB: wajib kutip kembali ibarat Arab asli dari Sesi 4 / sumber kitab beserta nama kitab, pengarang, jilid/halaman bila ada ('perlu cek cetakan' bila belum pasti).");
+        "REFERENSI & IBARAT KITAB: rangkum kembali teks ibarat Arab dan referensi lengkap yang benar-benar muncul di Sesi 4 (boleh dari kitab internal maupun kitab mu'tabarah luar; tulis 'perlu cek cetakan' bila halaman belum pasti). Jangan memaksakan kutipan kitab tertentu (mis. Fathul Qorib) bila memang tidak ada teks yang sesuai.");
       const outMod = await callWorkerForAgent(modDeep, pMod, riwayat, sharedRefs);
       pushLog(6, "Keputusan Akhir & Referensi (Moderator)", mod, outMod.text, true);
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
@@ -1523,7 +1525,11 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
         '</head><body><h2>' + escapeHTML(title) + '</h2><p style="color:#555;font-size:10pt;">Santri AI — Maktabah Zuhry | ' + new Date().toLocaleString("id-ID") + '</p><hr>' + html + '</body></html>';
       const docBlob = new Blob(["\uFEFF" + docHtml], { type: "application/msword;charset=utf-8;" });
       const docFn = "bahtsul-" + slug + ".doc";
-      mzBmUnduhBlob(docBlob, docFn);
+      if (typeof window.mzTriggerSmartDownload === "function") {
+        window.mzTriggerSmartDownload(docBlob, docFn, "Microsoft Word Document");
+      } else {
+        mzBmUnduhBlob(docBlob, docFn);
+      }
       mzBmTampilModalEkspor(title + " — Word (.doc)", html, plain, docBlob, docFn, "Microsoft Word Document", ".doc");
     }
   }

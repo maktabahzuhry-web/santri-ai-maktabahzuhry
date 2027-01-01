@@ -359,6 +359,7 @@
   }
 
   function syncExtWebView() {
+    if (window.__mzIbBrowserHidden) { hideExtWebView(); return; }
     const slot = document.getElementById("mzIbarahExtSlot");
     if (!slot || !document.body.contains(slot)) return;
     if (!(window.AndroidLauncher && typeof window.AndroidLauncher.showEmbeddedAiForKey === "function")) return;
@@ -442,6 +443,18 @@
   }
 
   function renderExtSlot() {
+    if (window.__mzIbBrowserHidden) {
+      hideExtWebView();
+      const sHidden = document.getElementById("mzIbarahExtSlot");
+      if (sHidden) {
+        sHidden.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 16px;text-align:center;color:#6d1539;background:#fdf7f9;border:1.5px dashed #d6b2bf;border-radius:12px;height:100%;min-height:180px;">' +
+          '<div style="font-size:22px;">🙈</div>' +
+          '<div style="font-size:12.5px;font-weight:700;">Browser AI sedang disembunyikan</div>' +
+          '<button type="button" onclick="mzIbarahToggleExtBrowser()" style="padding:8px 14px;border-radius:9px;border:1px solid #8a1f4b;background:#8a1f4b;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">👁 Tampilkan Browser</button>' +
+          '</div>';
+      }
+      return;
+    }
     const slot = document.getElementById("mzIbarahExtSlot");
     if (!slot) return;
     const apps = getExtApps();
@@ -570,6 +583,7 @@
                     return `<option value="${escapeHTML(a.id)}" ${a.id === selectedAppId ? "selected" : ""}>${escapeHTML(a.name)}</option>`;
                   }).join("")}
                 </select>
+                <button type="button" class="mz-ib-mini-btn" id="mzIbarahBtnToggleExt" onclick="mzIbarahToggleExtBrowser(this)" title="Sembunyikan/Tampilkan Browser AI">${window.__mzIbBrowserHidden ? "👁 Tampilkan Browser" : "🙈 Sembunyikan"}</button>
                 <button type="button" class="mz-ib-mini-btn" onclick="mzIbarahCopyPromptExt()" title="Salin pertanyaan">Salin</button>
               </div>
             </div>
@@ -630,7 +644,35 @@
 
   window.mzIbarahPickExtApp = function (id) {
     selectedAppId = id;
+    window.__mzIbBrowserHidden = false;
+    const tb = document.getElementById("mzIbarahBtnToggleExt");
+    if (tb) tb.textContent = "🙈 Sembunyikan";
     renderExtSlot();
+  };
+
+  window.mzIbarahToggleExtBrowser = function (btnEl) {
+    window.__mzIbBrowserHidden = !window.__mzIbBrowserHidden;
+    const hidden = Boolean(window.__mzIbBrowserHidden);
+    const btn = btnEl || document.getElementById("mzIbarahBtnToggleExt");
+    const slot = document.getElementById("mzIbarahExtSlot");
+    if (hidden) {
+      hideExtWebView();
+      if (btn) btn.textContent = "👁 Tampilkan Browser";
+      if (slot) {
+        slot.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 16px;text-align:center;color:#6d1539;background:#fdf7f9;border:1.5px dashed #d6b2bf;border-radius:12px;height:100%;min-height:180px;">' +
+          '<div style="font-size:22px;">🙈</div>' +
+          '<div style="font-size:12.5px;font-weight:700;">Browser AI sedang disembunyikan</div>' +
+          '<div style="font-size:11.5px;opacity:.8;">Tekan tombol di bawah jika ingin membuka kembali jendela aplikasi AI.</div>' +
+          '<button type="button" onclick="mzIbarahToggleExtBrowser()" style="padding:8px 14px;border-radius:9px;border:1px solid #8a1f4b;background:#8a1f4b;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">👁 Tampilkan Browser</button>' +
+          '</div>';
+      }
+      if (typeof mzShowToast === "function") mzShowToast("Browser AI disembunyikan.");
+    } else {
+      if (btn) btn.textContent = "🙈 Sembunyikan";
+      if (typeof renderExtSlot === "function") renderExtSlot();
+      scheduleExtSync();
+      if (typeof mzShowToast === "function") mzShowToast("Browser AI ditampilkan.");
+    }
   };
 
   window.mzIbarahCopyPromptExt = function () {
@@ -1925,43 +1967,3 @@ window.mzRestoreLastIbarahIfEmpty = function () {
   if (inp && !inp.value.trim() && st.query) inp.value = st.query;
   if (statusEl && st.status) statusEl.textContent = st.status;
 };
-
-
-/* Tombol Sembunyikan/Tampilkan Browser AI Mengambang di Berburu Ibarat (v233) */
-window.mzToggleExtBrowserIbarah = function (btnEl) {
-  window.__mzIbBrowserHidden = !window.__mzIbBrowserHidden;
-  const hidden = Boolean(window.__mzIbBrowserHidden);
-  if (hidden) {
-    if (typeof hideExtWebView === "function") hideExtWebView();
-    if (btnEl) btnEl.textContent = "👁 Tampilkan Browser";
-    if (typeof mzShowToast === "function") mzShowToast("Browser AI disembunyikan.");
-  } else {
-    if (typeof window.mzBukaAppEksternalIbarah === "function") {
-      window.mzBukaAppEksternalIbarah();
-    } else if (typeof showExtWebView === "function") {
-      showExtWebView();
-    }
-    if (btnEl) btnEl.textContent = "🙈 Sembunyikan";
-  }
-};
-(function () {
-  function injectBrowserToggleBtn() {
-    if (document.getElementById("mzIbBtnToggleBrowser")) return;
-    const dock = document.querySelector(".mz-ib-dock") || document.getElementById("mzIbExtAppSelect")?.parentElement;
-    if (!dock) return;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.id = "mzIbBtnToggleBrowser";
-    b.textContent = "🙈 Sembunyikan";
-    b.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid #8a1f4b;background:#fdf2f6;color:#6d1539;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;margin-left:6px;";
-    b.onclick = function () { window.mzToggleExtBrowserIbarah(b); };
-    dock.appendChild(b);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectBrowserToggleBtn);
-  else setTimeout(injectBrowserToggleBtn, 300);
-  // Pantau bila halaman ibarah dirender dinamis
-  const mo = new MutationObserver(function () {
-    if (document.body.classList.contains("in-ibarah")) injectBrowserToggleBtn();
-  });
-  if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-})();
