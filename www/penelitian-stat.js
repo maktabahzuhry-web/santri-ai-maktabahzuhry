@@ -1130,9 +1130,13 @@
     const csvText = "\uFEFF" + [header.map(escCsv).join(",")].concat(rows).join("\r\n");
     const safeName = "angket-" + String(cur.judul || "instrumen").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) + (rows.length ? "" : "-template") + ".csv";
 
-    // Helper: unduh via <a download> yang terpasang ke DOM (wajib agar tidak diblokir WebView/Safari)
+    // Helper: unduh via global mzTriggerSmartDownload (loading + notif folder)
     let triggered = false;
     const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+    if (typeof window.mzTriggerSmartDownload === "function") {
+      triggered = true;
+      window.mzTriggerSmartDownload(blob, safeName, "CSV Spreadsheet");
+    }
     const objUrl = URL.createObjectURL(blob);
     try {
       const a = document.createElement("a");
@@ -1186,6 +1190,10 @@
         }
       };
       modal.querySelector("#mzPnCsvSave").onclick = async function () {
+        if (typeof window.mzTriggerSmartDownload === "function") {
+          await window.mzTriggerSmartDownload(blob, safeName, "CSV Spreadsheet");
+          return;
+        }
         if (typeof window.showSaveFilePicker === "function") {
           try {
             const handle = await window.showSaveFilePicker({

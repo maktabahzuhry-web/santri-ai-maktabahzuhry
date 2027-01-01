@@ -1031,3 +1031,92 @@
     };
   };
 })();
+
+
+/* ===== GLOBAL DOWNLOAD HELPER WITH LOADING ANIMATION & FOLDER NOTIFICATION (v230) ===== */
+(function () {
+  if (typeof window.mzTriggerSmartDownload === "function") return;
+  function ensureDlBanner() {
+    let el = document.getElementById("mzGlobalDlBanner");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "mzGlobalDlBanner";
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100001;background:#1e1620;color:#fff;border:1.5px solid #d4af37;border-radius:14px;padding:12px 18px;font-size:13px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:none;align-items:center;gap:10px;max-width:92vw;line-height:1.45;";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function showDlStatus(html, autoHideMs) {
+    const el = ensureDlBanner();
+    el.innerHTML = html;
+    el.style.display = "flex";
+    clearTimeout(el._hideTimer);
+    if (autoHideMs > 0) {
+      el._hideTimer = setTimeout(function () { el.style.display = "none"; }, autoHideMs);
+    }
+  }
+  window.mzShowDlLoading = function (msg) {
+    showDlStatus('<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:#d4af37;border-radius:50%;animation:mzDlSpin .7s linear infinite;"></span><span>' + String(msg || "Menyiapkan file unduhan...") + '</span>', 0);
+    if (!document.getElementById("mzDlSpinStyle")) {
+      const st = document.createElement("style");
+      st.id = "mzDlSpinStyle";
+      st.textContent = "@keyframes mzDlSpin{to{transform:rotate(360deg)}}";
+      document.head.appendChild(st);
+    }
+  };
+  window.mzShowDlDone = function (msg, folderNote) {
+    showDlStatus('<span style="color:#6ee7b7;font-size:15px;">✓</span><span>' + String(msg || "Unduhan selesai") + (folderNote ? '<br><small style="font-weight:500;opacity:0.9;">Lokasi: ' + String(folderNote) + '</small>' : '') + '</span>', 5200);
+  };
+  window.mzTriggerSmartDownload = async function (blob, filename, label) {
+    const safeFn = String(filename || "dokumen.txt");
+    const desc = String(label || "Dokumen");
+    window.mzShowDlLoading("Mengunduh " + safeFn + "...");
+    await new Promise(function (r) { setTimeout(r, 260); });
+
+    // Prioritas 1: File System Access API (bisa pilih folder langsung di Chrome/Edge desktop)
+    if (typeof window.showSaveFilePicker === "function") {
+      try {
+        const extMatch = safeFn.match(/(\.[a-z0-9]+)$/i);
+        const ext = extMatch ? extMatch[1].toLowerCase() : ".txt";
+        const mime = (blob && blob.type ? blob.type.split(";")[0] : "") || "application/octet-stream";
+        const accept = {};
+        accept[mime] = [ext];
+        const handle = await window.showSaveFilePicker({
+          suggestedName: safeFn,
+          types: [{ description: desc, accept: accept }]
+        });
+        const wr = await handle.createWritable();
+        await wr.write(blob);
+        await wr.close();
+        window.mzShowDlDone("Berhasil disimpan: " + safeFn, "Folder yang Anda pilih di perangkat");
+        return { ok: true, method: "picker", folder: "Folder pilihan Anda" };
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          showDlStatus('<span>Unduhan dibatalkan.</span>', 2000);
+          return { ok: false, aborted: true };
+        }
+      }
+    }
+
+    // Prioritas 2: <a download> DOM-attached (Folder Unduhan / Download default)
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = safeFn;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { a.remove(); } catch (_) {}
+        try { URL.revokeObjectURL(url); } catch (_) {}
+      }, 3000);
+      window.mzShowDlDone("Proses unduh dikirim: " + safeFn, "Folder Unduhan / Download perangkat Anda");
+      return { ok: true, method: "anchor", folder: "Folder Unduhan / Download perangkat Anda" };
+    } catch (e) {
+      window.mzShowDlDone("Gagal mengunduh langsung", "Gunakan tombol Salin Isi File");
+      return { ok: false, error: e.message || String(e) };
+    }
+  };
+})();
