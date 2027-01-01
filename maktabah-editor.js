@@ -828,6 +828,7 @@ function aktifkanEditorKitab() {
   window.tabEditorKitabAktif = "";
   if (akanAktif) {
     try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) {}
+    isi.querySelectorAll(".mz-lastline-dots").forEach(function(el) { el.remove(); });
     isi.contentEditable = "true";
     isi.style.outline = "2px solid rgba(228,199,134,.75)";
     isi.style.padding = "12px";
@@ -848,6 +849,7 @@ function aktifkanEditorKitab() {
   } else {
     simpanDokumenKitabSekarang(true, true);
     isi.contentEditable = "false";
+    if (typeof window.mzApplyLastLineDots === "function") setTimeout(window.mzApplyLastLineDots, 60);
     isi.style.outline = "none";
     isi.style.padding = "0";
     tombol.textContent = "✎ Aktifkan Editor";
@@ -882,13 +884,47 @@ function dapatkanParagrafKursorKitab() {
 }
 
 
+function mzDapatkanDaftarParagrafTerpilih() {
+  const isi = document.getElementById("isiHalamanArab");
+  if (!isi) return [];
+  const skipSel = ".mz-blok-matan-atas, .mz-garis-pemisah-matan, .mz-catatan-kitab";
+  const allP = Array.from(isi.querySelectorAll("p, div.mz-paragraf-kitab")).filter(function(el) {
+    return el !== isi && !el.closest(skipSel);
+  });
+  const saved = window.rentangSeleksiKitab;
+  const sel = window.getSelection ? window.getSelection() : null;
+  let activeRange = null;
+  if (sel && sel.rangeCount) {
+    try {
+      const lr = sel.getRangeAt(0);
+      if (isi.contains(lr.commonAncestorContainer)) activeRange = lr;
+    } catch (_) {}
+  }
+  if (!activeRange && saved) {
+    try {
+      if (isi.contains(saved.commonAncestorContainer)) activeRange = saved;
+    } catch (_) {}
+  }
+  if (activeRange && !activeRange.collapsed) {
+    const hits = allP.filter(function(p) {
+      try { return activeRange.intersectsNode(p); } catch (_) { return false; }
+    });
+    if (hits.length) return hits;
+  }
+  const single = dapatkanParagrafKursorKitab();
+  if (single && !single.closest(skipSel)) return [single];
+  return allP.length ? allP : [isi];
+}
+
 function terapkanSpanGayaKitab(properti, nilai) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) { alert("Aktifkan Editor terlebih dahulu."); return; }
   const cssProp = String(properti || "").replace(/[A-Z]/g, function(m) { return "-" + m.toLowerCase(); });
   const range = pulihkanSeleksiKitab();
   const sel = window.getSelection ? window.getSelection() : null;
-  if (range && sel && !sel.isCollapsed && isi.contains(range.commonAncestorContainer)) {
+  const targets = mzDapatkanDaftarParagrafTerpilih();
+  const isMultiBlock = range && !range.collapsed && targets.length > 1;
+  if (range && sel && !sel.isCollapsed && isi.contains(range.commonAncestorContainer) && !isMultiBlock) {
     const span = document.createElement("span");
     span.style.setProperty(cssProp, nilai, "important");
     try {
@@ -908,22 +944,25 @@ function terapkanSpanGayaKitab(properti, nilai) {
       window.rentangSeleksiKitab = newRange.cloneRange();
       window.paragrafAktifKitab = span.closest("p, div") || window.paragrafAktifKitab;
     } catch (e) {
-      const p = dapatkanParagrafKursorKitab();
-      if (p) {
+      targets.forEach(function(p) {
         p.style.setProperty(cssProp, nilai, "important");
         p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
-          sp.style.setProperty(cssProp, nilai, "important");
+          sp.style.removeProperty(cssProp);
         });
-      }
+      });
     }
   } else {
-    const p = dapatkanParagrafKursorKitab() || isi;
-    p.style.setProperty(cssProp, nilai, "important");
-    p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
-      sp.style.setProperty(cssProp, nilai, "important");
-      if (sp.tagName === "FONT" && properti === "fontFamily") sp.removeAttribute("face");
-      if (sp.tagName === "FONT" && properti === "fontSize") sp.removeAttribute("size");
+    targets.forEach(function(p) {
+      p.style.setProperty(cssProp, nilai, "important");
+      p.querySelectorAll("span, font, b, strong, em, u").forEach(function(sp) {
+        if (sp.closest(".mz-blok-matan-atas, .mz-garis-pemisah-matan, .mz-catatan-kitab")) return;
+        sp.style.removeProperty(cssProp);
+        if (sp.tagName === "FONT" && properti === "fontFamily") sp.removeAttribute("face");
+        if (sp.tagName === "FONT" && properti === "fontSize") sp.removeAttribute("size");
+      });
     });
+    // Pertahankan blok seleksi agar tombol berikutnya bisa langsung diklik berurutan
+    pulihkanSeleksiKitab();
   }
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
@@ -1039,10 +1078,16 @@ function terapkanGayaTeksKitab(jenis) {
 function aturPerataanParagrafKitab(perataan) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) { alert("Aktifkan Editor terlebih dahulu."); return; }
-  rapikanParagrafKanvasKitab();
-  const paragraf = dapatkanParagrafKursorKitab();
-  if (!paragraf) { alert("Letakkan kursor pada baris/paragraf yang ingin diatur terlebih dahulu."); return; }
-  paragraf.style.textAlign = perataan;
+  const targets = mzDapatkanDaftarParagrafTerpilih();
+  targets.forEach(function(p) {
+    p.style.setProperty("text-align", perataan, "important");
+    if (perataan === "justify") {
+      p.style.setProperty("text-align-last", "start", "important");
+    } else {
+      p.style.removeProperty("text-align-last");
+    }
+  });
+  pulihkanSeleksiKitab();
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
 }
@@ -1051,11 +1096,12 @@ function aturPerataanParagrafKitab(perataan) {
 function aturSpasiParagrafKitab(properti, nilai) {
   const isi = document.getElementById("isiHalamanArab");
   if (!isi || !window.modeEditorKitabAktif) return;
-  rapikanParagrafKanvasKitab();
-  const paragraf = dapatkanParagrafKursorKitab();
-  if (!paragraf) { alert("Letakkan kursor pada paragraf yang ingin diatur terlebih dahulu."); return; }
   const cssProp = String(properti || "").replace(/[A-Z]/g, function(m) { return "-" + m.toLowerCase(); });
-  paragraf.style.setProperty(cssProp, nilai, "important");
+  const targets = mzDapatkanDaftarParagrafTerpilih();
+  targets.forEach(function(p) {
+    p.style.setProperty(cssProp, nilai, "important");
+  });
+  pulihkanSeleksiKitab();
   catatRiwayatUndoKitab();
   jadwalkanSimpanDokumenKitab();
 }
@@ -1157,7 +1203,7 @@ function simpanDokumenKitabSekarang(tampilkanNotif, syncCloud) {
   if (typeof mzStripSearchHighlights === "function") mzStripSearchHighlights(isi);
   // Simpan naskah Syarah murni tanpa kotak matan otomatis agar tidak pernah tersimpan dobel
   const cloneSave = isi.cloneNode(true);
-  cloneSave.querySelectorAll(".mz-blok-matan-atas, .mz-garis-pemisah-matan").forEach(function(el) {
+  cloneSave.querySelectorAll(".mz-blok-matan-atas, .mz-garis-pemisah-matan, .mz-lastline-dots").forEach(function(el) {
     el.remove();
   });
   const kontenHTML = cloneSave.innerHTML;
