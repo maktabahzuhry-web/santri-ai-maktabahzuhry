@@ -254,7 +254,13 @@
       if (token) payload.token = token;
       try {
         const res = await fetchJsonWithTimeout(workerUrl, payload, 35000);
-        return { text: res.text, provider: res.provider || eng };
+        const usedProv = res.provider || eng;
+        if (i > 0 || (usedProv && usedProv !== primaryEng)) {
+          if (typeof mzShowToast === "function") mzShowToast("🔄 Mesin AI dialihkan: " + primaryEng + " → " + usedProv);
+          const stEl = document.getElementById("statusBahtsulBar");
+          if (stEl) stEl.textContent = "🔄 " + (agent.nama || "AI") + " beralih mesin: " + primaryEng + " → " + usedProv;
+        }
+        return { text: res.text, provider: usedProv };
       } catch (err) {
         lastErr = err;
         const msg = String((err && err.message) || err || "");
@@ -263,7 +269,9 @@
         }
         // Jika kena HTTP 429 rate-limit, jeda sebentar lalu coba ulang ke Worker (JANGAN fallback ke GAS lama yang memicu 'token tidak valid')
         if (/429|terlalu banyak/i.test(msg)) {
-          await delayMs(2600);
+          const mSec = msg.match(/(\d+)\s*detik/i);
+          const waitMs = Math.min(8000, Math.max(2500, (mSec ? Number(mSec[1]) : 4) * 1000));
+          await delayMs(waitMs);
           try {
             const retryRes = await fetchJsonWithTimeout(workerUrl, payload, 40000);
             return { text: retryRes.text, provider: retryRes.provider || eng };
@@ -1197,17 +1205,8 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
 
       if (status) status.textContent = "⏳ Sesi 6 (Penutup & Referensi) · " + mod.nama + "...";
-      const pMod = buildAgentPrompt(mod, "Sesi 6 — Keputusan Akhir Format Arsip (Moderator)",
-        "Tutup forum Bahtsul Masail dengan FORMAT TERSTRUKTUR 9 BARIS BERIKUT (WAJIB persis memakai label ini tanpa diubah):\n" +
-        "1. Judul Permasalahan: [judul singkat & fokus sesuai konfirmasi Sail]\n" +
-        "2. Penyimpanan: Musyawarah Antar AI\n" +
-        "3. Bidang Keilmuan: [pilih 1 bidang tepat seperti Fikih Ibadah, Fikih Muamalah, Munakahat, Jinayah, Akidah, dll.]\n" +
-        "4. Bab: [bab spesifik seperti Wudhu, Zakat, Sholat, Jual Beli, dll.]\n" +
-        "5. Sumber/Forum: Bahtsul Masail AI\n" +
-        "6. Tag / Kata Kunci: [3-6 kata kunci dipisah koma]\n" +
-        "7. Deskripsi Masalah: [ringkasan pertanyaan & konfirmasi Sail]\n" +
-        "8. Jawaban: [keputusan akhir tegas berdasarkan rumusan Ahli Tarjih]\n" +
-        "9. Referensi & Ibarat: [ibarat Arab asli + nama kitab, pengarang, jilid/halaman bila ada; tulis 'perlu cek cetakan' bila belum pasti]");
+      const pMod = buildAgentPrompt(mod, "Sesi 6 — Keputusan Akhir & Referensi (Moderator)",
+        "Tutup forum Bahtsul Masail secara alami, tegas, dan enak dibaca (TANPA daftar bernomor kaku 1..9). Sampaikan: keputusan akhir berdasarkan rumusan Ahli Tarjih beserta rujukan kitab/ibarat Arab utama (tulis nama kitab, pengarang, dan halaman bila ada; tulis 'perlu cek cetakan' bila halaman belum pasti).");
       const outMod = await callWorkerForAgent(mod, pMod, riwayat, sharedRefs);
       pushLog(6, "Keputusan Akhir & Referensi (Moderator)", mod, outMod.text, true);
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
