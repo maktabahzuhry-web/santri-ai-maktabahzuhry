@@ -261,28 +261,17 @@
         if (/AbortError|abort|timeout/i.test(msg)) {
           lastErr = new Error("Waktu tunggu habis (timeout) ke server AI (" + eng + ").");
         }
-        if (i < candidates.length - 1) await delayMs(1100);
-      }
-    }
-
-    if (gasUrl) {
-      try {
-        const gasPayload = {
-          action: "diskusiLanjutanIlmiah",
-          args: [{
-            pertanyaanAwal: promptText,
-            jawabanAwal: "",
-            referensi: Array.isArray(sharedRefs) ? sharedRefs : [],
-            riwayat: compactHist,
-            pertanyaanDiskusi: promptText,
-            aiConfig: { style: "ringkas", modelUtama: "gemini" }
-          }]
-        };
-        if (token) gasPayload.token = token;
-        const resGas = await fetchJsonWithTimeout(gasUrl, gasPayload, 45000);
-        return { text: resGas.text, provider: resGas.provider || "gas" };
-      } catch (errGas) {
-        lastErr = errGas;
+        // Jika kena HTTP 429 rate-limit, jeda sebentar lalu coba ulang ke Worker (JANGAN fallback ke GAS lama yang memicu 'token tidak valid')
+        if (/429|terlalu banyak/i.test(msg)) {
+          await delayMs(2600);
+          try {
+            const retryRes = await fetchJsonWithTimeout(workerUrl, payload, 40000);
+            return { text: retryRes.text, provider: retryRes.provider || eng };
+          } catch (e2) {
+            lastErr = e2;
+          }
+        }
+        if (i < candidates.length - 1) await delayMs(900);
       }
     }
 
@@ -1208,8 +1197,17 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       pushLog(6, "Rumusan Ahli Tarjih", tarjih, outTarjih.text, true);
 
       if (status) status.textContent = "⏳ Sesi 6 (Penutup & Referensi) · " + mod.nama + "...";
-      const pMod = buildAgentPrompt(mod, "Sesi 6 — Keputusan Akhir & Referensi (Moderator)",
-        "Tutup forum Bahtsul Masail dengan membacakan: (1) HASIL JAWABAN AKHIR secara tegas berdasarkan rumusan Ahli Tarjih, dan (2) REFERENSI KITAB/IBARAT utama yang mendasari keputusan tersebut (sertakan ibarat Arab singkat, nama kitab, pengarang, jilid/halaman dari diskusi bila ada; tulis 'perlu cek cetakan' bila halaman belum pasti).");
+      const pMod = buildAgentPrompt(mod, "Sesi 6 — Keputusan Akhir Format Arsip (Moderator)",
+        "Tutup forum Bahtsul Masail dengan FORMAT TERSTRUKTUR 9 BARIS BERIKUT (WAJIB persis memakai label ini tanpa diubah):\n" +
+        "1. Judul Permasalahan: [judul singkat & fokus sesuai konfirmasi Sail]\n" +
+        "2. Penyimpanan: Musyawarah Antar AI\n" +
+        "3. Bidang Keilmuan: [pilih 1 bidang tepat seperti Fikih Ibadah, Fikih Muamalah, Munakahat, Jinayah, Akidah, dll.]\n" +
+        "4. Bab: [bab spesifik seperti Wudhu, Zakat, Sholat, Jual Beli, dll.]\n" +
+        "5. Sumber/Forum: Bahtsul Masail AI\n" +
+        "6. Tag / Kata Kunci: [3-6 kata kunci dipisah koma]\n" +
+        "7. Deskripsi Masalah: [ringkasan pertanyaan & konfirmasi Sail]\n" +
+        "8. Jawaban: [keputusan akhir tegas berdasarkan rumusan Ahli Tarjih]\n" +
+        "9. Referensi & Ibarat: [ibarat Arab asli + nama kitab, pengarang, jilid/halaman bila ada; tulis 'perlu cek cetakan' bila belum pasti]");
       const outMod = await callWorkerForAgent(mod, pMod, riwayat, sharedRefs);
       pushLog(6, "Keputusan Akhir & Referensi (Moderator)", mod, outMod.text, true);
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
@@ -1285,15 +1283,39 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       if (statusEl) statusEl.textContent = "Belum ada hasil musyawarah untuk disimpan ke Arsip.";
       return;
     }
+    const rawFinal = String((ambilRingkasanKeputusanDanRef().modText || ""));
+    const pickField = function (num, fallback) {
+      const rx = new RegExp("(?:^|\\n)\\s*" + num + "\\.\\s*[^:]+:\\s*([\\s\\S]*?)(?=\\n\\s*(?:[1-9]\\.|\\*\\*[1-9]\\.)|$)", "i");
+      const m = rawFinal.match(rx);
+      return (m && m[1] ? m[1].replace(/\*\*/g, "").trim() : "") || fallback;
+    };
+    const fJudul = pickField(1, masalah.slice(0, 100));
+    const fKat = "Musyawarah Antar AI";
+    const fBidang = pickField(3, "Fikih");
+    const fBab = pickField(4, "-");
+    const fSumber = "Bahtsul Masail AI";
+    const fTag = pickField(6, fBab !== "-" ? fBab + ", " + fBidang : fBidang);
+    const fDesk = pickField(7, masalah);
+    const fJawab = pickField(8, rawFinal);
+    const fIbarat = pickField(9, "");
+
     const list = loadJson("mzai_arsip_lokal_v1", []);
     const item = {
       id: "arsip_bm_" + Date.now(),
-      judul: masalah.slice(0, 90),
-      kategori: "Musyawarah Antar AI",
-      sumber: "Bahtsul Masail AI",
+      judul: fJudul.slice(0, 120),
+      kategori: fKat,
+      bidang: fBidang,
+      bab: fBab,
+      folderPath: fKat,
+      sumber: fSumber,
+      tag: fTag,
+      deskripsi: fDesk,
+      jawaban: fJawab,
+      ibarat: fIbarat,
       tanggal: new Date().toLocaleString("id-ID"),
       iso: new Date().toISOString(),
-      masalah: masalah,
+      masalah: fDesk,
+      ringkasan: fJawab.slice(0, 320),
       isiTeks: bangunTeksKeputusanSaja(),
       isiHtml: bangunHtmlKeputusanSaja()
     };
@@ -1344,7 +1366,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       '<div style="width:min(700px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;color:#222;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.45);font-family:inherit;">' +
       '<div style="padding:14px 18px;background:#8a1f4b;color:#fff;display:flex;justify-content:space-between;align-items:center;">' +
       '<strong style="font-size:14.5px;">' + escapeHTML(title) + '</strong>' +
-      '<button type="button" id="mzBmEfClose" style="border:none;background:none;color:#fff;font-size:22px;cursor:pointer;line-height:1;">×</button></div>' +
+      '<button type="button" id="mzBmEfClose" style="border:1px solid rgba(255,255,255,0.65);background:rgba(255,255,255,0.16);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:5px 10px;cursor:pointer;">← Kembali</button></div>' +
       '<div id="mzBmEfBody" style="padding:16px 20px;overflow-y:auto;flex:1;line-height:1.75;font-size:13.5px;background:#fffaf7;"></div>' +
       '<div style="padding:12px 16px;border-top:1px solid #e5d8dc;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;background:#fff;">' +
       '<button type="button" id="mzBmEfCopy" style="padding:8px 14px;border-radius:10px;border:1px solid #8a1f4b;background:#fff;color:#8a1f4b;font-weight:700;cursor:pointer;">📋 Salin Teks</button>' +
@@ -1378,6 +1400,10 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       }
     };
     modal.querySelector("#mzBmEfSave").onclick = async function () {
+      if (typeof window.mzTriggerSmartDownload === "function") {
+        await window.mzTriggerSmartDownload(blob, filename, mimeDesc);
+        return;
+      }
       if (typeof window.showSaveFilePicker === "function") {
         try {
           const handle = await window.showSaveFilePicker({
@@ -1464,10 +1490,7 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
         '<style>body{font-family:Amiri,Georgia,serif;line-height:1.85;padding:24px;color:#111;}[dir="rtl"]{direction:rtl;text-align:right;font-family:Amiri,serif;font-size:16pt;}h2{margin:0 0 8px;}h3{margin:14px 0 4px;color:#6d1539;}.turn{margin-bottom:14px;border-bottom:1px solid #eee;padding-bottom:10px;}</style>' +
         '</head><body><h2>' + escapeHTML(title) + '</h2>' + html + '</body></html>';
       const pdfBlob = new Blob(["\uFEFF" + pdfDocHtml], { type: "text/html;charset=utf-8;" });
-      if (window.MZEditorTools && typeof window.MZEditorTools.eksporCetakPDF === "function") {
-        try { window.MZEditorTools.eksporCetakPDF(title, html, { isHtml: true }); } catch (_) {}
-      }
-      mzBmTampilModalEkspor(title + " — PDF", html, plain, pdfBlob, "bahtsul-" + slug + ".html", "HTML Print-to-PDF", ".html");
+      mzBmTampilModalEkspor(title + " — Pratinjau PDF", html, plain, pdfBlob, "bahtsul-" + slug + ".html", "HTML Print-to-PDF", ".html");
     } else {
       const docHtml =
         '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +

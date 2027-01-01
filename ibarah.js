@@ -762,7 +762,7 @@
             d1Artikel.push(a);
           });
         });
-        d1Kitab = d1Kitab.slice(0, 8);
+        d1Kitab = d1Kitab.slice(0, 3);
         d1Arsip = d1Arsip.slice(0, 6);
         d1Artikel = d1Artikel.slice(0, 6);
       }
@@ -833,7 +833,7 @@
         : "";
       if (rowsHtml) {
         internalCardsHtml = '<div style="margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(212,175,55,0.4);background:rgba(212,175,55,0.08);">' +
-          '<div style="font-size:12.5px;font-weight:800;margin-bottom:2px;">⚡ Sumber Internal Ditemukan (' + internalRefs.length + ') — ' +
+          '<div style="font-size:12.5px;font-weight:800;margin-bottom:2px;">📚 Ibarat Internal Yang Sesuai (' + internalRefs.length + ') — ' +
           d1Arsip.length + ' Arsip · ' + d1Kitab.length + ' Kitab · ' + d1Artikel.length + ' Artikel</div>' + arBadge + rowsHtml + '</div>';
       }
     } catch (_) {}
@@ -848,7 +848,7 @@ Karakter Anda: ${agent.karakter}
 Pertanyaan: "${kata}"
 Fan aktif: ${fanList}
 Madzhab/Manhaj aktif: ${mzList}
-${internalLines.length ? "DATA & IBARAT INTERNAL MAKTABAH/ARSIP/PENELITIAN (WAJIB DIJELASKAN PERTAMA SEBELUM REFERENSI LAIN):\n" + internalLines.join("\n") + "\n\nINSTRUKSI WAJIB PRIORITAS INTERNAL:\n- Di bagian PALING AWAL jawaban Anda, tulis 'Berdasarkan Ibarat Internal:' lalu jelaskan jawaban yang tertulis langsung dalam ibarat internal di atas secara rinci dan akurat beserta nama kitab dan nomor halamannya.\n- Kutip bagian ibarat Arab aslinya yang relevan.\n- Baru setelah penjelasan ibarat internal selesai, tambahkan keterangan pelengkap atau perbandingan madzhab bila perlu.\n\n" : ""}${daftarKitabStr ? "Koleksi kitab Maktabah:\n" + daftarKitabStr + "\n" : ""}
+${internalLines.length ? "DATA & IBARAT INTERNAL MAKTABAH/ARSIP/PENELITIAN (WAJIB DIJELASKAN PERTAMA SEBELUM REFERENSI LAIN):\n" + internalLines.join("\n") + "\n\nINSTRUKSI WAJIB PRIORITAS INTERNAL:\n- Jawab pertanyaan pengguna secara langsung, tegas, dan tuntas terlebih dahulu dalam bahasa Indonesia. Setelah itu, pilih HANYA ibarat internal yang benar-benar relevan (abaikan potongan yang tidak sesuai konteks) dan jelaskan rujukan kitab serta nomor halamannya.\n- Kutip bagian ibarat Arab aslinya yang relevan.\n- Baru setelah penjelasan ibarat internal selesai, tambahkan keterangan pelengkap atau perbandingan madzhab bila perlu.\n\n" : ""}${daftarKitabStr ? "Koleksi kitab Maktabah:\n" + daftarKitabStr + "\n" : ""}
 Format wajib untuk setiap ibarat:
 1. Ibarat Arab asli yang relevan.
 2. Referensi LENGKAP: Nama Kitab, Pengarang/Muallif, Penerbit/Kota & Tahun Terbit (bila diketahui), Jilid (bila ada), serta Bab/Halaman (bila ada). Jangan mengarang data yang tidak pasti — tulis "perlu cek cetakan" jika tahun/halaman tidak tersedia.
@@ -878,10 +878,12 @@ Format wajib untuk setiap ibarat:
         false,
         -1
       );
-      if (hasil) hasil.innerHTML = internalCardsHtml + aiCard + htmlCards;
+      if (hasil) hasil.innerHTML = aiCard + internalCardsHtml + htmlCards;
+      // Simpan hasil pencarian agar tidak hilang saat kembali
+      window.__mzLastIbarahState = { query: kata, html: hasil.innerHTML, status: (status ? status.textContent : ''), refs: internalRefs };
       if (status) {
         const arInfo = (typeof expanded !== "undefined" && expanded && expanded.arTerms && expanded.arTerms.length) ? " · Arab: " + expanded.arTerms.slice(0, 3).join(", ") : "";
-        status.textContent = "Selesai (v229) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
+        status.textContent = "Selesai (v230) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
       }
     } catch (err) {
       if (status) status.textContent = "Gagal: " + err.message;
@@ -1814,4 +1816,44 @@ window.mzD1Hub = {
     const r = await fetch(this.base() + "/api/d1/status");
     return r.json().catch(function () { return { ok: false }; });
   }
+};
+
+
+/* Sticky Diskusi Agen & Aplikasi AI Eksternal dengan scroll mandiri (v230) */
+(function () {
+  if (document.getElementById("mzIbStickyStyleV230")) return;
+  const st = document.createElement("style");
+  st.id = "mzIbStickyStyleV230";
+  st.textContent = `
+    body.in-ibarah .mz-ib-side,
+    body.in-ibarah #panelDiskusiIbarah,
+    body.in-ibarah .mz-ib-right,
+    body.in-ibarah .mz-ib-dock {
+      position: sticky !important;
+      top: 12px !important;
+      max-height: calc(100vh - 28px) !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      align-self: flex-start !important;
+    }
+    body.in-ibarah #panelDiskusiIbarah .mz-ib-chat-body,
+    body.in-ibarah .mz-ib-side .mz-ib-chat-body {
+      max-height: calc(100vh - 190px);
+      overflow-y: auto;
+    }
+  `;
+  document.head.appendChild(st);
+})();
+
+
+// Pulihkan hasil pencarian Ibarah terakhir saat kembali ke halaman Ibarah (v230)
+window.mzRestoreLastIbarahIfEmpty = function () {
+  const st = window.__mzLastIbarahState;
+  if (!st) return;
+  const hasilEl = document.getElementById("hasilIbarat");
+  const inp = document.getElementById("inputIbarat") || document.getElementById("cariIbarat");
+  const statusEl = document.getElementById("statusIbarat");
+  if (hasilEl && !hasilEl.innerHTML.trim() && st.html) hasilEl.innerHTML = st.html;
+  if (inp && !inp.value.trim() && st.query) inp.value = st.query;
+  if (statusEl && st.status) statusEl.textContent = st.status;
 };

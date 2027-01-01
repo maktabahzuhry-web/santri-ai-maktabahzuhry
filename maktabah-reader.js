@@ -981,72 +981,9 @@ window.mzRapikanParagrafKitab = function(rawHtmlOrText) {
 
 /* ===== PENUH RATA KANAN-KIRI OTOMATIS BARIS TERAKHIR DENGAN TITIK-TITIK (MATAN & SYARAH) ===== */
 window.mzApplyLastLineDots = function() {
-  const isi = document.getElementById("isiHalamanArab");
-  if (!isi || window.modeEditorKitabAktif) return;
-  // Bersihkan titik lama terlebih dahulu agar selalu pas saat rotasi portrait/landscape
-  isi.querySelectorAll(".mz-lastline-dots").forEach(function(el) { el.remove(); });
-
-  // Hanya paragraf Matan (paling bawah kotak matan) dan SATU paragraf Syarah paling akhir di halaman ini
-  const matanP = isi.querySelector(".mz-blok-matan-atas p");
-  const syarahPs = Array.from(isi.querySelectorAll("p.mz-paragraf-kitab")).filter(function(el) {
-    return !el.closest(".mz-blok-matan-atas, .mz-catatan-kitab, .mz-garis-pemisah-matan") && (el.textContent || "").trim();
-  });
-  const targets = [];
-  if (matanP && (matanP.textContent || "").trim()) targets.push(matanP);
-  if (syarahPs.length) targets.push(syarahPs[syarahPs.length - 1]);
-  targets.forEach(function(p) {
-    if (!p || p.closest(".mz-catatan-kitab, .mz-garis-pemisah-matan")) return;
-    const cs = window.getComputedStyle(p);
-    const align = String(p.style.textAlign || cs.textAlign || "").toLowerCase();
-    // Hanya untuk paragraf rata kanan-kiri (justify) yang memiliki teks
-    if (align !== "justify" && align !== "start" && align !== "") return;
-    if (!(p.textContent || "").trim()) return;
-
-    const pRect = p.getBoundingClientRect();
-    if (!pRect.width) return;
-    const padL = parseFloat(cs.paddingLeft) || 0;
-    const padR = parseFloat(cs.paddingRight) || 0;
-    const innerW = pRect.width - padL - padR;
-
-    const range = document.createRange();
-    try {
-      range.selectNodeContents(p);
-      const rects = Array.from(range.getClientRects()).filter(function(r) {
-        return r.width > 1 && r.height > 1;
-      });
-      if (!rects.length) return;
-      // Cari baris paling bawah
-      const maxTop = Math.max.apply(null, rects.map(function(r) { return r.top; }));
-      const lastRects = rects.filter(function(r) { return Math.abs(r.top - maxTop) < 8; });
-      if (!lastRects.length) return;
-
-      const isRtl = (p.getAttribute("dir") || cs.direction || "rtl").toLowerCase() === "rtl";
-      const usedLeft = Math.min.apply(null, lastRects.map(function(r) { return r.left; }));
-      const usedRight = Math.max.apply(null, lastRects.map(function(r) { return r.right; }));
-      const gap = isRtl
-        ? (usedLeft - (pRect.left + padL))
-        : ((pRect.right - padR) - usedRight);
-
-      // Jika masih ada ruang kosong di akhir baris (> 28px), isi otomatis dengan titik-titik rapi
-      if (gap > 28 && gap < innerW - 12) {
-        const isMatan = Boolean(p.closest(".mz-blok-matan-atas"));
-        const dots = document.createElement("span");
-        dots.className = "mz-lastline-dots";
-        dots.setAttribute("contenteditable", "false");
-        dots.setAttribute("aria-hidden", "true");
-        dots.style.cssText =
-          "display:inline-block;" +
-          "width:" + Math.max(12, Math.floor(gap - 10)) + "px;" +
-          "height:0.6em;" +
-          "margin:0 6px 0 0;" +
-          "vertical-align:baseline;" +
-          "pointer-events:none;" +
-          "user-select:none;" +
-          "border-bottom:2px dotted " + (isMatan ? "rgba(160,0,0,0.48)" : "rgba(138,105,51,0.52)") + ";";
-        p.appendChild(dots);
-      }
-    } catch (_) {}
-  });
+  try {
+    document.querySelectorAll(".mz-last-line-dots, .mz-dots-leader").forEach(function(el){ el.remove(); });
+  } catch (_) {}
 };
 
 (function bindLastLineDotsResize() {
