@@ -800,17 +800,26 @@
         rowsHtml += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(128,128,128,0.18);">' +
           '<div style="min-width:0;flex:1;"><strong style="font-size:12.5px;">' + escI(lbl) + '</strong><div style="font-size:12px;opacity:.88;margin-top:2px;line-height:1.45;">' + escI(snip) + '</div></div>' + btn + '</div>';
       });
+      const hlTermsForView = (expanded && Array.isArray(expanded.arTerms) && expanded.arTerms.length) ? expanded.arTerms : [kata];
       d1Kitab.forEach(function (k) {
         const tagLokal = k._local ? " · Lokal" : "";
-        const lbl = "[Maktabah] " + (k.kitab || k.judul || "Kitab") + (k.halaman ? " (Hal. " + k.halaman + ")" : "") + tagLokal;
-        const snip = String(k.text || k.teks || k.snippet || "").replace(/\s+/g, " ").trim().slice(0, 300);
-        internalRefs.push({ sumber: lbl, isi: snip, tipe: "kitab", kitabId: k.kitabId || "", halaman: k.halaman || "" });
-        internalLines.push(lbl + ": " + snip);
-        const btn = (k.kitabId && typeof window.mzBukaKitabDariSumber === "function")
-          ? '<button type="button" onclick="window.mzBukaKitabDariSumber(' + escI(JSON.stringify(String(k.kitabId))) + ',' + escI(JSON.stringify(String(k.halaman || ""))) + ',' + escI(JSON.stringify(String(k.kitab || ""))) + ')" style="border:1px solid rgba(200,160,80,0.5);background:rgba(200,160,80,0.18);color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap;">📖 Buka Kitab</button>'
-          : "";
-        rowsHtml += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(128,128,128,0.18);">' +
-          '<div style="min-width:0;flex:1;"><strong style="font-size:12.5px;">' + escI(lbl) + '</strong><div dir="auto" style="font-size:12.5px;opacity:.9;margin-top:2px;line-height:1.55;">' + escI(snip) + '</div></div>' + btn + '</div>';
+        const halLabel = k.halaman ? "Hal. " + k.halaman : "Hal. 1";
+        const lbl = "[Maktabah] " + (k.kitab || k.judul || "Kitab") + " (" + halLabel + ")" + tagLokal;
+        const snipPlain = mzStripHtmlPlain(k.text || k.teks || k.snippet || "").slice(0, 480);
+        const snipHighlighted = mzHighlightArabicHtml(snipPlain, hlTermsForView);
+        internalRefs.push({ sumber: lbl, isi: snipPlain, tipe: "kitab", kitabId: k.kitabId || "", halaman: k.halaman || "1" });
+        internalLines.push(lbl + ": " + snipPlain);
+        const btn = '<button type="button" onclick="window.mzBukaKitabDariSumber(' +
+          escI(JSON.stringify(String(k.kitabId || ""))) + ',' +
+          escI(JSON.stringify(String(k.halaman || "1"))) + ',' +
+          escI(JSON.stringify(String(k.kitab || k.judul || ""))) + ',' +
+          escI(JSON.stringify(hlTermsForView.slice(0, 6))) +
+          ')" style="border:1px solid #8a1f4b;background:#8a1f4b;color:#fff;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">📖 Buka ' + escI(halLabel) + '</button>';
+        rowsHtml += '<div style="padding:10px 0;border-top:1px solid rgba(128,128,128,0.2);">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<strong style="font-size:12.5px;">' + escI(lbl) + '</strong>' + btn + '</div>' +
+          '<div dir="rtl" style="font-family:Amiri,serif;font-size:19px;line-height:2.05;text-align:right;background:rgba(255,250,240,0.75);color:#24140c;border-right:4px solid #c9a148;border-radius:8px;padding:8px 12px;">' + snipHighlighted + '</div>' +
+          '</div>';
       });
       d1Artikel.forEach(function (a) {
         const lbl = "[Artikel] " + (a.judul || "Artikel Jurnal") + (a.penulis ? " — " + a.penulis : "");
@@ -839,7 +848,7 @@ Karakter Anda: ${agent.karakter}
 Pertanyaan: "${kata}"
 Fan aktif: ${fanList}
 Madzhab/Manhaj aktif: ${mzList}
-${internalLines.length ? "DATA & JAWABAN INTERNAL YANG SUDAH ADA (WAJIB DIRUJUK & DIUTAMAKAN PERTAMA):\n" + internalLines.join("\n") + "\n\n" : ""}${daftarKitabStr ? "Koleksi kitab Maktabah:\n" + daftarKitabStr + "\n" : ""}
+${internalLines.length ? "DATA & IBARAT INTERNAL MAKTABAH/ARSIP/PENELITIAN (WAJIB DIJELASKAN PERTAMA SEBELUM REFERENSI LAIN):\n" + internalLines.join("\n") + "\n\nINSTRUKSI WAJIB PRIORITAS INTERNAL:\n- Di bagian PALING AWAL jawaban Anda, tulis 'Berdasarkan Ibarat Internal:' lalu jelaskan jawaban yang tertulis langsung dalam ibarat internal di atas secara rinci dan akurat beserta nama kitab dan nomor halamannya.\n- Kutip bagian ibarat Arab aslinya yang relevan.\n- Baru setelah penjelasan ibarat internal selesai, tambahkan keterangan pelengkap atau perbandingan madzhab bila perlu.\n\n" : ""}${daftarKitabStr ? "Koleksi kitab Maktabah:\n" + daftarKitabStr + "\n" : ""}
 Format wajib untuk setiap ibarat:
 1. Ibarat Arab asli yang relevan.
 2. Referensi LENGKAP: Nama Kitab, Pengarang/Muallif, Penerbit/Kota & Tahun Terbit (bila diketahui), Jilid (bila ada), serta Bab/Halaman (bila ada). Jangan mengarang data yang tidak pasti — tulis "perlu cek cetakan" jika tahun/halaman tidak tersedia.
@@ -872,7 +881,7 @@ Format wajib untuk setiap ibarat:
       if (hasil) hasil.innerHTML = internalCardsHtml + aiCard + htmlCards;
       if (status) {
         const arInfo = (typeof expanded !== "undefined" && expanded && expanded.arTerms && expanded.arTerms.length) ? " · Arab: " + expanded.arTerms.slice(0, 3).join(", ") : "";
-        status.textContent = "Selesai (v225) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
+        status.textContent = "Selesai (v229) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
       }
     } catch (err) {
       if (status) status.textContent = "Gagal: " + err.message;
@@ -1172,7 +1181,7 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
     return String(cfg.WORKER_API_URL || "https://santri-ai-maktabahzuhry.maktabahzuhry.workers.dev").replace(/\/+$/, "");
   }
 
-  window.mzBukaKitabDariSumber = async function (kitabId, halaman, judulKitab) {
+  window.mzBukaKitabDariSumber = async function (kitabId, halaman, judulKitab, hlTerms) {
     try {
       if (typeof hideExtWebView === "function") hideExtWebView();
       document.body.classList.remove("in-ibarah");
@@ -1201,16 +1210,73 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
       window.koleksiSedangDitampilkan = [kitab];
       if (typeof window.pilihKitab === "function") window.pilihKitab(0);
       if (typeof window.bukaFiturKitab === "function") window.bukaFiturKitab("baca");
-      if (halaman) {
-        setTimeout(function () {
+      var targetPageNum = Number(halaman || 1) || 1;
+      setTimeout(function () {
+        var didDirect = false;
+        if (Array.isArray(window.daftarHalamanAktif) && window.daftarHalamanAktif.length) {
+          var pIdx = window.daftarHalamanAktif.findIndex(function (n) { return Number(n) === targetPageNum; });
+          if (pIdx >= 0) {
+            window.indexHalamanAktif = pIdx;
+            if (typeof window.renderHalamanKitab === "function") window.renderHalamanKitab();
+            didDirect = true;
+          }
+        }
+        if (!didDirect) {
           var inpHal = document.getElementById("inputHalamanKitab") || document.getElementById("mzReaderPageInput");
           if (inpHal) {
-            inpHal.value = String(halaman);
+            inpHal.value = String(targetPageNum);
             inpHal.dispatchEvent(new Event("change", { bubbles: true }));
           }
-          if (typeof mzShowToast === "function") mzShowToast("Membuka " + (kitab.JUDUL_KITAB || kitab.judul || targetId) + " Hal. " + halaman);
-        }, 220);
-      }
+        }
+        // Sorot / blok teks Arab terkait di halaman Baca Kitab lalu auto-scroll
+        if (Array.isArray(hlTerms) && hlTerms.length) {
+          setTimeout(function () {
+            var isiEl = document.getElementById("isiHalamanArab");
+            if (!isiEl) return;
+            var markClass = "[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]*";
+            var walker = document.createTreeWalker(isiEl, NodeFilter.SHOW_TEXT, null);
+            var nodes = [];
+            var cur;
+            while ((cur = walker.nextNode())) {
+              if (cur.nodeValue && cur.nodeValue.trim().length >= 2) nodes.push(cur);
+            }
+            var firstMark = null;
+            var terms = hlTerms.map(function (t) { return String(t || "").trim(); }).filter(Boolean);
+            var words = [];
+            terms.forEach(function (t) {
+              t.split(/\s+/).forEach(function (w) {
+                var cleanW = w.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
+                if (cleanW.length >= 2 && words.indexOf(cleanW) === -1) words.push(cleanW);
+              });
+            });
+            words.sort(function (a, b) { return b.length - a.length; });
+            var patterns = words.slice(0, 6).map(function (w) {
+              return w.split("").map(function (ch) {
+                if (/[إأآٱا]/.test(ch)) return "[إأآٱا]";
+                if (/[ىئ]/.test(ch)) return "[ىيئ]";
+                if (ch === "ه" || ch === "ة") return "[هة]";
+                return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              }).join(markClass) + markClass;
+            });
+            if (!patterns.length) return;
+            var bigRx = new RegExp("(" + patterns.join("|") + ")", "gi");
+            nodes.forEach(function (tn) {
+              if (!bigRx.test(tn.nodeValue)) return;
+              bigRx.lastIndex = 0;
+              var span = document.createElement("span");
+              var html = tn.nodeValue.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                .replace(bigRx, '<mark class="mz-ib-jump-hl" style="background:rgba(255,213,79,0.72);color:#2b1100;padding:0 3px;border-radius:4px;">$1</mark>');
+              span.innerHTML = html;
+              if (!firstMark) firstMark = span.querySelector("mark.mz-ib-jump-hl");
+              tn.parentNode && tn.parentNode.replaceChild(span, tn);
+            });
+            if (firstMark && firstMark.scrollIntoView) {
+              firstMark.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }, 380);
+        }
+        if (typeof mzShowToast === "function") mzShowToast("Membuka " + (kitab.JUDUL_KITAB || kitab.judul || targetId) + " Hal. " + targetPageNum);
+      }, 240);
     } catch (e) {
       if (typeof mzShowToast === "function") mzShowToast("Gagal membuka kitab: " + (e.message || e));
     }
@@ -1673,6 +1739,54 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
 })();
 
 /* ===== SHARED CROSS-MENU D1 FTS5 HUB (Maktabah · Artikel · Arsip · Ibarah · Bahtsul) ===== */
+
+function mzStripHtmlPlain(s) {
+  return String(s == null ? "" : s)
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function mzHighlightArabicHtml(rawText, terms) {
+  const esc = function (x) { return String(x == null ? "" : x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+  const clean = mzStripHtmlPlain(rawText).slice(0, 480);
+  const tList = [];
+  (Array.isArray(terms) ? terms : []).forEach(function (t) {
+    const s = String(t || "").trim();
+    if (!s || s.length < 2) return;
+    s.split(/\s+/).forEach(function (part) {
+      const p = part.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
+      if (p.length >= 2 && tList.indexOf(p) === -1) tList.push(p);
+    });
+  });
+  if (!tList.length) return esc(clean);
+  // Bentuk regex Arab toleran harakat di antara setiap huruf
+  const markClass = "[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]*";
+  const escaped = esc(clean);
+  let out = escaped;
+  tList.sort(function (a, b) { return b.length - a.length; }).slice(0, 8).forEach(function (w) {
+    const safeChars = w.split("").map(function (ch) {
+      if (/[إأآٱا]/.test(ch)) return "[إأآٱا]";
+      if (/[ىئ]/.test(ch)) return "[ىيئ]";
+      if (ch === "ه" || ch === "ة") return "[هة]";
+      return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    });
+    const pat = safeChars.join(markClass) + markClass;
+    try {
+      const rx = new RegExp("(" + pat + ")", "gi");
+      out = out.replace(rx, '<mark style="background:rgba(255,213,79,0.62);color:#2b1100;padding:0 3px;border-radius:4px;font-weight:700;">$1</mark>');
+    } catch (_) {}
+  });
+  return out;
+}
+window.mzHighlightArabicHtml = mzHighlightArabicHtml;
+
 window.mzD1Hub = {
   base: function () {
     const cfg = window.MZ_CONFIG || {};
