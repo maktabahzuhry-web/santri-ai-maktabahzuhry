@@ -1042,6 +1042,15 @@ TUGAS: ${instruksi}`;
       if (sesiNum > 1) {
         riwayat.push({ pertanyaan: "Sesi " + sesiNum + " (" + (agent ? agent.nama : "") + ")", jawaban: (agent ? "[" + agent.nama + "] " : "") + isi });
       }
+      // Auto-save progres tiap giliran ke localStorage agar aman saat layar mati / tab ditutup
+      try {
+        localStorage.setItem("mzai_bahtsul_last_session_v1", JSON.stringify({
+          masalah: masalah,
+          turns: window.mzBahtsulSesiTerakhir,
+          keputusanAkhir: window.mzBahtsulKeputusanAkhir || "",
+          updatedAt: new Date().toISOString()
+        }));
+      } catch (_) {}
     };
 
     // SESI 1: Moderator membuka majelis & Sail mengajukan masalah
@@ -1066,18 +1075,41 @@ TUGAS: ${instruksi}`;
       output.appendChild(box);
     }
 
+    // Aktifkan Screen WakeLock agar layar tidak mati selama musyawarah berlangsung
+    let bmWakeLock = null;
+    const acquireBmWakeLock = async function () {
+      try {
+        if ("wakeLock" in navigator && navigator.wakeLock && navigator.wakeLock.request) {
+          bmWakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (_) {}
+    };
+    const releaseBmWakeLock = async function () {
+      try {
+        if (bmWakeLock) { await bmWakeLock.release(); bmWakeLock = null; }
+      } catch (_) {}
+    };
+    const onBmVis = function () {
+      if (document.visibilityState === "visible" && btn && btn.disabled) acquireBmWakeLock();
+    };
+    document.addEventListener("visibilitychange", onBmVis);
+    await acquireBmWakeLock();
+
     try {
-      // SESI 2: Klarifikasi (Tasawwur) + Konfirmasi SAIL (tombol Kirim)
+      // SESI 2: Klarifikasi (Tasawwur) — PARALEL agar ~4x lebih cepat!
       addDivider("SESI 2 · KLARIFIKASI & SAIL");
       pushLog(2, "Moderator Membuka Sesi 2", mod, "Sesi 2 dibuka. Silakan para peserta ajukan pertanyaan klarifikasi singkat kepada Sail jika ada hal yang kurang jelas.", false);
-      for (let i = 0; i < pembahas.length; i++) {
-        const ag = pembahas[i];
-        if (status) status.textContent = "⏳ Sesi 2 (Klarifikasi) · " + ag.nama + "...";
+      if (status) status.textContent = "⏳ Sesi 2 (Klarifikasi) · " + pembahas.length + " peserta menjawab serentak...";
+      const s2Out = await Promise.all(pembahas.map(function (ag) {
         const p = buildAgentPrompt(ag, "Sesi 2 — Pertanyaan Klarifikasi",
           "Ajukan 1 pertanyaan klarifikasi singkat kepada SAIL jika ada unsur soal yang belum jelas. Jika sudah jelas, tulis: Sudah jelas.");
-        const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
-        pushLog(2, "Pertanyaan Klarifikasi", ag, out.text, false);
-      }
+        return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
+          return { text: "Sudah jelas. (Fallback: " + (e.message || "timeout") + ")" };
+        });
+      }));
+      pembahas.forEach(function (ag, i) {
+        pushLog(2, "Pertanyaan Klarifikasi", ag, (s2Out[i] && s2Out[i].text) || "Sudah jelas.", false);
+      });
 
       const sailExisting = (document.getElementById("mzBmSailNote")?.value || "").trim();
       let sailAnswerText = sailExisting;
@@ -1107,27 +1139,33 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       // SESI 3: Jawaban Ringkas (AI otomatis menandai [STANCE:PRO] atau [STANCE:KONTRA])
       addDivider("SESI 3 · JAWABAN RINGKAS");
       pushLog(3, "Moderator Membuka Sesi 3", mod, "Sesi 3 dibuka. Silakan sampaikan jawaban hukum ringkas (Wajib/Haram/Sunnah/Makruh/Mubah/Tafshil) beserta 1 kalimat alasan.", false);
-      for (let i = 0; i < pembahas.length; i++) {
-        const ag = pembahas[i];
-        if (status) status.textContent = "⏳ Sesi 3 (Jawaban Ringkas) · " + ag.nama + "...";
+      if (status) status.textContent = "⏳ Sesi 3 (Jawaban Ringkas) · " + pembahas.length + " peserta menjawab serentak...";
+      const s3Out = await Promise.all(pembahas.map(function (ag) {
         const p = buildAgentPrompt(ag, "Sesi 3 — Jawaban Ringkas",
           "Awali jawaban dengan tag tepat [STANCE:PRO] (jika cenderung boleh/mendukung/meringankan), [STANCE:KONTRA] (jika cenderung haram/melarang/ketat/menolak), atau [STANCE:NETRAL] (jika tafshil berimbang). Lalu tulis hukum ringkas + 1 kalimat alasan tajam sesuai karakter Anda.");
-        const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
-        pushLog(3, "Jawaban Ringkas", ag, out.text, false);
-      }
+        return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
+          return { text: "[STANCE:NETRAL] Perlu pendalaman dalil. (" + (e.message || "timeout") + ")" };
+        });
+      }));
+      pembahas.forEach(function (ag, i) {
+        pushLog(3, "Jawaban Ringkas", ag, (s3Out[i] && s3Out[i].text) || "[STANCE:NETRAL] Tafshil.", false);
+      });
       pushLog(3, "Moderator Menutup Sesi 3", mod, "Jawaban ringkas semua peserta tercatat. Sesi 3 ditutup, lanjut ke Sesi 4 (Referensi Ibarat).", false);
 
       // SESI 4: Referensi Ibarat Kitab Lengkap
       addDivider("SESI 4 · REFERENSI IBARAT");
       pushLog(4, "Moderator Membuka Sesi 4", mod, "Sesi 4 dibuka. Cukup lampirkan 1 ibarat Arab asli dengan referensi lengkap (judul kitab, pengarang, penerbit/tahun jika ada, jilid, halaman).", false);
-      for (let i = 0; i < pembahas.length; i++) {
-        const ag = pembahas[i];
-        if (status) status.textContent = "⏳ Sesi 4 (Referensi) · " + ag.nama + "...";
+      if (status) status.textContent = "⏳ Sesi 4 (Referensi) · " + pembahas.length + " peserta mencari ibarat serentak...";
+      const s4Out = await Promise.all(pembahas.map(function (ag) {
         const p = buildAgentPrompt(ag, "Sesi 4 — Referensi Ibarat Lengkap",
           "POSISI TETAP ANDA: " + (sessionStanceLock[ag.id] || "NETRAL") + " (WAJIB konsisten, jangan pindah kubu!). Lampirkan 1 ibarat Arab asli beserta Nama Kitab, Pengarang/Muallif, Penerbit/Tahun (bila diketahui), Jilid, dan Bab/Halaman. Tulis 'perlu cek cetakan' bila ragu.");
-        const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
-        pushLog(4, "Referensi Ibarat Lengkap", ag, out.text, false);
-      }
+        return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
+          return { text: "Referensi belum termuat (" + (e.message || "timeout") + ")." };
+        });
+      }));
+      pembahas.forEach(function (ag, i) {
+        pushLog(4, "Referensi Ibarat Lengkap", ag, (s4Out[i] && s4Out[i].text) || "-", false);
+      });
       pushLog(4, "Moderator Menutup Sesi 4", mod, "Referensi ibarat sudah terkumpul. Sesi 4 ditutup — kita masuk ke sesi terpanjang: Sesi 5 (Diskusi & Kritik).", false);
 
       // SESI 5: Sesi PALING PANJANG (3 Putaran Penuh Saling Mengkritik & Membantah)
@@ -1136,25 +1174,28 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       for (let r = 1; r <= 3; r++) {
         if (r === 2) addDivider("SESI 5 · BANTAHAN BALIK (PUTARAN 2)");
         if (r === 3) addDivider("SESI 5 · PENEGASAN AKHIR (PUTARAN 3)");
-        for (let i = 0; i < pembahas.length; i++) {
-          const ag = pembahas[i];
-          if (status) status.textContent = "⏳ Sesi 5 Putaran " + r + "/3 · " + ag.nama + " mengkritisi...";
+        if (status) status.textContent = "⏳ Sesi 5 Putaran " + r + "/3 · " + pembahas.length + " peserta beradu dalil serentak...";
+        const labelR = r === 1 ? "Kritik & Sanggahan (Put. 1)" : (r === 2 ? "Bantahan Balik (Put. 2)" : "Penegasan Akhir (Put. 3)");
+        const instruksiR = r === 1
+          ? "sebut nama peserta tersebut dan bantah/kritisi dalil, ibarat, atau logikanya secara tajam (2 kalimat ilmiah)!"
+          : (r === 2
+            ? "tanggapi balik kritik dari peserta tersebut pada putaran 1, pertahankan atau tajamkan argumen Anda dalam 2 kalimat!"
+            : "berikan bantahan/penegasan terakhir atas perdebatan putaran 1–2 untuk mengunci kekuatan dalil posisi Anda (2 kalimat padat)!");
+        const s5Out = await Promise.all(pembahas.map(function (ag) {
           const lockedS = sessionStanceLock[ag.id] || "NETRAL";
           const lawanList = pembahas.filter(function (x) { return x.id !== ag.id; }).map(function (x) {
             return x.nama + " (" + (sessionStanceLock[x.id] || "NETRAL") + ")";
           }).join(", ");
-          const instruksiR = r === 1
-            ? "sebut nama peserta tersebut dan bantah/kritisi dalil, ibarat, atau logikanya secara tajam (2 kalimat ilmiah)!"
-            : (r === 2
-              ? "tanggapi balik kritik dari peserta tersebut pada putaran 1, pertahankan atau tajamkan argumen Anda dalam 2 kalimat!"
-              : "berikan bantahan/penegasan terakhir atas perdebatan putaran 1–2 untuk mengunci kekuatan dalil posisi Anda (2 kalimat padat)!");
-          const labelR = r === 1 ? "Kritik & Sanggahan (Put. 1)" : (r === 2 ? "Bantahan Balik (Put. 2)" : "Penegasan Akhir (Put. 3)");
           const p = buildAgentPrompt(ag, "Sesi 5 — Diskusi & Kritik Putaran " + r,
             "POSISI TETAP ANDA: " + lockedS + " (WAJIB konsisten di posisi ini, jangan berpindah kubu!). Daftar peserta lain: " + lawanList + ". " +
             "Awali jawaban dengan tag [REPLY_TO:NAMA_PESERTA][INTI:ringkasan inti kritik 3-7 kata tanpa tanda kurung] lalu " + instruksiR);
-          const out = await callWorkerForAgent(ag, p, riwayat, sharedRefs);
-          pushLog(5, labelR, ag, out.text, false, { putaran: r });
-        }
+          return callWorkerForAgent(ag, p, riwayat, sharedRefs).catch(function (e) {
+            return { text: "Saya tetap mempertahankan posisi " + lockedS + ". (" + (e.message || "timeout") + ")" };
+          });
+        }));
+        pembahas.forEach(function (ag, i) {
+          pushLog(5, labelR, ag, (s5Out[i] && s5Out[i].text) || "-", false, { putaran: r });
+        });
       }
       pushLog(5, "Moderator Menutup Sesi 5", mod, "Tiga putaran adu dalil, kritik, dan bantahan selesai. Sesi 5 ditutup — silakan Ahli Tarjih merumuskan hasil.", false);
 
@@ -1173,9 +1214,12 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       pushLog(6, "Keputusan Akhir & Referensi (Moderator)", mod, outMod.text, true);
       window.mzBahtsulKeputusanAkhir = stripStanceTag(outMod.text);
 
-      if (status) status.textContent = "✓ Musyawarah selesai (" + window.mzBahtsulSesiTerakhir.length + " giliran tercatat). Siap disimpan ke Drive / PDF / Word.";
+      if (status) status.textContent = "✓ Musyawarah selesai (" + window.mzBahtsulSesiTerakhir.length + " giliran tercatat). Tersimpan otomatis — siap ekspor PDF / Word / Arsip.";
     } catch (err) {
-      if (status) status.textContent = "Gagal pada proses musyawarah: " + err.message;
+      if (status) status.textContent = "Terhenti: " + err.message + " (Progres sementara sudah tersimpan otomatis — bisa langsung diekspor PDF / Word.)";
+    } finally {
+      document.removeEventListener("visibilitychange", onBmVis);
+      await releaseBmWakeLock();
     }
 
     if (btn) { btn.disabled = false; btn.textContent = "✦ MULAI MUSYAWARAH ULANG (6 SESI)"; }
@@ -1259,7 +1303,103 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
     if (typeof mzShowToast === "function") mzShowToast("Jawaban & referensi tersimpan di Arsip!");
   };
 
+  function mzBmRestoreLastIfEmpty() {
+    if ((window.mzBahtsulSesiTerakhir || []).length) return true;
+    try {
+      const raw = JSON.parse(localStorage.getItem("mzai_bahtsul_last_session_v1") || "null");
+      if (raw && Array.isArray(raw.turns) && raw.turns.length) {
+        window.mzBahtsulSesiTerakhir = raw.turns;
+        if (raw.keputusanAkhir) window.mzBahtsulKeputusanAkhir = raw.keputusanAkhir;
+        const mEl = document.getElementById("masalah");
+        if (mEl && !mEl.value.trim() && raw.masalah) mEl.value = raw.masalah;
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function mzBmUnduhBlob(blob, filename) {
+    try {
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = u;
+      a.download = filename;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { a.remove(); URL.revokeObjectURL(u); } catch (_) {} }, 2500);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function mzBmTampilModalEkspor(title, htmlPreview, plainText, blob, filename, mimeDesc, ext) {
+    try { document.getElementById("mzBmExportFallbackModal")?.remove(); } catch (_) {}
+    const modal = document.createElement("div");
+    modal.id = "mzBmExportFallbackModal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.68);display:flex;align-items:center;justify-content:center;padding:16px;";
+    modal.innerHTML =
+      '<div style="width:min(700px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;color:#222;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.45);font-family:inherit;">' +
+      '<div style="padding:14px 18px;background:#8a1f4b;color:#fff;display:flex;justify-content:space-between;align-items:center;">' +
+      '<strong style="font-size:14.5px;">' + escapeHTML(title) + '</strong>' +
+      '<button type="button" id="mzBmEfClose" style="border:none;background:none;color:#fff;font-size:22px;cursor:pointer;line-height:1;">×</button></div>' +
+      '<div id="mzBmEfBody" style="padding:16px 20px;overflow-y:auto;flex:1;line-height:1.75;font-size:13.5px;background:#fffaf7;"></div>' +
+      '<div style="padding:12px 16px;border-top:1px solid #e5d8dc;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;background:#fff;">' +
+      '<button type="button" id="mzBmEfCopy" style="padding:8px 14px;border-radius:10px;border:1px solid #8a1f4b;background:#fff;color:#8a1f4b;font-weight:700;cursor:pointer;">📋 Salin Teks</button>' +
+      '<button type="button" id="mzBmEfPrint" style="padding:8px 14px;border-radius:10px;border:1px solid #1e5f46;background:#1e5f46;color:#fff;font-weight:700;cursor:pointer;">🖨 Cetak / PDF</button>' +
+      '<button type="button" id="mzBmEfSave" style="padding:8px 14px;border-radius:10px;border:none;background:#8a1f4b;color:#fff;font-weight:700;cursor:pointer;">⬇ Unduh ' + escapeHTML(ext.toUpperCase()) + '</button>' +
+      '</div></div>';
+    document.body.appendChild(modal);
+    const bodyEl = modal.querySelector("#mzBmEfBody");
+    if (bodyEl) bodyEl.innerHTML = htmlPreview;
+    modal.querySelector("#mzBmEfClose").onclick = function () { modal.remove(); };
+    modal.onclick = function (ev) { if (ev.target === modal) modal.remove(); };
+    modal.querySelector("#mzBmEfCopy").onclick = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(plainText).then(function () {
+          if (typeof mzShowToast === "function") mzShowToast("Teks disalin!");
+        }).catch(function () {});
+      }
+    };
+    modal.querySelector("#mzBmEfPrint").onclick = function () {
+      const w = window.open("", "_blank");
+      if (w) {
+        w.document.open();
+        w.document.write(
+          '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>' + escapeHTML(title) + '</title>' +
+          '<style>body{font-family:Amiri,Georgia,serif;line-height:1.85;padding:24px;color:#111;}[dir="rtl"]{direction:rtl;text-align:right;font-family:Amiri,serif;font-size:16pt;}h2{margin:0 0 6px;}h3{margin:14px 0 4px;color:#6d1539;}.turn{margin-bottom:14px;border-bottom:1px solid #eee;padding-bottom:10px;}</style>' +
+          '</head><body><h2>' + escapeHTML(title) + '</h2>' + htmlPreview + '<script>setTimeout(function(){window.print();},400);<\/script></body></html>'
+        );
+        w.document.close();
+      } else {
+        try { window.print(); } catch (_) {}
+      }
+    };
+    modal.querySelector("#mzBmEfSave").onclick = async function () {
+      if (typeof window.showSaveFilePicker === "function") {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{ description: mimeDesc, accept: { [blob.type.split(";")[0] || "application/octet-stream"]: [ext] } }]
+          });
+          const wr = await handle.createWritable();
+          await wr.write(blob);
+          await wr.close();
+          if (typeof mzShowToast === "function") mzShowToast("Tersimpan: " + filename);
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      mzBmUnduhBlob(blob, filename);
+      if (typeof mzShowToast === "function") mzShowToast("Mengunduh " + filename + "...");
+    };
+  }
+
   window.simpanHasilBahtsulKeDrive = function () {
+    mzBmRestoreLastIfEmpty();
     const masalah = (document.getElementById("masalah")?.value || "Musyawarah_Bahtsul").trim();
     const turns = window.mzBahtsulSesiTerakhir || [];
     const statusEl = document.getElementById("statusBahtsulBar");
@@ -1267,6 +1407,9 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       if (statusEl) statusEl.textContent = "Belum ada hasil musyawarah untuk disimpan.";
       return;
     }
+    // 1) Selalu simpan dulu ke Arsip lokal agar aman offline/tanpa GAS
+    try { window.simpanBahtsulKeArsip(); } catch (_) {}
+
     const keputusanTxt = bangunTeksKeputusanSaja();
     const data = ambilRingkasanKeputusanDanRef();
     const payloadJson = {
@@ -1277,14 +1420,24 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
       rumusanTarjih: data.tarjihText
     };
     const judul = masalah.slice(0, 60);
-    Promise.all([
-      window.MZEditorTools.simpanKeDrive("Arsip_Musyawarah", judul, keputusanTxt, statusEl),
-      window.MZEditorTools.simpanJsonKeDrive("Arsip_Musyawarah", judul, payloadJson, statusEl)
-    ]).then(function (res) {
-      if (statusEl) statusEl.textContent = "✓ Jawaban & referensi tersimpan di Google Drive: " + (res[0]?.namaFile || judul);
-    }).catch(function (err) {
-      if (statusEl) statusEl.textContent = "Gagal simpan ke Drive: " + (err.message || err);
-    });
+    const hasGas = Boolean(window.google && google.script && google.script.run && window.MZEditorTools && window.MZEditorTools.simpanKeDrive);
+    if (hasGas) {
+      Promise.all([
+        window.MZEditorTools.simpanKeDrive("Arsip_Musyawarah", judul, keputusanTxt, statusEl),
+        window.MZEditorTools.simpanJsonKeDrive("Arsip_Musyawarah", judul, payloadJson, statusEl)
+      ]).then(function (res) {
+        if (statusEl) statusEl.textContent = "✓ Jawaban & referensi tersimpan di Google Drive: " + (res[0]?.namaFile || judul);
+      }).catch(function () {
+        const blob = new Blob(["\uFEFF" + keputusanTxt], { type: "text/plain;charset=utf-8;" });
+        const fn = "bahtsul-" + judul.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32) + ".txt";
+        mzBmTampilModalEkspor("☁ Backup Drive / Arsip Lokal", bangunHtmlKeputusanSaja(), keputusanTxt, blob, fn, "Text Document", ".txt");
+      });
+    } else {
+      if (statusEl) statusEl.textContent = "✓ Tersimpan aman di Arsip lokal. Unduh file backup ini untuk diunggah ke Google Drive.";
+      const blob = new Blob(["\uFEFF" + keputusanTxt], { type: "text/plain;charset=utf-8;" });
+      const fn = "bahtsul-" + judul.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32) + ".txt";
+      mzBmTampilModalEkspor("☁ Backup Drive (Tersimpan di Arsip Lokal)", bangunHtmlKeputusanSaja(), keputusanTxt, blob, fn, "Text Document", ".txt");
+    }
   };
 
   function bangunHtmlTranskripBahtsul() {
@@ -1295,18 +1448,41 @@ TUGAS: Jawab klarifikasi peserta sebelumnya dalam 2–3 kalimat tegas agar pemba
   }
 
   function jalankanEksporBahtsul(format, mode) {
+    mzBmRestoreLastIfEmpty();
     const masalah = (document.getElementById("masalah")?.value || "Hasil Bahtsul Masail").trim().slice(0, 80);
     const html = (mode === "jawaban") ? bangunHtmlKeputusanSaja() : bangunHtmlTranskripBahtsul();
+    const plain = (mode === "jawaban")
+      ? bangunTeksKeputusanSaja()
+      : (window.mzBahtsulSesiTerakhir || []).map(function (t) { return "[" + (t.nama || "Sesi") + "]\n" + (t.isi || t.message || ""); }).join("\n\n");
     const suffix = (mode === "jawaban") ? " (Jawaban & Referensi)" : " (Dialog Lengkap)";
     const title = "Bahtsul Masail: " + masalah + suffix;
+    const slug = masalah.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "hasil-bahtsul";
+
     if (format === "pdf") {
-      window.MZEditorTools && window.MZEditorTools.eksporCetakPDF(title, html, { isHtml: true });
+      const pdfDocHtml =
+        '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>' + escapeHTML(title) + '</title>' +
+        '<style>body{font-family:Amiri,Georgia,serif;line-height:1.85;padding:24px;color:#111;}[dir="rtl"]{direction:rtl;text-align:right;font-family:Amiri,serif;font-size:16pt;}h2{margin:0 0 8px;}h3{margin:14px 0 4px;color:#6d1539;}.turn{margin-bottom:14px;border-bottom:1px solid #eee;padding-bottom:10px;}</style>' +
+        '</head><body><h2>' + escapeHTML(title) + '</h2>' + html + '</body></html>';
+      const pdfBlob = new Blob(["\uFEFF" + pdfDocHtml], { type: "text/html;charset=utf-8;" });
+      if (window.MZEditorTools && typeof window.MZEditorTools.eksporCetakPDF === "function") {
+        try { window.MZEditorTools.eksporCetakPDF(title, html, { isHtml: true }); } catch (_) {}
+      }
+      mzBmTampilModalEkspor(title + " — PDF", html, plain, pdfBlob, "bahtsul-" + slug + ".html", "HTML Print-to-PDF", ".html");
     } else {
-      window.MZEditorTools && window.MZEditorTools.eksporWordDoc(title, html);
+      const docHtml =
+        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+        '<head><meta charset="utf-8"><title>' + escapeHTML(title) + '</title>' +
+        '<style>body{font-family:Calibri,Amiri,serif;line-height:1.8;}[dir="rtl"]{font-family:Amiri,serif;direction:rtl;text-align:right;font-size:16pt;}h2{color:#6d1539;}.turn{margin-bottom:12px;border-bottom:1px solid #ddd;padding-bottom:8px;}</style>' +
+        '</head><body><h2>' + escapeHTML(title) + '</h2><p style="color:#555;font-size:10pt;">Santri AI — Maktabah Zuhry | ' + new Date().toLocaleString("id-ID") + '</p><hr>' + html + '</body></html>';
+      const docBlob = new Blob(["\uFEFF" + docHtml], { type: "application/msword;charset=utf-8;" });
+      const docFn = "bahtsul-" + slug + ".doc";
+      mzBmUnduhBlob(docBlob, docFn);
+      mzBmTampilModalEkspor(title + " — Word (.doc)", html, plain, docBlob, docFn, "Microsoft Word Document", ".doc");
     }
   }
 
   function tampilPilihanEksporBahtsul(format) {
+    mzBmRestoreLastIfEmpty();
     if (!(window.mzBahtsulSesiTerakhir || []).length) {
       alert("Belum ada hasil musyawarah untuk diekspor.");
       return;

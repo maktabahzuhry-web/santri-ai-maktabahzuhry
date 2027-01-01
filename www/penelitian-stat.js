@@ -1108,23 +1108,115 @@
   };
   window.mzPnAngketEksporCsv = function () {
     const cur = ensureAngketObj(getAngketList()[angketAktifIdx]);
-    if (!cur || !cur.respons.length) { toast("Belum ada respons untuk diekspor."); return; }
-    const header = ["Responden", "Waktu"].concat(cur.butir.map(function (b, i) { return "B" + (i + 1) + "_" + angketButirTeks(b).slice(0, 20).replace(/[",\n]/g, " "); }));
-    const lines = [header.join(",")].concat(cur.respons.map(function (r) {
-      const cols = cur.butir.map(function (_, i) {
-        if (r.jawaban && r.jawaban[i] !== undefined) {
-          const v = r.jawaban[i].nilai;
-          return '"' + String(Array.isArray(v) ? v.join("; ") : (v ?? "")).replace(/"/g, '""') + '"';
-        }
-        return r.skor && r.skor[i] != null ? r.skor[i] : "";
-      });
-      return ['"' + String(r.nama || "").replace(/"/g, '""') + '"', '"' + String(r.waktu || "") + '"'].concat(cols).join(",");
+    if (!cur) { toast("Belum ada angket aktif."); return; }
+    const escCsv = function (s) {
+      return '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
+    };
+    const header = ["Responden", "Waktu"].concat(cur.butir.map(function (b, i) {
+      return "B" + (i + 1) + "_" + angketButirTeks(b).slice(0, 28).replace(/["\r\n,]+/g, " ").trim();
     }));
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "angket-" + cur.judul.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32) + ".csv";
-    a.click();
+    const rows = cur.respons.length
+      ? cur.respons.map(function (r) {
+          const cols = cur.butir.map(function (_, i) {
+            if (r.jawaban && r.jawaban[i] !== undefined) {
+              const v = r.jawaban[i].nilai;
+              return escCsv(Array.isArray(v) ? v.join("; ") : (v ?? ""));
+            }
+            return r.skor && r.skor[i] != null ? r.skor[i] : "";
+          });
+          return [escCsv(r.nama || ""), escCsv(r.waktu || "")].concat(cols).join(",");
+        })
+      : [];
+    const csvText = "\uFEFF" + [header.map(escCsv).join(",")].concat(rows).join("\r\n");
+    const safeName = "angket-" + String(cur.judul || "instrumen").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) + (rows.length ? "" : "-template") + ".csv";
+
+    // Helper: unduh via <a download> yang terpasang ke DOM (wajib agar tidak diblokir WebView/Safari)
+    let triggered = false;
+    const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+    const objUrl = URL.createObjectURL(blob);
+    try {
+      const a = document.createElement("a");
+      a.href = objUrl;
+      a.download = safeName;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      triggered = true;
+      setTimeout(function () {
+        try { a.remove(); } catch (_) {}
+        try { URL.revokeObjectURL(objUrl); } catch (_) {}
+      }, 2500);
+    } catch (_) {}
+
+    // Fallback: tampilkan modal unduh/salin agar tetap bisa disimpan ke folder pada APK Android WebView
+    const isNativeWV = Boolean(window.Capacitor || window.AndroidLauncher || /\bwv\b/i.test(navigator.userAgent || ""));
+    if (!triggered || isNativeWV || !rows.length) {
+      try { document.getElementById("mzPnCsvModal")?.remove(); } catch (_) {}
+      const modal = document.createElement("div");
+      modal.id = "mzPnCsvModal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.58);display:flex;align-items:center;justify-content:center;padding:16px;";
+      const infoNote = rows.length
+        ? "File <b>" + safeName + "</b> siap disimpan (" + rows.length + " responden)."
+        : "Saat ini masih <b>0 responden</b>, jadi yang dibuat adalah <b>template CSV</b> berisi kolom semua butir angket agar bisa langsung diisi di Excel.";
+      modal.innerHTML =
+        '<div style="width:min(540px,100%);background:#fff;color:#222;border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.35);font-family:inherit;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '<strong style="font-size:15px;">⬇ Ekspor CSV Angket</strong>' +
+        '<button type="button" id="mzPnCsvClose" style="border:none;background:none;font-size:20px;cursor:pointer;color:#666;">×</button></div>' +
+        '<div style="font-size:12.5px;line-height:1.5;margin-bottom:10px;color:#444;">' + infoNote + '</div>' +
+        '<textarea id="mzPnCsvPreview" readonly style="width:100%;height:130px;border:1px solid #d5c7cd;border-radius:10px;padding:8px;font-size:11.5px;font-family:monospace;box-sizing:border-box;background:#faf6f8;color:#222;"></textarea>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:flex-end;">' +
+        '<button type="button" id="mzPnCsvCopy" style="padding:8px 14px;border-radius:10px;border:1px solid #8a1f4b;background:#fff;color:#8a1f4b;font-weight:700;cursor:pointer;">📋 Salin Isi CSV</button>' +
+        '<button type="button" id="mzPnCsvSave" style="padding:8px 14px;border-radius:10px;border:none;background:#8a1f4b;color:#fff;font-weight:700;cursor:pointer;">⬇ Unduh File CSV</button>' +
+        '</div></div>';
+      document.body.appendChild(modal);
+      const ta = modal.querySelector("#mzPnCsvPreview");
+      if (ta) ta.value = csvText.replace(/^\uFEFF/, "");
+      modal.querySelector("#mzPnCsvClose").onclick = function () { modal.remove(); };
+      modal.onclick = function (ev) { if (ev.target === modal) modal.remove(); };
+      modal.querySelector("#mzPnCsvCopy").onclick = function () {
+        const plain = csvText.replace(/^\uFEFF/, "");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(plain).then(function () { toast("Isi CSV disalin!"); }).catch(function () {
+            if (ta) { ta.select(); try { document.execCommand("copy"); toast("Isi CSV disalin!"); } catch (_) {} }
+          });
+        } else if (ta) {
+          ta.select(); try { document.execCommand("copy"); toast("Isi CSV disalin!"); } catch (_) {}
+        }
+      };
+      modal.querySelector("#mzPnCsvSave").onclick = async function () {
+        if (typeof window.showSaveFilePicker === "function") {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: safeName,
+              types: [{ description: "CSV Spreadsheet", accept: { "text/csv": [".csv"] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            toast("File CSV tersimpan ke folder pilihan!");
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        try {
+          const u2 = URL.createObjectURL(blob);
+          const a2 = document.createElement("a");
+          a2.href = u2;
+          a2.download = safeName;
+          document.body.appendChild(a2);
+          a2.click();
+          setTimeout(function () { try { a2.remove(); URL.revokeObjectURL(u2); } catch (_) {} }, 2500);
+          toast("Mengunduh " + safeName + "...");
+        } catch (_) {
+          toast("WebView memblokir unduhan langsung. Gunakan tombol Salin Isi CSV.");
+        }
+      };
+    } else {
+      toast("File CSV diunduh: " + safeName);
+    }
   };
   window.mzPnAngketKirimStatistik = function () {
     const cur = ensureAngketObj(getAngketList()[angketAktifIdx]);

@@ -720,10 +720,10 @@
     const internalRefs = [];
     const internalLines = [];
     let internalCardsHtml = "";
+    let expanded = { all: [kata], arTerms: [], idTerms: [] };
     try {
       if (status) status.textContent = "⏳ Menerjemahkan istilah ke Arab & mencari di Maktabah, Arsip & Artikel...";
       // === LAPIS 1 & 2: Ekspansi kata kunci lintas bahasa (Indonesia <-> Arab) ===
-      let expanded = { all: [kata], arTerms: [], idTerms: [] };
       if (typeof window.mzExpandCrossLingualQueries === "function") {
         expanded = await window.mzExpandCrossLingualQueries(kata, async function (expPrompt) {
           const outExp = await callWorkerAI(expPrompt, [], []);
@@ -871,7 +871,8 @@ Format wajib untuk setiap ibarat:
       );
       if (hasil) hasil.innerHTML = internalCardsHtml + aiCard + htmlCards;
       if (status) {
-        status.textContent = "Selesai · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel) + ibarat oleh " + agent.nama + ".";
+        const arInfo = (typeof expanded !== "undefined" && expanded && expanded.arTerms && expanded.arTerms.length) ? " · Arab: " + expanded.arTerms.slice(0, 3).join(", ") : "";
+        status.textContent = "Selesai (v225) · Internal (" + d1Arsip.length + " arsip, " + d1Kitab.length + " kitab, " + d1Artikel.length + " artikel)" + arInfo + " + ibarat oleh " + agent.nama + ".";
       }
     } catch (err) {
       if (status) status.textContent = "Gagal: " + err.message;
@@ -1335,6 +1336,9 @@ Riwayat Diskusi:\n${(transkrip || "-").slice(0, 3200)}`;
     "sah": ["صحة", "يصح", "شروط"],
     "batal": ["نواقض", "مبطلات", "ينقض", "يبطل"],
     "membatalkan": ["نواقض", "مبطلات", "ينقض", "يبطل"],
+    "pembatal": ["نواقض", "مبطلات", "ينقض", "يبطل"],
+    "sebab": ["اسباب", "سبب"],
+    "penyebab": ["اسباب", "سبب"],
     "makruh": ["مكروه", "مكروهات", "كراهة"],
     "haram": ["حرام", "يحرم", "محرمات"],
     "halal": ["حلال", "يجوز", "مباح"],
