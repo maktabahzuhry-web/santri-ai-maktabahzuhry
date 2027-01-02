@@ -1,9 +1,9 @@
 /* =========================================================
-   MODUL BYOK: byok-keys.js (v243 — Auto-Skip 401/402/429 & OpenRouter :free Fallback)
+   MODUL BYOK: byok-keys.js (v244 — Auto-Skip 401/402/429 & OpenRouter :free Fallback)
    - Bring Your Own Key (BYOK) lintas provider gratis/berbayar
      Tersimpan HANYA di localStorage perangkat pengguna masing-masing
      (TIDAK dikirim ke D1, Hugging Face, atau Cloudflare Worker pemilik)
-   - 10 Provider: Gemini, Groq, OpenRouter, Cohere, Cloudflare Workers AI,
+   - 12 Provider: Gemini, Groq, OpenRouter, Cohere, Cloudflare Workers AI,
      Pollinations AI (tanpa key), NVIDIA NIM, Z.ai (GLM), Mistral,
      Alibaba Qwen (DashScope) + opsi lanjutan Local AI (opsional)
    - Tombol: Lihat/Sembunyikan, Simpan, Uji Key Langsung, Hapus
@@ -98,6 +98,24 @@
       baseUrl: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
       model: "qwen-plus",
       placeholder: "sk-..."
+    },
+    {
+      id: "cerebras",
+      label: "Cerebras",
+      hint: "Gratis & super cepat di cloud.cerebras.ai",
+      type: "openai",
+      baseUrl: "https://api.cerebras.ai/v1",
+      model: "llama3.1-8b",
+      placeholder: "csk-..."
+    },
+    {
+      id: "sambanova",
+      label: "SambaNova",
+      hint: "Tier gratis di cloud.sambanova.ai",
+      type: "openai",
+      baseUrl: "https://api.sambanova.ai/v1",
+      model: "Meta-Llama-3.1-8B-Instruct",
+      placeholder: "sambanova api key..."
     }
   ];
 
