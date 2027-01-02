@@ -986,8 +986,8 @@ function buatHtmlProfilPengguna() {
   return `
     <div class="mzai-control">
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">01 · IDENTITAS PENGGUNA</h3>
-        <p class="mzai-section-desc">Data ini digunakan sebagai label kurator saat verifikasi kamus atau catatan santri.</p>
+        <h3 class="mzai-section-title">01 · IDENTITAS PENGGUNA &amp; AKUN GOOGLE</h3>
+        <p class="mzai-section-desc">Data ini digunakan sebagai label kurator saat verifikasi kamus atau catatan santri, sekaligus login akun Google untuk sinkronisasi aplikasi.</p>
         <div class="mzai-model-row" style="grid-template-columns:1fr;">
           <div class="mzai-model-field">
             <label for="profilNama">Nama Lengkap / Panggilan</label>
@@ -1003,34 +1003,17 @@ function buatHtmlProfilPengguna() {
           </div>
         </div>
         <div id="statusProfilMZAI" class="mzai-status"></div>
-      </div>
-      <div class="mzai-panel">
-        <h3 class="mzai-section-title">02 · API KEY MESIN AI PRIBADI</h3>
-        <p class="mzai-section-desc">Pilih mesin AI lalu masukkan API key pribadi Anda sebagai cadangan jika kuota Santri AI habis. Kunci tersimpan lokal di perangkat Anda.</p>
-        <div class="mzai-model-row" style="grid-template-columns:1fr;gap:12px;">
-          <div class="mzai-model-field">
-            <label for="userApiKeyProvider">Pilih Mesin AI</label>
-            <select id="userApiKeyProvider" onchange="gantiPilihanApiKeyProfilMZAI(this.value)">
-              ${opsiMesin}
-            </select>
-          </div>
-          <div class="mzai-model-field">
-            <label for="userApiKeyInput">API Key</label>
-            <input type="password" id="userApiKeyInput" placeholder="Tempel API key mesin AI yang dipilih..." autocomplete="off">
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--pk-border,rgba(128,128,128,0.28));">
+          <div style="font-size:12px;font-weight:700;margin-bottom:4px;">Akun Google (Login Aplikasi)</div>
+          <p id="statusAkunGoogleMZAI" class="mzai-section-desc" style="margin-bottom:8px;">Memeriksa status akun Google...</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="btnAkunGoogleLoginMZAI" class="mzai-btn-primary" onclick="if(window.mzPnLoginGoogleHF)window.mzPnLoginGoogleHF();">🔐 Masuk dengan Google</button>
+            <button type="button" id="btnAkunGoogleLogoutMZAI" class="mzai-btn-secondary" style="display:none;" onclick="if(window.mzPnLogoutUser)window.mzPnLogoutUser();">Keluar</button>
           </div>
         </div>
-        <p id="statusApiKeyTersimpanMZAI" class="mzai-section-desc" style="margin:10px 0 0;font-size:11.5px;opacity:0.85;"></p>
       </div>
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">03 · AKUN GOOGLE (LOGIN APLIKASI)</h3>
-        <p id="statusAkunGoogleMZAI" class="mzai-section-desc">Memeriksa status akun Google...</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button type="button" id="btnAkunGoogleLoginMZAI" class="mzai-btn-primary" onclick="if(window.mzPnLoginGoogleHF)window.mzPnLoginGoogleHF();">🔐 Masuk dengan Google</button>
-          <button type="button" id="btnAkunGoogleLogoutMZAI" class="mzai-btn-secondary" style="display:none;" onclick="if(window.mzPnLogoutUser)window.mzPnLogoutUser();">Keluar</button>
-        </div>
-      </div>
-      <div class="mzai-panel">
-        <h3 class="mzai-section-title">04 · STATUS KONEKSI WORKER</h3>
+        <h3 class="mzai-section-title">02 · STATUS KONEKSI WORKER</h3>
         <p class="mzai-section-desc">Aplikasi berjalan dalam mode publik bebas (tanpa perlu mengisi token). Tekan tombol di bawah untuk memeriksa status koneksi server Santri AI.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="mzai-btn-primary" onclick="cekKoneksiWorkerMZAI()">Cek Koneksi Worker</button>
@@ -1038,7 +1021,7 @@ function buatHtmlProfilPengguna() {
         </div>
       </div>
       <div class="mzai-panel">
-        <h3 class="mzai-section-title">05 · INDEKS PENCARIAN CEPAT (D1 FTS5)</h3>
+        <h3 class="mzai-section-title">03 · INDEKS PENCARIAN CEPAT (D1 FTS5)</h3>
         <p class="mzai-section-desc">Sinkronkan katalog kitab dari Hugging Face ke database Cloudflare D1 (FTS5) agar pencarian judul dan ibarah jauh lebih cepat. Memerlukan login Google admin untuk sync massal.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
           <button type="button" class="mzai-btn-secondary" onclick="cekStatusD1MZAI()">Cek Status D1</button>
